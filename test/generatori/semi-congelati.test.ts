@@ -429,6 +429,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M07.A03.g1", 2, 2, "Risolvi il sistema:\n\n$$\\begin{cases} x + 3y - 2z = 12 \\\\ 2x + y + z = 14 \\\\ -x - 2y - z = -16 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$, $z$."],
   ["V1.M07.A03.g1", 3, 1, "Risolvi il sistema:\n\n$$\\begin{cases} x + y + 2z = 10 \\\\ x + 4y - 2z = 18 \\\\ -4x - \\left(3y - 4z\\right) = -24 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$, $z$."],
   ["V1.M07.A03.g1", 3, 2, "Risolvi il sistema:\n\n$$\\begin{cases} x + 3y - 2z = 2 \\\\ 3x - \\left(-y - 4z\\right) = -16 \\\\ 2x + 4y + z = -9 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$, $z$."],
+  ["V1.M07.A04.g1", 1, 1, "Le due equazioni del sistema\n\n$$\\begin{cases} -5x + y = 13 \\\\ -4x + y = 10 \\end{cases}$$\n\nsono due rette del piano cartesiano. Quale affermazione è vera?"],
+  ["V1.M07.A04.g1", 1, 2, "Le due equazioni del sistema\n\n$$\\begin{cases} -2x + y = -3 \\\\ x - y = 1 \\end{cases}$$\n\nsono due rette del piano cartesiano. Quale affermazione è vera?"],
+  ["V1.M07.A04.g1", 2, 1, "Le due equazioni del sistema\n\n$$\\begin{cases} 4x + 4y = 3 \\\\ -8x - 8y = -6 \\end{cases}$$\n\nsono due rette del piano cartesiano. Quale affermazione è vera?"],
+  ["V1.M07.A04.g1", 2, 2, "Le due equazioni del sistema\n\n$$\\begin{cases} -x - 2y = -5 \\\\ -3x - 6y = -2 \\end{cases}$$\n\nsono due rette del piano cartesiano. Quale affermazione è vera?"],
+  ["V1.M07.A04.g1", 3, 1, "Le due equazioni del sistema\n\n$$\\begin{cases} 2y = -8 \\\\ -x - 4y = 21 \\end{cases}$$\n\nsono due rette del piano cartesiano. Quale affermazione è vera?"],
+  ["V1.M07.A04.g1", 3, 2, "Le due equazioni del sistema\n\n$$\\begin{cases} 2x - y = -12 \\\\ -2y = -4 \\end{cases}$$\n\nsono due rette del piano cartesiano. Quale affermazione è vera?"],
 ];
 
 describe("semi congelati", () => {
