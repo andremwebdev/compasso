@@ -8,7 +8,8 @@ import type { SignRelation } from "../../motore/display";
 import type { Expr } from "../../motore/expr";
 import { Surd } from "../../motore/numbers/surd";
 import { Rational } from "../../motore/numbers/rational";
-import { allReals, atLeast, atMost, emptySet, greaterThan, lessThan, type RealSet } from "../../motore/sets";
+import type { UPoly } from "../../motore/algebra/upoly";
+import { allReals, atLeast, atMost, closed, emptySet, greaterThan, interval, lessThan, open, points, realSet, type RealSet } from "../../motore/sets";
 import { surdAt } from "./equations";
 
 export type { SignRelation };
@@ -113,4 +114,58 @@ export function probePoints(answer: RealSet, extra: readonly Surd[] = []): Surd[
 /** La verifica comune: in ogni punto di prova la disequazione vale se e solo se il punto sta nella risposta. */
 export function agreesEverywhere(left: Expr, right: Expr, rel: SignRelation, answer: RealSet, extra: readonly Surd[] = []): boolean {
   return probePoints(answer, extra).every((value) => inequalityHolds(left, right, rel, value) === inSet(answer, value));
+}
+
+// ───────────────────────────── polinomi di grado al più 2 ─────────────────────────────
+
+const coefficient = (p: UPoly, degree: number): Rational => p[degree] ?? Rational.ZERO;
+
+/** Il discriminante b² − 4ac di un polinomio di secondo grado. */
+export const discriminant = (p: UPoly): Rational => coefficient(p, 1).mul(coefficient(p, 1)).sub(coefficient(p, 2).mul(coefficient(p, 0)).mul(4));
+
+/** Vero se il numero razionale (non negativo) è il quadrato di un razionale. */
+export function isRationalSquare(value: Rational): boolean {
+  return value.sign() >= 0 && Surd.sqrt(value).isRational();
+}
+
+/** Gli zeri reali di un polinomio di secondo grado, in ordine crescente (uno solo se Δ = 0, nessuno se Δ < 0). */
+export function quadraticZeros(p: UPoly): Surd[] {
+  const a = coefficient(p, 2);
+  const b = coefficient(p, 1);
+  const delta = discriminant(p);
+  if (delta.sign() < 0) return [];
+  const root = Surd.sqrt(delta);
+  const first = root.neg().sub(b).div(a.mul(2));
+  const second = root.sub(b).div(a.mul(2));
+  if (delta.isZero()) return [first];
+  return first.cmp(second) < 0 ? [first, second] : [second, first];
+}
+
+const asExpr = (value: Surd): Expr => surdToExpr(value);
+
+/**
+ * Le soluzioni esatte di p(x) ⋛ 0 per un polinomio di grado al più 2 (con le radici quadrate):
+ * grado 0, una disuguaglianza tra numeri; grado 1, una semiretta; grado 2, il segno del trinomio.
+ */
+export function polySet(p: UPoly, rel: SignRelation): RealSet {
+  const degree = p.length - 1;
+  if (degree <= 0) return orderHolds(coefficient(p, 0).sign(), rel) ? allReals : emptySet;
+  if (degree === 1) {
+    const a = coefficient(p, 1);
+    return rayOf(a.sign() > 0 ? rel : flipRelation(rel), coefficient(p, 0).neg().div(a));
+  }
+  if (coefficient(p, 2).sign() < 0) return polySet(p.map((c) => c.neg()), flipRelation(rel));
+  const zeros = quadraticZeros(p);
+  const positive = rel === ">" || rel === ">=";
+  const withZeros = !isStrict(rel);
+  if (zeros.length === 0) return positive ? allReals : emptySet;
+  if (zeros.length === 1) {
+    const r = asExpr(zeros[0] as Surd);
+    if (rel === ">=") return allReals;
+    if (rel === "<") return emptySet;
+    return rel === "<=" ? points(r) : realSet(interval("-inf", r, false, false), interval(r, "+inf", false, false));
+  }
+  const [x1, x2] = zeros.map(asExpr) as [Expr, Expr];
+  if (!positive) return withZeros ? closed(x1, x2) : open(x1, x2);
+  return realSet(interval("-inf", x1, false, withZeros), interval(x2, "+inf", withZeros, false));
 }
