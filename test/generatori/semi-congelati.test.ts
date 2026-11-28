@@ -423,6 +423,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M07.A02.g1", 2, 2, "Classifica, al variare del parametro reale $k$, il sistema\n\n$$\\begin{cases} kx + 4y = -2 \\\\ x + ky = 1 \\end{cases}$$\n\nQuale affermazione è vera?"],
   ["V1.M07.A02.g1", 3, 1, "Classifica, al variare del parametro reale $k$, il sistema\n\n$$\\begin{cases} \\left(k - 1\\right)x - y = -3 \\\\ -x + \\left(k - 1\\right)y = -3 \\end{cases}$$\n\nQuale affermazione è vera?"],
   ["V1.M07.A02.g1", 3, 2, "Classifica, al variare del parametro reale $k$, il sistema\n\n$$\\begin{cases} \\left(k - 2\\right)x + 2y = 5 \\\\ 3x + \\left(k - 1\\right)y = -5 \\end{cases}$$\n\nQuale affermazione è vera?"],
+  ["V1.M07.A03.g1", 1, 1, "Risolvi il sistema:\n\n$$\\begin{cases} x - 3y - 3z = -21 \\\\ y + 2z = 9 \\\\ -2z = -6 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$, $z$."],
+  ["V1.M07.A03.g1", 1, 2, "Risolvi il sistema:\n\n$$\\begin{cases} x + 2y - z = 7 \\\\ y + 3z = 2 \\\\ 3z = -3 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$, $z$."],
+  ["V1.M07.A03.g1", 2, 1, "Risolvi il sistema:\n\n$$\\begin{cases} x - 3y - z = 15 \\\\ -2x + 3y + z = -17 \\\\ x - 2y - 2z = 16 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$, $z$."],
+  ["V1.M07.A03.g1", 2, 2, "Risolvi il sistema:\n\n$$\\begin{cases} x + 3y - 2z = 12 \\\\ 2x + y + z = 14 \\\\ -x - 2y - z = -16 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$, $z$."],
+  ["V1.M07.A03.g1", 3, 1, "Risolvi il sistema:\n\n$$\\begin{cases} x + y + 2z = 10 \\\\ x + 4y - 2z = 18 \\\\ -4x - \\left(3y - 4z\\right) = -24 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$, $z$."],
+  ["V1.M07.A03.g1", 3, 2, "Risolvi il sistema:\n\n$$\\begin{cases} x + 3y - 2z = 2 \\\\ 3x - \\left(-y - 4z\\right) = -16 \\\\ 2x + 4y + z = -9 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$, $z$."],
 ];
 
 describe("semi congelati", () => {
