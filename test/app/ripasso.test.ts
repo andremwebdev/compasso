@@ -105,6 +105,8 @@ describe("serie di esercizi e «Lo so già»", () => {
   it("il controllo ha 5 esercizi; superato con 4 giuste, le abilità del modulo partono da consolidato", () => {
     const plan = knownCheckPlan("V1.M06");
     expect(plan.items.map((item) => item.level)).toEqual([2, 2, 2, 3, 3]);
+    // I generatori del modulo, uno per abilità, a turno (i primi cinque: vedi STATO.md, «Problemi noti»).
+    expect(plan.items.map((item) => item.generator)).toEqual(["V1.M06.A01.g1", "V1.M06.A02.g1", "V1.M06.A03.g1", "V1.M06.A04.g1", "V1.M06.A05.g1"]);
     expect(plan.check).toBe("V1.M06");
     const result = (outcome: "correct" | "wrong") => ({ generator: "V1.M06.A04.g1", skill: "V1.M06.A04", level: 2, outcome }) as const;
     const passed = checkRecord("V1.M06", [result("correct"), result("correct"), result("wrong"), result("correct"), result("correct")], "id", "2026-11-20T10:00:00.000Z");

@@ -337,6 +337,34 @@ describe("mentre Andrea scrive, l'anteprima non dà per sbagliato un pezzo di ri
     expect(texts).toBeGreaterThan(1500);
   }, 30_000);
 
+  it("le risposte degli altri generatori di disequazioni (V1.M06), un carattere alla volta: intervalli, punti isolati, ℝ e ∅, radici", () => {
+    const set = { kind: "set", variable: "x" } as const;
+    /** Come typed, con le radici scritte √: 1 - 2√5, (11 + 3√13)/2. */
+    const typedRoots = (latex: string): string =>
+      typed(latex.replace(/\\frac\{([^{}]*\\sqrt\{\d+\}[^{}]*)\}\{(\d+)\}/g, "($1)/$2")).replace(/\\sqrt\{(\d+)\}/g, "√$1");
+    let texts = 0;
+    for (const generator of generators.filter((item) => item.code.startsWith("V1.M06.") && item.code !== "V1.M06.A04.g1")) {
+      for (const level of generator.levels) {
+        for (let seed = 0; seed < 15; seed++) {
+          const { answer } = generateExercise(generator, level, seed);
+          if (answer.kind !== "set") throw new Error("tipo di risposta inatteso");
+          for (const value of [answer.correct, ...answer.wrong.map((wrong) => wrong.value)]) {
+            const interval = typedRoots(setToLatex(value));
+            const forms = [interval, interval.replace(/; /g, ";").replace(/ ∪ /g, "∪"), typedRoots(setToInequalityLatex(value))].filter((text) => !/[∀∄\\]/.test(text));
+            for (const text of forms) {
+              texts += 1;
+              expect(previewText(set, text), `${generator.code}: ${text}`).toMatchObject({ kind: "ok", complete: true });
+              for (let length = 1; length < text.length; length++) {
+                expect(previewText(set, text.slice(0, length)).kind, `«${text.slice(0, length)}», scrivendo «${text}»`).not.toBe("error");
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(texts).toBeGreaterThan(1500);
+  }, 60_000);
+
   it("le condizioni di esistenza delle frazioni algebriche (V1.M04.A09, A10), un carattere alla volta", () => {
     const set = { kind: "set", variable: "x" } as const;
     let texts = 0;
