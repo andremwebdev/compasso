@@ -404,6 +404,14 @@ export const errorCatalog = [
     example: tex`$(k-1)x^2+2x+1 = 0$ ha due soluzioni distinte se $k\neq1$ e $\Delta = 4-4(k-1) = 8-4k>0$, cioè per $k<2$ e $k\neq1$. Per $k = 1$ l'equazione è $2x+1 = 0$, con una soluzione sola: rispondere $k<2$ dimentica questo caso.`,
     reference: "V1.M05.L08",
   },
+  {
+    code: "ALG.SISTEMA_TERMINI_NOTI",
+    name: "Termini noti del sistema non confrontati",
+    category: "ALG",
+    explanation: tex`In un sistema lineare di due equazioni con $ab'-a'b = 0$ i primi membri sono proporzionali: il sistema è indeterminato (rette coincidenti) solo se anche i termini noti sono nella stessa proporzione, altrimenti è impossibile (rette parallele distinte). Guardare solo i coefficienti delle incognite non basta per decidere.`,
+    example: tex`In $\begin{cases}3x-y=2\\6x-2y=5\end{cases}$ si ha $3\cdot(-2)-6\cdot(-1) = 0$, ma $2\cdot2 = 4\neq5$: il sistema è impossibile, non indeterminato.`,
+    reference: "V1.M07.L02",
+  },
 
   // ───────────────────── COND: condizioni e domini ─────────────────────
   {

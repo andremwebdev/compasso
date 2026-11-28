@@ -953,6 +953,14 @@ def _():
     assert ineq(8 - 4 * x > 0) == Interval.open(-oo, 2)
 
 
+@check("ALG.SISTEMA_TERMINI_NOTI")
+def _():
+    y = symbols("y")
+    assert 3 * (-2) - 6 * (-1) == 0
+    assert 2 * 2 != 5
+    assert solve([3 * x - y - 2, 6 * x - 2 * y - 5], [x, y], dict=True) == []
+
+
 @check("AN.DERIVATA_QUOZIENTE")
 def _():
     f, g = x, x + 1

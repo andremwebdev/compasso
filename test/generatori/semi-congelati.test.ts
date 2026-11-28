@@ -417,6 +417,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M07.A01.g1", 2, 2, "Risolvi il sistema con il metodo di riduzione:\n\n$$\\begin{cases} 2x - 5y = 0 \\\\ -3x + 3y = 9 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$."],
   ["V1.M07.A01.g1", 3, 1, "Risolvi il sistema con il metodo di riduzione:\n\n$$\\begin{cases} \\frac{x}{4} - \\frac{y}{3} = -3 \\\\ 4\\left(x + 1\\right) - 3y = -30 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$."],
   ["V1.M07.A01.g1", 3, 2, "Risolvi il sistema con il metodo di riduzione:\n\n$$\\begin{cases} \\frac{x}{5} - \\frac{y}{2} = 0 \\\\ 4\\left(y - 3\\right) + 2x = 6 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M07.A02.g1", 1, 1, "Classifica, al variare del parametro reale $k$, il sistema\n\n$$\\begin{cases} 3x + ky = -1 \\\\ 3x - 5y = -1 \\end{cases}$$\n\nQuale affermazione è vera?"],
+  ["V1.M07.A02.g1", 1, 2, "Classifica, al variare del parametro reale $k$, il sistema\n\n$$\\begin{cases} -3x + 4y = 4 \\\\ -3x + ky = 4 \\end{cases}$$\n\nQuale affermazione è vera?"],
+  ["V1.M07.A02.g1", 2, 1, "Classifica, al variare del parametro reale $k$, il sistema\n\n$$\\begin{cases} kx + 2y = 5 \\\\ 8x + ky = -10 \\end{cases}$$\n\nQuale affermazione è vera?"],
+  ["V1.M07.A02.g1", 2, 2, "Classifica, al variare del parametro reale $k$, il sistema\n\n$$\\begin{cases} kx + 4y = -2 \\\\ x + ky = 1 \\end{cases}$$\n\nQuale affermazione è vera?"],
+  ["V1.M07.A02.g1", 3, 1, "Classifica, al variare del parametro reale $k$, il sistema\n\n$$\\begin{cases} \\left(k - 1\\right)x - y = -3 \\\\ -x + \\left(k - 1\\right)y = -3 \\end{cases}$$\n\nQuale affermazione è vera?"],
+  ["V1.M07.A02.g1", 3, 2, "Classifica, al variare del parametro reale $k$, il sistema\n\n$$\\begin{cases} \\left(k - 2\\right)x + 2y = 5 \\\\ 3x + \\left(k - 1\\right)y = -5 \\end{cases}$$\n\nQuale affermazione è vera?"],
 ];
 
 describe("semi congelati", () => {

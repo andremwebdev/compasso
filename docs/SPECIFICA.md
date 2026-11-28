@@ -427,6 +427,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | ALG.VALORE\_ASSOLUTO\_CASO | Un caso del valore assoluto dimenticato | \|x−1\| = 3 dà x = 4 oppure x = −2 | V1.M05.L07 |
 | ALG.VALORE\_ASSOLUTO\_NEGATIVO | Valore assoluto uguale a un numero negativo | \|x−1\| = −3 è impossibile | V1.M05.L07 |
 | ALG.PARAMETRO\_COEFFICIENTE | Caso del coefficiente nullo dimenticato | (k−1)x²+2x+1 = 0: per k = 1 è di primo grado | V1.M05.L08 |
+| ALG.SISTEMA\_TERMINI\_NOTI | Termini noti del sistema non confrontati | 3x − y = 2, 6x − 2y = 5 detto indeterminato: è impossibile | V1.M07.L02 |
 | COND.DENOMINATORE | Denominatore nullo non escluso | Le soluzioni che annullano un denominatore vanno scartate | V1.M05 |
 | COND.RADICE\_PARI | Condizione sul radicando dimenticata | Radice di indice pari: radicando ≥ 0 | V1.M05 |
 | COND.SOLUZIONI\_ESTRANEE | Soluzioni estranee non controllate | Elevare al quadrato può aggiungere soluzioni: vanno verificate | V1.M05 |
