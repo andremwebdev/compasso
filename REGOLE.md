@@ -369,6 +369,13 @@ Per i riordini non c'è ancora un riferimento (per la scelta multipla scritta a 
 - Nelle disequazioni con le radici le risposte sbagliate possono avere estremi irrazionali o grandi: filtrarle con `cleanSurds` sugli estremi (come `cleanSet` in `A06` e `A07`), non solo sulla risposta giusta.
 - Ricalcolo con sympy: `solveset` risolve anche le disequazioni con radici e valori assoluti; per i sistemi si interseca riga per riga di `\begin{cases}`, per le doppie disuguaglianze si spezza il testo nei due versi (`parse_latex` non legge una catena).
 
+**Trappole emerse con i generatori di V1.M07.**
+
+- Sistemi lineari: `src/generatori/comuni/linear-systems.ts` ha la soluzione esatta (`solveExact`), la classificazione 2×2 (`classify2`) e le equazioni scritte a mano (`linearSide`, `equationLatex`, `term`, `paren`). Molti errori si rifanno **risolvendo il sistema sbagliato** (un segno cambiato in una riga, il termine noto non moltiplicato): basta cambiare la riga e chiamare `solveExact`.
+- Più coppie di soluzioni: la risposta `matrix` le confronta casella per casella, quindi il testo deve fissare l'ordine delle righe («con la $x$ minore nella prima riga») e le risposte sbagliate si ordinano allo stesso modo (`V1.M07.A05.g1`).
+- Due errori diversi possono dare la stessa risposta per **ogni** seme (rette coincidenti: il segno sbagliato e $0 \cdot x = 0$ letto $x = 0$ danno lo stesso punto): `distinctWrong…` ne tiene uno solo e l'estrazione non finisce mai. Si conta prima, su carta, quante risposte diverse restano per ogni forma.
+- Scelta tra affermazioni (verdetti con dei numeri dentro): le affermazioni si scrivono tutte con la stessa funzione (`statement`), così le opzioni si somigliano e la verifica confronta il testo esatto.
+
 ## Come scrivere una lezione
 
 La sintassi è fissa; la legge e la controlla `src/contenuti/formato/` (`parseLesson`), che dice riga e motivo di ogni problema. **La lezione di riferimento è `src/contenuti/v1/m06/l04.md` (disequazioni fratte): una lezione nuova si scrive tenendola aperta accanto.**
@@ -635,7 +642,7 @@ Le visualizzazioni sono undici, con codici fissi (specifica, sezione 11): non se
 
 ## Catalogo degli errori
 
-Il catalogo è in `src/errori/` (`catalog.ts`): 65 voci iniziali in 12 categorie, dalla specifica, sezione 5, più quelle aggiunte con i generatori (7 nella sessione 3, 5 nella sessione E1 per limiti e Taylor, 18 nella sessione E2 per integrali, convergenza ed equazioni differenziali, 2 su decisione di Andrea, 4 di logica e insiemi con le lezioni di V1.M01, 6 con i loro generatori, 4 di calcolo con le lezioni di V1.M02, 4 di calcolo con i loro generatori, 7 di calcolo con i generatori di V1.M03, 1 di algebra con i generatori di V1.M04, 9 di algebra con i generatori di V1.M05: oggi sono 132).
+Il catalogo è in `src/errori/` (`catalog.ts`): 65 voci iniziali in 12 categorie, dalla specifica, sezione 5, più quelle aggiunte con i generatori (7 nella sessione 3, 5 nella sessione E1 per limiti e Taylor, 18 nella sessione E2 per integrali, convergenza ed equazioni differenziali, 2 su decisione di Andrea, 4 di logica e insiemi con le lezioni di V1.M01, 6 con i loro generatori, 4 di calcolo con le lezioni di V1.M02, 4 di calcolo con i loro generatori, 7 di calcolo con i generatori di V1.M03, 1 di algebra con i generatori di V1.M04, 9 di algebra con i generatori di V1.M05, 1 di algebra con i generatori di V1.M07: oggi sono 133).
 
 - **Prima di aggiungere un errore, controllare che non esista già**: cercare per nome e per descrizione, non solo per codice. Due voci per lo stesso errore spezzano i dati di Andrea.
 - Un codice ha la forma `CATEGORIA.NOME` (maiuscole, cifre e trattino basso). La categoria deve essere una delle dodici di `errorCategories`.

@@ -13,6 +13,7 @@ import { completeTask, isInOrder, moveStep, proofAttempt, shuffledOrder, wrongTa
 import { CHECK_PASS, checkRecord, knownCheckPlan } from "../../src/app/schermate/checks";
 import { seriesItems } from "../../src/app/schermate/Esercizi";
 import { findGenerator } from "../../src/generatori";
+import { generateExercise } from "../../src/esercizi";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -114,5 +115,16 @@ describe("serie di esercizi e «Lo so già»", () => {
     expect(passed).toMatchObject({ passed: true, skills: skillsOfModule("V1.M06"), failed: ["V1.M06.A04"] });
     const failed = checkRecord("V1.M06", [result("wrong"), result("wrong"), result("correct"), result("correct"), result("correct")], "id", "2026-11-20T10:00:00.000Z");
     expect(failed).toMatchObject({ passed: false, skills: ["V1.M06.A04"], failed: ["V1.M06.A04"] });
+  });
+
+  it("«Lo so già» di V1.M07 usa i generatori dei sistemi, e i loro esercizi si generano", () => {
+    const plan = knownCheckPlan("V1.M07");
+    expect(plan.items.map((item) => item.generator)).toEqual(["V1.M07.A01.g1", "V1.M07.A02.g1", "V1.M07.A03.g1", "V1.M07.A04.g1", "V1.M07.A05.g1"]);
+    expect(skillsOfModule("V1.M07")).toEqual(["V1.M07.A01", "V1.M07.A02", "V1.M07.A03", "V1.M07.A04", "V1.M07.A05", "V1.M07.A06"]);
+    for (const item of plan.items) {
+      const generator = findGenerator(item.generator);
+      expect(generator, item.generator).toBeDefined();
+      if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
+    }
   });
 });
