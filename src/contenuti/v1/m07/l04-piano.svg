@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <title>Piano cartesiano con i quattro quadranti e i punti P, Q, R, S</title>
+  <!-- Unità: 30 unità del disegno. Origine in (160; 120). -->
+  <line class="fig-sottile" x1="40" y1="117" x2="40" y2="123"/>
+  <line class="fig-sottile" x1="70" y1="117" x2="70" y2="123"/>
+  <line class="fig-sottile" x1="100" y1="117" x2="100" y2="123"/>
+  <line class="fig-sottile" x1="130" y1="117" x2="130" y2="123"/>
+  <line class="fig-sottile" x1="190" y1="117" x2="190" y2="123"/>
+  <line class="fig-sottile" x1="220" y1="117" x2="220" y2="123"/>
+  <line class="fig-sottile" x1="250" y1="117" x2="250" y2="123"/>
+  <line class="fig-sottile" x1="280" y1="117" x2="280" y2="123"/>
+  <line class="fig-sottile" x1="157" y1="210" x2="163" y2="210"/>
+  <line class="fig-sottile" x1="157" y1="180" x2="163" y2="180"/>
+  <line class="fig-sottile" x1="157" y1="150" x2="163" y2="150"/>
+  <line class="fig-sottile" x1="157" y1="90" x2="163" y2="90"/>
+  <line class="fig-sottile" x1="157" y1="60" x2="163" y2="60"/>
+  <line class="fig-sottile" x1="157" y1="30" x2="163" y2="30"/>
+  <line class="fig-linea" x1="12" y1="120" x2="306" y2="120"/>
+  <polygon class="fig-pieno" points="312,120 302,116 302,124"/>
+  <line class="fig-linea" x1="160" y1="228" x2="160" y2="14"/>
+  <polygon class="fig-pieno" points="160,8 156,18 164,18"/>
+  <text class="fig-testo-corsivo" x="300" y="138">x</text>
+  <text class="fig-testo-corsivo" x="168" y="16">y</text>
+  <text class="fig-testo-corsivo" x="146" y="136">O</text>
+  <text class="fig-testo" x="280" y="40">I</text>
+  <text class="fig-testo" x="28" y="40">II</text>
+  <text class="fig-testo" x="24" y="214">III</text>
+  <text class="fig-testo" x="276" y="214">IV</text>
+  <line class="fig-tratteggio" x1="250" y1="60" x2="250" y2="120"/>
+  <line class="fig-tratteggio" x1="250" y1="60" x2="160" y2="60"/>
+  <text class="fig-testo" x="246" y="138">3</text>
+  <text class="fig-testo" x="146" y="65">2</text>
+  <circle class="fig-pieno" cx="250" cy="60" r="4"/>
+  <text class="fig-testo-corsivo" x="256" y="54">P</text>
+  <circle class="fig-pieno" cx="100" cy="90" r="4"/>
+  <text class="fig-testo-corsivo" x="84" y="84">Q</text>
+  <circle class="fig-pieno" cx="130" cy="180" r="4"/>
+  <text class="fig-testo-corsivo" x="114" y="194">R</text>
+  <circle class="fig-pieno" cx="220" cy="150" r="4"/>
+  <text class="fig-testo-corsivo" x="226" y="166">S</text>
+</svg>
