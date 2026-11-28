@@ -7,6 +7,7 @@ import l01 from "../../contenuti/v1/m07/l01.md";
 import l02 from "../../contenuti/v1/m07/l02.md";
 import l03 from "../../contenuti/v1/m07/l03.md";
 import l04 from "../../contenuti/v1/m07/l04.md";
+import l05 from "../../contenuti/v1/m07/l05.md";
 import l04Piano from "../../contenuti/v1/m07/l04-piano.svg";
 
 export default defineModule("V1.M07", {
@@ -15,6 +16,7 @@ export default defineModule("V1.M07", {
     "V1.M07.L02": l02,
     "V1.M07.L03": l03,
     "V1.M07.L04": l04,
+    "V1.M07.L05": l05,
   },
   figures: {
     "v1/m07/l04-piano.svg": l04Piano,
