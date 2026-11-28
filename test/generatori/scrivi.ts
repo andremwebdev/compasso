@@ -69,3 +69,21 @@ export function solutionsText(set: SolutionSet, variable = "x"): string {
     })
     .join(" ∨ ");
 }
+
+/**
+ * Un insieme di numeri reali come lo scrive Andrea con il livello Insiemi: «(-∞; 3] ∪ {5}», «∅», «ℝ».
+ * I punti isolati tra graffe, gli estremi in testo semplice (frazioni con la barra, radici con sqrt).
+ */
+export function setText(set: SolutionSet): string {
+  if (set.kind !== "realset") throw new Error("setText: insieme periodico.");
+  if (set.pieces.length === 0) return "∅";
+  return set.pieces
+    .map((piece) => {
+      if (piece.lower === "-inf" && piece.upper === "+inf") return "ℝ";
+      if (typeof piece.lower !== "string" && piece.lower === piece.upper) return `{${plainText(piece.lower)}}`;
+      const lower = piece.lower === "-inf" ? "-∞" : typeof piece.lower === "string" ? "+∞" : plainText(piece.lower);
+      const upper = piece.upper === "+inf" ? "+∞" : typeof piece.upper === "string" ? "-∞" : plainText(piece.upper);
+      return `${piece.lowerClosed ? "[" : "("}${lower}; ${upper}${piece.upperClosed ? "]" : ")"}`;
+    })
+    .join(" ∪ ");
+}

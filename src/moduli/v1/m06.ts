@@ -10,6 +10,7 @@ import l04 from "../../contenuti/v1/m06/l04.md";
 import l05 from "../../contenuti/v1/m06/l05.md";
 import l06 from "../../contenuti/v1/m06/l06.md";
 import l07 from "../../contenuti/v1/m06/l07.md";
+import a01g1 from "../../generatori/v1/m06/a01-g1";
 import a04g1 from "../../generatori/v1/m06/a04-g1";
 
 export default defineModule("V1.M06", {
@@ -23,6 +24,7 @@ export default defineModule("V1.M06", {
     "V1.M06.L07": l07,
   },
   generators: [
+    a01g1,
     a04g1,
   ],
 });
