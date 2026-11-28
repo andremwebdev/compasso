@@ -435,6 +435,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M07.A04.g1", 2, 2, "Le due equazioni del sistema\n\n$$\\begin{cases} -x - 2y = -5 \\\\ -3x - 6y = -2 \\end{cases}$$\n\nsono due rette del piano cartesiano. Quale affermazione è vera?"],
   ["V1.M07.A04.g1", 3, 1, "Le due equazioni del sistema\n\n$$\\begin{cases} 2y = -8 \\\\ -x - 4y = 21 \\end{cases}$$\n\nsono due rette del piano cartesiano. Quale affermazione è vera?"],
   ["V1.M07.A04.g1", 3, 2, "Le due equazioni del sistema\n\n$$\\begin{cases} 2x - y = -12 \\\\ -2y = -4 \\end{cases}$$\n\nsono due rette del piano cartesiano. Quale affermazione è vera?"],
+  ["V1.M07.A05.g1", 1, 1, "Risolvi il sistema\n\n$$\\begin{cases} y = x^{2} \\\\ -3x + y = -2 \\end{cases}$$\n\nScrivi le soluzioni nelle caselle: una coppia $(x;\\ y)$ per riga, con la $x$ minore nella prima riga."],
+  ["V1.M07.A05.g1", 1, 2, "Risolvi il sistema\n\n$$\\begin{cases} y = x^{2} \\\\ -5x - y = 6 \\end{cases}$$\n\nScrivi le soluzioni nelle caselle: una coppia $(x;\\ y)$ per riga, con la $x$ minore nella prima riga."],
+  ["V1.M07.A05.g1", 2, 1, "Risolvi il sistema\n\n$$\\begin{cases} x^{2} + y^{2} = 10 \\\\ -x - 2y = -5 \\end{cases}$$\n\nScrivi le soluzioni nelle caselle: una coppia $(x;\\ y)$ per riga, con la $x$ minore nella prima riga."],
+  ["V1.M07.A05.g1", 2, 2, "Risolvi il sistema\n\n$$\\begin{cases} x^{2} + y^{2} = 5 \\\\ x - y = -3 \\end{cases}$$\n\nScrivi le soluzioni nelle caselle: una coppia $(x;\\ y)$ per riga, con la $x$ minore nella prima riga."],
+  ["V1.M07.A05.g1", 3, 1, "Risolvi il sistema\n\n$$\\begin{cases} -4x + y = -4 \\\\ y = x^{2} \\end{cases}$$\n\nScrivi la soluzione nelle caselle: prima la $x$, poi la $y$."],
+  ["V1.M07.A05.g1", 3, 2, "Risolvi il sistema\n\n$$\\begin{cases} -8x - y = 16 \\\\ y = x^{2} \\end{cases}$$\n\nScrivi la soluzione nelle caselle: prima la $x$, poi la $y$."],
 ];
 
 describe("semi congelati", () => {

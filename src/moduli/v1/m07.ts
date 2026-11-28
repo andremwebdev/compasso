@@ -13,6 +13,7 @@ import a01g1 from "../../generatori/v1/m07/a01-g1";
 import a02g1 from "../../generatori/v1/m07/a02-g1";
 import a03g1 from "../../generatori/v1/m07/a03-g1";
 import a04g1 from "../../generatori/v1/m07/a04-g1";
+import a05g1 from "../../generatori/v1/m07/a05-g1";
 import l04Piano from "../../contenuti/v1/m07/l04-piano.svg";
 
 export default defineModule("V1.M07", {
@@ -27,5 +28,5 @@ export default defineModule("V1.M07", {
   figures: {
     "v1/m07/l04-piano.svg": l04Piano,
   },
-  generators: [a01g1, a02g1, a03g1, a04g1],
+  generators: [a01g1, a02g1, a03g1, a04g1, a05g1],
 });
