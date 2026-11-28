@@ -411,6 +411,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M03.A11.g1", 2, 2, "Senza calcolatrice: quale di questi numeri è il maggiore? $\\sqrt[4]{20}$, $\\sqrt[4]{60}$, $\\sqrt[4]{48}$ e $\\sqrt{12}$."],
   ["V1.M03.A11.g1", 3, 1, "Senza calcolatrice: quale di questi numeri è il maggiore? $5^{30}$, $3^{40}$, $11^{10}$ e $10^{20}$."],
   ["V1.M03.A11.g1", 3, 2, "Senza calcolatrice: quale di questi numeri è il maggiore? $3^{40}$, $2^{60}$, $5^{40}$ e $10^{20}$."],
+  ["V1.M07.A01.g1", 1, 1, "Risolvi il sistema con il metodo di sostituzione:\n\n$$\\begin{cases} x + 4y = 17 \\\\ 4x + y = -7 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M07.A01.g1", 1, 2, "Risolvi il sistema con il metodo di sostituzione:\n\n$$\\begin{cases} x + 4y = -5 \\\\ x + y = 1 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M07.A01.g1", 2, 1, "Risolvi il sistema con il metodo di riduzione:\n\n$$\\begin{cases} 5x - 4y = 30 \\\\ -4x + 3y = -23 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M07.A01.g1", 2, 2, "Risolvi il sistema con il metodo di riduzione:\n\n$$\\begin{cases} 2x - 5y = 0 \\\\ -3x + 3y = 9 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M07.A01.g1", 3, 1, "Risolvi il sistema con il metodo di riduzione:\n\n$$\\begin{cases} \\frac{x}{4} - \\frac{y}{3} = -3 \\\\ 4\\left(x + 1\\right) - 3y = -30 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M07.A01.g1", 3, 2, "Risolvi il sistema con il metodo di riduzione:\n\n$$\\begin{cases} \\frac{x}{5} - \\frac{y}{2} = 0 \\\\ 4\\left(y - 3\\right) + 2x = 6 \\end{cases}$$\n\nScrivi la soluzione nelle caselle, nell'ordine $x$, $y$."],
 ];
 
 describe("semi congelati", () => {

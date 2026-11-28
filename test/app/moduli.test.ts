@@ -288,9 +288,11 @@ describe("tastiera matematica", () => {
     expect(opened("V3.M03.A01.g1")).toBe("base");
     // Ogni livello di apertura è tra quelli mostrati; «Matrici» solo con le caselle.
     for (const generator of generators) {
-      const setup = keyboardFor(generateExercise(generator, 1, 0).answer);
+      const answer = generateExercise(generator, 1, 0).answer;
+      const setup = keyboardFor(answer);
       expect(setup.levels, generator.code).toContain(setup.initial);
-      expect(setup.levels.includes("lineare"), generator.code).toBe(generator.code.startsWith("V3.M02"));
+      // Le caselle non sono più solo di V3.M02: anche i sistemi di V1.M07 rispondono con un vettore.
+      expect(setup.levels.includes("lineare"), generator.code).toBe(answer.kind === "matrix");
     }
   });
 
