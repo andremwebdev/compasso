@@ -477,6 +477,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M08.A05.g1", 2, 2, "Trova l'inversa di $f(x) = \\frac{3 - 3x}{2x + 1}$ e scrivi $f^{-1}(x)$."],
   ["V1.M08.A05.g1", 3, 1, "Trova l'inversa di $f(x) = \\frac{5x + 5}{x - 2}$ e scrivi $f^{-1}(x)$."],
   ["V1.M08.A05.g1", 3, 2, "Trova l'inversa di $f(x) = \\frac{5x - 7}{2x - 4}$ e scrivi $f^{-1}(x)$."],
+  ["V1.M08.A06.g1", 1, 1, "Sia $f(x) = 3x - 5$. L'affermazione «$f$ è strettamente crescente in $\\mathbb{R}$» è vera o falsa?"],
+  ["V1.M08.A06.g1", 1, 2, "Sia $f(x) = -4x + 3$. L'affermazione «$f$ è strettamente decrescente in $\\mathbb{R}$» è vera o falsa?"],
+  ["V1.M08.A06.g1", 2, 1, "Sia $f(x) = \\frac{x^{2}}{x^{2} + 8}$. L'affermazione «$f$ è pari» è vera o falsa?"],
+  ["V1.M08.A06.g1", 2, 2, "Sia $f(x) = \\frac{x^{2}}{x^{2} + 7}$. L'affermazione «$f$ è pari» è vera o falsa?"],
+  ["V1.M08.A06.g1", 3, 1, "Sia $f(x) = \\frac{3}{x - 2}$. L'affermazione «$f$ è strettamente decrescente in $\\left(-\\infty; 2\\right)$» è vera o falsa?"],
+  ["V1.M08.A06.g1", 3, 2, "Sia $f(x) = x\\left|x\\right| + 3x$. L'affermazione «$f$ è dispari» è vera o falsa?"],
 ];
 
 describe("semi congelati", () => {
