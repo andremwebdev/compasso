@@ -483,6 +483,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M08.A06.g1", 2, 2, "Sia $f(x) = \\frac{x^{2}}{x^{2} + 7}$. L'affermazione «$f$ è pari» è vera o falsa?"],
   ["V1.M08.A06.g1", 3, 1, "Sia $f(x) = \\frac{3}{x - 2}$. L'affermazione «$f$ è strettamente decrescente in $\\left(-\\infty; 2\\right)$» è vera o falsa?"],
   ["V1.M08.A06.g1", 3, 2, "Sia $f(x) = x\\left|x\\right| + 3x$. L'affermazione «$f$ è dispari» è vera o falsa?"],
+  ["V1.M08.A07.g1", 1, 1, "Sia $f(x) = x^{3} + 2$. L'affermazione $\\operatorname{Im} f = \\left[2; +\\infty\\right)$ è vera o falsa?"],
+  ["V1.M08.A07.g1", 1, 2, "L'affermazione «$f(x) = x^{3}$ è una funzione dispari» è vera o falsa?"],
+  ["V1.M08.A07.g1", 2, 1, "L'affermazione «$f(x) = \\frac{4}{x}$ è strettamente decrescente nel suo dominio» è vera o falsa?"],
+  ["V1.M08.A07.g1", 2, 2, "Trova la funzione lineare $f(x) = mx + q$ con $f(3) = -3$ e $f(9) = -7$."],
+  ["V1.M08.A07.g1", 3, 1, "Sia $f(x) = x^{6} + 2$. L'affermazione $\\operatorname{Im} f = \\mathbb{R}$ è vera o falsa?"],
+  ["V1.M08.A07.g1", 3, 2, "Trova la funzione lineare $f(x) = mx + q$ con $f(-8) = -10$ e $f(-4) = -2$."],
 ];
 
 describe("semi congelati", () => {
