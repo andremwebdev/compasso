@@ -471,6 +471,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M08.A04.g1", 2, 2, "Siano $f(t) = \\sqrt{t}$ e $g(x) = 16 - x^{2}$. Trova il dominio di $f \\circ g$."],
   ["V1.M08.A04.g1", 3, 1, "Siano $f(t) = \\sqrt{t}$ e $g(x) = 25 - x^{2}$. Trova il dominio di $f \\circ g$."],
   ["V1.M08.A04.g1", 3, 2, "Siano $f(t) = t^{2}$ e $g(x) = \\sqrt{x + 2}$. Trova il dominio di $f \\circ g$."],
+  ["V1.M08.A05.g1", 1, 1, "Trova l'inversa di $f(x) = -3x - 7$ e scrivi $f^{-1}(x)$."],
+  ["V1.M08.A05.g1", 1, 2, "Trova l'inversa di $f(x) = -3x - 5$ e scrivi $f^{-1}(x)$."],
+  ["V1.M08.A05.g1", 2, 1, "Trova l'inversa di $f(x) = \\frac{4x - 5}{5}$ e scrivi $f^{-1}(x)$."],
+  ["V1.M08.A05.g1", 2, 2, "Trova l'inversa di $f(x) = \\frac{3 - 3x}{2x + 1}$ e scrivi $f^{-1}(x)$."],
+  ["V1.M08.A05.g1", 3, 1, "Trova l'inversa di $f(x) = \\frac{5x + 5}{x - 2}$ e scrivi $f^{-1}(x)$."],
+  ["V1.M08.A05.g1", 3, 2, "Trova l'inversa di $f(x) = \\frac{5x - 7}{2x - 4}$ e scrivi $f^{-1}(x)$."],
 ];
 
 describe("semi congelati", () => {
