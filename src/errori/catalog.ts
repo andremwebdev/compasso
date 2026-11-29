@@ -653,6 +653,14 @@ export const errorCatalog = [
     example: tex`Con $f(x) = x+1$ e $g(x) = x^2$: $(f\circ g)(x) = x^2+1$, mentre $(g\circ f)(x) = (x+1)^2 = x^2+2x+1$.`,
     reference: "V1.M08",
   },
+  {
+    code: "FUNZ.DOMINIO_CODOMINIO",
+    name: "Iniettività o suriettività giudicate senza dominio e codominio",
+    category: "FUNZ",
+    explanation: tex`Se una funzione è iniettiva dipende dal dominio, se è suriettiva dipende dal codominio: la stessa formula con insiemi diversi può dare risposte diverse. Prima di decidere si guardano gli insiemi scritti in $f\colon A \to B$, non solo la formula.`,
+    example: tex`$f(x) = x^2$ da $[0;+\infty)$ a $[0;+\infty)$ è biiettiva: con $x_1, x_2 \ge 0$, da $x_1^2 = x_2^2$ viene $x_1 = x_2$, e ogni $y \ge 0$ è $f(\sqrt y)$. La stessa formula da $\mathbb{R}$ a $\mathbb{R}$ non è né iniettiva ($f(-2) = f(2)$) né suriettiva ($-1$ non è raggiunto).`,
+    reference: "V1.M08",
+  },
 
   // ───────────────────────────── TRIG: trigonometria ─────────────────────────────
   {

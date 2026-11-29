@@ -493,6 +493,17 @@ def _():
     assert ne(f(g(x)), g(f(x)))
 
 
+
+@check("FUNZ.DOMINIO_CODOMINIO")
+def _():
+    f = lambda value: value**2
+    # Da [0; +∞) a [0; +∞): l'unica controimmagine di y ≥ 0 nel dominio è √y.
+    for k in range(0, 10):
+        assert [s for s in solve(Eq(f(x), k), x) if s >= 0] == [sqrt(k)]
+    # Da ℝ a ℝ: f(−2) = f(2), e −1 non è raggiunto.
+    assert f(-2) == f(2) == 4
+    assert solveset(Eq(f(x), -1), x, S.Reals) == S.EmptySet
+
 # ───────────────────────────── TRIG ─────────────────────────────
 
 

@@ -457,6 +457,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | FUNZ.TRASLAZIONE\_ORIZZONTALE | Traslazione orizzontale al contrario | f(x+a) con a > 0 trasla verso sinistra | V1.M08 |
 | FUNZ.INVERSA\_RECIPROCO | Inversa confusa con il reciproco | f⁻¹ è la funzione inversa, non 1/f | V1.M08 |
 | FUNZ.ORDINE\_COMPOSIZIONE | Ordine della composizione scambiato | (f∘g)(x) = f(g(x)): prima g, poi f | V1.M08 |
+| FUNZ.DOMINIO\_CODOMINIO | Iniettività o suriettività giudicate senza dominio e codominio | iniettiva dipende dal dominio, suriettiva dal codominio | V1.M08 |
 | TRIG.GRADI\_RADIANTI | Gradi e radianti confusi | 180° = π radianti | V1.M10 |
 | TRIG.PERIODICITA | Periodicità dimenticata | Le soluzioni si ripetono: + 2kπ (+ kπ per la tangente) | V1.M10 |
 | TRIG.SOLUZIONI\_PERSE | Seconda soluzione nel periodo persa | sin x = a con \|a\| < 1 ha due soluzioni in \[0, 2π) | V1.M10 |

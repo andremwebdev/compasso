@@ -459,6 +459,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M08.A02.g1", 2, 2, "Trova il dominio naturale di $f(x) = \\frac{\\sqrt{x - 5}}{x - 7}$."],
   ["V1.M08.A02.g1", 3, 1, "Trova il dominio naturale di $f(x) = \\frac{1}{\\sqrt{2x - 8}}$."],
   ["V1.M08.A02.g1", 3, 2, "Trova il dominio naturale di $f(x) = \\sqrt{\\frac{x + 2}{x - 2}}$."],
+  ["V1.M08.A03.g1", 1, 1, "Sia $f\\colon \\mathbb{R} \\to \\mathbb{R}$, $f(x) = x^{2} + 1$. L'affermazione $\\operatorname{Im} f = \\left[1; +\\infty\\right)$ è vera o falsa?"],
+  ["V1.M08.A03.g1", 1, 2, "Sia $f\\colon \\mathbb{R} \\to \\mathbb{R}$, $f(x) = x^{2} - 5$. L'affermazione $\\operatorname{Im} f = \\left[0; +\\infty\\right)$ è vera o falsa?"],
+  ["V1.M08.A03.g1", 2, 1, "Sia $f\\colon \\left[-4; +\\infty\\right) \\to \\mathbb{R}$, $f(x) = \\left(x + 4\\right)^{2} - 2$. L'affermazione «$f$ è suriettiva» è vera o falsa?"],
+  ["V1.M08.A03.g1", 2, 2, "Sia $f\\colon \\mathbb{R} \\to \\left[1; +\\infty\\right)$, $f(x) = \\left(x - 3\\right)^{2} + 1$. L'affermazione $\\operatorname{Im} f = \\left[1; +\\infty\\right)$ è vera o falsa?"],
+  ["V1.M08.A03.g1", 3, 1, "Sia $f\\colon \\left[-3; 1\\right] \\to \\left[-1; 7\\right]$, $f(x) = 2x + 5$. L'affermazione «$f$ è iniettiva» è vera o falsa?"],
+  ["V1.M08.A03.g1", 3, 2, "Sia $f\\colon \\left[-2; 1\\right] \\to \\left[-6; 3\\right]$, $f(x) = 3x$. L'affermazione «$f$ è iniettiva» è vera o falsa?"],
 ];
 
 describe("semi congelati", () => {
