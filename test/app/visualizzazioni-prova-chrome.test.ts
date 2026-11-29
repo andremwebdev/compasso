@@ -59,7 +59,6 @@ const themeColor = (name: string) =>
 
 /** Le visualizzazioni della lezione di prova, nell'ordine: il selettore del loro contenitore. */
 const VIS = {
-  transforms: ".vis:has(.vis-trasformazioni)",
   expLog: ".vis:has(.vis-esplog)",
   circle: ".vis:has(.vis-circonferenza)",
   conics: ".vis:has(.vis-coniche)",
@@ -129,27 +128,6 @@ describe("visualizzazioni in Chrome (lezione di prova)", () => {
         expect(base.x + base.width).toBeLessThanOrEqual(frame.x + frame.width + 0.5);
       }
       for (const size of [...layout.grips, ...layout.buttons, ...layout.sliders]) expect(size).toBeGreaterThanOrEqual(43.5);
-
-      // ── VIS.trasformazioni-funzioni: c = 1 all'inizio; P' trascinato di 2 unità a destra e 1 in basso.
-      {
-        const vis = VIS.transforms;
-        expect(await latex(page, vis, ".vis-formula")).toBe(String.raw`y = \left(x - 1\right)^{2}`);
-        const colors = await page.evaluate<{ curve: string; blue: string; grip: string; orange: string }>(`({
-          curve: getComputedStyle(document.querySelector("${vis} .vis-curva-trasformata")).stroke, blue: ${themeColor("--blu")},
-          grip: getComputedStyle(document.querySelector("${vis} .vis-maniglia-segno")).fill, orange: ${themeColor("--arancio")},
-        })`);
-        expect(colors.curve).toBe(colors.blue);
-        expect(colors.grip).toBe(colors.orange);
-        const unit = (await box(page, vis, ".vis-piano .grafico-disegno svg")).width / 320 * (308 / 12); // pixel per unità di x
-        await dragHandle(page, vis, ".vis-maniglia-punto .vis-maniglia-segno", 2 * unit, (228 / 8) * (unit / (308 / 12)));
-        expect(await latex(page, vis, ".vis-formula")).toBe(String.raw`y = \left(x - 3\right)^{2} - 1`);
-        expect(await page.evaluate<string>(`document.querySelector("${vis} .vis-passi").textContent`)).toContain("verso destra");
-        // Un pulsante: la funzione 1/x, con il suo asintoto spostato.
-        await page.evaluate(`document.querySelectorAll("${vis} .vis-pulsante")[3].click()`);
-        await pause(50);
-        expect(await latex(page, vis, ".vis-formula")).toBe(String.raw`y = \frac{1}{x - 3} - 1`);
-        expect(await page.evaluate<number>(`document.querySelectorAll("${vis} .vis-sopra .vis-asintoto").length`)).toBe(1);
-      }
 
       // ── VIS.esponenziale-logaritmo: P trascinato di un'unità a sinistra (t = 0); base 1/2 col cursore.
       {

@@ -7,7 +7,7 @@ Ogni scheda dice: che cosa si manipola, che cosa si vede, i parametri che una le
 | Codice | Modulo | Stato |
 | --- | --- | --- |
 | `VIS.disequazioni-grafico` | V1.M06 | fatta (visualizzazioni parte 1) |
-| `VIS.trasformazioni-funzioni` | V1.M08 | fatta (visualizzazioni parte 2; non ancora in una lezione) |
+| `VIS.trasformazioni-funzioni` | V1.M08 | fatta (visualizzazioni parte 2); in `V1.M08.L08` |
 | `VIS.esponenziale-logaritmo` | V1.M09 | fatta (visualizzazioni parte 2; non ancora in una lezione) |
 | `VIS.circonferenza-goniometrica` | V1.M10 | fatta (visualizzazioni parte 2; non ancora in una lezione) |
 | `VIS.coniche-parametri` | V1.M12 | fatta (visualizzazioni parte 2; non ancora in una lezione) |
@@ -84,7 +84,7 @@ Il grado al più 2 garantisce che gli zeri di $N(x) - k\,D(x)$ il motore li trov
 
 **Lezioni che la usano**
 
-- `V1.M08.L08` «Trasformazioni dei grafici» (quando sarà scritta): per esempio prima solo `cursori="c; d"` con $f(x) = x^2$ (traslazioni, il verso di $c$), poi tutti e quattro con le funzioni elementari di `V1.M08.L07`.
+- `V1.M08.L08` «Trasformazioni dei grafici»: due blocchi, prima `funzione="x^2" cursori="c; d"` (traslazioni, il verso di $c$), poi `funzione="x^2; abs(x); sqrt(x); 1/x"` con tutti e quattro i cursori. Prova in Chrome: `test/app/visualizzazioni-trasformazioni-chrome.test.ts`.
 - Candidata: `V1.M10.L04` (grafici di seno e coseno trasformati), con `funzione="sin(x); cos(x)"` e una finestra più larga.
 
 ## VIS.esponenziale-logaritmo
