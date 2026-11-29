@@ -465,6 +465,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M08.A03.g1", 2, 2, "Sia $f\\colon \\mathbb{R} \\to \\left[1; +\\infty\\right)$, $f(x) = \\left(x - 3\\right)^{2} + 1$. L'affermazione $\\operatorname{Im} f = \\left[1; +\\infty\\right)$ è vera o falsa?"],
   ["V1.M08.A03.g1", 3, 1, "Sia $f\\colon \\left[-3; 1\\right] \\to \\left[-1; 7\\right]$, $f(x) = 2x + 5$. L'affermazione «$f$ è iniettiva» è vera o falsa?"],
   ["V1.M08.A03.g1", 3, 2, "Sia $f\\colon \\left[-2; 1\\right] \\to \\left[-6; 3\\right]$, $f(x) = 3x$. L'affermazione «$f$ è iniettiva» è vera o falsa?"],
+  ["V1.M08.A04.g1", 1, 1, "Siano $f(x) = x^{2} - 2$ e $g(x) = -x - 4$. Calcola $(f \\circ g)(-1)$."],
+  ["V1.M08.A04.g1", 1, 2, "Siano $f(x) = x^{2} + 4$ e $g(x) = -x - 3$. Scrivi la formula di $(f \\circ g)(x)$."],
+  ["V1.M08.A04.g1", 2, 1, "Siano $f(t) = \\sqrt{t}$ e $g(x) = 1 - x$. Trova il dominio di $f \\circ g$."],
+  ["V1.M08.A04.g1", 2, 2, "Siano $f(t) = \\sqrt{t}$ e $g(x) = 16 - x^{2}$. Trova il dominio di $f \\circ g$."],
+  ["V1.M08.A04.g1", 3, 1, "Siano $f(t) = \\sqrt{t}$ e $g(x) = 25 - x^{2}$. Trova il dominio di $f \\circ g$."],
+  ["V1.M08.A04.g1", 3, 2, "Siano $f(t) = t^{2}$ e $g(x) = \\sqrt{x + 2}$. Trova il dominio di $f \\circ g$."],
 ];
 
 describe("semi congelati", () => {
