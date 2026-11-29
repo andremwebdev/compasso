@@ -127,4 +127,15 @@ describe("serie di esercizi e «Lo so già»", () => {
       if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
     }
   });
+
+  it("«Lo so già» di V1.M08 usa i generatori delle funzioni, e i loro esercizi si generano", () => {
+    const plan = knownCheckPlan("V1.M08");
+    expect(plan.items.map((item) => item.generator)).toEqual(["V1.M08.A01.g1", "V1.M08.A02.g1", "V1.M08.A03.g1", "V1.M08.A04.g1", "V1.M08.A05.g1"]);
+    expect(skillsOfModule("V1.M08")).toEqual(["V1.M08.A01", "V1.M08.A02", "V1.M08.A03", "V1.M08.A04", "V1.M08.A05", "V1.M08.A06", "V1.M08.A07", "V1.M08.A08", "V1.M08.A09"]);
+    for (const item of plan.items) {
+      const generator = findGenerator(item.generator);
+      expect(generator, item.generator).toBeDefined();
+      if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
+    }
+  });
 });

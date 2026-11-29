@@ -376,6 +376,14 @@ Per i riordini non c'è ancora un riferimento (per la scelta multipla scritta a 
 - Due errori diversi possono dare la stessa risposta per **ogni** seme (rette coincidenti: il segno sbagliato e $0 \cdot x = 0$ letto $x = 0$ danno lo stesso punto): `distinctWrong…` ne tiene uno solo e l'estrazione non finisce mai. Si conta prima, su carta, quante risposte diverse restano per ogni forma.
 - Scelta tra affermazioni (verdetti con dei numeri dentro): le affermazioni si scrivono tutte con la stessa funzione (`statement`), così le opzioni si somigliano e la verifica confronta il testo esatto.
 
+**Trappole emerse con i generatori di V1.M08.**
+
+- Vero o falso con una teoria (iniettività, parità, proprietà delle funzioni elementari): si sceglie prima il **tipo** di affermazione, poi la verità, poi la configurazione; scegliendo la configurazione per prima, le forme con più affermazioni possibili pesano troppo (in `A03` l'immagine usciva quasi sempre).
+- Un caso particolare può rendere vera un'affermazione nata come falsa: con $m = -1$ il punto $(q;\ 0)$ sta davvero sul grafico di $mx + q$ (`A07`); una funzione inversa di sé stessa ($4 - x$, $\frac{2x + 1}{x - 2}$) ha per risposta il testo (`A05`). La verifica per punti li trova: si escludono alla fonte.
+- Coordinate di un punto: risposta `matrix` a una colonna, come i sistemi di V1.M07 (`A08`). Valori di un parametro: risposta `set` con `variable: "k"` (`A09`).
+- `surdAt` valuta anche $|x|$ e le radici quadrate di razionali, ma lancia un errore con le radici cubiche: per la verifica di $\sqrt[3]{x}$ si usa `evaluate` con una tolleranza (`A07`).
+- Ricalcolo con sympy: `parse_latex` legge `\sqrt[3]{x}` come $x^{1/3}$ (radice principale, complessa per $x < 0$): per il dominio si usa `real_root`; `is_monotonic` e `is_strictly_increasing` sbagliano con gli estremi chiusi, meglio contare le controimmagini con `solveset`.
+
 ## Come scrivere una lezione
 
 La sintassi è fissa; la legge e la controlla `src/contenuti/formato/` (`parseLesson`), che dice riga e motivo di ogni problema. **La lezione di riferimento è `src/contenuti/v1/m06/l04.md` (disequazioni fratte): una lezione nuova si scrive tenendola aperta accanto.**
@@ -642,7 +650,7 @@ Le visualizzazioni sono undici, con codici fissi (specifica, sezione 11): non se
 
 ## Catalogo degli errori
 
-Il catalogo è in `src/errori/` (`catalog.ts`): 65 voci iniziali in 12 categorie, dalla specifica, sezione 5, più quelle aggiunte con i generatori (7 nella sessione 3, 5 nella sessione E1 per limiti e Taylor, 18 nella sessione E2 per integrali, convergenza ed equazioni differenziali, 2 su decisione di Andrea, 4 di logica e insiemi con le lezioni di V1.M01, 6 con i loro generatori, 4 di calcolo con le lezioni di V1.M02, 4 di calcolo con i loro generatori, 7 di calcolo con i generatori di V1.M03, 1 di algebra con i generatori di V1.M04, 9 di algebra con i generatori di V1.M05, 1 di algebra con i generatori di V1.M07: oggi sono 133).
+Il catalogo è in `src/errori/` (`catalog.ts`): 65 voci iniziali in 12 categorie, dalla specifica, sezione 5, più quelle aggiunte con i generatori (7 nella sessione 3, 5 nella sessione E1 per limiti e Taylor, 18 nella sessione E2 per integrali, convergenza ed equazioni differenziali, 2 su decisione di Andrea, 4 di logica e insiemi con le lezioni di V1.M01, 6 con i loro generatori, 4 di calcolo con le lezioni di V1.M02, 4 di calcolo con i loro generatori, 7 di calcolo con i generatori di V1.M03, 1 di algebra con i generatori di V1.M04, 9 di algebra con i generatori di V1.M05, 1 di algebra con i generatori di V1.M07, 4 di funzioni con i generatori di V1.M08: oggi sono 137).
 
 - **Prima di aggiungere un errore, controllare che non esista già**: cercare per nome e per descrizione, non solo per codice. Due voci per lo stesso errore spezzano i dati di Andrea.
 - Un codice ha la forma `CATEGORIA.NOME` (maiuscole, cifre e trattino basso). La categoria deve essere una delle dodici di `errorCategories`.
