@@ -447,6 +447,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M07.A06.g1", 2, 2, "Sara divide $1100$ euro tra due libretti di risparmio: il primo rende il $3\\%$ all'anno, il secondo il $5\\%$. Dopo un anno gli interessi sono in tutto $41$ euro. Quanto ha messo sul primo e quanto sul secondo?\n\nScrivi nelle caselle, nell'ordine, gli euro messi sul primo e quelli messi sul secondo."],
   ["V1.M07.A06.g1", 3, 1, "Senza sconti, una giacca e un paio di scarpe costano in tutto $130$ euro. Con lo sconto del $30\\%$ su una giacca e del $10\\%$ su un paio di scarpe si pagano $107$ euro. Quanto costano, senza sconto, una giacca e un paio di scarpe?\n\nScrivi nelle caselle, nell'ordine, i due prezzi senza sconto, in euro: prima una giacca, poi un paio di scarpe."],
   ["V1.M07.A06.g1", 3, 2, "Senza sconti, una bicicletta e un casco costano in tutto $280$ euro. Con lo sconto del $50\\%$ su una bicicletta e del $30\\%$ su un casco si pagano $164$ euro. Quanto costano, senza sconto, una bicicletta e un casco?\n\nScrivi nelle caselle, nell'ordine, i due prezzi senza sconto, in euro: prima una bicicletta, poi un casco."],
+  ["V1.M08.A01.g1", 1, 1, "Sia $f(x) = 2x^{2} + 3x - 4$. Calcola $f\\left(-2\\right)$."],
+  ["V1.M08.A01.g1", 1, 2, "Sia $f(x) = 2x^{2} - x - 4$. Calcola $f\\left(-1\\right)$."],
+  ["V1.M08.A01.g1", 2, 1, "Sia $f(x) = 4x^{2} - 5x - 5$. Calcola $f\\left(-\\frac{1}{5}\\right)$."],
+  ["V1.M08.A01.g1", 2, 2, "Sia $f(x) = 2x^{3} + x^{2} + 3x + 5$. Calcola $f\\left(-2\\right)$."],
+  ["V1.M08.A01.g1", 3, 1, "Sia $f(x) = 4x^{2} + 4x - 5$. Calcola $f\\left(-\\frac{3}{2}\\right)$."],
+  ["V1.M08.A01.g1", 3, 2, "Sia $f(x) = 3x^{2} - 2x + 1$. Calcola $f\\left(-\\frac{1}{4}\\right)$."],
 ];
 
 describe("semi congelati", () => {
