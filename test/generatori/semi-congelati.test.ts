@@ -453,6 +453,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M08.A01.g1", 2, 2, "Sia $f(x) = 2x^{3} + x^{2} + 3x + 5$. Calcola $f\\left(-2\\right)$."],
   ["V1.M08.A01.g1", 3, 1, "Sia $f(x) = 4x^{2} + 4x - 5$. Calcola $f\\left(-\\frac{3}{2}\\right)$."],
   ["V1.M08.A01.g1", 3, 2, "Sia $f(x) = 3x^{2} - 2x + 1$. Calcola $f\\left(-\\frac{1}{4}\\right)$."],
+  ["V1.M08.A02.g1", 1, 1, "Trova il dominio naturale di $f(x) = \\frac{x + 2}{x - 4}$."],
+  ["V1.M08.A02.g1", 1, 2, "Trova il dominio naturale di $f(x) = \\frac{x + 4}{x - 2}$."],
+  ["V1.M08.A02.g1", 2, 1, "Trova il dominio naturale di $f(x) = \\sqrt{-3x - 6}$."],
+  ["V1.M08.A02.g1", 2, 2, "Trova il dominio naturale di $f(x) = \\frac{\\sqrt{x - 5}}{x - 7}$."],
+  ["V1.M08.A02.g1", 3, 1, "Trova il dominio naturale di $f(x) = \\frac{1}{\\sqrt{2x - 8}}$."],
+  ["V1.M08.A02.g1", 3, 2, "Trova il dominio naturale di $f(x) = \\sqrt{\\frac{x + 2}{x - 2}}$."],
 ];
 
 describe("semi congelati", () => {
