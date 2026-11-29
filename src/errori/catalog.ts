@@ -661,6 +661,22 @@ export const errorCatalog = [
     example: tex`$f(x) = x^2$ da $[0;+\infty)$ a $[0;+\infty)$ è biiettiva: con $x_1, x_2 \ge 0$, da $x_1^2 = x_2^2$ viene $x_1 = x_2$, e ogni $y \ge 0$ è $f(\sqrt y)$. La stessa formula da $\mathbb{R}$ a $\mathbb{R}$ non è né iniettiva ($f(-2) = f(2)$) né suriettiva ($-1$ non è raggiunto).`,
     reference: "V1.M08",
   },
+  {
+    code: "FUNZ.DILATAZIONE_ORIZZONTALE",
+    name: "Dilatazione orizzontale al contrario",
+    category: "FUNZ",
+    explanation: tex`Il grafico di $f(bx)$, con $b > 0$, è quello di $f$ dilatato in orizzontale di fattore $\dfrac{1}{b}$: con $b > 1$ si **comprime**, le ascisse si dividono per $b$. Moltiplicarle per $b$ allarga il grafico invece di stringerlo.`,
+    example: tex`$f(x) = x^2 - 1$ ha gli zeri in $-1$ e $1$; $f(2x) = 4x^2 - 1$ li ha in $-\dfrac{1}{2}$ e $\dfrac{1}{2}$, non in $-2$ e $2$.`,
+    reference: "V1.M08",
+  },
+  {
+    code: "FUNZ.FATTORE_NON_RACCOLTO",
+    name: "Traslazione orizzontale letta senza raccogliere il coefficiente di x",
+    category: "FUNZ",
+    explanation: tex`In $f(bx - k)$ la traslazione orizzontale non è di $k$: si raccoglie $b$, $f\big(b(x - \tfrac{k}{b})\big)$, e la traslazione è di $\dfrac{k}{b}$.`,
+    example: tex`$\sqrt{2x - 4} = \sqrt{2(x - 2)}$ parte dal punto $(2;0)$, dove il radicando vale zero: la traslazione è di $2$, non di $4$. Con $x = 4$ si ha $\sqrt{2 \cdot 4 - 4} = 2 \ne 0$.`,
+    reference: "V1.M08",
+  },
 
   // ───────────────────────────── TRIG: trigonometria ─────────────────────────────
   {

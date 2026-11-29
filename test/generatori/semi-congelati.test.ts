@@ -489,6 +489,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M08.A07.g1", 2, 2, "Trova la funzione lineare $f(x) = mx + q$ con $f(3) = -3$ e $f(9) = -7$."],
   ["V1.M08.A07.g1", 3, 1, "Sia $f(x) = x^{6} + 2$. L'affermazione $\\operatorname{Im} f = \\mathbb{R}$ è vera o falsa?"],
   ["V1.M08.A07.g1", 3, 2, "Trova la funzione lineare $f(x) = mx + q$ con $f(-8) = -10$ e $f(-4) = -2$."],
+  ["V1.M08.A08.g1", 1, 1, "Il grafico di $y = \\left|x + 5\\right| + 5$ si ottiene da quello di $y = \\left|x\\right|$. In quale punto va il vertice $(0;\\ 0)$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M08.A08.g1", 1, 2, "Il grafico di $y = \\left(x - 3\\right)^{2} + 6$ si ottiene da quello di $y = x^{2}$. In quale punto va il vertice $(0;\\ 0)$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M08.A08.g1", 2, 1, "Il punto $P(-2;\\ -8)$ sta sul grafico di $f(x) = x^{3}$. In quale punto va sul grafico di $y = 2\\left(x + 4\\right)^{3} + 3$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M08.A08.g1", 2, 2, "Il punto $P(-1;\\ -1)$ sta sul grafico di $f(x) = x^{3}$. In quale punto va sul grafico di $y = 2\\left(x + 5\\right)^{3} + 3$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M08.A08.g1", 3, 1, "Il punto $P(9;\\ 3)$ sta sul grafico di $f(x) = \\sqrt{x}$. In quale punto va sul grafico di $y = \\sqrt{3x + 6} - 1$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M08.A08.g1", 3, 2, "Il punto $P(2;\\ 4)$ sta sul grafico di $f(x) = x^{2}$. In quale punto va sul grafico di $y = -\\left(2x + 4\\right)^{2} - 3$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
 ];
 
 describe("semi congelati", () => {

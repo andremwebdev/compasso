@@ -504,6 +504,21 @@ def _():
     assert f(-2) == f(2) == 4
     assert solveset(Eq(f(x), -1), x, S.Reals) == S.EmptySet
 
+
+@check("FUNZ.DILATAZIONE_ORIZZONTALE")
+def _():
+    f = lambda value: value**2 - 1
+    assert expand(f(2 * x)) == 4 * x**2 - 1
+    assert set(solve(f(2 * x), x)) == {Rational(-1, 2), Rational(1, 2)}
+    assert set(solve(f(x), x)) == {-1, 1} and f(2 * 2) != 0
+
+
+@check("FUNZ.FATTORE_NON_RACCOLTO")
+def _():
+    g = lambda value: sqrt(2 * value - 4)
+    assert expand(2 * (x - 2)) == 2 * x - 4
+    assert g(2) == 0 and g(4) == 2 and g(4) != 0
+
 # ───────────────────────────── TRIG ─────────────────────────────
 
 
