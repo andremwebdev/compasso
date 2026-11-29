@@ -460,6 +460,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | FUNZ.DOMINIO\_CODOMINIO | Iniettività o suriettività giudicate senza dominio e codominio | iniettiva dipende dal dominio, suriettiva dal codominio | V1.M08 |
 | FUNZ.DILATAZIONE\_ORIZZONTALE | Dilatazione orizzontale al contrario | f(bx) con b > 1 comprime: le ascisse si dividono per b | V1.M08 |
 | FUNZ.FATTORE\_NON\_RACCOLTO | Traslazione orizzontale letta senza raccogliere il coefficiente di x | f(bx − k) = f(b(x − k/b)): la traslazione è di k/b | V1.M08 |
+| FUNZ.ORDINATA\_SOLUZIONE | Soluzione letta come ordinata del punto di intersezione | le soluzioni di f(x) = g(x) sono le ascisse delle intersezioni | V1.M08 |
 | TRIG.GRADI\_RADIANTI | Gradi e radianti confusi | 180° = π radianti | V1.M10 |
 | TRIG.PERIODICITA | Periodicità dimenticata | Le soluzioni si ripetono: + 2kπ (+ kπ per la tangente) | V1.M10 |
 | TRIG.SOLUZIONI\_PERSE | Seconda soluzione nel periodo persa | sin x = a con \|a\| < 1 ha due soluzioni in \[0, 2π) | V1.M10 |

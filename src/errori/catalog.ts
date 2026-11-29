@@ -677,6 +677,14 @@ export const errorCatalog = [
     example: tex`$\sqrt{2x - 4} = \sqrt{2(x - 2)}$ parte dal punto $(2;0)$, dove il radicando vale zero: la traslazione è di $2$, non di $4$. Con $x = 4$ si ha $\sqrt{2 \cdot 4 - 4} = 2 \ne 0$.`,
     reference: "V1.M08",
   },
+  {
+    code: "FUNZ.ORDINATA_SOLUZIONE",
+    name: "Soluzione letta come ordinata del punto di intersezione",
+    category: "FUNZ",
+    explanation: tex`Le soluzioni di $f(x) = g(x)$ (e gli estremi delle soluzioni di $f(x) > g(x)$) sono le **ascisse** dei punti di intersezione dei due grafici: si cercano sull'asse $x$. L'ordinata dice quanto valgono le due funzioni in quel punto, non dove sta.`,
+    example: tex`$y = x^2$ e $y = x + 2$ si incontrano in $(-1;1)$ e $(2;4)$: le soluzioni di $x^2 = x + 2$ sono $x = -1$ e $x = 2$, non $1$ e $4$. Infatti $1^2 = 1 \ne 3 = 1 + 2$.`,
+    reference: "V1.M08",
+  },
 
   // ───────────────────────────── TRIG: trigonometria ─────────────────────────────
   {

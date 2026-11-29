@@ -519,6 +519,13 @@ def _():
     assert expand(2 * (x - 2)) == 2 * x - 4
     assert g(2) == 0 and g(4) == 2 and g(4) != 0
 
+
+@check("FUNZ.ORDINATA_SOLUZIONE")
+def _():
+    assert set(solve(Eq(x**2, x + 2), x)) == {-1, 2}
+    assert [(v, v**2) for v in (-1, 2)] == [(-1, 1), (2, 4)] and all(v**2 == v + 2 for v in (-1, 2))
+    assert 1**2 == 1 != 1 + 2 and 4**2 != 4 + 2
+
 # ───────────────────────────── TRIG ─────────────────────────────
 
 

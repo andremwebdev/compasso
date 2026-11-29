@@ -495,6 +495,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M08.A08.g1", 2, 2, "Il punto $P(-1;\\ -1)$ sta sul grafico di $f(x) = x^{3}$. In quale punto va sul grafico di $y = 2\\left(x + 5\\right)^{3} + 3$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
   ["V1.M08.A08.g1", 3, 1, "Il punto $P(9;\\ 3)$ sta sul grafico di $f(x) = \\sqrt{x}$. In quale punto va sul grafico di $y = \\sqrt{3x + 6} - 1$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
   ["V1.M08.A08.g1", 3, 2, "Il punto $P(2;\\ 4)$ sta sul grafico di $f(x) = x^{2}$. In quale punto va sul grafico di $y = -\\left(2x + 4\\right)^{2} - 3$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M08.A09.g1", 1, 1, "Risolvi la disequazione $x^{2} \\le -2x + 15$ ragionando sui grafici delle due funzioni."],
+  ["V1.M08.A09.g1", 1, 2, "Risolvi la disequazione $x^{2} \\ge -4x - 3$ ragionando sui grafici delle due funzioni."],
+  ["V1.M08.A09.g1", 2, 1, "Risolvi la disequazione $x^{2} < -x + 6$ ragionando sui grafici delle due funzioni."],
+  ["V1.M08.A09.g1", 2, 2, "Risolvi la disequazione $x^{2} > 2x + 15$ ragionando sui grafici delle due funzioni."],
+  ["V1.M08.A09.g1", 3, 1, "Risolvi la disequazione $\\frac{4}{x} < x$ ragionando sui grafici delle due funzioni."],
+  ["V1.M08.A09.g1", 3, 2, "Risolvi la disequazione $\\frac{25}{x} \\le x$ ragionando sui grafici delle due funzioni."],
 ];
 
 describe("semi congelati", () => {
