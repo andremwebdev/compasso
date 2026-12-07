@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210">
+  <title>Tre rette parallele tagliate da due trasversali r e s: su r i punti A, B, C, su s i punti A primo, B primo, C primo</title>
+  <line class="fig-sottile" x1="15" y1="40" x2="305" y2="40"/>
+  <line class="fig-sottile" x1="15" y1="95" x2="305" y2="95"/>
+  <line class="fig-sottile" x1="15" y1="185" x2="305" y2="185"/>
+  <line class="fig-linea" x1="60" y1="15" x2="120" y2="205"/>
+  <line class="fig-linea" x1="190" y1="15" x2="300" y2="205"/>
+  <circle class="fig-pieno" cx="67.9" cy="40" r="3"/>
+  <circle class="fig-pieno" cx="204.5" cy="40" r="3"/>
+  <text class="fig-testo-corsivo" x="49.9" y="34">A</text>
+  <text class="fig-testo-corsivo" x="211.5" y="34">A′</text>
+  <circle class="fig-pieno" cx="85.3" cy="95" r="3"/>
+  <circle class="fig-pieno" cx="236.3" cy="95" r="3"/>
+  <text class="fig-testo-corsivo" x="67.3" y="89">B</text>
+  <text class="fig-testo-corsivo" x="243.3" y="89">B′</text>
+  <circle class="fig-pieno" cx="113.7" cy="185" r="3"/>
+  <circle class="fig-pieno" cx="288.4" cy="185" r="3"/>
+  <text class="fig-testo-corsivo" x="95.7" y="179">C</text>
+  <text class="fig-testo-corsivo" x="295.4" y="179">C′</text>
+  <text class="fig-testo-corsivo" x="104" y="203">r</text>
+  <text class="fig-testo-corsivo" x="284" y="203">s</text>
+</svg>
