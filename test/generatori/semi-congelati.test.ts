@@ -585,6 +585,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A07.g1", 2, 2, "Sai che $\\sin\\alpha = \\frac{7}{25}$ con $\\alpha$ nel I quadrante, e che $\\cos\\beta = \\frac{4}{5}$ con $\\beta$ nel IV quadrante. Calcola $\\sin(\\alpha - \\beta)$ in forma esatta."],
   ["V1.M10.A07.g1", 3, 1, "Sai che $\\cos\\alpha = -\\frac{1}{4}$ e che $90^{\\circ} < \\alpha < 180^{\\circ}$. Calcola $\\cos\\frac{\\alpha}{2}$ in forma esatta."],
   ["V1.M10.A07.g1", 3, 2, "Sai che $\\cos\\alpha = -\\frac{2}{5}$ e che $\\frac{\\pi}{2} < \\alpha < \\pi$. Calcola $\\cos\\frac{\\alpha}{2}$ in forma esatta."],
+  ["V1.M10.A08.g1", 1, 1, "Vero o falso? L'uguaglianza $\\cos\\left(-\\frac{2x}{3}\\right) = -\\cos \\frac{2x}{3}$ è un'identità, cioè vale per ogni $x$ in cui i due membri esistono."],
+  ["V1.M10.A08.g1", 1, 2, "Vero o falso? L'uguaglianza $\\sin\\left(\\pi - 4x\\right) = -\\sin 4x$ è un'identità, cioè vale per ogni $x$ in cui i due membri esistono."],
+  ["V1.M10.A08.g1", 2, 1, "Vero o falso? L'uguaglianza $\\left(\\sin 3x - \\cos 3x\\right)^{2} = 1 - \\sin 6x$ è un'identità, cioè vale per ogni $x$ in cui i due membri esistono."],
+  ["V1.M10.A08.g1", 2, 2, "Vero o falso? L'uguaglianza $1 + \\tan^{2} 4x = \\frac{1}{\\cos^{2} 4x}$ è un'identità, cioè vale per ogni $x$ in cui i due membri esistono."],
+  ["V1.M10.A08.g1", 3, 1, "Vero o falso? L'uguaglianza $\\sqrt{1 - \\sin^{2} 3x} = \\cos 3x$ è un'identità, cioè vale per ogni $x$ in cui i due membri esistono."],
+  ["V1.M10.A08.g1", 3, 2, "Vero o falso? L'uguaglianza $\\sin^{4} x - \\cos^{4} x = -\\cos 2x$ è un'identità, cioè vale per ogni $x$ in cui i due membri esistono."],
 ];
 
 describe("semi congelati", () => {

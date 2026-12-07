@@ -92,3 +92,18 @@ export function setText(set: SolutionSet): string {
     })
     .join(" ∪ ");
 }
+
+/**
+ * Le soluzioni di un'equazione goniometrica come le scrive Andrea: «x = pi/6 + (2pi)*k ∨ x = 5pi/6 + (2pi)*k»,
+ * oppure «∅»; un insieme di punti isolati come solutionsText. Solo per basi fatte di punti.
+ */
+export function periodicText(set: SolutionSet, variable = "x"): string {
+  if (set.kind === "realset") return solutionsText(set, variable);
+  if (set.base.pieces.length === 0) return "∅";
+  return set.base.pieces
+    .map((piece) => {
+      if (typeof piece.lower === "string" || piece.lower !== piece.upper) throw new Error("periodicText: non è un punto.");
+      return `${variable} = ${plainText(piece.lower)} + (${plainText(set.period)})*k`;
+    })
+    .join(" ∨ ");
+}

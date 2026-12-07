@@ -23,6 +23,7 @@ import a04g1 from "../../generatori/v1/m10/a04-g1";
 import a05g1 from "../../generatori/v1/m10/a05-g1";
 import a06g1 from "../../generatori/v1/m10/a06-g1";
 import a07g1 from "../../generatori/v1/m10/a07-g1";
+import a08g1 from "../../generatori/v1/m10/a08-g1";
 import l01Radiante from "../../contenuti/v1/m10/l01-radiante.svg";
 import l12Triangolo from "../../contenuti/v1/m10/l12-triangolo.svg";
 import l13Triangolo from "../../contenuti/v1/m10/l13-triangolo.svg";
@@ -48,5 +49,5 @@ export default defineModule("V1.M10", {
     "v1/m10/l12-triangolo.svg": l12Triangolo,
     "v1/m10/l13-triangolo.svg": l13Triangolo,
   },
-  generators: [a01g1, a02g1, a03g1, a04g1, a05g1, a06g1, a07g1],
+  generators: [a01g1, a02g1, a03g1, a04g1, a05g1, a06g1, a07g1, a08g1],
 });
