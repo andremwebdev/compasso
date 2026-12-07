@@ -33,6 +33,10 @@ export function plainText(expr: Expr): string {
     case "abs":
       return `|${plainText(expr.arg)}|`;
     case "fn":
+      // Gradi, primi e secondi dopo il numero, come sulla tastiera: 30°, (45π)°.
+      if (expr.name === "deg") return `${wrapped(expr.arg)}°`;
+      if (expr.name === "arcmin") return `${wrapped(expr.arg)}′`;
+      if (expr.name === "arcsec") return `${wrapped(expr.arg)}″`;
       return `${expr.name}(${plainText(expr.arg)})`;
     case "log":
       // log_b(x) come sulla tastiera; senza base è il logaritmo in base 10.

@@ -16,6 +16,7 @@ import l10 from "../../contenuti/v1/m10/l10.md";
 import l11 from "../../contenuti/v1/m10/l11.md";
 import l12 from "../../contenuti/v1/m10/l12.md";
 import l13 from "../../contenuti/v1/m10/l13.md";
+import a01g1 from "../../generatori/v1/m10/a01-g1";
 import l01Radiante from "../../contenuti/v1/m10/l01-radiante.svg";
 import l12Triangolo from "../../contenuti/v1/m10/l12-triangolo.svg";
 import l13Triangolo from "../../contenuti/v1/m10/l13-triangolo.svg";
@@ -41,5 +42,5 @@ export default defineModule("V1.M10", {
     "v1/m10/l12-triangolo.svg": l12Triangolo,
     "v1/m10/l13-triangolo.svg": l13Triangolo,
   },
-  generators: [],
+  generators: [a01g1],
 });

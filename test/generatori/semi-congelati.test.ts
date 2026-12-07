@@ -543,6 +543,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M09.A07.g1", 2, 2, "Risolvi la disequazione $\\log_{\\frac{1}{3}}\\left(-x - 2\\right) \\ge -2$."],
   ["V1.M09.A07.g1", 3, 1, "Risolvi la disequazione $\\ln^{2} x - 2 \\ln x > 0$."],
   ["V1.M09.A07.g1", 3, 2, "Risolvi la disequazione $\\log_{3} x + \\log_{3}\\left(x - 3\\right) \\le \\log_{3} 10$."],
+  ["V1.M10.A01.g1", 1, 1, "Scrivi in radianti l'angolo di $198^{\\circ}$. Dai la misura esatta, come multiplo di $\\pi$."],
+  ["V1.M10.A01.g1", 1, 2, "Scrivi in gradi l'angolo di $\\frac{11\\pi}{10}$ radianti. Scrivi il simbolo del grado."],
+  ["V1.M10.A01.g1", 2, 1, "Scrivi in gradi l'angolo di $\\frac{2\\pi}{5}$ radianti. Scrivi il simbolo del grado."],
+  ["V1.M10.A01.g1", 2, 2, "Scrivi in radianti l'angolo di $250^{\\circ}$. Dai la misura esatta, come multiplo di $\\pi$."],
+  ["V1.M10.A01.g1", 3, 1, "Scrivi in radianti l'angolo di $129^{\\circ}\\,30'$. Dai la misura esatta, come multiplo di $\\pi$."],
+  ["V1.M10.A01.g1", 3, 2, "Trova la misura in radianti, tra $0$ (compreso) e $2\\pi$ (escluso), dell'angolo che ha lo stesso lato finale dell'angolo orientato di $1065^{\\circ}$."],
 ];
 
 describe("semi congelati", () => {
