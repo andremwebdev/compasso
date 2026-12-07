@@ -573,6 +573,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A05.g1", 2, 2, "Calcola $\\arctan\\left(-\\sqrt{3}\\right)$ e scrivi il risultato in gradi."],
   ["V1.M10.A05.g1", 3, 1, "Calcola $\\arccos\\left(\\cos\\left(-\\frac{\\pi}{2}\\right)\\right)$ in radianti."],
   ["V1.M10.A05.g1", 3, 2, "Calcola $\\arcsin\\left(\\sin\\left(-\\frac{5\\pi}{4}\\right)\\right)$ in radianti."],
+  ["V1.M10.A06.g1", 1, 1, "Calcola $\\tan 120^{\\circ}$ riconducendoti al primo quadrante. Scrivi il valore esatto."],
+  ["V1.M10.A06.g1", 1, 2, "Calcola $\\tan 150^{\\circ}$ riconducendoti al primo quadrante. Scrivi il valore esatto."],
+  ["V1.M10.A06.g1", 2, 1, "Calcola $\\cos\\left(-\\frac{17\\pi}{6}\\right)$ riconducendoti al primo quadrante. Scrivi il valore esatto."],
+  ["V1.M10.A06.g1", 2, 2, "Calcola $\\cos \\frac{4\\pi}{3} + \\tan \\frac{5\\pi}{6}$ riconducendoti al primo quadrante. Scrivi il valore esatto."],
+  ["V1.M10.A06.g1", 3, 1, "Calcola $\\cos\\left(-\\frac{7\\pi}{6}\\right) - \\sin\\left(-\\frac{19\\pi}{6}\\right) + \\tan\\left(-\\frac{8\\pi}{3}\\right)$ riconducendoti al primo quadrante. Scrivi il valore esatto."],
+  ["V1.M10.A06.g1", 3, 2, "Calcola $\\sin\\left(-\\frac{13\\pi}{6}\\right) - 2 \\tan \\frac{23\\pi}{6}$ riconducendoti al primo quadrante. Scrivi il valore esatto."],
 ];
 
 describe("semi congelati", () => {
