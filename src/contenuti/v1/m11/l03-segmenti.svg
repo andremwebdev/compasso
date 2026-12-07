@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <title>Triangolo ABC con l'altezza CK, la bisettrice CL e la mediana CM uscenti da C</title>
+  <path class="fig-area-1 fig-linea" d="M30 170 L290 170 L100 40 Z"/>
+  <line class="fig-accento" x1="100" y1="40" x2="100" y2="170"/>
+  <line class="fig-tratteggio" x1="100" y1="40" x2="131.6" y2="170"/>
+  <line class="fig-sottile" x1="100" y1="40" x2="160" y2="170"/>
+  <path class="fig-linea" d="M110 170 L110 160 L100 160"/>
+  <circle class="fig-pieno" cx="30" cy="170" r="3"/>
+  <circle class="fig-pieno" cx="290" cy="170" r="3"/>
+  <circle class="fig-pieno" cx="100" cy="40" r="3"/>
+  <circle class="fig-pieno" cx="100" cy="170" r="3"/>
+  <circle class="fig-pieno" cx="131.6" cy="170" r="3"/>
+  <circle class="fig-pieno" cx="160" cy="170" r="3"/>
+  <text class="fig-testo-corsivo" x="16" y="186">A</text>
+  <text class="fig-testo-corsivo" x="292" y="186">B</text>
+  <text class="fig-testo-corsivo" x="95" y="31">C</text>
+  <text class="fig-testo-corsivo" x="94" y="190">K</text>
+  <text class="fig-testo-corsivo" x="127.6" y="190">L</text>
+  <text class="fig-testo-corsivo" x="155" y="190">M</text>
+</svg>

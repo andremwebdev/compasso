@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <title>Triangolo isoscele ABC con AB congruente ad AC e la bisettrice AH dell'angolo in A</title>
+  <path class="fig-area-1 fig-linea" d="M160 30 L70 175 L250 175 Z"/>
+  <line class="fig-tratteggio" x1="160" y1="30" x2="160" y2="175"/>
+  <path class="fig-accento" d="M96 175 A26 26 0 0 0 83.7 152.9"/>
+  <path class="fig-accento" d="M236.3 152.9 A26 26 0 0 0 224 175"/>
+  <path class="fig-sottile" d="M147.3 50.4 A24 24 0 0 0 160 54"/>
+  <path class="fig-sottile" d="M160 60 A30 30 0 0 0 175.8 55.5"/>
+  <line class="fig-linea" x1="120.1" y1="105.7" x2="109.9" y2="99.3"/>
+  <line class="fig-linea" x1="210.1" y1="99.3" x2="199.9" y2="105.7"/>
+  <circle class="fig-pieno" cx="160" cy="30" r="3"/>
+  <circle class="fig-pieno" cx="70" cy="175" r="3"/>
+  <circle class="fig-pieno" cx="250" cy="175" r="3"/>
+  <circle class="fig-pieno" cx="160" cy="175" r="3"/>
+  <text class="fig-testo-corsivo" x="155" y="21">A</text>
+  <text class="fig-testo-corsivo" x="54" y="189">B</text>
+  <text class="fig-testo-corsivo" x="256" y="189">C</text>
+  <text class="fig-testo-corsivo" x="156" y="193">H</text>
+  <text class="fig-testo-corsivo" x="102" y="169">β</text>
+  <text class="fig-testo-corsivo" x="208" y="169">γ</text>
+</svg>

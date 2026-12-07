@@ -5,19 +5,25 @@
 import { defineModule } from "../definizione";
 import l01 from "../../contenuti/v1/m11/l01.md";
 import l02 from "../../contenuti/v1/m11/l02.md";
+import l03 from "../../contenuti/v1/m11/l03.md";
 import l01Opposti from "../../contenuti/v1/m11/l01-opposti.svg";
 import l02Somma from "../../contenuti/v1/m11/l02-somma.svg";
 import l02Trasversale from "../../contenuti/v1/m11/l02-trasversale.svg";
+import l03Isoscele from "../../contenuti/v1/m11/l03-isoscele.svg";
+import l03Segmenti from "../../contenuti/v1/m11/l03-segmenti.svg";
 
 export default defineModule("V1.M11", {
   lessons: {
     "V1.M11.L01": l01,
     "V1.M11.L02": l02,
+    "V1.M11.L03": l03,
   },
   generators: [],
   figures: {
     "v1/m11/l01-opposti.svg": l01Opposti,
     "v1/m11/l02-somma.svg": l02Somma,
     "v1/m11/l02-trasversale.svg": l02Trasversale,
+    "v1/m11/l03-isoscele.svg": l03Isoscele,
+    "v1/m11/l03-segmenti.svg": l03Segmenti,
   },
 });
