@@ -472,6 +472,14 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | TRIG.INVERSA\_INTERVALLO | Funzione inversa fuori dal suo intervallo | arcsin e arctan in [−π/2, π/2], arccos in [0, π] | V1.M10 |
 | GEO.SIMILITUDINE | Aree e volumi scalati come le lunghezze | Con rapporto k: aree × k², volumi × k³ | V1.M11 |
 | GEO.FORMULA\_SOLIDO | Formule di area o volume confuse | Es. volume del cono = (1/3)πr²h, non πr²h | V1.M11 |
+| GEO.COMPLEMENTARE\_SUPPLEMENTARE | Complementari e supplementari scambiati | Complementari: somma 90°; supplementari: somma 180° | V1.M11.L01 |
+| GEO.ANGOLI\_PARALLELE | Angoli tra due parallele confusi | Alterni e corrispondenti congruenti, coniugati supplementari | V1.M11.L02 |
+| GEO.CRITERIO\_CONGRUENZA | Criterio di congruenza che non esiste | Tre angoli, o due lati e un angolo non compreso, non bastano | V1.M11.L03 |
+| GEO.PITAGORA\_IPOTENUSA | Ipotenusa trattata come un cateto | Per un cateto i quadrati si sottraggono: b = √(a² − c²) | V1.M11.L04 |
+| GEO.ANGOLO\_CIRCONFERENZA | Angolo alla circonferenza preso uguale all'angolo al centro | È la metà dell'angolo al centro sullo stesso arco | V1.M11.L06 |
+| GEO.LATO\_ALTEZZA | Lato obliquo usato come altezza | L'altezza è perpendicolare alla base, più corta del lato obliquo | V1.M11.L07 |
+| GEO.COSTRUZIONE\_ORDINE | Passo di una costruzione prima di quello che lo prepara | Ogni passo usa solo punti già costruiti | V1.M11.L08 |
+| GEO.RETTE\_SGHEMBE | Rette che non si incontrano prese per parallele | Nello spazio possono essere sghembe: parallele solo se complanari | V1.M11.L09 |
 | GEO.DISTANZA\_PUNTO\_RETTA | Distanza punto-retta calcolata male | Retta in forma implicita e valore assoluto al numeratore | V1.M12 |
 | STAT.EVENTI\_NON\_DISGIUNTI | Probabilità dell'unione sommata | P(A∪B) = P(A)+P(B)−P(A∩B) | V1.M13 |
 | STAT.ORDINE\_CONTA | Disposizioni e combinazioni scambiate | Ordine che conta: disposizioni; altrimenti combinazioni | V1.M13 |

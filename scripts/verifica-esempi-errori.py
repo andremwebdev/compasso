@@ -622,6 +622,59 @@ def _():
     assert Rational(36, 12) == 3
 
 
+@check("GEO.COMPLEMENTARE_SUPPLEMENTARE")
+def _():
+    assert 90 - 35 == 55 and 180 - 35 == 145
+
+
+@check("GEO.ANGOLI_PARALLELE")
+def _():
+    assert 180 - 70 == 110
+
+
+@check("GEO.CRITERIO_CONGRUENZA")
+def _():
+    # AC² = AB² + BC² − 2·AB·BC·cos B, con AB = 6, AC = 4, B = 30°: due soluzioni positive per BC
+    sols = solve(Eq(4**2, 6**2 + x**2 - 2 * 6 * x * cos(pi / 6)), x)
+    assert len(sols) == 2 and all(s > 0 for s in sols)
+    assert {simplify(s - (3 * sqrt(3) + sqrt(7))) == 0 or simplify(s - (3 * sqrt(3) - sqrt(7))) == 0 for s in sols} == {True}
+    assert ne(sols[0], sols[1])
+
+
+@check("GEO.PITAGORA_IPOTENUSA")
+def _():
+    assert sqrt(13**2 - 5**2) == 12
+    assert sqrt(13**2 + 5**2) == sqrt(194) and 13.9 < float(sqrt(194)) < 13.95 and sqrt(194) > 13
+
+
+@check("GEO.ANGOLO_CIRCONFERENZA")
+def _():
+    assert Rational(100, 2) == 50 and 100 * 2 == 200
+
+
+@check("GEO.LATO_ALTEZZA")
+def _():
+    hh = 5 * sin(pi / 6)
+    assert hh == Rational(5, 2) and 10 * hh == 25 and 10 * 5 == 50
+
+
+@check("GEO.COSTRUZIONE_ORDINE")
+def _():
+    # A(0; 0), B(4; 0), raggio 3 > 2: gli archi si incontrano in P(2; √5) e Q(2; −√5), sulla retta x = 2
+    P = Point(2, sqrt(5)); Q = Point(2, -sqrt(5)); A = Point(0, 0); B = Point(4, 0)
+    assert A.distance(P) == 3 and B.distance(P) == 3 and A.distance(Q) == 3 and B.distance(Q) == 3
+    assert Line(P, Q).is_perpendicular(Line(A, B)) and Line(P, Q).contains(A.midpoint(B))
+
+
+@check("GEO.RETTE_SGHEMBE")
+def _():
+    from sympy import Point3D
+    from sympy.geometry import Line3D
+    A, B, C, G = Point3D(0, 0, 0), Point3D(1, 0, 0), Point3D(1, 1, 0), Point3D(1, 1, 1)
+    ab, cg = Line3D(A, B), Line3D(C, G)
+    assert not ab.is_parallel(cg) and ab.intersection(cg) == []
+
+
 @check("GEO.DISTANZA_PUNTO_RETTA")
 def _():
     assert Abs(3 * 1 + 4 * 2 - 5) / sqrt(3**2 + 4**2) == Rational(6, 5)
