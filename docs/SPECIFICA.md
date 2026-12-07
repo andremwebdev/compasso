@@ -415,6 +415,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | ALG.FORMULA\_RISOLUTIVA | Formula risolutiva con segni sbagliati | x = (−b ± √(b²−4ac))/(2a): errori tipici su −b e su 2a | V1.M05 |
 | ALG.LOG\_SOMMA | log(a+b) = log a + log b | È log(ab) a valere log a + log b; log(a+b) non si spezza | V1.M09 |
 | ALG.ESPONENZIALE\_SOMMA | aˣ⁺ʸ = aˣ + aʸ | aˣ⁺ʸ = aˣ · aʸ | V1.M09 |
+| ALG.LOG\_POTENZA | n·log b preso come log(nb) o (log b)ⁿ | n·logₐb = logₐ(bⁿ): il coefficiente è l'esponente dell'argomento | V1.M09 |
 | ALG.RACCOGLIMENTO | Raccoglimento con un termine non diviso | Ogni termine va diviso per il fattore raccolto: 6x²+9x = 3x(2x+3) | V1.M04 |
 | ALG.SEGNI\_FATTORI | Segni sbagliati nei fattori | Radice r, fattore (x−r): x²−5x+6 = (x−2)(x−3) | V1.M04 |
 | ALG.GRADO\_MANCANTE | Grado mancante senza lo zero | In Ruffini il dividendo va completo: x³−7x+6 ha coefficienti 1, 0, −7, 6 | V1.M04.L05 |

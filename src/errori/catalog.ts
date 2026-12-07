@@ -306,6 +306,15 @@ export const errorCatalog = [
     reference: "V1.M09",
   },
   {
+    // Aggiunto con i generatori di V1.M09 (A04): ALG.LOG_SOMMA parla della somma di argomenti.
+    code: "ALG.LOG_POTENZA",
+    name: "n·log b preso come log(nb) o (log b)ⁿ",
+    category: "ALG",
+    explanation: tex`Con $b>0$ vale $n\log_a b = \log_a b^n$: il coefficiente diventa l'esponente dell'argomento. Non moltiplica l'argomento, $\log_a(nb)$, e non diventa un esponente del logaritmo, $\left(\log_a b\right)^n$.`,
+    example: tex`$2\log_3 3 = \log_3 3^2 = \log_3 9 = 2$, mentre $\log_3(2\cdot3) = \log_3 6$ non vale $2$, perché $3^2 = 9 \neq 6$. E $\log_2 8^2 = \log_2 64 = 6$, mentre $\left(\log_2 8\right)^2 = 3^2 = 9$.`,
+    reference: "V1.M09",
+  },
+  {
     code: "ALG.RACCOGLIMENTO",
     name: "Raccoglimento con un termine non diviso",
     category: "ALG",

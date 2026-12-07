@@ -519,6 +519,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M09.A03.g1", 2, 2, "Calcola $\\log_{49} \\frac{1}{49\\sqrt[3]{7}}$ usando la definizione di logaritmo. Scrivi il risultato in forma esatta."],
   ["V1.M09.A03.g1", 3, 1, "Calcola $\\ln \\frac{1}{e\\sqrt{e}}$ usando la definizione di logaritmo. Scrivi il risultato in forma esatta."],
   ["V1.M09.A03.g1", 3, 2, "Calcola $\\ln \\frac{1}{e^{3}\\sqrt[3]{e}}$ usando la definizione di logaritmo. Scrivi il risultato in forma esatta."],
+  ["V1.M09.A04.g1", 1, 1, "Calcola $2 \\log_{2} 12 - \\log_{2} 72$ usando le proprietà dei logaritmi."],
+  ["V1.M09.A04.g1", 1, 2, "Calcola $2 \\log_{3} 12 - \\log_{3} 16$ usando le proprietà dei logaritmi."],
+  ["V1.M09.A04.g1", 2, 1, "Calcola $2 \\log_{3} 4 - \\log_{3} \\frac{8}{3} - \\log_{3} 2$ usando le proprietà dei logaritmi."],
+  ["V1.M09.A04.g1", 2, 2, "Calcola $2 \\log_{2} 3 - \\log_{2} \\frac{2}{3} - \\log_{2} \\frac{27}{8}$ usando le proprietà dei logaritmi."],
+  ["V1.M09.A04.g1", 3, 1, "Calcola $\\frac{1}{2} \\log_{2} 36 - \\log_{2} \\frac{3}{2} - \\log_{2} 2$ usando le proprietà dei logaritmi."],
+  ["V1.M09.A04.g1", 3, 2, "Calcola $3 \\log_{3} 6 - \\log_{3} 9 - \\log_{3} 8$ usando le proprietà dei logaritmi."],
 ];
 
 describe("semi congelati", () => {

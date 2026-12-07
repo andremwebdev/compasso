@@ -6,7 +6,7 @@ import type { LimitValue } from "../../src/motore/calculus/limit";
 import type { Expr } from "../../src/motore/expr";
 import type { SolutionSet } from "../../src/motore/sets";
 
-/** Un'espressione costante in testo semplice: -1/6, e^(-2), sqrt(2)/2, 3pi/4. */
+/** Un'espressione costante in testo semplice: -1/6, e^(-2), sqrt(2)/2, 3pi/4, log_2(3). */
 export function plainText(expr: Expr): string {
   const wrapped = (inner: Expr): string => (inner.kind === "num" || inner.kind === "const" || inner.kind === "sym" ? plainText(inner) : `(${plainText(inner)})`);
   switch (expr.kind) {
@@ -35,7 +35,8 @@ export function plainText(expr: Expr): string {
     case "fn":
       return `${expr.name}(${plainText(expr.arg)})`;
     case "log":
-      throw new Error("plainText: logaritmo con base non previsto nei test.");
+      // log_b(x) come sulla tastiera; senza base è il logaritmo in base 10.
+      return expr.base.kind === "num" && expr.base.value.eq(10) ? `log(${plainText(expr.arg)})` : `log_${wrapped(expr.base)}(${plainText(expr.arg)})`;
   }
 }
 

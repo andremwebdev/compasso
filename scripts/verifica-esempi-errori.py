@@ -235,6 +235,13 @@ def _():
     assert eq(expand_log(log(a * b), force=True), log(a) + log(b))
 
 
+@check("ALG.LOG_POTENZA")
+def _():
+    assert 2 * log(3, 3) == 2 and log(3**2, 3) == 2
+    assert log(2 * 3, 3) != 2 and 3**2 == 9 and 3**2 != 6
+    assert log(8**2, 2) == 6 and log(64, 2) == 6 and log(8, 2) ** 2 == 9
+
+
 @check("ALG.ESPONENZIALE_SOMMA")
 def _():
     assert 2 ** (3 + 2) == 32 == 2**3 * 2**2 == 8 * 4
