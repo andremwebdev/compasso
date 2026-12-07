@@ -367,6 +367,38 @@ describe("mentre Andrea scrive, l'anteprima non dà per sbagliato un pezzo di ri
     expect(texts).toBeGreaterThan(1500);
   }, 60_000);
 
+  it("le risposte di esponenziali e logaritmi (V1.M09.A05-A07), un carattere alla volta: estremi e, e², 1/e, ln 2, e + 3", () => {
+    const set = { kind: "set", variable: "x" } as const;
+    /** Come typed, con ln, potenze di e e frazioni con e: «ln 2», «e^2», «1/e^2», «e + 3». */
+    const typedLog = (latex: string): string =>
+      typed(latex.replace(/\\ln /g, "ln ").replace(/\\frac\{1\}\{e\^\{(\d+)\}\}/g, "1/e^$1").replace(/\\frac\{1\}\{e\}/g, "1/e").replace(/e\^\{(-?\d+)\}/g, "e^$1"));
+    let texts = 0;
+    let withE = 0;
+    for (const code of ["V1.M09.A05.g1", "V1.M09.A06.g1", "V1.M09.A07.g1"]) {
+      const generator = generators.find((item) => item.code === code);
+      if (!generator) throw new Error(`manca il generatore ${code}`);
+      for (const level of generator.levels) {
+        for (let seed = 0; seed < 25; seed++) {
+          const { answer } = generateExercise(generator, level, seed);
+          if (answer.kind !== "set") throw new Error("tipo di risposta inatteso");
+          for (const value of [answer.correct, ...answer.wrong.map((wrong) => wrong.value)]) {
+            const interval = typedLog(setToLatex(value));
+            if (/e|ln/.test(interval)) withE += 1;
+            for (const text of [interval, interval.replace(/; /g, ";").replace(/ ∪ /g, "∪")].filter((item) => !/\\/.test(item))) {
+              texts += 1;
+              expect(previewText(set, text), `${code}: ${text}`).toMatchObject({ kind: "ok", complete: true });
+              for (let length = 1; length < text.length; length++) {
+                expect(previewText(set, text.slice(0, length)).kind, `«${text.slice(0, length)}», scrivendo «${text}»`).not.toBe("error");
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(texts).toBeGreaterThan(600);
+    expect(withE).toBeGreaterThan(50);
+  }, 60_000);
+
   it("le condizioni di esistenza delle frazioni algebriche (V1.M04.A09, A10), un carattere alla volta", () => {
     const set = { kind: "set", variable: "x" } as const;
     let texts = 0;

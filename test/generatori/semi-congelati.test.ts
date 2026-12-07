@@ -537,6 +537,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M09.A06.g1", 2, 2, "Risolvi l'equazione $\\log_{2}\\left(x + 3\\right) + \\log_{2}\\left(x + 1\\right) = 3$."],
   ["V1.M09.A06.g1", 3, 1, "Risolvi l'equazione $\\ln\\left(2x - 15\\right) = \\ln\\left(5 - 2x\\right)$."],
   ["V1.M09.A06.g1", 3, 2, "Risolvi l'equazione $\\ln^{2} x - \\ln x - 6 = 0$."],
+  ["V1.M09.A07.g1", 1, 1, "Risolvi la disequazione $3^{-x - 4} \\ge \\frac{1}{3}$."],
+  ["V1.M09.A07.g1", 1, 2, "Risolvi la disequazione $5^{2x + 5} > 1$."],
+  ["V1.M09.A07.g1", 2, 1, "Risolvi la disequazione $\\left(\\frac{1}{4}\\right)^{2x + 5} < 1$."],
+  ["V1.M09.A07.g1", 2, 2, "Risolvi la disequazione $\\log_{\\frac{1}{3}}\\left(-x - 2\\right) \\ge -2$."],
+  ["V1.M09.A07.g1", 3, 1, "Risolvi la disequazione $\\ln^{2} x - 2 \\ln x > 0$."],
+  ["V1.M09.A07.g1", 3, 2, "Risolvi la disequazione $\\log_{3} x + \\log_{3}\\left(x - 3\\right) \\le \\log_{3} 10$."],
 ];
 
 describe("semi congelati", () => {
