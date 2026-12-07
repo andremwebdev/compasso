@@ -11,6 +11,7 @@ import l05 from "../../contenuti/v1/m10/l05.md";
 import l06 from "../../contenuti/v1/m10/l06.md";
 import l07 from "../../contenuti/v1/m10/l07.md";
 import l08 from "../../contenuti/v1/m10/l08.md";
+import l09 from "../../contenuti/v1/m10/l09.md";
 import l01Radiante from "../../contenuti/v1/m10/l01-radiante.svg";
 
 export default defineModule("V1.M10", {
@@ -23,6 +24,7 @@ export default defineModule("V1.M10", {
     "V1.M10.L06": l06,
     "V1.M10.L07": l07,
     "V1.M10.L08": l08,
+    "V1.M10.L09": l09,
   },
   figures: {
     "v1/m10/l01-radiante.svg": l01Radiante,
