@@ -111,3 +111,12 @@ export const trigOf = (f: TrigFunction, argument: Expr): Expr => fn(f, argument)
 
 /** Il nome a parole della funzione, per i testi. */
 export const trigName = (f: TrigFunction): string => (f === "sin" ? "seno" : f === "cos" ? "coseno" : "tangente");
+
+/**
+ * Vero se tutti gli interi scritti nell'espressione (numeratori, denominatori, radicandi) sono al più
+ * `max`: serve a scartare alla fonte gli esercizi con numeri poco puliti (REGOLE.md, «Numeri sotto
+ * controllo alla fonte»).
+ */
+export function smallNumbers(expr: Expr, max: number): boolean {
+  return (toLatex(expr).match(/\d+/g) ?? []).every((digits) => Number(digits) <= max);
+}

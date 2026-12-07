@@ -555,6 +555,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A02.g1", 2, 2, "Sai che $\\sin\\alpha = \\frac{2}{7}$ e che $\\alpha$ è nel II quadrante. Calcola $\\cos\\alpha$ in forma esatta."],
   ["V1.M10.A02.g1", 3, 1, "Sai che $\\cos\\alpha = \\frac{\\sqrt{7}}{4}$ e che $0^{\\circ} < \\alpha < 90^{\\circ}$. Calcola $\\sin\\alpha$ in forma esatta."],
   ["V1.M10.A02.g1", 3, 2, "Sai che $\\cos\\alpha = -\\frac{\\sqrt{15}}{4}$ e che $\\pi < \\alpha < \\frac{3\\pi}{2}$. Calcola $\\sin\\alpha$ in forma esatta."],
+  ["V1.M10.A03.g1", 1, 1, "Sai che $\\sin\\alpha = \\frac{1}{6}$ e che $\\alpha$ è nel I quadrante. Calcola $\\tan\\alpha$ in forma esatta."],
+  ["V1.M10.A03.g1", 1, 2, "Sai che $\\cos\\alpha = \\frac{1}{13}$ e che $\\alpha$ è nel I quadrante. Calcola $\\tan\\alpha$ in forma esatta."],
+  ["V1.M10.A03.g1", 2, 1, "Sai che $\\tan\\alpha = 3$ e che $\\alpha$ è nel I quadrante. Calcola $\\sin\\alpha$ in forma esatta."],
+  ["V1.M10.A03.g1", 2, 2, "Sai che $\\tan\\alpha = \\frac{5}{9}$ e che $\\alpha$ è nel III quadrante. Calcola $\\cos\\alpha$ in forma esatta."],
+  ["V1.M10.A03.g1", 3, 1, "Sai che $\\sin\\alpha = -\\frac{\\sqrt{13}}{4}$ e che $\\frac{3\\pi}{2} < \\alpha < 2\\pi$. Calcola $\\tan\\alpha$ in forma esatta."],
+  ["V1.M10.A03.g1", 3, 2, "Sai che $\\cos\\alpha = -\\frac{\\sqrt{23}}{5}$ e che $\\pi < \\alpha < \\frac{3\\pi}{2}$. Calcola $\\tan\\alpha$ in forma esatta."],
 ];
 
 describe("semi congelati", () => {
