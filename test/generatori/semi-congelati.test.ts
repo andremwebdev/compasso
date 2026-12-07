@@ -507,6 +507,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M09.A01.g1", 2, 2, "Vero o falso? $\\left(\\frac{1}{4}\\right)^{\\frac{2}{3}} < \\left(\\frac{1}{4}\\right)^{3}$"],
   ["V1.M09.A01.g1", 3, 1, "Vero o falso? $3^{\\sqrt{3}} > 3^{1{,}9}$"],
   ["V1.M09.A01.g1", 3, 2, "Vero o falso? $\\left(\\frac{1}{2}\\right)^{1{,}6} > \\left(\\frac{1}{2}\\right)^{\\sqrt{3}}$"],
+  ["V1.M09.A02.g1", 1, 1, "Risolvi l'equazione $5^{3 - x} = 5$."],
+  ["V1.M09.A02.g1", 1, 2, "Risolvi l'equazione $5^{x - 2} = \\frac{1}{5}$."],
+  ["V1.M09.A02.g1", 2, 1, "Risolvi l'equazione $3 \\cdot 4^{x} - 36 \\cdot 2^{x} + 96 = 0$."],
+  ["V1.M09.A02.g1", 2, 2, "Risolvi l'equazione $2 \\cdot 4^{x} - 12 \\cdot 2^{x} + 16 = 0$."],
+  ["V1.M09.A02.g1", 3, 1, "Risolvi l'equazione $2^{2x + 1} + 7 \\cdot 2^{x} - 4 = 0$."],
+  ["V1.M09.A02.g1", 3, 2, "Risolvi l'equazione $4^{2x + 2} = 2\\sqrt[3]{2}$."],
 ];
 
 describe("semi congelati", () => {
