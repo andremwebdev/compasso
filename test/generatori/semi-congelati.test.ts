@@ -615,6 +615,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A12.g1", 2, 2, "In un triangolo rettangolo $a$ è l'ipotenusa, $b$ il cateto opposto all'angolo acuto $\\beta$ e $c$ il cateto adiacente. Sai che $b = 20$ e $\\beta = 30^{\\circ}$. Quanto è lungo il cateto $c$, adiacente a $\\beta$? Scrivi il valore esatto."],
   ["V1.M10.A12.g1", 3, 1, "In un triangolo rettangolo $a$ è l'ipotenusa, $b$ il cateto opposto all'angolo acuto $\\beta$ e $c$ il cateto adiacente. Sai che $a = 15$ e $\\beta = \\frac{\\pi}{3}$. Calcola l'area del triangolo, in forma esatta."],
   ["V1.M10.A12.g1", 3, 2, "In un triangolo rettangolo $a$ è l'ipotenusa, $b$ il cateto opposto all'angolo acuto $\\beta$ e $c$ il cateto adiacente. Sai che $a = 12$ e $\\beta = 60^{\\circ}$. Calcola l'area del triangolo, in forma esatta."],
+  ["V1.M10.A13.g1", 1, 1, "In un triangolo due lati misurano $a = 9$ e $b = 10$, e l'angolo compreso tra loro è $\\gamma = 120^{\\circ}$. Calcola l'area del triangolo, in forma esatta."],
+  ["V1.M10.A13.g1", 1, 2, "In un triangolo due lati misurano $a = 6$ e $b = 13$, e l'angolo compreso tra loro è $\\gamma = 150^{\\circ}$. Calcola l'area del triangolo, in forma esatta."],
+  ["V1.M10.A13.g1", 2, 1, "In un triangolo il lato $a = 9$ è opposto all'angolo $\\alpha = 45^{\\circ}$, e l'angolo $\\beta$, opposto al lato $b$, misura $60^{\\circ}$. Quanto è lungo il lato $c$, opposto al terzo angolo $\\gamma$? Scrivi il valore esatto."],
+  ["V1.M10.A13.g1", 2, 2, "In un triangolo il lato $a = 13$ è opposto all'angolo $\\alpha = 60^{\\circ}$, e l'angolo $\\beta$, opposto al lato $b$, misura $45^{\\circ}$. Quanto è lungo il lato $c$, opposto al terzo angolo $\\gamma$? Scrivi il valore esatto."],
+  ["V1.M10.A13.g1", 3, 1, "In un triangolo i lati misurano $a = 6$, $b = 5$ e $c = \\sqrt{31}$. Quanto misura l'angolo $\\gamma$, opposto a $c$? Scrivi la misura in gradi."],
+  ["V1.M10.A13.g1", 3, 2, "In un triangolo i lati misurano $a = 8$, $b = 11$ e $c = \\sqrt{97}$. Quanto misura l'angolo $\\gamma$, opposto a $c$? Scrivi la misura in gradi."],
 ];
 
 describe("semi congelati", () => {
