@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220">
+  <title>Costruzione dell'asse del segmento AB: due archi con centri A e B e lo stesso raggio si incontrano in P e Q; la retta PQ è l'asse</title>
+  <path class="fig-sottile" d="M146.2 181.4 A85 85 0 0 0 146.2 38.6"/>
+  <path class="fig-sottile" d="M173.8 38.6 A85 85 0 0 0 173.8 181.4"/>
+  <line class="fig-linea" x1="100" y1="110" x2="220" y2="110"/>
+  <line class="fig-accento" x1="160" y1="8" x2="160" y2="212"/>
+  <line class="fig-tratteggio" x1="100" y1="110" x2="160" y2="49.8"/>
+  <line class="fig-tratteggio" x1="220" y1="110" x2="160" y2="49.8"/>
+  <circle class="fig-pieno" cx="100" cy="110" r="3"/>
+  <circle class="fig-pieno" cx="220" cy="110" r="3"/>
+  <circle class="fig-pieno" cx="160" cy="49.8" r="3"/>
+  <circle class="fig-pieno" cx="160" cy="170.2" r="3"/>
+  <text class="fig-testo-corsivo" x="84" y="115">A</text>
+  <text class="fig-testo-corsivo" x="227" y="115">B</text>
+  <text class="fig-testo-corsivo" x="167" y="45.8">P</text>
+  <text class="fig-testo-corsivo" x="167" y="184.2">Q</text>
+</svg>
