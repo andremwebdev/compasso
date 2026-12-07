@@ -513,6 +513,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M09.A02.g1", 2, 2, "Risolvi l'equazione $2 \\cdot 4^{x} - 12 \\cdot 2^{x} + 16 = 0$."],
   ["V1.M09.A02.g1", 3, 1, "Risolvi l'equazione $2^{2x + 1} + 7 \\cdot 2^{x} - 4 = 0$."],
   ["V1.M09.A02.g1", 3, 2, "Risolvi l'equazione $4^{2x + 2} = 2\\sqrt[3]{2}$."],
+  ["V1.M09.A03.g1", 1, 1, "Calcola $\\log_{\\frac{1}{9}} \\frac{1}{6561}$ usando la definizione di logaritmo. Scrivi il risultato in forma esatta."],
+  ["V1.M09.A03.g1", 1, 2, "Calcola $\\log_{\\frac{1}{4}} \\frac{1}{16}$ usando la definizione di logaritmo. Scrivi il risultato in forma esatta."],
+  ["V1.M09.A03.g1", 2, 1, "Calcola $\\log_{25} \\frac{1}{125}$ usando la definizione di logaritmo. Scrivi il risultato in forma esatta."],
+  ["V1.M09.A03.g1", 2, 2, "Calcola $\\log_{49} \\frac{1}{49\\sqrt[3]{7}}$ usando la definizione di logaritmo. Scrivi il risultato in forma esatta."],
+  ["V1.M09.A03.g1", 3, 1, "Calcola $\\ln \\frac{1}{e\\sqrt{e}}$ usando la definizione di logaritmo. Scrivi il risultato in forma esatta."],
+  ["V1.M09.A03.g1", 3, 2, "Calcola $\\ln \\frac{1}{e^{3}\\sqrt[3]{e}}$ usando la definizione di logaritmo. Scrivi il risultato in forma esatta."],
 ];
 
 describe("semi congelati", () => {
