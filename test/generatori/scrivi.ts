@@ -69,7 +69,7 @@ export function solutionsText(set: SolutionSet, variable = "x"): string {
   if (set.pieces.length === 1 && first && first.lower === "-inf" && first.upper === "+inf") return "ℝ";
   return set.pieces
     .map((piece) => {
-      if (typeof piece.lower === "string" || piece.lower !== piece.upper) throw new Error("solutionsText: non è un punto.");
+      if (typeof piece.lower === "string" || !piece.lowerClosed || !piece.upperClosed) throw new Error("solutionsText: non è un punto.");
       return `${variable} = ${plainText(piece.lower)}`;
     })
     .join(" ∨ ");
@@ -102,7 +102,7 @@ export function periodicText(set: SolutionSet, variable = "x"): string {
   if (set.base.pieces.length === 0) return "∅";
   return set.base.pieces
     .map((piece) => {
-      if (typeof piece.lower === "string" || piece.lower !== piece.upper) throw new Error("periodicText: non è un punto.");
+      if (typeof piece.lower === "string" || !piece.lowerClosed || !piece.upperClosed) throw new Error("periodicText: non è un punto.");
       return `${variable} = ${plainText(piece.lower)} + (${plainText(set.period)})*k`;
     })
     .join(" ∨ ");

@@ -1,0 +1,315 @@
+// V1.M10.A09.g1 — Equazioni goniometriche elementari (risposta: l'insieme delle soluzioni, periodico
+// oppure i punti di un giro).
+//
+// Costruzione all'indietro: si sceglie prima la funzione e l'angolo α nell'intervallo della funzione inversa
+// (arcoseno, arcocoseno, arcotangente); il numero a = f(α) è il secondo membro. Le soluzioni nell'argomento
+// u sono le famiglie della lezione V1.M10.L09 (α e π − α per il seno, ±α per il coseno, α + kπ per la
+// tangente; una sola famiglia per a = ±1 e a = 0); con u = b·x − c si ricava x = (u + c)/b, periodo
+// compreso.
+//
+// Livello 1: f(x) = a oppure m·f(x) + n = 0 (2 sin x − 1 = 0), con a notevole; tutte le soluzioni, oppure
+//            quelle in [0; 2π).
+// Livello 2: argomento bx (b da 2 a 4) oppure x ± c (c = π/6, π/4, π/3, π/2).
+// Livello 3: argomento bx − c; oppure le soluzioni in [0; 2π) di f(x) = a o di f(2x) = a.
+//
+// Errori tipici, rifatti sugli insiemi:
+//   TRIG.SOLUZIONI_PERSE         solo la famiglia di arcsin a (o di arccos a), senza l'altra;
+//   TRIG.PERIODICITA             il periodo sbagliato: 2kπ non diviso per b, 2kπ per la tangente, kπ per
+//                                seno e coseno con due famiglie; nell'intervallo, i punti persi così;
+//   TRIG.SENO_COSENO             le soluzioni dell'altra funzione con lo stesso numero (cos x = 1/2 → ±π/6);
+//   TRIG.SEGNO_QUADRANTE         il segno di a perso (sin x = −1/2 risolta come sin x = 1/2);
+//   CALC.SEGNO_TRASPORTO         x − c = u risolta come x = u − c;
+//   FUNZ.DILATAZIONE_ORIZZONTALE bx = u risolta come x = b·u.
+//
+// Verifica: in virgola mobile, ogni soluzione della base soddisfa l'equazione, e il numero di soluzioni in un
+// periodo coincide con quello trovato scorrendo la funzione su una griglia fitta.
+
+import type { ErrorCode } from "../../../errori";
+import { defineGenerator, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { evaluate, toLatex } from "../../../motore/expr";
+import { Rational } from "../../../motore/numbers/rational";
+import type { Surd } from "../../../motore/numbers/surd";
+import { Rng } from "../../../motore/random/rng";
+import { periodic, points, setToLatex, type SolutionSet } from "../../../motore/sets";
+import { step } from "../../comuni/equations";
+import { exactTrig, radians, surdLatex, type Angle, type TrigFunction } from "../../comuni/trig";
+
+const CODE = "V1.M10.A09.g1";
+type Rng_ = GeneratorContext["rng"];
+const R = (n: number, d = 1): Rational => Rational.of(n, d);
+
+interface Model {
+  readonly f: TrigFunction;
+  /** L'angolo principale: a = f(alpha). */
+  readonly alpha: Angle;
+  /** u = b·x − c·π. */
+  readonly b: number;
+  readonly c: Angle;
+  /** Il coefficiente davanti alla funzione nel testo. */
+  readonly m: number;
+  /** Come è scritta: già isolata (f = a), con lo zero a destra (m·f + n = 0), o m·f = m·a. */
+  readonly form: "isolated" | "zero" | "equal";
+  /** Vero se si chiedono solo le soluzioni in [0; 2π). */
+  readonly inTurn: boolean;
+}
+
+// ───────────────────────────── costruzione all'indietro ─────────────────────────────
+
+const RESULTS: Readonly<Record<TrigFunction, readonly Angle[]>> = {
+  sin: [R(-1, 2), R(-1, 3), R(-1, 4), R(-1, 6), R(0), R(1, 6), R(1, 4), R(1, 3), R(1, 2)],
+  cos: [R(0), R(1, 6), R(1, 4), R(1, 3), R(1, 2), R(2, 3), R(3, 4), R(5, 6), R(1)],
+  tan: [R(-1, 3), R(-1, 4), R(-1, 6), R(0), R(1, 6), R(1, 4), R(1, 3)],
+};
+
+const valueOf = (model: Pick<Model, "f" | "alpha">): Surd => exactTrig(model.f, model.alpha) as Surd;
+
+/** Il coefficiente più piccolo (1, 2 o 3) che toglie la frazione da m·a. */
+function coefficientFor(f: TrigFunction, alpha: Angle): number {
+  const a = exactTrig(f, alpha) as Surd;
+  return [1, 2, 3].find((m) => !surdLatex(a.mul(m)).includes("frac")) ?? 1;
+}
+
+/** La scrittura dell'equazione: isolata, con lo zero a destra, oppure con un coefficiente da dividere. */
+function writing(rng: Rng_, f: TrigFunction, alpha: Angle): Pick<Model, "m" | "form"> {
+  const form = rng.pick(["isolated", "zero", "zero", "equal"] as const);
+  if (form === "isolated") return { m: 1, form };
+  if (form === "zero") return { m: coefficientFor(f, alpha), form };
+  return { m: rng.int(2, 4), form };
+}
+
+function pickAngle(rng: Rng_): { f: TrigFunction; alpha: Angle } {
+  const f = rng.pick(["sin", "sin", "cos", "cos", "tan"] as const);
+  return { f, alpha: rng.pick(RESULTS[f]) };
+}
+
+function buildLevel1(rng: Rng_): Model {
+  const { f, alpha } = pickAngle(rng);
+  return { f, alpha, b: 1, c: R(0), ...writing(rng, f, alpha), inTurn: rng.bool(0.35) };
+}
+
+function buildLevel2(rng: Rng_): Model {
+  const { f, alpha } = pickAngle(rng);
+  const shifted = rng.bool(0.45);
+  const c = shifted ? rng.pick([R(1, 6), R(1, 4), R(1, 3), R(1, 2), R(-1, 6), R(-1, 4), R(-1, 3), R(-1, 2)]) : R(0);
+  return { f, alpha, b: shifted ? 1 : rng.int(2, 4), c, ...writing(rng, f, alpha), inTurn: false };
+}
+
+function buildLevel3(rng: Rng_): Model {
+  const { f, alpha } = pickAngle(rng);
+  if (rng.bool(0.45)) return { f, alpha, b: rng.pick([1, 2]), c: R(0), ...writing(rng, f, alpha), inTurn: true };
+  return { f, alpha, b: rng.int(2, 4), c: rng.pick([R(1, 6), R(1, 4), R(1, 3), R(1, 2), R(-1, 6), R(-1, 4), R(-1, 3)]), ...writing(rng, f, alpha), inTurn: false };
+}
+
+function buildModel(level: number, rng: Rng_): Model {
+  for (;;) {
+    const model = level === 1 ? buildLevel1(rng) : level === 2 ? buildLevel2(rng) : buildLevel3(rng);
+    if (wrongAnswers(model).length >= (level === 1 ? 2 : 3)) return model;
+  }
+}
+
+// ───────────────────────────── le soluzioni ─────────────────────────────
+
+/** Le famiglie nell'argomento u: le basi (multipli di π) e il periodo (multiplo di π). */
+interface Families {
+  readonly bases: readonly Angle[];
+  readonly period: Rational;
+}
+
+function familiesOf(f: TrigFunction, alpha: Angle): Families {
+  const a = exactTrig(f, alpha) as Surd;
+  if (f === "tan") return { bases: [alpha], period: R(1) };
+  if (a.isZero()) return { bases: [f === "sin" ? R(0) : R(1, 2)], period: R(1) };
+  if (a.isRational() && a.toRational().abs().eq(1)) return { bases: [alpha], period: R(2) };
+  return { bases: f === "sin" ? [alpha, R(1).sub(alpha)] : [alpha, alpha.neg()], period: R(2) };
+}
+
+/** Dalle famiglie in u = b·x − c alle famiglie in x (con gli errori del passaggio, se richiesti). */
+function toX(families: Families, b: number, c: Angle, mistake: "none" | "shift" | "stretch" | "period" = "none"): Families {
+  const shift = mistake === "shift" ? c.neg() : c;
+  const scale = (value: Rational): Rational => (mistake === "stretch" ? value.mul(b) : value.div(b));
+  const bases = families.bases.map((u) => scale(u.add(shift)));
+  const period = mistake === "period" ? families.period : mistake === "stretch" ? families.period.mul(b) : families.period.div(b);
+  return { bases, period };
+}
+
+/** Le soluzioni in [0; 2π) di una famiglia in x. */
+function inOneTurn(families: Families): Angle[] {
+  const found: Angle[] = [];
+  for (const base of families.bases) {
+    for (let k = -40; k <= 40; k++) {
+      const value = base.add(families.period.mul(k));
+      if (value.sign() >= 0 && value.cmp(2) < 0 && !found.some((other) => other.eq(value))) found.push(value);
+    }
+  }
+  return found.sort((p, q) => p.cmp(q));
+}
+
+function setOf(families: Families, inTurn: boolean): SolutionSet {
+  if (inTurn) return points(...inOneTurn(families).map(radians));
+  return periodic(points(...families.bases.map(radians)), radians(families.period));
+}
+
+const correctFamilies = (model: Model): Families => toX(familiesOf(model.f, model.alpha), model.b, model.c);
+const solutionOf = (model: Model): SolutionSet => setOf(correctFamilies(model), model.inTurn);
+
+/**
+ * Una chiave che identifica l'insieme: i punti di un giro, oppure il periodo e le basi ridotte in
+ * [0; periodo). Due famiglie danno lo stesso insieme se e solo se hanno la stessa chiave (tutti i numeri
+ * sono multipli razionali di π): confrontare le chiavi è molto più veloce che confrontare gli insiemi.
+ */
+function keyOf(families: Families, inTurn: boolean): string {
+  if (inTurn) return inOneTurn(families).map((r) => r.toString()).join(",");
+  const reduced = families.bases.map((base) => base.sub(families.period.mul(Math.floor(base.div(families.period).toNumber()))));
+  const unique = [...new Set(reduced.map((r) => r.toString()))].sort();
+  return `${families.period.toString()}|${unique.join(",")}`;
+}
+
+function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
+  const base = familiesOf(model.f, model.alpha);
+  const seen = new Set<string>([keyOf(correctFamilies(model), model.inTurn)]);
+  const wrong: ExpectedWrong<SolutionSet>[] = [];
+  const push = (error: ErrorCode, families: Families): void => {
+    const key = keyOf(families, model.inTurn);
+    if (seen.has(key) || (model.inTurn && key === "")) return;
+    seen.add(key);
+    wrong.push({ error, value: setOf(families, model.inTurn) });
+  };
+  const a = valueOf(model);
+  // Una famiglia sola.
+  if (base.bases.length === 2) push("TRIG.SOLUZIONI_PERSE", toX({ bases: [base.bases[0] as Angle], period: base.period }, model.b, model.c));
+  // Il periodo.
+  if (model.b !== 1) push("TRIG.PERIODICITA", toX(base, model.b, model.c, "period"));
+  if (model.f === "tan") push("TRIG.PERIODICITA", toX({ bases: base.bases, period: R(2) }, model.b, model.c));
+  else if (base.bases.length === 2) push("TRIG.PERIODICITA", toX({ bases: base.bases, period: R(1) }, model.b, model.c));
+  // L'altra funzione con lo stesso numero.
+  if (model.f !== "tan") {
+    const other: TrigFunction = model.f === "sin" ? "cos" : "sin";
+    const swapped = RESULTS[other].find((r) => (exactTrig(other, r) as Surd).eq(a));
+    if (swapped) push("TRIG.SENO_COSENO", toX(familiesOf(other, swapped), model.b, model.c));
+  }
+  // Il segno di a perso.
+  if (a.sign() < 0) {
+    const positive = RESULTS[model.f].find((r) => (exactTrig(model.f, r) as Surd).eq(a.neg()));
+    if (positive) push("TRIG.SEGNO_QUADRANTE", toX(familiesOf(model.f, positive), model.b, model.c));
+  }
+  if (!model.c.isZero()) push("CALC.SEGNO_TRASPORTO", toX(base, model.b, model.c, "shift"));
+  if (model.b !== 1 && !model.inTurn) push("FUNZ.DILATAZIONE_ORIZZONTALE", toX(base, model.b, model.c, "stretch"));
+  // Al più quattro: i confronti tra insiemi periodici costano, e quattro errori bastano.
+  return wrong.slice(0, 4);
+}
+
+// ───────────────────────────── testo e passaggi ─────────────────────────────
+
+/** L'argomento scritto a mano: x, 3x, x − π/4, 2x + π/3. */
+function argumentLatex(b: number, c: Angle): string {
+  const bx = b === 1 ? "x" : `${b}x`;
+  if (c.isZero()) return bx;
+  return `${bx} ${c.sign() > 0 ? "-" : "+"} ${toLatex(radians(c.abs()))}`;
+}
+
+function equationLatex(model: Model): string {
+  const arg = argumentLatex(model.b, model.c);
+  const fn = model.b === 1 && model.c.isZero() ? `\\${model.f} x` : `\\${model.f}\\left(${arg}\\right)`;
+  const a = valueOf(model);
+  if (model.form === "isolated") return `${fn} = ${surdLatex(a)}`;
+  const m = model.m === 1 ? "" : `${model.m}`;
+  if (model.form === "equal") return `${m}${fn} = ${surdLatex(a.mul(model.m))}`;
+  const n = a.mul(model.m).neg();
+  const constant = n.isZero() ? "" : n.sign() > 0 ? ` + ${surdLatex(n)}` : ` - ${surdLatex(n.neg())}`;
+  return `${m}${fn}${constant} = 0`;
+}
+
+const ARC: Readonly<Record<TrigFunction, string>> = { sin: "\\arcsin", cos: "\\arccos", tan: "\\arctan" };
+
+function stepsOf(model: Model): SolutionStep[] {
+  const a = valueOf(model);
+  const u = model.b === 1 && model.c.isZero() ? "x" : `\\left(${argumentLatex(model.b, model.c)}\\right)`;
+  const base = familiesOf(model.f, model.alpha);
+  const kPeriod = base.period.eq(1) ? "k\\pi" : "2k\\pi";
+  const left = model.b === 1 && model.c.isZero() ? "x" : argumentLatex(model.b, model.c);
+  const families = base.bases.map((p) => `${left} = ${toLatex(radians(p))} + ${kPeriod}`);
+  const steps: SolutionStep[] = [
+    step(`**Passo 1.** ${model.form === "isolated" ? "La funzione è già isolata" : model.m === 1 ? "Isola la funzione: porta il numero a destra" : `Isola la funzione: ${model.form === "zero" ? "porta il numero a destra e " : ""}dividi per $${model.m}$`}: $\\${model.f} ${u} = ${surdLatex(a)}$.`),
+    step(`**Passo 2.** ${model.f === "tan" ? "Con la tangente non c'è niente da controllare." : `$${surdLatex(a)}$ sta tra $-1$ e $1$: ci sono soluzioni.`}`),
+    step(`**Passo 3.** $${ARC[model.f]}\\left(${surdLatex(a)}\\right) = ${toLatex(radians(model.alpha))}$.`),
+    step(`**Passo 4.** ${base.bases.length === 2 ? (model.f === "sin" ? "Con il seno le famiglie sono due, $\\alpha$ e $\\pi - \\alpha$" : "Con il coseno gli angoli sono opposti, $\\pm\\alpha$") : "Una sola famiglia"}, con $k$ intero: $${families.join(" \\lor ")}$.`),
+  ];
+  if (model.b !== 1 || !model.c.isZero()) {
+    const what = [model.c.isZero() ? "" : `${model.c.sign() > 0 ? "aggiungi" : "togli"} $${toLatex(radians(model.c.abs()))}$`, model.b === 1 ? "" : `dividi **tutto** per $${model.b}$, anche il periodo`].filter((s) => s !== "").join(", poi ");
+    steps.push(step(`**Ricava $x$.** In ogni famiglia ${what}.`));
+  }
+  const answer = setToLatex(solutionOf(model));
+  if (model.inTurn) {
+    steps.push(step(`**In un giro.** Dai valori di $k$ tieni quelli che danno $0 \\le x < 2\\pi$.`, answer));
+  } else {
+    steps.push(step(`**Le soluzioni.**`, answer));
+  }
+  return steps;
+}
+
+function draftOf(model: Model): ExerciseDraft {
+  const equation = equationLatex(model);
+  return {
+    prompt: model.inTurn ? `Risolvi $${equation}$ nell'intervallo $[0; 2\\pi)$.` : `Risolvi l'equazione $${equation}$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$.`,
+    answer: { kind: "set", variable: "x", correct: solutionOf(model), wrong: wrongAnswers(model) },
+    steps: stepsOf(model),
+    hints: [
+      "Isola la funzione goniometrica: quale angolo notevole ha quel valore?",
+      model.f === "tan"
+        ? "La tangente ha periodo $\\pi$: una famiglia, $\\alpha + k\\pi$. Se l'argomento non è solo $x$, ricava $x$ alla fine, periodo compreso."
+        : "Con il seno le famiglie sono $\\alpha$ e $\\pi - \\alpha$, con il coseno $\\pm\\alpha$, sempre $+ 2k\\pi$. Se l'argomento non è solo $x$, ricava $x$ alla fine, periodo compreso.",
+    ],
+  };
+}
+
+// ───────────────────────────── verifica indipendente ─────────────────────────────
+
+function lhs(model: Model, x: number): number {
+  const u = model.b * x - model.c.toNumber() * Math.PI;
+  return model.f === "sin" ? Math.sin(u) : model.f === "cos" ? Math.cos(u) : Math.tan(u);
+}
+
+/** Le soluzioni di f(u) = a in [from; from + length), contate scorrendo una griglia fitta. */
+function countRoots(model: Model, from: number, length: number): number {
+  const a = valueOf(model).toNumber();
+  const steps = 8000;
+  const h = length / steps;
+  const g = (i: number): number => Math.abs(lhs(model, from + i * h) - a);
+  let count = 0;
+  for (let i = 0; i < steps; i++) {
+    const value = g(i);
+    if (value < 2e-2 && value <= g(i - 1) && value < g(i + 1)) count++;
+  }
+  return count;
+}
+
+function verify(exercise: Exercise): boolean {
+  if (exercise.answer.kind !== "set") return false;
+  const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
+  const set = exercise.answer.correct;
+  const a = valueOf(model).toNumber();
+  const realBase = set.kind === "periodic" ? set.base : set;
+  const values = realBase.pieces.map((piece) => (typeof piece.lower === "string" ? NaN : evaluate(piece.lower)));
+  if (values.some((x) => !(Math.abs(lhs(model, x) - a) < 1e-9))) return false;
+  if (set.kind === "periodic") {
+    const period = evaluate(set.period);
+    // Le basi spostate di un periodo sono ancora soluzioni, e in un periodo non ce ne sono altre:
+    // tante radici in [0,123; 0,123 + T) quante sono le basi.
+    const shifted = values.every((x) => [1, -1, 3].every((k) => Math.abs(lhs(model, x + k * period) - a) < 1e-9));
+    return shifted && countRoots(model, 0.123, period) === values.length;
+  }
+  return values.every((x) => x >= 0 && x < 2 * Math.PI) && countRoots(model, 0, 2 * Math.PI) === values.length;
+}
+
+export default defineGenerator({
+  code: CODE,
+  skill: "V1.M10.A09",
+  lesson: "V1.M10.L09",
+  title: "Equazioni goniometriche elementari",
+  levels: [1, 2, 3],
+  errors: ["TRIG.SOLUZIONI_PERSE", "TRIG.PERIODICITA", "TRIG.SENO_COSENO", "TRIG.SEGNO_QUADRANTE", "CALC.SEGNO_TRASPORTO", "FUNZ.DILATAZIONE_ORIZZONTALE"],
+  limits: { maxInteger: 60, maxDenominator: 48 },
+  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  verify,
+});
+

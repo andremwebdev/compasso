@@ -591,6 +591,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A08.g1", 2, 2, "Vero o falso? L'uguaglianza $1 + \\tan^{2} 4x = \\frac{1}{\\cos^{2} 4x}$ è un'identità, cioè vale per ogni $x$ in cui i due membri esistono."],
   ["V1.M10.A08.g1", 3, 1, "Vero o falso? L'uguaglianza $\\sqrt{1 - \\sin^{2} 3x} = \\cos 3x$ è un'identità, cioè vale per ogni $x$ in cui i due membri esistono."],
   ["V1.M10.A08.g1", 3, 2, "Vero o falso? L'uguaglianza $\\sin^{4} x - \\cos^{4} x = -\\cos 2x$ è un'identità, cioè vale per ogni $x$ in cui i due membri esistono."],
+  ["V1.M10.A09.g1", 1, 1, "Risolvi $2\\sin x + \\sqrt{2} = 0$ nell'intervallo $[0; 2\\pi)$."],
+  ["V1.M10.A09.g1", 1, 2, "Risolvi $\\sin x + 1 = 0$ nell'intervallo $[0; 2\\pi)$."],
+  ["V1.M10.A09.g1", 2, 1, "Risolvi l'equazione $2\\cos\\left(2x\\right) + \\sqrt{2} = 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A09.g1", 2, 2, "Risolvi l'equazione $2\\sin\\left(3x\\right) + \\sqrt{3} = 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A09.g1", 3, 1, "Risolvi l'equazione $4\\cos\\left(2x - \\frac{\\pi}{6}\\right) = 2$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A09.g1", 3, 2, "Risolvi $2\\sin\\left(2x\\right) - 1 = 0$ nell'intervallo $[0; 2\\pi)$."],
 ];
 
 describe("semi congelati", () => {
