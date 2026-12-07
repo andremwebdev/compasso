@@ -597,6 +597,18 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A09.g1", 2, 2, "Risolvi l'equazione $2\\sin\\left(3x\\right) + \\sqrt{3} = 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A09.g1", 3, 1, "Risolvi l'equazione $4\\cos\\left(2x - \\frac{\\pi}{6}\\right) = 2$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A09.g1", 3, 2, "Risolvi $2\\sin\\left(2x\\right) - 1 = 0$ nell'intervallo $[0; 2\\pi)$."],
+  ["V1.M10.A10.g1", 1, 1, "Risolvi l'equazione $2\\sin^{2} x - 5\\sin x + 2 = 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A10.g1", 1, 2, "Risolvi l'equazione $2\\cos^{2} x - 3\\cos x + 1 = 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A10.g1", 2, 1, "Risolvi l'equazione $\\sin x - \\sqrt{3}\\cos x = 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A10.g1", 2, 2, "Risolvi l'equazione $3\\sin x - \\sqrt{3}\\cos x = 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A10.g1", 3, 1, "Risolvi l'equazione $-\\sqrt{3}\\sin x + \\cos x = -\\sqrt{2}$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A10.g1", 3, 2, "Risolvi l'equazione $\\sin 2x + \\sqrt{3}\\cos 2x = -\\sqrt{2}$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A11.g1", 1, 1, "Risolvi la disequazione $2\\sin x - 1 \\le 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A11.g1", 1, 2, "Risolvi la disequazione $2\\sin x - \\sqrt{3} < 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A11.g1", 2, 1, "Risolvi la disequazione $2\\sin 3x + 1 \\le 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A11.g1", 2, 2, "Risolvi la disequazione $-\\sin x \\ge 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A11.g1", 3, 1, "Risolvi la disequazione $2\\cos^{2} x + 5\\cos x + 2 < 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A11.g1", 3, 2, "Risolvi la disequazione $\\sin^{2} x - 2\\sin x \\ge 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
 ];
 
 describe("semi congelati", () => {

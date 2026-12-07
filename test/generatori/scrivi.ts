@@ -98,12 +98,15 @@ export function setText(set: SolutionSet): string {
  * oppure «∅»; un insieme di punti isolati come solutionsText. Solo per basi fatte di punti.
  */
 export function periodicText(set: SolutionSet, variable = "x"): string {
-  if (set.kind === "realset") return solutionsText(set, variable);
+  if (set.kind === "realset") return set.pieces.every((piece) => piece.lowerClosed && piece.upperClosed && piece.lower === piece.upper) ? solutionsText(set, variable) : setText(set);
   if (set.base.pieces.length === 0) return "∅";
   return set.base.pieces
     .map((piece) => {
-      if (typeof piece.lower === "string" || !piece.lowerClosed || !piece.upperClosed) throw new Error("periodicText: non è un punto.");
-      return `${variable} = ${plainText(piece.lower)} + (${plainText(set.period)})*k`;
+      if (typeof piece.lower === "string" || typeof piece.upper === "string") throw new Error("periodicText: estremo infinito.");
+      const shift = ` + (${plainText(set.period)})*k`;
+      if (piece.lowerClosed && piece.upperClosed && plainText(piece.lower) === plainText(piece.upper)) return `${variable} = ${plainText(piece.lower)}${shift}`;
+      // Un arco: π/6 + 2kπ < x ≤ 5π/6 + 2kπ.
+      return `${plainText(piece.lower)}${shift} ${piece.lowerClosed ? "≤" : "<"} ${variable} ${piece.upperClosed ? "≤" : "<"} ${plainText(piece.upper)}${shift}`;
     })
     .join(" ∨ ");
 }
