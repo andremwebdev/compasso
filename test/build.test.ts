@@ -116,8 +116,8 @@ async function expectAppWorks(ui: Ui) {
   // Teoria → volume → modulo → la lezione, letta dal file Markdown: titolo, riquadri, formule.
   await ui.click("nav.tab-bar button", "Teoria");
   await ui.click(".card-link", "Fondamenta");
-  // Le lezioni non ancora scritte ci sono, come «in arrivo» (V1.M10: V1.M09 ora è completo).
-  await ui.click(".card-link", "V1.M10");
+  // Le lezioni non ancora scritte ci sono, come «in arrivo» (V1.M11: V1.M10 ora è completo nelle lezioni).
+  await ui.click(".card-link", "V1.M11");
   expect((await ui.text(".card-coming"))).toContain("In arrivo");
   await ui.click("main button.back", "Volume 1");
   await ui.click(".card-link", "V1.M06");
