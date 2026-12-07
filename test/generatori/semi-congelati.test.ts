@@ -531,6 +531,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M09.A05.g1", 2, 2, "Trova il dominio della funzione $y = \\log_{\\frac{1}{2}}\\left(6x - x^{2}\\right)$."],
   ["V1.M09.A05.g1", 3, 1, "Trova il dominio della funzione $y = \\ln \\frac{x - 6}{x - 4}$."],
   ["V1.M09.A05.g1", 3, 2, "Trova il dominio della funzione $y = \\log_{\\frac{1}{2}} \\frac{x + 5}{x - 3}$."],
+  ["V1.M09.A06.g1", 1, 1, "Risolvi l'equazione $\\log_{5}\\left(29 - 2x\\right) = 2$."],
+  ["V1.M09.A06.g1", 1, 2, "Risolvi l'equazione $\\ln\\left(3x - 9\\right) = \\ln\\left(7 - x\\right)$."],
+  ["V1.M09.A06.g1", 2, 1, "Risolvi l'equazione $\\log\\left(x + 2\\right) + \\log\\left(x - 5\\right) = \\log 8$."],
+  ["V1.M09.A06.g1", 2, 2, "Risolvi l'equazione $\\log_{2}\\left(x + 3\\right) + \\log_{2}\\left(x + 1\\right) = 3$."],
+  ["V1.M09.A06.g1", 3, 1, "Risolvi l'equazione $\\ln\\left(2x - 15\\right) = \\ln\\left(5 - 2x\\right)$."],
+  ["V1.M09.A06.g1", 3, 2, "Risolvi l'equazione $\\ln^{2} x - \\ln x - 6 = 0$."],
 ];
 
 describe("semi congelati", () => {

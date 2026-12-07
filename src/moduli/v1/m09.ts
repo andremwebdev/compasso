@@ -15,6 +15,7 @@ import a02g1 from "../../generatori/v1/m09/a02-g1";
 import a03g1 from "../../generatori/v1/m09/a03-g1";
 import a04g1 from "../../generatori/v1/m09/a04-g1";
 import a05g1 from "../../generatori/v1/m09/a05-g1";
+import a06g1 from "../../generatori/v1/m09/a06-g1";
 
 export default defineModule("V1.M09", {
   lessons: {
@@ -26,5 +27,5 @@ export default defineModule("V1.M09", {
     "V1.M09.L06": l06,
     "V1.M09.L07": l07,
   },
-  generators: [a01g1, a02g1, a03g1, a04g1, a05g1],
+  generators: [a01g1, a02g1, a03g1, a04g1, a05g1, a06g1],
 });
