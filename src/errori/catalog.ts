@@ -737,6 +737,30 @@ export const errorCatalog = [
     example: tex`$\sin(30^\circ+60^\circ) = \sin90^\circ = 1$, mentre $\sin30^\circ+\sin60^\circ = \dfrac12+\dfrac{\sqrt3}{2} = \dfrac{1+\sqrt3}{2}\neq1$.`,
     reference: "V1.M10",
   },
+  {
+    code: "TRIG.SENO_COSENO",
+    name: "Seno e coseno scambiati",
+    category: "TRIG",
+    explanation: tex`Sulla circonferenza goniometrica il coseno è l'**ascissa** di $P$ e il seno l'**ordinata**. In un triangolo rettangolo il seno di un angolo acuto è il cateto **opposto** diviso per l'ipotenusa, il coseno il cateto **adiacente** diviso per l'ipotenusa.`,
+    example: tex`$\sin 30^\circ = \dfrac12$ e $\cos 30^\circ = \dfrac{\sqrt3}{2}$: scrivere $\sin 30^\circ = \dfrac{\sqrt3}{2}$ scambia i due valori. Con ipotenusa $10$ e angolo di $30^\circ$, il cateto opposto è $10 \sin 30^\circ = 5$, non $10\cos 30^\circ = 5\sqrt3$.`,
+    reference: "V1.M10",
+  },
+  {
+    code: "TRIG.SEGNO_QUADRANTE",
+    name: "Segno sbagliato nel quadrante",
+    category: "TRIG",
+    explanation: tex`Il segno di seno, coseno e tangente dipende dal quadrante in cui cade l'angolo: va deciso guardando il quadrante, non copiato dal valore dell'angolo del primo quadrante.`,
+    example: tex`$\cos 120^\circ = -\cos 60^\circ = -\dfrac12$, perché $120^\circ$ è nel secondo quadrante, dove il coseno è negativo. Scrivere $\cos 120^\circ = \dfrac12$ dimentica il segno.`,
+    reference: "V1.M10",
+  },
+  {
+    code: "TRIG.INVERSA_INTERVALLO",
+    name: "Funzione inversa fuori dal suo intervallo",
+    category: "TRIG",
+    explanation: tex`L'arcoseno e l'arcotangente danno un angolo in $\left[-\dfrac\pi2; \dfrac\pi2\right]$ (l'arcotangente senza gli estremi), l'arcocoseno in $[0; \pi]$. Il risultato va cercato lì, anche se altri angoli hanno lo stesso seno, coseno o tangente.`,
+    example: tex`$\arcsin\left(-\dfrac12\right) = -\dfrac\pi6$, non $\dfrac{7\pi}{6}$, che ha lo stesso seno ma è fuori da $\left[-\dfrac\pi2; \dfrac\pi2\right]$. Allo stesso modo $\arcsin\left(\sin\dfrac{5\pi}{6}\right) = \dfrac\pi6$, non $\dfrac{5\pi}{6}$.`,
+    reference: "V1.M10",
+  },
 
   // ───────────────────────────── GEO: geometria ─────────────────────────────
   {

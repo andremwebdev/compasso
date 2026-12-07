@@ -20,7 +20,7 @@ from math import comb, perm
 from pathlib import Path
 
 from sympy import (
-    E, I, Abs, Integer, Interval, Matrix, Point, Rational, S, Sum, Union, atan, arg, cos,
+    E, I, Abs, asin, Integer, Interval, Matrix, Point, Rational, S, Sum, Union, atan, arg, cos,
     diff, div, eye, expand, expand_log, expand_trig, factor, factorint, ff, igcd, ilcm,
     integrate, limit, log, oo, pi, primerange, series, simplify, sin, solve, solveset,
     sqrt, symbols, tan, exp, Eq, zoo,
@@ -579,6 +579,26 @@ def _():
     assert expand_trig(cos(a + b)) == cos(a) * cos(b) - sin(a) * sin(b)
     assert sin(pi / 6 + pi / 3) == sin(pi / 2) == 1
     assert eq(sin(pi / 6) + sin(pi / 3), (1 + sqrt(3)) / 2) and ne((1 + sqrt(3)) / 2, 1)
+
+
+@check("TRIG.SENO_COSENO")
+def _():
+    assert sin(pi / 6) == Rational(1, 2) and cos(pi / 6) == sqrt(3) / 2
+    assert ne(sin(pi / 6), sqrt(3) / 2)
+    assert 10 * sin(pi / 6) == 5 and eq(10 * cos(pi / 6), 5 * sqrt(3)) and ne(5, 5 * sqrt(3))
+
+
+@check("TRIG.SEGNO_QUADRANTE")
+def _():
+    assert cos(2 * pi / 3) == -cos(pi / 3) == Rational(-1, 2)
+    assert ne(cos(2 * pi / 3), Rational(1, 2))
+
+
+@check("TRIG.INVERSA_INTERVALLO")
+def _():
+    assert asin(Rational(-1, 2)) == -pi / 6
+    assert sin(7 * pi / 6) == Rational(-1, 2) and not (-pi / 2 <= 7 * pi / 6 <= pi / 2)
+    assert asin(sin(5 * pi / 6)) == pi / 6
 
 
 # ───────────────────────────── GEO ─────────────────────────────

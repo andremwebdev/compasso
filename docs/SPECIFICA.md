@@ -467,6 +467,9 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | TRIG.PERIODICITA | Periodicità dimenticata | Le soluzioni si ripetono: + 2kπ (+ kπ per la tangente) | V1.M10 |
 | TRIG.SOLUZIONI\_PERSE | Seconda soluzione nel periodo persa | sin x = a con \|a\| < 1 ha due soluzioni in \[0, 2π) | V1.M10 |
 | TRIG.SOMMA\_ARGOMENTI | sin(a+b) = sin a + sin b | Servono le formule di addizione | V1.M10 |
+| TRIG.SENO\_COSENO | Seno e coseno scambiati | Coseno = ascissa (cateto adiacente), seno = ordinata (cateto opposto) | V1.M10 |
+| TRIG.SEGNO\_QUADRANTE | Segno sbagliato nel quadrante | Il segno si legge dal quadrante: cos 120° = −1/2 | V1.M10 |
+| TRIG.INVERSA\_INTERVALLO | Funzione inversa fuori dal suo intervallo | arcsin e arctan in [−π/2, π/2], arccos in [0, π] | V1.M10 |
 | GEO.SIMILITUDINE | Aree e volumi scalati come le lunghezze | Con rapporto k: aree × k², volumi × k³ | V1.M11 |
 | GEO.FORMULA\_SOLIDO | Formule di area o volume confuse | Es. volume del cono = (1/3)πr²h, non πr²h | V1.M11 |
 | GEO.DISTANZA\_PUNTO\_RETTA | Distanza punto-retta calcolata male | Retta in forma implicita e valore assoluto al numeratore | V1.M12 |
