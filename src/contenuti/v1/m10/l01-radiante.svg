@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <title>Un radiante: l'angolo al centro che stacca un arco lungo quanto il raggio</title>
+  <!-- Centro O in (160; 110), raggio 80: il lato finale è a 57,3° (1 radiante) dal lato iniziale. -->
+  <circle class="fig-sottile" cx="160" cy="110" r="80"/>
+  <path class="fig-area-2" d="M160 110 L240 110 A80 80 0 0 0 203.2 42.7 Z"/>
+  <line class="fig-linea" x1="160" y1="110" x2="240" y2="110"/>
+  <line class="fig-linea" x1="160" y1="110" x2="203.2" y2="42.7"/>
+  <path class="fig-accento" d="M240 110 A80 80 0 0 0 203.2 42.7"/>
+  <path class="fig-linea" d="M182 110 A22 22 0 0 0 171.9 91.5"/>
+  <circle class="fig-pieno" cx="160" cy="110" r="3"/>
+  <text class="fig-testo-corsivo" x="146" y="126">O</text>
+  <text class="fig-testo-corsivo" x="196" y="126">r</text>
+  <text class="fig-testo-corsivo" x="168" y="72">r</text>
+  <text class="fig-testo-corsivo" x="232" y="68">r</text>
+  <text class="fig-testo" x="186" y="102">1</text>
+</svg>
