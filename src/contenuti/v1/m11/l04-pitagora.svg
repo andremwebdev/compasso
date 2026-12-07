@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 250">
+  <title>Quadrato di lato b più c con dentro quattro triangoli rettangoli di cateti b e c e, al centro, un quadrato di lato a</title>
+  <path class="fig-linea" d="M75 222 L275 222 L275 22 L75 22 Z"/>
+  <path class="fig-area-1 fig-linea" d="M75 222 L195 222 L75 142 Z"/>
+  <path class="fig-area-1 fig-linea" d="M275 222 L275 102 L195 222 Z"/>
+  <path class="fig-area-1 fig-linea" d="M275 22 L155 22 L275 102 Z"/>
+  <path class="fig-area-1 fig-linea" d="M75 22 L75 142 L155 22 Z"/>
+  <path class="fig-area-2 fig-linea" d="M195 222 L275 102 L155 22 L75 142 Z"/>
+  <text class="fig-testo-corsivo" x="131" y="238">b</text>
+  <text class="fig-testo-corsivo" x="231" y="238">c</text>
+  <text class="fig-testo-corsivo" x="281" y="166">b</text>
+  <text class="fig-testo-corsivo" x="281" y="66">c</text>
+  <text class="fig-testo-corsivo" x="211" y="18">b</text>
+  <text class="fig-testo-corsivo" x="111" y="18">c</text>
+  <text class="fig-testo-corsivo" x="61" y="86">b</text>
+  <text class="fig-testo-corsivo" x="61" y="186">c</text>
+  <text class="fig-testo-corsivo" x="217.8" y="158.2">a</text>
+  <text class="fig-testo-corsivo" x="202.2" y="80.2">a</text>
+  <text class="fig-testo-corsivo" x="124.2" y="95.8">a</text>
+  <text class="fig-testo-corsivo" x="139.8" y="173.8">a</text>
+</svg>

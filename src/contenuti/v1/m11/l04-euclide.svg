@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <title>Triangolo ABC rettangolo in A con l'altezza AH relativa all'ipotenusa: BH misura p, HC misura q, AH misura h</title>
+  <path class="fig-area-1 fig-linea" d="M120 41.3 L30 165 L290 165 Z"/>
+  <line class="fig-tratteggio" x1="120" y1="41.3" x2="120" y2="165"/>
+  <path class="fig-linea" d="M113.5 50.2 L122.4 56.7 L128.9 47.8"/>
+  <path class="fig-linea" d="M129 165 L129 156 L120 156"/>
+  <circle class="fig-pieno" cx="120" cy="41.3" r="3"/>
+  <circle class="fig-pieno" cx="30" cy="165" r="3"/>
+  <circle class="fig-pieno" cx="290" cy="165" r="3"/>
+  <circle class="fig-pieno" cx="120" cy="165" r="3"/>
+  <text class="fig-testo-corsivo" x="115" y="32.3">A</text>
+  <text class="fig-testo-corsivo" x="16" y="181">B</text>
+  <text class="fig-testo-corsivo" x="292" y="181">C</text>
+  <text class="fig-testo-corsivo" x="115" y="183">H</text>
+  <text class="fig-testo-corsivo" x="71" y="185">p</text>
+  <text class="fig-testo-corsivo" x="201" y="185">q</text>
+  <text class="fig-testo-corsivo" x="125" y="107.2">h</text>
+  <text class="fig-testo-corsivo" x="59" y="103.2">c</text>
+  <text class="fig-testo-corsivo" x="211" y="101.2">b</text>
+</svg>
