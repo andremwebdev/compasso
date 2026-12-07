@@ -5,12 +5,14 @@
 import { defineModule } from "../definizione";
 import l01 from "../../contenuti/v1/m10/l01.md";
 import l02 from "../../contenuti/v1/m10/l02.md";
+import l03 from "../../contenuti/v1/m10/l03.md";
 import l01Radiante from "../../contenuti/v1/m10/l01-radiante.svg";
 
 export default defineModule("V1.M10", {
   lessons: {
     "V1.M10.L01": l01,
     "V1.M10.L02": l02,
+    "V1.M10.L03": l03,
   },
   figures: {
     "v1/m10/l01-radiante.svg": l01Radiante,
