@@ -440,6 +440,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | DISEQ.SECONDO\_GRADO | Intervallo interno ed esterni scambiati | Con a > 0 e Δ > 0, ax²+bx+c > 0 vale fuori dalle radici | V1.M06 |
 | DISEQ.VALORE\_ASSOLUTO | Valore assoluto risolto male | Con a > 0: \|x\| < a vale per −a < x < a; \|x\| > a per x < −a o x > a | V1.M06 |
 | DISEQ.ZERO\_DOPPIO | Zero doppio trattato come zero semplice | (x−r)² non cambia segno in r: è positivo per x ≠ r e nullo in r | V1.M06 |
+| DISEQ.BASE\_MINORE\_DI\_UNO | Base tra 0 e 1: verso non invertito | Con 0 < a < 1, aˣ e logₐx sono decrescenti: passando agli esponenti o agli argomenti il verso si inverte | V1.M09 |
 | LOG.NEGAZIONE\_PER\_OGNI | Negazione di "per ogni" sbagliata | non(per ogni x vale P) = esiste un x per cui P non vale | V1.M01 |
 | LOG.NEGAZIONE\_ESISTE | Negazione di "esiste" sbagliata | non(esiste x per cui vale P) = per ogni x, P non vale | V1.M01 |
 | LOG.NEGAZIONE\_DISUGUAGLIANZA | Negazione di una disuguaglianza sbagliata | non(x > a) è x ≤ a, non x < a | V1.M01 |

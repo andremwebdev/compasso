@@ -513,6 +513,15 @@ export const errorCatalog = [
     example: tex`$(x-3)^2(x+1)>0$: il fattore $(x-3)^2$ è positivo per $x\neq3$, quindi basta $x+1>0$ con $x\neq3$, cioè $-1<x<3$ oppure $x>3$. Studiando $(x-3)^2$ come $x-3$ si ottiene $x<-1$ oppure $x>3$, che è sbagliato: per $x=0$ si ha $9\cdot1=9>0$, quindi $0$ è soluzione.`,
     reference: "V1.M06",
   },
+  {
+    // Aggiunto con le lezioni di V1.M09: DISEQ.VERSO_NON_INVERTITO parla della moltiplicazione per un negativo.
+    code: "DISEQ.BASE_MINORE_DI_UNO",
+    name: "Base tra 0 e 1: verso non invertito",
+    category: "DISEQ",
+    explanation: tex`Con $0<a<1$ le funzioni $a^x$ e $\log_a x$ sono strettamente decrescenti: a numero più grande corrisponde potenza (o logaritmo) più piccola. Passando dalle potenze agli esponenti, o dai logaritmi agli argomenti, il verso si inverte.`,
+    example: tex`$\left(\dfrac12\right)^x>\dfrac14$ si scrive $\left(\dfrac12\right)^x>\left(\dfrac12\right)^2$, e la soluzione è $x<2$. Tenendo il verso si otterrebbe $x>2$: ma per $x=3$ si ha $\left(\dfrac12\right)^3=\dfrac18$, che non è maggiore di $\dfrac14$.`,
+    reference: "V1.M09",
+  },
 
   // ───────────────────────────── LOG: logica e lettura ─────────────────────────────
   {

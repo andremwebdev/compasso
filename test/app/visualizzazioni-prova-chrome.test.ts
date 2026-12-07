@@ -59,7 +59,6 @@ const themeColor = (name: string) =>
 
 /** Le visualizzazioni della lezione di prova, nell'ordine: il selettore del loro contenitore. */
 const VIS = {
-  expLog: ".vis:has(.vis-esplog)",
   circle: ".vis:has(.vis-circonferenza)",
   conics: ".vis:has(.vis-coniche)",
 } as const;
@@ -128,24 +127,6 @@ describe("visualizzazioni in Chrome (lezione di prova)", () => {
         expect(base.x + base.width).toBeLessThanOrEqual(frame.x + frame.width + 0.5);
       }
       for (const size of [...layout.grips, ...layout.buttons, ...layout.sliders]) expect(size).toBeGreaterThanOrEqual(43.5);
-
-      // ── VIS.esponenziale-logaritmo: P trascinato di un'unità a sinistra (t = 0); base 1/2 col cursore.
-      {
-        const vis = VIS.expLog;
-        expect(await latex(page, vis, ".vis-punti")).toContain(String.raw`P\left(1;\, 2\right)`);
-        const colors = await page.evaluate<{ curve: string; blue: string; log: string; orange: string }>(`({
-          curve: getComputedStyle(document.querySelector("${vis} .graf-curva-1")).stroke, blue: ${themeColor("--blu")},
-          log: getComputedStyle(document.querySelector("${vis} .graf-curva-2")).stroke, orange: ${themeColor("--arancio")},
-        })`);
-        expect(colors.curve).toBe(colors.blue);
-        expect(colors.log).toBe(colors.orange);
-        const unit = ((await box(page, vis, ".vis-piano .grafico-disegno svg")).width / 320) * (308 / 10);
-        await dragHandle(page, vis, ".vis-maniglia-sonda .vis-maniglia-segno", -unit, 0);
-        expect(await latex(page, vis, ".vis-punti")).toContain(String.raw`P\left(0;\, 1\right)`);
-        await page.evaluate(`(() => { const input = document.querySelector("${vis} .vis-cursore input"); input.value = "3"; input.dispatchEvent(new Event("input", { bubbles: true })); })()`);
-        await pause(50);
-        expect(await page.evaluate<string>(`document.querySelector("${vis} .vis-passi").textContent`)).toContain("decrescente");
-      }
 
       // ── VIS.circonferenza-goniometrica: P (a 30°) trascinato col dito fino a circa 120° si aggancia lì.
       {

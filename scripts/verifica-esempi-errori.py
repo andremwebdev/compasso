@@ -347,6 +347,17 @@ def _():
     assert ((0 - 3) ** 2 * (0 + 1)) == 9 and right.contains(0) is S.true and wrong.contains(0) is S.false
 
 
+@check("DISEQ.BASE_MINORE_DI_UNO")
+def _():
+    half = Rational(1, 2)
+    assert half**2 == Rational(1, 4)
+    right = ineq(half**x > Rational(1, 4))
+    assert right == Interval.open(-oo, 2)
+    wrong = Interval.open(2, oo)  # verso tenuto passando agli esponenti
+    assert half**3 == Rational(1, 8) and not (half**3 > Rational(1, 4))
+    assert right.contains(3) is S.false and wrong.contains(3) is S.true
+
+
 # ───────────────────────────── LOG ─────────────────────────────
 
 
