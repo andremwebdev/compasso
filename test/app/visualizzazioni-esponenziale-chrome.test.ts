@@ -33,7 +33,7 @@ const box = (page: ChromePage, index: number, selector: string): Promise<Box> =>
 
 /** Il LaTeX della prima riga «punti» (P e, se c'è, P') della visualizzazione `index`. */
 const pointsLatex = (page: ChromePage, index: number): Promise<string> =>
-  page.evaluate<string>(`${visAt(index)}.querySelector(".vis-punti annotation")?.textContent ?? ""`);
+  page.evaluate<string>(`[...${visAt(index)}.querySelectorAll(".vis-punti")[0].querySelectorAll("annotation")].map((node) => node.textContent).join(" ")`);
 
 /** Il testo dell'elenco delle proprietà nella visualizzazione `index`. */
 const properties = (page: ChromePage, index: number): Promise<string> => page.evaluate<string>(`${visAt(index)}.querySelector(".vis-passi").textContent`);
@@ -74,7 +74,10 @@ const themeColor = (name: string) =>
   `(() => { const probe = document.createElement("i"); probe.style.color = getComputedStyle(document.documentElement).getPropertyValue(${JSON.stringify(name)}).trim(); document.body.append(probe); const out = getComputedStyle(probe).color; probe.remove(); return out; })()`;
 
 /** I blocchi della pagina, nell'ordine: lezione e presenza del logaritmo. */
-const BLOCKS = [{ lesson: "V1.M09.L01", log: false }] as const;
+const BLOCKS = [
+  { lesson: "V1.M09.L01", log: false },
+  { lesson: "V1.M09.L05", log: true },
+] as const;
 
 describe("VIS.esponenziale-logaritmo in Chrome (lezioni di V1.M09)", () => {
   const executable = findChrome();
@@ -159,6 +162,17 @@ describe("VIS.esponenziale-logaritmo in Chrome (lezioni di V1.M09)", () => {
       expect(await pointsLatex(page, 0)).toContain(String.raw`P\left(0;\, 1\right)`);
       await setSlider(page, 0, 0, 3);
       expect(await properties(page, 0)).toContain("decrescente");
+
+      // ── V1.M09.L05: il logaritmo arancione; P(1; 2) e P'(2; 1); P trascinato a t = 0 dà P'(1; 0); base 1/2.
+      const logColor = await page.evaluate<{ log: string; orange: string }>(
+        `({ log: getComputedStyle(${visAt(1)}.querySelector(".graf-curva-2")).stroke, orange: ${themeColor("--arancio")} })`,
+      );
+      expect(logColor.log).toBe(logColor.orange);
+      expect(await pointsLatex(page, 1)).toContain(String.raw`P'\left(2;\, 1\right)`);
+      await dragPoint(page, 1, -1);
+      expect(await pointsLatex(page, 1)).toContain(String.raw`P'\left(1;\, 0\right)`);
+      await setSlider(page, 1, 0, 3);
+      expect(await properties(page, 1)).toContain("decrescent");
 
       expect(await page.evaluate<number>("document.documentElement.scrollWidth")).toBeLessThanOrEqual(width);
       if (process.env.COMPASSO_FOTO) {

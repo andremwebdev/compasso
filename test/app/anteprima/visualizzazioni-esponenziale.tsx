@@ -7,11 +7,12 @@ import { render } from "preact";
 import { RichText } from "../../../src/app/componenti/RichText";
 import { parseLesson } from "../../../src/contenuti/formato";
 import l01 from "../../../src/contenuti/v1/m09/l01.md";
+import l05 from "../../../src/contenuti/v1/m09/l05.md";
 import { VisualizationBlock } from "../../../src/visualizzazioni";
 
 document.documentElement.setAttribute("data-theme", location.hash === "#dark" ? "dark" : "light");
 
-const blocks = [l01].flatMap((text) => parseLesson(text).lesson?.blocks ?? []);
+const blocks = [l01, l05].flatMap((text) => parseLesson(text).lesson?.blocks ?? []);
 render(
   <main class="page">
     {blocks.map((block, index) =>

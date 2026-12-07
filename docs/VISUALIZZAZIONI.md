@@ -8,7 +8,7 @@ Ogni scheda dice: che cosa si manipola, che cosa si vede, i parametri che una le
 | --- | --- | --- |
 | `VIS.disequazioni-grafico` | V1.M06 | fatta (visualizzazioni parte 1) |
 | `VIS.trasformazioni-funzioni` | V1.M08 | fatta (visualizzazioni parte 2); in `V1.M08.L08` |
-| `VIS.esponenziale-logaritmo` | V1.M09 | fatta (visualizzazioni parte 2); in V1.M09.L01 |
+| `VIS.esponenziale-logaritmo` | V1.M09 | fatta (visualizzazioni parte 2); in V1.M09.L01 e L05 |
 | `VIS.circonferenza-goniometrica` | V1.M10 | fatta (visualizzazioni parte 2; non ancora in una lezione) |
 | `VIS.coniche-parametri` | V1.M12 | fatta (visualizzazioni parte 2; non ancora in una lezione) |
 | `VIS.limite-epsilon-delta` | V2.M04 | da fare |
@@ -117,7 +117,7 @@ La finestra non è un parametro: è fissa (x tra $-4$ e $6$), con le unità ugua
 **Lezioni che la usano**
 
 - `V1.M09.L01` «Funzione esponenziale», con `base=2 punto=1 logaritmo=no`: solo $a^x$, crescenza e decrescenza al variare della base. Prova in Chrome: `test/app/visualizzazioni-esponenziale-chrome.test.ts`.
-- Candidata: `V1.M09.L03` «Logaritmi» (o la lezione sulla funzione logaritmica), con il logaritmo e la simmetria.
+- `V1.M09.L05` «Funzione logaritmica», con `base=2 punto=1` (logaritmo, retta $y = x$, simmetria). Stessa prova in Chrome.
 
 ## VIS.circonferenza-goniometrica
 
