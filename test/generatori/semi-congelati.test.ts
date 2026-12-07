@@ -501,6 +501,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M08.A09.g1", 2, 2, "Risolvi la disequazione $x^{2} > 2x + 15$ ragionando sui grafici delle due funzioni."],
   ["V1.M08.A09.g1", 3, 1, "Risolvi la disequazione $\\frac{4}{x} < x$ ragionando sui grafici delle due funzioni."],
   ["V1.M08.A09.g1", 3, 2, "Risolvi la disequazione $\\frac{25}{x} \\le x$ ragionando sui grafici delle due funzioni."],
+  ["V1.M09.A01.g1", 1, 1, "Vero o falso? $3^{-4} > 0$"],
+  ["V1.M09.A01.g1", 1, 2, "Vero o falso? $\\left(\\frac{1}{2}\\right)^{-3} > \\left(\\frac{1}{2}\\right)^{-2}$"],
+  ["V1.M09.A01.g1", 2, 1, "Vero o falso? $\\left(\\frac{1}{2}\\right)^{5} > 16^{3}$"],
+  ["V1.M09.A01.g1", 2, 2, "Vero o falso? $\\left(\\frac{1}{4}\\right)^{\\frac{2}{3}} < \\left(\\frac{1}{4}\\right)^{3}$"],
+  ["V1.M09.A01.g1", 3, 1, "Vero o falso? $3^{\\sqrt{3}} > 3^{1{,}9}$"],
+  ["V1.M09.A01.g1", 3, 2, "Vero o falso? $\\left(\\frac{1}{2}\\right)^{1{,}6} > \\left(\\frac{1}{2}\\right)^{\\sqrt{3}}$"],
 ];
 
 describe("semi congelati", () => {
