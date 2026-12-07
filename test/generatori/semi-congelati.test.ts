@@ -525,6 +525,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M09.A04.g1", 2, 2, "Calcola $2 \\log_{2} 3 - \\log_{2} \\frac{2}{3} - \\log_{2} \\frac{27}{8}$ usando le proprietà dei logaritmi."],
   ["V1.M09.A04.g1", 3, 1, "Calcola $\\frac{1}{2} \\log_{2} 36 - \\log_{2} \\frac{3}{2} - \\log_{2} 2$ usando le proprietà dei logaritmi."],
   ["V1.M09.A04.g1", 3, 2, "Calcola $3 \\log_{3} 6 - \\log_{3} 9 - \\log_{3} 8$ usando le proprietà dei logaritmi."],
+  ["V1.M09.A05.g1", 1, 1, "Trova il dominio della funzione $y = \\log_{\\frac{1}{2}}\\left(x - 6\\right) - 2$."],
+  ["V1.M09.A05.g1", 1, 2, "Trova il dominio della funzione $y = \\log\\left(2x - 8\\right) - 2$."],
+  ["V1.M09.A05.g1", 2, 1, "Trova il dominio della funzione $y = \\ln\\left(x - 2\\right) + \\ln\\left(4 - x\\right)$."],
+  ["V1.M09.A05.g1", 2, 2, "Trova il dominio della funzione $y = \\log_{\\frac{1}{2}}\\left(6x - x^{2}\\right)$."],
+  ["V1.M09.A05.g1", 3, 1, "Trova il dominio della funzione $y = \\ln \\frac{x - 6}{x - 4}$."],
+  ["V1.M09.A05.g1", 3, 2, "Trova il dominio della funzione $y = \\log_{\\frac{1}{2}} \\frac{x + 5}{x - 3}$."],
 ];
 
 describe("semi congelati", () => {
