@@ -12,6 +12,7 @@ import l06 from "../../contenuti/v1/m11/l06.md";
 import l07 from "../../contenuti/v1/m11/l07.md";
 import l08 from "../../contenuti/v1/m11/l08.md";
 import l09 from "../../contenuti/v1/m11/l09.md";
+import l10 from "../../contenuti/v1/m11/l10.md";
 import l01Opposti from "../../contenuti/v1/m11/l01-opposti.svg";
 import l02Somma from "../../contenuti/v1/m11/l02-somma.svg";
 import l02Trasversale from "../../contenuti/v1/m11/l02-trasversale.svg";
@@ -37,6 +38,7 @@ export default defineModule("V1.M11", {
     "V1.M11.L07": l07,
     "V1.M11.L08": l08,
     "V1.M11.L09": l09,
+    "V1.M11.L10": l10,
   },
   generators: [],
   figures: {
