@@ -8,6 +8,7 @@ import l02 from "../../contenuti/v1/m09/l02.md";
 import l03 from "../../contenuti/v1/m09/l03.md";
 import l04 from "../../contenuti/v1/m09/l04.md";
 import l05 from "../../contenuti/v1/m09/l05.md";
+import l06 from "../../contenuti/v1/m09/l06.md";
 
 export default defineModule("V1.M09", {
   lessons: {
@@ -16,6 +17,7 @@ export default defineModule("V1.M09", {
     "V1.M09.L03": l03,
     "V1.M09.L04": l04,
     "V1.M09.L05": l05,
+    "V1.M09.L06": l06,
   },
   generators: [],
 });
