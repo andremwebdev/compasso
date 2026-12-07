@@ -164,7 +164,7 @@ In ordine. Ogni punto è il compito di una sessione (o di poche); «finita quand
 
 - La **lezione** si scrive con `abilita: []` e solo domande lampo scritte a mano (la verifica rifiuta un'abilità senza generatore). La sessione del **generatore** aggiunge l'abilità all'intestazione della lezione e le domande lampo prese dal generatore (livello 1 a metà, livello 2 verso la fine), poi ricalcola la durata.
 - **Già fatti, da saltare**: la lezione `V1.M06.L04` e il generatore `V1.M06.A04.g1`; il generatore `V1.M04.A07.g1` (la lezione `V1.M04.L07` si scrive e dichiara subito `abilita: [V1.M04.A07]`).
-- **V1.M01**-**V1.M09**: fatti (lezioni e generatori). **V1.M10**: lezioni fatte. Prossimo: i generatori di **V1.M10** (`A01` ha bisogno del parser dei gradi, che c'è).
+- **V1.M01**-**V1.M09**: fatti (lezioni e generatori). **V1.M10**: lezioni fatte; generatori in corso: fatti `A01`-`A09` (sessione del 7 dicembre 2026), mancano `A10`-`A13`.
 - **Dentro le sessioni, senza passi a parte**: in V1.M10 equazioni goniometriche con soluzioni tutte periodiche (trappole del motore in `REGOLE.md`).
 - **Chiusura della fase**: ogni modulo ha lezioni, abilità con generatori verificati e «Lo so già»; prova completa sull'iPhone.
 
