@@ -549,6 +549,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A01.g1", 2, 2, "Scrivi in radianti l'angolo di $250^{\\circ}$. Dai la misura esatta, come multiplo di $\\pi$."],
   ["V1.M10.A01.g1", 3, 1, "Scrivi in radianti l'angolo di $129^{\\circ}\\,30'$. Dai la misura esatta, come multiplo di $\\pi$."],
   ["V1.M10.A01.g1", 3, 2, "Trova la misura in radianti, tra $0$ (compreso) e $2\\pi$ (escluso), dell'angolo che ha lo stesso lato finale dell'angolo orientato di $1065^{\\circ}$."],
+  ["V1.M10.A02.g1", 1, 1, "Sai che $\\cos\\alpha = \\frac{9}{11}$ e che $\\alpha$ è nel I quadrante. Calcola $\\sin\\alpha$ in forma esatta."],
+  ["V1.M10.A02.g1", 1, 2, "Sai che $\\sin\\alpha = \\frac{20}{29}$ e che $\\alpha$ è nel I quadrante. Calcola $\\cos\\alpha$ in forma esatta."],
+  ["V1.M10.A02.g1", 2, 1, "Sai che $\\cos\\alpha = -\\frac{2}{5}$ e che $\\alpha$ è nel II quadrante. Calcola $\\sin\\alpha$ in forma esatta."],
+  ["V1.M10.A02.g1", 2, 2, "Sai che $\\sin\\alpha = \\frac{2}{7}$ e che $\\alpha$ è nel II quadrante. Calcola $\\cos\\alpha$ in forma esatta."],
+  ["V1.M10.A02.g1", 3, 1, "Sai che $\\cos\\alpha = \\frac{\\sqrt{7}}{4}$ e che $0^{\\circ} < \\alpha < 90^{\\circ}$. Calcola $\\sin\\alpha$ in forma esatta."],
+  ["V1.M10.A02.g1", 3, 2, "Sai che $\\cos\\alpha = -\\frac{\\sqrt{15}}{4}$ e che $\\pi < \\alpha < \\frac{3\\pi}{2}$. Calcola $\\sin\\alpha$ in forma esatta."],
 ];
 
 describe("semi congelati", () => {
