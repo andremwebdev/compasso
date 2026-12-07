@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 170">
+  <title>Triangolo ABC con altezza h relativa ad AB; per C la parallela ad AB e per B la parallela ad AC si incontrano in D: ABDC è un parallelogramma</title>
+  <path class="fig-area-1 fig-linea" d="M30 145 L190 145 L100 45 Z"/>
+  <path class="fig-area-2 fig-tratteggio" d="M190 145 L260 45 L100 45 Z"/>
+  <line class="fig-tratteggio" x1="100" y1="45" x2="100" y2="145"/>
+  <path class="fig-linea" d="M109 145 L109 136 L100 136"/>
+  <circle class="fig-pieno" cx="30" cy="145" r="3"/>
+  <circle class="fig-pieno" cx="190" cy="145" r="3"/>
+  <circle class="fig-pieno" cx="100" cy="45" r="3"/>
+  <circle class="fig-pieno" cx="260" cy="45" r="3"/>
+  <text class="fig-testo-corsivo" x="16" y="160">A</text>
+  <text class="fig-testo-corsivo" x="186" y="162">B</text>
+  <text class="fig-testo-corsivo" x="94" y="36">C</text>
+  <text class="fig-testo-corsivo" x="266" y="41">D</text>
+  <text class="fig-testo-corsivo" x="105" y="102">h</text>
+</svg>

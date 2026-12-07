@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 170">
+  <title>Parallelogramma ABCD con base AB e altezza h: il triangolo tagliato a sinistra, spostato a destra, lo trasforma in un rettangolo con la stessa base e la stessa altezza</title>
+  <path class="fig-area-1 fig-linea" d="M40 140 L220 140 L280 40 L100 40 Z"/>
+  <path class="fig-area-2 fig-linea" d="M40 140 L100 140 L100 40 Z"/>
+  <path class="fig-area-2 fig-tratteggio" d="M220 140 L280 140 L280 40 Z"/>
+  <line class="fig-tratteggio" x1="100" y1="40" x2="100" y2="140"/>
+  <path class="fig-linea" d="M109 140 L109 131 L100 131"/>
+  <circle class="fig-pieno" cx="40" cy="140" r="3"/>
+  <circle class="fig-pieno" cx="220" cy="140" r="3"/>
+  <circle class="fig-pieno" cx="280" cy="40" r="3"/>
+  <circle class="fig-pieno" cx="100" cy="40" r="3"/>
+  <circle class="fig-pieno" cx="100" cy="140" r="3"/>
+  <text class="fig-testo-corsivo" x="26" y="155">A</text>
+  <text class="fig-testo-corsivo" x="216" y="156">B</text>
+  <text class="fig-testo-corsivo" x="286" y="38">C</text>
+  <text class="fig-testo-corsivo" x="94" y="32">D</text>
+  <text class="fig-testo-corsivo" x="95" y="156">K</text>
+  <text class="fig-testo-corsivo" x="106" y="95">h</text>
+</svg>
