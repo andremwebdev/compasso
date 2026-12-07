@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210">
+  <title>Due rette parallele r e s tagliate dalla trasversale t: gli otto angoli numerati da 1 a 8</title>
+  <line class="fig-linea" x1="20" y1="62" x2="300" y2="62"/>
+  <line class="fig-linea" x1="20" y1="152" x2="300" y2="152"/>
+  <line class="fig-linea" x1="225.5" y1="13.6" x2="88.5" y2="200.4"/>
+  <text class="fig-testo" x="205.6" y="57.1">1</text>
+  <text class="fig-testo" x="176.1" y="47.4">2</text>
+  <text class="fig-testo" x="166.4" y="76.9">3</text>
+  <text class="fig-testo" x="195.9" y="86.6">4</text>
+  <text class="fig-testo" x="139.6" y="147.1">5</text>
+  <text class="fig-testo" x="110.1" y="137.4">6</text>
+  <text class="fig-testo" x="100.4" y="166.9">7</text>
+  <text class="fig-testo" x="129.9" y="176.6">8</text>
+  <circle class="fig-pieno" cx="190" cy="62" r="3"/>
+  <circle class="fig-pieno" cx="124" cy="152" r="3"/>
+  <text class="fig-testo-corsivo" x="290" y="54">r</text>
+  <text class="fig-testo-corsivo" x="290" y="144">s</text>
+  <text class="fig-testo-corsivo" x="213" y="15.4">t</text>
+</svg>

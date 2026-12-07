@@ -6,7 +6,7 @@
   <path class="fig-accento" d="M138.2 110.1 A24 24 0 0 0 180.8 112"/>
   <path class="fig-sottile" d="M128.8 82 A36 36 0 0 0 127.4 115.2"/>
   <circle class="fig-pieno" cx="160" cy="100" r="3"/>
-  <text class="fig-testo-corsivo" x="156" y="128">O</text>
+  <text class="fig-testo-corsivo" x="190" y="106">O</text>
   <text class="fig-testo-corsivo" x="162.4" y="54.1">α</text>
   <text class="fig-testo-corsivo" x="156.3" y="141.8">γ</text>
   <text class="fig-testo-corsivo" x="106" y="98.1">β</text>

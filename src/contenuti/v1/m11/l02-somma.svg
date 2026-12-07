@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190">
+  <title>Triangolo ABC con la retta r per C parallela ad AB: gli angoli alfa primo, gamma e beta primo formano un angolo piatto</title>
+  <path class="fig-area-1 fig-linea" d="M50 160 L270 160 L180 50 Z"/>
+  <line class="fig-tratteggio" x1="20" y1="50" x2="300" y2="50"/>
+  <path class="fig-accento" d="M80 160 A30 30 0 0 0 72.9 140.6"/>
+  <path class="fig-accento" d="M253.5 139.9 A26 26 0 0 0 244 160"/>
+  <path class="fig-sottile" d="M163.2 64.2 A22 22 0 0 0 193.9 67"/>
+  <path class="fig-accento" d="M150 50 A30 30 0 0 0 157.1 69.4"/>
+  <path class="fig-accento" d="M196.5 70.1 A26 26 0 0 0 206 50"/>
+  <circle class="fig-pieno" cx="50" cy="160" r="3"/>
+  <circle class="fig-pieno" cx="270" cy="160" r="3"/>
+  <circle class="fig-pieno" cx="180" cy="50" r="3"/>
+  <text class="fig-testo-corsivo" x="34" y="176">A</text>
+  <text class="fig-testo-corsivo" x="276" y="176">B</text>
+  <text class="fig-testo-corsivo" x="176" y="40">C</text>
+  <text class="fig-testo-corsivo" x="86" y="154">α</text>
+  <text class="fig-testo-corsivo" x="226" y="154">β</text>
+  <text class="fig-testo-corsivo" x="172.9" y="87.9">γ</text>
+  <text class="fig-testo-corsivo" x="130.7" y="71.1">α′</text>
+  <text class="fig-testo-corsivo" x="216.1" y="73.1">β′</text>
+  <text class="fig-testo-corsivo" x="296" y="44">r</text>
+</svg>
