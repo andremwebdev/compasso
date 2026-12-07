@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <title>Due rette che si incontrano in O formano quattro angoli: alfa e gamma opposti al vertice, beta tra i due</title>
+  <line class="fig-linea" x1="286.9" y1="40.8" x2="33.1" y2="159.2"/>
+  <line class="fig-linea" x1="38.8" y1="30" x2="281.2" y2="170"/>
+  <path class="fig-accento" d="M187.2 87.3 A30 30 0 0 0 134 85"/>
+  <path class="fig-accento" d="M138.2 110.1 A24 24 0 0 0 180.8 112"/>
+  <path class="fig-sottile" d="M128.8 82 A36 36 0 0 0 127.4 115.2"/>
+  <circle class="fig-pieno" cx="160" cy="100" r="3"/>
+  <text class="fig-testo-corsivo" x="156" y="128">O</text>
+  <text class="fig-testo-corsivo" x="162.4" y="54.1">α</text>
+  <text class="fig-testo-corsivo" x="156.3" y="141.8">γ</text>
+  <text class="fig-testo-corsivo" x="106" y="98.1">β</text>
+  <text class="fig-testo-corsivo" x="268.6" y="32.2">r</text>
+  <text class="fig-testo-corsivo" x="59.1" y="21.2">s</text>
+</svg>
