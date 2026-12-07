@@ -567,6 +567,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A04.g1", 2, 2, "Qual è il periodo della funzione $y = 2\\sin\\left(4x\\right) - 2$? Scrivi il valore esatto."],
   ["V1.M10.A04.g1", 3, 1, "Qual è il periodo della funzione $y = 3\\sin\\left(\\frac{4}{3}x - \\frac{\\pi}{3}\\right)$? Scrivi il valore esatto."],
   ["V1.M10.A04.g1", 3, 2, "Qual è il periodo della funzione $y = 2\\cos\\left(\\frac{3}{4}x - \\frac{2\\pi}{3}\\right) + 2$? Scrivi il valore esatto."],
+  ["V1.M10.A05.g1", 1, 1, "Calcola $\\arctan\\left(-\\sqrt{3}\\right)$ in radianti."],
+  ["V1.M10.A05.g1", 1, 2, "Calcola $\\arccos\\left(-\\frac{1}{2}\\right)$ in radianti."],
+  ["V1.M10.A05.g1", 2, 1, "Calcola $\\arccos 0 + \\arctan \\sqrt{3}$ in radianti."],
+  ["V1.M10.A05.g1", 2, 2, "Calcola $\\arctan\\left(-\\sqrt{3}\\right)$ e scrivi il risultato in gradi."],
+  ["V1.M10.A05.g1", 3, 1, "Calcola $\\arccos\\left(\\cos\\left(-\\frac{\\pi}{2}\\right)\\right)$ in radianti."],
+  ["V1.M10.A05.g1", 3, 2, "Calcola $\\arcsin\\left(\\sin\\left(-\\frac{5\\pi}{4}\\right)\\right)$ in radianti."],
 ];
 
 describe("semi congelati", () => {
