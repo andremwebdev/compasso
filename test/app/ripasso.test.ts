@@ -149,4 +149,15 @@ describe("serie di esercizi e «Lo so già»", () => {
       if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
     }
   });
+
+  it("«Lo so già» di V1.M10 usa i generatori di goniometria e trigonometria, e i loro esercizi si generano", () => {
+    const plan = knownCheckPlan("V1.M10");
+    expect(plan.items.map((item) => item.generator)).toEqual(["V1.M10.A01.g1", "V1.M10.A02.g1", "V1.M10.A03.g1", "V1.M10.A04.g1", "V1.M10.A05.g1"]);
+    expect(skillsOfModule("V1.M10")).toEqual(Array.from({ length: 13 }, (_, i) => `V1.M10.A${String(i + 1).padStart(2, "0")}`));
+    for (const item of plan.items) {
+      const generator = findGenerator(item.generator);
+      expect(generator, item.generator).toBeDefined();
+      if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
+    }
+  });
 });
