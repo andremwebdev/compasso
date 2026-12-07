@@ -15,8 +15,10 @@ import l09 from "../../contenuti/v1/m10/l09.md";
 import l10 from "../../contenuti/v1/m10/l10.md";
 import l11 from "../../contenuti/v1/m10/l11.md";
 import l12 from "../../contenuti/v1/m10/l12.md";
+import l13 from "../../contenuti/v1/m10/l13.md";
 import l01Radiante from "../../contenuti/v1/m10/l01-radiante.svg";
 import l12Triangolo from "../../contenuti/v1/m10/l12-triangolo.svg";
+import l13Triangolo from "../../contenuti/v1/m10/l13-triangolo.svg";
 
 export default defineModule("V1.M10", {
   lessons: {
@@ -32,10 +34,12 @@ export default defineModule("V1.M10", {
     "V1.M10.L10": l10,
     "V1.M10.L11": l11,
     "V1.M10.L12": l12,
+    "V1.M10.L13": l13,
   },
   figures: {
     "v1/m10/l01-radiante.svg": l01Radiante,
     "v1/m10/l12-triangolo.svg": l12Triangolo,
+    "v1/m10/l13-triangolo.svg": l13Triangolo,
   },
   generators: [],
 });
