@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 125">
+  <title>Sezione verticale della semisfera di raggio r e della scodella, cilindro di raggio r e altezza r meno il cono con il vertice nel centro della base; un piano a altezza t taglia le due figure</title>
+  <line class="fig-sottile" x1="15" y1="66" x2="305" y2="66"/>
+  <path class="fig-area-1 fig-linea" d="M23 100 A62 62 0 0 1 147 100 Z"/>
+  <line class="fig-accento" x1="33.2" y1="66" x2="136.8" y2="66"/>
+  <line class="fig-sottile" x1="85" y1="100" x2="136.8" y2="66"/>
+  <circle class="fig-pieno" cx="85" cy="100" r="3"/>
+  <path class="fig-area-1 fig-linea" d="M173 100 L297 100 L297 38 L235 100 L173 38 Z"/>
+  <line class="fig-tratteggio" x1="173" y1="38" x2="297" y2="38"/>
+  <line class="fig-accento" x1="173" y1="66" x2="201" y2="66"/>
+  <line class="fig-accento" x1="269" y1="66" x2="297" y2="66"/>
+  <circle class="fig-pieno" cx="235" cy="100" r="3"/>
+  <text class="fig-testo-corsivo" x="81" y="118">O</text>
+  <text class="fig-testo-corsivo" x="231" y="118">O′</text>
+  <line class="fig-tratteggio" x1="85" y1="100" x2="85" y2="66"/>
+  <text class="fig-testo-corsivo" x="73" y="88">t</text>
+  <text class="fig-testo-corsivo" x="112.9" y="97">r</text>
+  <text class="fig-testo-corsivo" x="303" y="69">r</text>
+</svg>

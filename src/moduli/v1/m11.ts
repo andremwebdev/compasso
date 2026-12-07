@@ -13,6 +13,7 @@ import l07 from "../../contenuti/v1/m11/l07.md";
 import l08 from "../../contenuti/v1/m11/l08.md";
 import l09 from "../../contenuti/v1/m11/l09.md";
 import l10 from "../../contenuti/v1/m11/l10.md";
+import l11 from "../../contenuti/v1/m11/l11.md";
 import l01Opposti from "../../contenuti/v1/m11/l01-opposti.svg";
 import l02Somma from "../../contenuti/v1/m11/l02-somma.svg";
 import l02Trasversale from "../../contenuti/v1/m11/l02-trasversale.svg";
@@ -26,6 +27,7 @@ import l07Parallelogramma from "../../contenuti/v1/m11/l07-parallelogramma.svg";
 import l07Triangolo from "../../contenuti/v1/m11/l07-triangolo.svg";
 import l08Asse from "../../contenuti/v1/m11/l08-asse.svg";
 import l09Cubo from "../../contenuti/v1/m11/l09-cubo.svg";
+import l11Cavalieri from "../../contenuti/v1/m11/l11-cavalieri.svg";
 
 export default defineModule("V1.M11", {
   lessons: {
@@ -39,6 +41,7 @@ export default defineModule("V1.M11", {
     "V1.M11.L08": l08,
     "V1.M11.L09": l09,
     "V1.M11.L10": l10,
+    "V1.M11.L11": l11,
   },
   generators: [],
   figures: {
@@ -55,5 +58,6 @@ export default defineModule("V1.M11", {
     "v1/m11/l07-triangolo.svg": l07Triangolo,
     "v1/m11/l08-asse.svg": l08Asse,
     "v1/m11/l09-cubo.svg": l09Cubo,
+    "v1/m11/l11-cavalieri.svg": l11Cavalieri,
   },
 });
