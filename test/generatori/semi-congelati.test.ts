@@ -561,6 +561,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A03.g1", 2, 2, "Sai che $\\tan\\alpha = \\frac{5}{9}$ e che $\\alpha$ è nel III quadrante. Calcola $\\cos\\alpha$ in forma esatta."],
   ["V1.M10.A03.g1", 3, 1, "Sai che $\\sin\\alpha = -\\frac{\\sqrt{13}}{4}$ e che $\\frac{3\\pi}{2} < \\alpha < 2\\pi$. Calcola $\\tan\\alpha$ in forma esatta."],
   ["V1.M10.A03.g1", 3, 2, "Sai che $\\cos\\alpha = -\\frac{\\sqrt{23}}{5}$ e che $\\pi < \\alpha < \\frac{3\\pi}{2}$. Calcola $\\tan\\alpha$ in forma esatta."],
+  ["V1.M10.A04.g1", 1, 1, "Qual è il periodo della funzione $y = \\cos\\left(8x\\right)$? Scrivi il valore esatto."],
+  ["V1.M10.A04.g1", 1, 2, "Qual è il periodo della funzione $y = 5\\cos\\left(8x\\right)$? Scrivi il valore esatto."],
+  ["V1.M10.A04.g1", 2, 1, "Qual è il periodo della funzione $y = -3\\sin\\left(9x\\right) + 1$? Scrivi il valore esatto."],
+  ["V1.M10.A04.g1", 2, 2, "Qual è il periodo della funzione $y = 2\\sin\\left(4x\\right) - 2$? Scrivi il valore esatto."],
+  ["V1.M10.A04.g1", 3, 1, "Qual è il periodo della funzione $y = 3\\sin\\left(\\frac{4}{3}x - \\frac{\\pi}{3}\\right)$? Scrivi il valore esatto."],
+  ["V1.M10.A04.g1", 3, 2, "Qual è il periodo della funzione $y = 2\\cos\\left(\\frac{3}{4}x - \\frac{2\\pi}{3}\\right) + 2$? Scrivi il valore esatto."],
 ];
 
 describe("semi congelati", () => {
