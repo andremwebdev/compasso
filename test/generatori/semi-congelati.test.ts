@@ -609,6 +609,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A11.g1", 2, 2, "Risolvi la disequazione $-\\sin x \\ge 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A11.g1", 3, 1, "Risolvi la disequazione $2\\cos^{2} x + 5\\cos x + 2 < 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A11.g1", 3, 2, "Risolvi la disequazione $\\sin^{2} x - 2\\sin x \\ge 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A12.g1", 1, 1, "In un triangolo rettangolo $a$ è l'ipotenusa, $b$ il cateto opposto all'angolo acuto $\\beta$ e $c$ il cateto adiacente. Sai che $a = 22$ e $\\beta = 60^{\\circ}$. Quanto è lungo il cateto $b$, opposto a $\\beta$? Scrivi il valore esatto."],
+  ["V1.M10.A12.g1", 1, 2, "In un triangolo rettangolo $a$ è l'ipotenusa, $b$ il cateto opposto all'angolo acuto $\\beta$ e $c$ il cateto adiacente. Sai che $a = 6$ e $b = 3$. Quanto misura $\\beta$ in gradi?"],
+  ["V1.M10.A12.g1", 2, 1, "In un triangolo rettangolo $a$ è l'ipotenusa, $b$ il cateto opposto all'angolo acuto $\\beta$ e $c$ il cateto adiacente. Sai che $b = 24$ e $\\beta = 60^{\\circ}$. Quanto è lungo l'ipotenusa $a$? Scrivi il valore esatto."],
+  ["V1.M10.A12.g1", 2, 2, "In un triangolo rettangolo $a$ è l'ipotenusa, $b$ il cateto opposto all'angolo acuto $\\beta$ e $c$ il cateto adiacente. Sai che $b = 20$ e $\\beta = 30^{\\circ}$. Quanto è lungo il cateto $c$, adiacente a $\\beta$? Scrivi il valore esatto."],
+  ["V1.M10.A12.g1", 3, 1, "In un triangolo rettangolo $a$ è l'ipotenusa, $b$ il cateto opposto all'angolo acuto $\\beta$ e $c$ il cateto adiacente. Sai che $a = 15$ e $\\beta = \\frac{\\pi}{3}$. Calcola l'area del triangolo, in forma esatta."],
+  ["V1.M10.A12.g1", 3, 2, "In un triangolo rettangolo $a$ è l'ipotenusa, $b$ il cateto opposto all'angolo acuto $\\beta$ e $c$ il cateto adiacente. Sai che $a = 12$ e $\\beta = 60^{\\circ}$. Calcola l'area del triangolo, in forma esatta."],
 ];
 
 describe("semi congelati", () => {
