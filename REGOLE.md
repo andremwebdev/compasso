@@ -385,6 +385,12 @@ Per la scelta multipla scritta a mano il riferimento è `V2.M11.A01.g1`; per il 
 - `surdAt` valuta anche $|x|$ e le radici quadrate di razionali, ma lancia un errore con le radici cubiche: per la verifica di $\sqrt[3]{x}$ si usa `evaluate` con una tolleranza (`A07`).
 - Ricalcolo con sympy: `parse_latex` legge `\sqrt[3]{x}` come $x^{1/3}$ (radice principale, complessa per $x < 0$): per il dominio si usa `real_root`; `is_monotonic` e `is_strictly_increasing` sbagliano con gli estremi chiusi, meglio contare le controimmagini con `solveset`.
 
+**Trappole emerse con i generatori di V1.M11.**
+
+- Angoli in gradi: risposta `deg(n)` (`src/generatori/comuni/geometry.ts`) con `form: ["degrees"]` e il testo che chiede il simbolo; la misura senza simbolo è `TRIG.GRADI_RADIANTI`. Con i binomi «$(ax + b)^\circ$» le risposte sbagliate si rifanno risolvendo l'equazione sbagliata (somma $90$ invece di $180$, segno nel trasporto) e si tengono solo se $x$ viene intero.
+- Geometria con pochi codici: una forma che lascia un solo errore con la sua voce (lati di figure simili, settore in radianti) si toglie o si cambia, non si riempie con codici che parlano d'altro. Le terne pitagoriche danno numeri interi ma pochi esercizi: metà delle volte terna, metà numeri qualsiasi con i radicali, oppure più terne e un fattore di scala (contare gli esercizi diversi).
+- Verifica di geometria: coordinate in virgola mobile (intersezioni di cerchi, formula di Gauss, prodotto misto, fette sottili per i solidi di rotazione) sono una strada diversa dai `Surd` del modello; attenzione ai segni (due piani simmetrici hanno i vertici alla stessa distanza, ma da parti opposte).
+
 ## Come scrivere una lezione
 
 La sintassi è fissa; la legge e la controlla `src/contenuti/formato/` (`parseLesson`), che dice riga e motivo di ogni problema. **La lezione di riferimento è `src/contenuti/v1/m06/l04.md` (disequazioni fratte): una lezione nuova si scrive tenendola aperta accanto.**
@@ -651,7 +657,7 @@ Le visualizzazioni sono undici, con codici fissi (specifica, sezione 11): non se
 
 ## Catalogo degli errori
 
-Il catalogo è in `src/errori/` (`catalog.ts`): 65 voci iniziali in 12 categorie, dalla specifica, sezione 5, più quelle aggiunte con i generatori (7 nella sessione 3, 5 nella sessione E1 per limiti e Taylor, 18 nella sessione E2 per integrali, convergenza ed equazioni differenziali, 2 su decisione di Andrea, 4 di logica e insiemi con le lezioni di V1.M01, 6 con i loro generatori, 4 di calcolo con le lezioni di V1.M02, 4 di calcolo con i loro generatori, 7 di calcolo con i generatori di V1.M03, 1 di algebra con i generatori di V1.M04, 9 di algebra con i generatori di V1.M05, 1 di algebra con i generatori di V1.M07, 4 di funzioni con i generatori di V1.M08, 1 di disequazioni con le lezioni di V1.M09, 1 di algebra con i generatori di V1.M09, 3 di trigonometria con le lezioni di V1.M10, 8 di geometria con le lezioni di V1.M11: oggi sono 150).
+Il catalogo è in `src/errori/` (`catalog.ts`): 65 voci iniziali in 12 categorie, dalla specifica, sezione 5, più quelle aggiunte con i generatori (7 nella sessione 3, 5 nella sessione E1 per limiti e Taylor, 18 nella sessione E2 per integrali, convergenza ed equazioni differenziali, 2 su decisione di Andrea, 4 di logica e insiemi con le lezioni di V1.M01, 6 con i loro generatori, 4 di calcolo con le lezioni di V1.M02, 4 di calcolo con i loro generatori, 7 di calcolo con i generatori di V1.M03, 1 di algebra con i generatori di V1.M04, 9 di algebra con i generatori di V1.M05, 1 di algebra con i generatori di V1.M07, 4 di funzioni con i generatori di V1.M08, 1 di disequazioni con le lezioni di V1.M09, 1 di algebra con i generatori di V1.M09, 3 di trigonometria con le lezioni di V1.M10, 8 di geometria con le lezioni di V1.M11, 2 di geometria con i loro generatori: oggi sono 152).
 
 - **Prima di aggiungere un errore, controllare che non esista già**: cercare per nome e per descrizione, non solo per codice. Due voci per lo stesso errore spezzano i dati di Andrea.
 - Un codice ha la forma `CATEGORIA.NOME` (maiuscole, cifre e trattino basso). La categoria deve essere una delle dodici di `errorCategories`.
