@@ -812,6 +812,14 @@ export const errorCatalog = [
     reference: "V1.M11.L04",
   },
   {
+    code: "GEO.EUCLIDE_SCAMBIO",
+    name: "Teoremi di Euclide confusi",
+    category: "GEO",
+    explanation: tex`Primo teorema: il quadrato di un cateto è il prodotto dell'ipotenusa per la proiezione **di quel cateto**. Secondo teorema: il quadrato dell'altezza è il prodotto delle **due proiezioni**. Scambiare la proiezione, o usare un teorema al posto dell'altro, dà un altro segmento del triangolo.`,
+    example: tex`Ipotenusa $25$, proiezioni $9$ (del cateto $c$) e $16$: $c = \sqrt{25 \cdot 9} = 15$. Con l'altra proiezione si ottiene $\sqrt{25 \cdot 16} = 20$, che è l'altro cateto; con il prodotto delle proiezioni $\sqrt{9 \cdot 16} = 12$, che è l'altezza.`,
+    reference: "V1.M11.L04",
+  },
+  {
     code: "GEO.ANGOLO_CIRCONFERENZA",
     name: "Angolo alla circonferenza preso uguale all'angolo al centro",
     category: "GEO",

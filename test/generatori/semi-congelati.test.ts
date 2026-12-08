@@ -639,6 +639,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M11.A03.g1", 2, 2, "Nel triangolo $LMN$ sono noti $\\hat{M} = 55^{\\circ}$, $\\hat{N} = 100^{\\circ}$, $\\hat{L} = 25^{\\circ}$. Nel triangolo $RST$ sono noti $\\hat{S} = 55^{\\circ}$, $\\hat{T} = 100^{\\circ}$, $\\hat{R} = 25^{\\circ}$. I due triangoli sono congruenti?"],
   ["V1.M11.A03.g1", 3, 1, "Nel triangolo $LMN$ sono noti $\\hat{M} = 40^{\\circ}$, $MN = 4$, $\\hat{N} = 25^{\\circ}$. Nel triangolo $RST$ sono noti $\\hat{S} = 40^{\\circ}$, $RS = 4$, $\\hat{T} = 25^{\\circ}$. I due triangoli sono congruenti?"],
   ["V1.M11.A03.g1", 3, 2, "Nel triangolo $ABC$ sono noti $\\hat{A} = 55^{\\circ}$, $\\hat{B} = 85^{\\circ}$, $AC = 13$. Nel triangolo $DEF$ sono noti $\\hat{D} = 55^{\\circ}$, $\\hat{F} = 40^{\\circ}$, $DF = 13$. I due triangoli sono congruenti?"],
+  ["V1.M11.A04.g1", 1, 1, "Il triangolo $ABC$ è rettangolo in $A$, con $\\overline{AC} = 7$ e $\\overline{AB} = 2$. Quanto è lunga l'ipotenusa $BC$? Scrivi il valore esatto."],
+  ["V1.M11.A04.g1", 1, 2, "Il triangolo $ABC$ è rettangolo in $A$, con $\\overline{AB} = 5$ e $\\overline{AC} = 12$. Quanto è lunga l'ipotenusa $BC$? Scrivi il valore esatto."],
+  ["V1.M11.A04.g1", 2, 1, "Il triangolo $ABC$ è rettangolo in $A$ e $AH$ è l'altezza relativa all'ipotenusa $BC$. Sai che $\\overline{BC} = 27$ e $\\overline{HC} = 12$. Quanto è lunga l'altezza $AH$? Scrivi il valore esatto."],
+  ["V1.M11.A04.g1", 2, 2, "Il triangolo $ABC$ è rettangolo in $A$ e $AH$ è l'altezza relativa all'ipotenusa $BC$. Sai che $\\overline{BC} = 18$ e $\\overline{HC} = 14$. Quanto è lungo il cateto $AC$? Scrivi il valore esatto."],
+  ["V1.M11.A04.g1", 3, 1, "Il triangolo $ABC$ è rettangolo in $A$ e $AH$ è l'altezza relativa all'ipotenusa $BC$. Sai che $\\overline{AB} = 20$ e $\\overline{BH} = 8$. Quanto è lunga l'altezza $AH$? Scrivi il valore esatto."],
+  ["V1.M11.A04.g1", 3, 2, "Il triangolo $ABC$ è rettangolo in $A$ e $AH$ è l'altezza relativa all'ipotenusa $BC$. Sai che $\\overline{AC} = 10$ e $\\overline{HC} = 4$. Quanto è lunga l'altezza $AH$? Scrivi il valore esatto."],
 ];
 
 describe("semi congelati", () => {

@@ -647,6 +647,12 @@ def _():
     assert sqrt(13**2 + 5**2) == sqrt(194) and 13.9 < float(sqrt(194)) < 13.95 and sqrt(194) > 13
 
 
+@check("GEO.EUCLIDE_SCAMBIO")
+def _():
+    assert sqrt(25 * 9) == 15 and sqrt(25 * 16) == 20 and sqrt(9 * 16) == 12
+    assert 15**2 + 20**2 == 25**2
+
+
 @check("GEO.ANGOLO_CIRCONFERENZA")
 def _():
     assert Rational(100, 2) == 50 and 100 * 2 == 200

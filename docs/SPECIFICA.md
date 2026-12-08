@@ -476,6 +476,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | GEO.ANGOLI\_PARALLELE | Angoli tra due parallele confusi | Alterni e corrispondenti congruenti, coniugati supplementari | V1.M11.L02 |
 | GEO.CRITERIO\_CONGRUENZA | Criterio di congruenza che non esiste | Tre angoli, o due lati e un angolo non compreso, non bastano | V1.M11.L03 |
 | GEO.PITAGORA\_IPOTENUSA | Ipotenusa trattata come un cateto | Per un cateto i quadrati si sottraggono: b = √(a² − c²) | V1.M11.L04 |
+| GEO.EUCLIDE\_SCAMBIO | Teoremi di Euclide confusi | Cateto² = ipotenusa · la **sua** proiezione; altezza² = prodotto delle proiezioni | V1.M11.L04 |
 | GEO.ANGOLO\_CIRCONFERENZA | Angolo alla circonferenza preso uguale all'angolo al centro | È la metà dell'angolo al centro sullo stesso arco | V1.M11.L06 |
 | GEO.LATO\_ALTEZZA | Lato obliquo usato come altezza | L'altezza è perpendicolare alla base, più corta del lato obliquo | V1.M11.L07 |
 | GEO.COSTRUZIONE\_ORDINE | Passo di una costruzione prima di quello che lo prepara | Ogni passo usa solo punti già costruiti | V1.M11.L08 |
