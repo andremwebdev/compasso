@@ -681,6 +681,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M11.A10.g1", 2, 2, "Un parallelepipedo rettangolo ha gli spigoli lunghi $8$, $7$ e $10$. Quanto è lunga la sua diagonale? Scrivi il valore esatto."],
   ["V1.M11.A10.g1", 3, 1, "Una piramide regolare ha per base un quadrato di lato $12$, e il suo apotema (l'altezza di una faccia laterale) è lungo $16$. Quanto vale il suo volume? Scrivi il valore esatto."],
   ["V1.M11.A10.g1", 3, 2, "Una piramide regolare ha per base un quadrato di lato $8$, e i suoi spigoli laterali sono lunghi $10$. Quanto vale la sua superficie laterale? Scrivi il valore esatto."],
+  ["V1.M11.A11.g1", 1, 1, "Quanto vale l'area della superficie sferica di raggio $1$? Scrivi il valore esatto, con $\\pi$."],
+  ["V1.M11.A11.g1", 1, 2, "Un cilindro ha raggio $3$ e altezza $6$. Quanto vale il suo volume? Scrivi il valore esatto, con $\\pi$."],
+  ["V1.M11.A11.g1", 2, 1, "Un cono ha raggio di base $6$ e altezza $3$. Quanto vale la sua superficie laterale? Scrivi il valore esatto, con $\\pi$."],
+  ["V1.M11.A11.g1", 2, 2, "Un cono ha raggio di base $3$ e altezza $11$. Quanto vale la sua superficie totale? Scrivi il valore esatto, con $\\pi$."],
+  ["V1.M11.A11.g1", 3, 1, "Un cono ha raggio di base $10$ e apotema $11$. Quanto vale il suo volume? Scrivi il valore esatto, con $\\pi$."],
+  ["V1.M11.A11.g1", 3, 2, "Un cono ha raggio di base $4$ e apotema $10$. Quanto vale il suo volume? Scrivi il valore esatto, con $\\pi$."],
 ];
 
 describe("semi congelati", () => {

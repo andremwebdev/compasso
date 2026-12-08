@@ -13,6 +13,7 @@ import a07g1 from "../../generatori/v1/m11/a07-g1";
 import a08g1 from "../../generatori/v1/m11/a08-g1";
 import a09g1 from "../../generatori/v1/m11/a09-g1";
 import a10g1 from "../../generatori/v1/m11/a10-g1";
+import a11g1 from "../../generatori/v1/m11/a11-g1";
 import l01 from "../../contenuti/v1/m11/l01.md";
 import l02 from "../../contenuti/v1/m11/l02.md";
 import l03 from "../../contenuti/v1/m11/l03.md";
@@ -53,7 +54,7 @@ export default defineModule("V1.M11", {
     "V1.M11.L10": l10,
     "V1.M11.L11": l11,
   },
-  generators: [a01g1, a02g1, a03g1, a04g1, a05g1, a06g1, a07g1, a08g1, a09g1, a10g1],
+  generators: [a01g1, a02g1, a03g1, a04g1, a05g1, a06g1, a07g1, a08g1, a09g1, a10g1, a11g1],
   figures: {
     "v1/m11/l01-opposti.svg": l01Opposti,
     "v1/m11/l02-somma.svg": l02Somma,
