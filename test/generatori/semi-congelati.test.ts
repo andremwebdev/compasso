@@ -645,6 +645,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M11.A04.g1", 2, 2, "Il triangolo $ABC$ è rettangolo in $A$ e $AH$ è l'altezza relativa all'ipotenusa $BC$. Sai che $\\overline{BC} = 18$ e $\\overline{HC} = 14$. Quanto è lungo il cateto $AC$? Scrivi il valore esatto."],
   ["V1.M11.A04.g1", 3, 1, "Il triangolo $ABC$ è rettangolo in $A$ e $AH$ è l'altezza relativa all'ipotenusa $BC$. Sai che $\\overline{AB} = 20$ e $\\overline{BH} = 8$. Quanto è lunga l'altezza $AH$? Scrivi il valore esatto."],
   ["V1.M11.A04.g1", 3, 2, "Il triangolo $ABC$ è rettangolo in $A$ e $AH$ è l'altezza relativa all'ipotenusa $BC$. Sai che $\\overline{AC} = 10$ e $\\overline{HC} = 4$. Quanto è lunga l'altezza $AH$? Scrivi il valore esatto."],
+  ["V1.M11.A05.g1", 1, 1, "Due triangoli simili hanno rapporto di similitudine $k = 4$, dal primo al secondo. L'area del primo è $11$. Quanto vale l'area del secondo? Scrivi il valore esatto."],
+  ["V1.M11.A05.g1", 1, 2, "Due rettangoli simili hanno rapporto di similitudine $k = 3$, dal primo al secondo. L'area del primo è $14$. Quanto vale l'area del secondo? Scrivi il valore esatto."],
+  ["V1.M11.A05.g1", 2, 1, "Due prismi simili hanno due lati corrispondenti lunghi $9$ (nel primo) e $3$ (nel secondo). Il volume del primo è $81$. Quanto vale il volume del secondo? Scrivi il valore esatto."],
+  ["V1.M11.A05.g1", 2, 2, "Due triangoli simili hanno due lati corrispondenti lunghi $2$ (nel primo) e $5$ (nel secondo). L'area del primo è $4$. Quanto vale l'area del secondo? Scrivi il valore esatto."],
+  ["V1.M11.A05.g1", 3, 1, "Due prismi simili hanno volumi $125$ (il primo) e $8$ (il secondo). Un lato del primo è lungo $5$. Quanto è lungo il lato corrispondente del secondo? Scrivi il valore esatto."],
+  ["V1.M11.A05.g1", 3, 2, "Due coni simili hanno superfici di area $18$ (il primo) e $8$ (il secondo). Il volume del primo è $27$. Quanto vale il volume del secondo? Scrivi il valore esatto."],
 ];
 
 describe("semi congelati", () => {
