@@ -633,6 +633,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M11.A02.g1", 2, 2, "Due rette parallele sono tagliate da una trasversale. Due angoli coniugati interni misurano $\\left(4x - 6\\right)^{\\circ}$ e $\\left(2x + 48\\right)^{\\circ}$. Quanto misura il primo? Scrivi la misura in gradi, con il simbolo del grado."],
   ["V1.M11.A02.g1", 3, 1, "Due rette parallele sono tagliate da una trasversale. Due angoli alterni interni misurano $\\left(x + 90\\right)^{\\circ}$ e $\\left(4x + 30\\right)^{\\circ}$. Quanto misura il coniugato interno del primo? Scrivi la misura in gradi, con il simbolo del grado."],
   ["V1.M11.A02.g1", 3, 2, "Due rette parallele sono tagliate da una trasversale. Due angoli alterni interni misurano $\\left(2x + 15\\right)^{\\circ}$ e $\\left(4x - 35\\right)^{\\circ}$. Quanto misura il coniugato interno del primo? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A03.g1", 1, 1, "Nel triangolo $ABC$ sono noti $AB = 12$, $BC = 10$, $AC = 10$. Nel triangolo $PQR$ sono noti $PQ = 12$, $QR = 10$, $PR = 10$. I due triangoli sono congruenti?"],
+  ["V1.M11.A03.g1", 1, 2, "Nel triangolo $LMN$ sono noti $LN = 6$, $LM = 7$, $MN = 7$. Nel triangolo $RST$ sono noti $RT = 6$, $RS = 7$, $ST = 7$. I due triangoli sono congruenti?"],
+  ["V1.M11.A03.g1", 2, 1, "Nel triangolo $ABC$ sono noti $\\hat{C} = 25^{\\circ}$, $AC = 6$, $AB = 4$. Nel triangolo $A'B'C'$ sono noti $\\hat{C'} = 25^{\\circ}$, $A'C' = 6$, $A'B' = 4$. I due triangoli sono congruenti?"],
+  ["V1.M11.A03.g1", 2, 2, "Nel triangolo $LMN$ sono noti $\\hat{M} = 55^{\\circ}$, $\\hat{N} = 100^{\\circ}$, $\\hat{L} = 25^{\\circ}$. Nel triangolo $RST$ sono noti $\\hat{S} = 55^{\\circ}$, $\\hat{T} = 100^{\\circ}$, $\\hat{R} = 25^{\\circ}$. I due triangoli sono congruenti?"],
+  ["V1.M11.A03.g1", 3, 1, "Nel triangolo $LMN$ sono noti $\\hat{M} = 40^{\\circ}$, $MN = 4$, $\\hat{N} = 25^{\\circ}$. Nel triangolo $RST$ sono noti $\\hat{S} = 40^{\\circ}$, $RS = 4$, $\\hat{T} = 25^{\\circ}$. I due triangoli sono congruenti?"],
+  ["V1.M11.A03.g1", 3, 2, "Nel triangolo $ABC$ sono noti $\\hat{A} = 55^{\\circ}$, $\\hat{B} = 85^{\\circ}$, $AC = 13$. Nel triangolo $DEF$ sono noti $\\hat{D} = 55^{\\circ}$, $\\hat{F} = 40^{\\circ}$, $DF = 13$. I due triangoli sono congruenti?"],
 ];
 
 describe("semi congelati", () => {
