@@ -663,6 +663,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M11.A07.g1", 2, 2, "Un trapezio isoscele ha le basi lunghe $20$ e $8$ e i lati obliqui lunghi $10$. Quanto vale la sua area? Scrivi il valore esatto."],
   ["V1.M11.A07.g1", 3, 1, "Un rombo ha il lato lungo $17$ e una diagonale lunga $30$. Quanto vale la sua area? Scrivi il valore esatto."],
   ["V1.M11.A07.g1", 3, 2, "Un rombo ha il lato lungo $17$ e una diagonale lunga $16$. Quanto vale la sua area? Scrivi il valore esatto."],
+  ["V1.M11.A08.g1", 1, 1, "Metti in ordine i passi per costruire con riga e compasso la perpendicolare alla retta $a$ nel punto $P$. Il primo elemento, con i dati, resta al suo posto."],
+  ["V1.M11.A08.g1", 1, 2, "Metti in ordine i passi per costruire con riga e compasso l'asse del segmento $RS$. Il primo elemento, con i dati, resta al suo posto."],
+  ["V1.M11.A08.g1", 2, 1, "Metti in ordine i passi per costruire con riga e compasso il punto medio del segmento $EF$. Il primo elemento, con i dati, resta al suo posto."],
+  ["V1.M11.A08.g1", 2, 2, "Metti in ordine i passi per costruire con riga e compasso il punto medio del segmento $MN$. Il primo elemento, con i dati, resta al suo posto."],
+  ["V1.M11.A08.g1", 3, 1, "Metti in ordine i passi per costruire con riga e compasso la parallela alla retta $a$ per il punto $O$. Il primo elemento, con i dati, resta al suo posto."],
+  ["V1.M11.A08.g1", 3, 2, "Metti in ordine i passi per costruire con riga e compasso una semiretta di origine $C$ che forma con $a$ un angolo di $45^{\\circ}$. Il primo elemento, con i dati, resta al suo posto."],
 ];
 
 describe("semi congelati", () => {
