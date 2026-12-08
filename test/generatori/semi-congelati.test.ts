@@ -675,6 +675,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M11.A09.g1", 2, 2, "Nel cubo $ABCDEFGH$ (la faccia $ABCD$ sotto, la faccia $EFGH$ sopra, con $E$ sopra $A$, $F$ sopra $B$, $G$ sopra $C$, $H$ sopra $D$), l'affermazione «La retta $BD$ giace nel piano della faccia $ABCD$.» è vera o falsa?"],
   ["V1.M11.A09.g1", 3, 1, "Nel cubo $ABCDEFGH$ (la faccia $ABCD$ sotto, la faccia $EFGH$ sopra, con $E$ sopra $A$, $F$ sopra $B$, $G$ sopra $C$, $H$ sopra $D$), l'affermazione «Le rette $CD$ e $DG$ sono parallele.» è vera o falsa?"],
   ["V1.M11.A09.g1", 3, 2, "Nel cubo $ABCDEFGH$ (la faccia $ABCD$ sotto, la faccia $EFGH$ sopra, con $E$ sopra $A$, $F$ sopra $B$, $G$ sopra $C$, $H$ sopra $D$), l'affermazione «Le rette $BD$ e $DH$ sono perpendicolari.» è vera o falsa?"],
+  ["V1.M11.A10.g1", 1, 1, "Una piramide ha per base un rettangolo di lati $4$ e $4$ e altezza $15$. Quanto vale il suo volume? Scrivi il valore esatto."],
+  ["V1.M11.A10.g1", 1, 2, "Un parallelepipedo rettangolo ha gli spigoli lunghi $10$, $4$ e $9$. Quanto vale il suo volume? Scrivi il valore esatto."],
+  ["V1.M11.A10.g1", 2, 1, "Una piramide regolare ha per base un quadrato di lato $6$ e ha altezza $4$. Quanto vale la sua superficie totale? Scrivi il valore esatto."],
+  ["V1.M11.A10.g1", 2, 2, "Un parallelepipedo rettangolo ha gli spigoli lunghi $8$, $7$ e $10$. Quanto è lunga la sua diagonale? Scrivi il valore esatto."],
+  ["V1.M11.A10.g1", 3, 1, "Una piramide regolare ha per base un quadrato di lato $12$, e il suo apotema (l'altezza di una faccia laterale) è lungo $16$. Quanto vale il suo volume? Scrivi il valore esatto."],
+  ["V1.M11.A10.g1", 3, 2, "Una piramide regolare ha per base un quadrato di lato $8$, e i suoi spigoli laterali sono lunghi $10$. Quanto vale la sua superficie laterale? Scrivi il valore esatto."],
 ];
 
 describe("semi congelati", () => {
