@@ -651,6 +651,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M11.A05.g1", 2, 2, "Due triangoli simili hanno due lati corrispondenti lunghi $2$ (nel primo) e $5$ (nel secondo). L'area del primo è $4$. Quanto vale l'area del secondo? Scrivi il valore esatto."],
   ["V1.M11.A05.g1", 3, 1, "Due prismi simili hanno volumi $125$ (il primo) e $8$ (il secondo). Un lato del primo è lungo $5$. Quanto è lungo il lato corrispondente del secondo? Scrivi il valore esatto."],
   ["V1.M11.A05.g1", 3, 2, "Due coni simili hanno superfici di area $18$ (il primo) e $8$ (il secondo). Il volume del primo è $27$. Quanto vale il volume del secondo? Scrivi il valore esatto."],
+  ["V1.M11.A06.g1", 1, 1, "In una circonferenza di centro $O$ l'angolo alla circonferenza $A\\hat{V}B$ misura $50^{\\circ}$. Quanto misura l'angolo al centro $A\\hat{O}B$ che insiste sullo stesso arco? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A06.g1", 1, 2, "In una circonferenza di centro $O$ l'angolo alla circonferenza $A\\hat{V}B$ misura $22^{\\circ}$. Quanto misura l'angolo al centro $A\\hat{O}B$ che insiste sullo stesso arco? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A06.g1", 2, 1, "In una circonferenza di centro $O$ gli angoli alla circonferenza $A\\hat{V}B$ e $A\\hat{W}B$ insistono sullo stesso arco $AB$ e misurano $\\left(2x + 70\\right)^{\\circ}$ e $\\left(x + 76\\right)^{\\circ}$. Quanto misura l'angolo al centro che insiste su quell'arco? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A06.g1", 2, 2, "In una circonferenza di centro $O$ gli angoli alla circonferenza $A\\hat{V}B$ e $A\\hat{W}B$ insistono sullo stesso arco $AB$ e misurano $\\left(5x - 5\\right)^{\\circ}$ e $\\left(x + 7\\right)^{\\circ}$. Quanto misura l'angolo al centro che insiste su quell'arco? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A06.g1", 3, 1, "In una circonferenza di centro $O$ l'angolo al centro $A\\hat{O}B$, convesso, misura $164^{\\circ}$. Il punto $W$ sta sulla circonferenza, sull'arco $AB$ interno all'angolo $A\\hat{O}B$. Quanto misura l'angolo $A\\hat{W}B$? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A06.g1", 3, 2, "Il triangolo $ABC$ è inscritto in una circonferenza e il lato $AB$ è un diametro. Gli angoli in $A$ e in $B$ misurano $\\left(5x - 37\\right)^{\\circ}$ e $\\left(x + 31\\right)^{\\circ}$. Quanto misura l'angolo in $A$? Scrivi la misura in gradi, con il simbolo del grado."],
 ];
 
 describe("semi congelati", () => {
