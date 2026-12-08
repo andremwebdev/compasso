@@ -664,6 +664,12 @@ def _():
     assert hh == Rational(5, 2) and 10 * hh == 25 and 10 * 5 == 50
 
 
+@check("GEO.SETTORE_ARCO")
+def _():
+    assert Rational(60, 360) * pi * 6**2 == 6 * pi
+    assert Rational(60, 360) * 2 * pi * 6 == 2 * pi
+
+
 @check("GEO.COSTRUZIONE_ORDINE")
 def _():
     # A(0; 0), B(4; 0), raggio 3 > 2: gli archi si incontrano in P(2; √5) e Q(2; −√5), sulla retta x = 2

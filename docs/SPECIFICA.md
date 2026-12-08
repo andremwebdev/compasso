@@ -479,6 +479,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | GEO.EUCLIDE\_SCAMBIO | Teoremi di Euclide confusi | Cateto² = ipotenusa · la **sua** proiezione; altezza² = prodotto delle proiezioni | V1.M11.L04 |
 | GEO.ANGOLO\_CIRCONFERENZA | Angolo alla circonferenza preso uguale all'angolo al centro | È la metà dell'angolo al centro sullo stesso arco | V1.M11.L06 |
 | GEO.LATO\_ALTEZZA | Lato obliquo usato come altezza | L'altezza è perpendicolare alla base, più corta del lato obliquo | V1.M11.L07 |
+| GEO.SETTORE\_ARCO | Area del settore scambiata con la lunghezza dell'arco | Settore: (α/360°)·πr²; arco: (α/360°)·2πr | V1.M11.L07 |
 | GEO.COSTRUZIONE\_ORDINE | Passo di una costruzione prima di quello che lo prepara | Ogni passo usa solo punti già costruiti | V1.M11.L08 |
 | GEO.RETTE\_SGHEMBE | Rette che non si incontrano prese per parallele | Nello spazio possono essere sghembe: parallele solo se complanari | V1.M11.L09 |
 | GEO.DISTANZA\_PUNTO\_RETTA | Distanza punto-retta calcolata male | Retta in forma implicita e valore assoluto al numeratore | V1.M12 |

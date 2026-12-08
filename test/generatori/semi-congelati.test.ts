@@ -657,6 +657,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M11.A06.g1", 2, 2, "In una circonferenza di centro $O$ gli angoli alla circonferenza $A\\hat{V}B$ e $A\\hat{W}B$ insistono sullo stesso arco $AB$ e misurano $\\left(5x - 5\\right)^{\\circ}$ e $\\left(x + 7\\right)^{\\circ}$. Quanto misura l'angolo al centro che insiste su quell'arco? Scrivi la misura in gradi, con il simbolo del grado."],
   ["V1.M11.A06.g1", 3, 1, "In una circonferenza di centro $O$ l'angolo al centro $A\\hat{O}B$, convesso, misura $164^{\\circ}$. Il punto $W$ sta sulla circonferenza, sull'arco $AB$ interno all'angolo $A\\hat{O}B$. Quanto misura l'angolo $A\\hat{W}B$? Scrivi la misura in gradi, con il simbolo del grado."],
   ["V1.M11.A06.g1", 3, 2, "Il triangolo $ABC$ è inscritto in una circonferenza e il lato $AB$ è un diametro. Gli angoli in $A$ e in $B$ misurano $\\left(5x - 37\\right)^{\\circ}$ e $\\left(x + 31\\right)^{\\circ}$. Quanto misura l'angolo in $A$? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A07.g1", 1, 1, "Un parallelogramma ha la base lunga $5$, il lato obliquo lungo $14$ e l'angolo tra i due di $60^{\\circ}$. Quanto vale la sua area? Scrivi il valore esatto."],
+  ["V1.M11.A07.g1", 1, 2, "Un parallelogramma ha la base lunga $8$, il lato obliquo lungo $12$ e l'angolo tra i due di $60^{\\circ}$. Quanto vale la sua area? Scrivi il valore esatto."],
+  ["V1.M11.A07.g1", 2, 1, "Un trapezio isoscele ha le basi lunghe $33$ e $9$ e i lati obliqui lunghi $20$. Quanto vale la sua area? Scrivi il valore esatto."],
+  ["V1.M11.A07.g1", 2, 2, "Un trapezio isoscele ha le basi lunghe $20$ e $8$ e i lati obliqui lunghi $10$. Quanto vale la sua area? Scrivi il valore esatto."],
+  ["V1.M11.A07.g1", 3, 1, "Un rombo ha il lato lungo $17$ e una diagonale lunga $30$. Quanto vale la sua area? Scrivi il valore esatto."],
+  ["V1.M11.A07.g1", 3, 2, "Un rombo ha il lato lungo $17$ e una diagonale lunga $16$. Quanto vale la sua area? Scrivi il valore esatto."],
 ];
 
 describe("semi congelati", () => {

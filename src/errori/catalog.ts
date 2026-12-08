@@ -836,6 +836,14 @@ export const errorCatalog = [
     reference: "V1.M11.L07",
   },
   {
+    code: "GEO.SETTORE_ARCO",
+    name: "Area del settore scambiata con la lunghezza dell'arco",
+    category: "GEO",
+    explanation: tex`Arco e settore sono tutti e due proporzionali all'angolo al centro, ma l'arco è una parte della circonferenza ($2\pi r$), il settore una parte del cerchio ($\pi r^2$): area $= \dfrac{\alpha}{360^\circ}\,\pi r^2$, arco $= \dfrac{\alpha}{360^\circ}\,2\pi r$.`,
+    example: tex`Raggio $6$, angolo $60^\circ$: il settore ha area $\dfrac{60}{360}\cdot 36\pi = 6\pi$, l'arco è lungo $\dfrac{60}{360}\cdot 12\pi = 2\pi$. Rispondere $2\pi$ alla domanda sull'area è lo scambio.`,
+    reference: "V1.M11.L07",
+  },
+  {
     code: "GEO.COSTRUZIONE_ORDINE",
     name: "Passo di una costruzione prima di quello che lo prepara",
     category: "GEO",
