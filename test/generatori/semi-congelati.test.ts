@@ -627,6 +627,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M11.A01.g1", 2, 2, "Due angoli complementari misurano $\\left(5x + 21\\right)^{\\circ}$ e $\\left(x + 27\\right)^{\\circ}$. Quanto misura il primo? Scrivi la misura in gradi, con il simbolo del grado."],
   ["V1.M11.A01.g1", 3, 1, "Due rette si incontrano in un punto e formano quattro angoli. Due angoli opposti al vertice misurano $\\left(5x + 14\\right)^{\\circ}$ e $\\left(3x + 26\\right)^{\\circ}$. Quanto misura ciascuno degli altri due angoli? Scrivi la misura in gradi, con il simbolo del grado."],
   ["V1.M11.A01.g1", 3, 2, "Due rette si incontrano in un punto e formano quattro angoli. Due angoli opposti al vertice misurano $\\left(6x - 6\\right)^{\\circ}$ e $\\left(2x + 30\\right)^{\\circ}$. Quanto misura ciascuno degli altri due angoli? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A02.g1", 1, 1, "Due rette parallele sono tagliate da una trasversale. Uno degli angoli formati misura $64^{\\circ}$. Quanto misura il suo alterno interno? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A02.g1", 1, 2, "Due rette parallele sono tagliate da una trasversale. Uno degli angoli formati misura $111^{\\circ}$. Quanto misura il suo corrispondente? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A02.g1", 2, 1, "Due rette parallele sono tagliate da una trasversale. Due angoli coniugati interni misurano $\\left(5x - 21\\right)^{\\circ}$ e $\\left(x + 87\\right)^{\\circ}$. Quanto misura il primo? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A02.g1", 2, 2, "Due rette parallele sono tagliate da una trasversale. Due angoli coniugati interni misurano $\\left(4x - 6\\right)^{\\circ}$ e $\\left(2x + 48\\right)^{\\circ}$. Quanto misura il primo? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A02.g1", 3, 1, "Due rette parallele sono tagliate da una trasversale. Due angoli alterni interni misurano $\\left(x + 90\\right)^{\\circ}$ e $\\left(4x + 30\\right)^{\\circ}$. Quanto misura il coniugato interno del primo? Scrivi la misura in gradi, con il simbolo del grado."],
+  ["V1.M11.A02.g1", 3, 2, "Due rette parallele sono tagliate da una trasversale. Due angoli alterni interni misurano $\\left(2x + 15\\right)^{\\circ}$ e $\\left(4x - 35\\right)^{\\circ}$. Quanto misura il coniugato interno del primo? Scrivi la misura in gradi, con il simbolo del grado."],
 ];
 
 describe("semi congelati", () => {
