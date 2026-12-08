@@ -669,6 +669,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M11.A08.g1", 2, 2, "Metti in ordine i passi per costruire con riga e compasso il punto medio del segmento $MN$. Il primo elemento, con i dati, resta al suo posto."],
   ["V1.M11.A08.g1", 3, 1, "Metti in ordine i passi per costruire con riga e compasso la parallela alla retta $a$ per il punto $O$. Il primo elemento, con i dati, resta al suo posto."],
   ["V1.M11.A08.g1", 3, 2, "Metti in ordine i passi per costruire con riga e compasso una semiretta di origine $C$ che forma con $a$ un angolo di $45^{\\circ}$. Il primo elemento, con i dati, resta al suo posto."],
+  ["V1.M11.A09.g1", 1, 1, "Nel cubo $ABCDEFGH$ (la faccia $ABCD$ sotto, la faccia $EFGH$ sopra, con $E$ sopra $A$, $F$ sopra $B$, $G$ sopra $C$, $H$ sopra $D$), l'affermazione «Le rette $CG$ e $EF$ sono parallele.» è vera o falsa?"],
+  ["V1.M11.A09.g1", 1, 2, "Nel cubo $ABCDEFGH$ (la faccia $ABCD$ sotto, la faccia $EFGH$ sopra, con $E$ sopra $A$, $F$ sopra $B$, $G$ sopra $C$, $H$ sopra $D$), l'affermazione «Le rette $EF$ e $EH$ sono parallele.» è vera o falsa?"],
+  ["V1.M11.A09.g1", 2, 1, "Nel cubo $ABCDEFGH$ (la faccia $ABCD$ sotto, la faccia $EFGH$ sopra, con $E$ sopra $A$, $F$ sopra $B$, $G$ sopra $C$, $H$ sopra $D$), l'affermazione «Le rette $AD$ e $BD$ sono incidenti.» è vera o falsa?"],
+  ["V1.M11.A09.g1", 2, 2, "Nel cubo $ABCDEFGH$ (la faccia $ABCD$ sotto, la faccia $EFGH$ sopra, con $E$ sopra $A$, $F$ sopra $B$, $G$ sopra $C$, $H$ sopra $D$), l'affermazione «La retta $BD$ giace nel piano della faccia $ABCD$.» è vera o falsa?"],
+  ["V1.M11.A09.g1", 3, 1, "Nel cubo $ABCDEFGH$ (la faccia $ABCD$ sotto, la faccia $EFGH$ sopra, con $E$ sopra $A$, $F$ sopra $B$, $G$ sopra $C$, $H$ sopra $D$), l'affermazione «Le rette $CD$ e $DG$ sono parallele.» è vera o falsa?"],
+  ["V1.M11.A09.g1", 3, 2, "Nel cubo $ABCDEFGH$ (la faccia $ABCD$ sotto, la faccia $EFGH$ sopra, con $E$ sopra $A$, $F$ sopra $B$, $G$ sopra $C$, $H$ sopra $D$), l'affermazione «Le rette $BD$ e $DH$ sono perpendicolari.» è vera o falsa?"],
 ];
 
 describe("semi congelati", () => {
