@@ -699,6 +699,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M12.A02.g1", 2, 2, "La retta passa per i punti $A\\left(-2;\\ 8\\right)$ e $B\\left(-5;\\ 11\\right)$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
   ["V1.M12.A02.g1", 3, 1, "La retta passa per i punti $A\\left(0;\\ -3\\right)$ e $B\\left(4;\\ -1\\right)$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
   ["V1.M12.A02.g1", 3, 2, "La retta passa per i punti $A\\left(0;\\ -5\\right)$ e $B\\left(-3;\\ -3\\right)$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A03.g1", 1, 1, "La retta $s$ passa per $P\\left(-4;\\ -4\\right)$ ed è perpendicolare alla retta $y = -2x + 6$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A03.g1", 1, 2, "La retta $s$ passa per $P\\left(5;\\ -3\\right)$ ed è perpendicolare alla retta $y = -2x + 5$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A03.g1", 2, 1, "La retta $s$ passa per $P\\left(4;\\ 1\\right)$ ed è perpendicolare alla retta $2x + y - 4 = 0$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A03.g1", 2, 2, "La retta $s$ passa per $P\\left(-3;\\ 0\\right)$ ed è perpendicolare alla retta $5x + 6y - 5 = 0$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A03.g1", 3, 1, "Nel fascio di rette $\\left(x + y - 8\\right) + k\\left(-2x + y + 4\\right) = 0$ trova il valore di $k$ per cui la retta passa per $P\\left(-5;\\ 1\\right)$. Scrivi il valore esatto."],
+  ["V1.M12.A03.g1", 3, 2, "Nel fascio di rette $\\left(x - 2y - 12\\right) + k\\left(-y - 4\\right) = 0$ trova il valore di $k$ per cui la retta passa per $P\\left(-5;\\ -3\\right)$. Scrivi il valore esatto."],
 ];
 
 describe("semi congelati", () => {
