@@ -747,6 +747,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M12.A10.g1", 2, 2, "Risolvi l'equazione $\\sqrt{27 - x^{2}} = 1$, aiutandoti con il grafico dei due membri."],
   ["V1.M12.A10.g1", 3, 1, "Risolvi l'equazione $\\sqrt{56 - x^{2}} = -5$, aiutandoti con il grafico dei due membri."],
   ["V1.M12.A10.g1", 3, 2, "Risolvi l'equazione $\\sqrt{22 - x^{2}} = -3$, aiutandoti con il grafico dei due membri."],
+  ["V1.M12.A11.g1", 1, 1, "Quanto dista il punto $A\\left(1;\\ 2;\\ -1\\right)$ dal punto $B\\left(3;\\ 6;\\ 2\\right)$? Scrivi il valore esatto."],
+  ["V1.M12.A11.g1", 1, 2, "Quanto dista il punto $A\\left(-6;\\ 1;\\ -1\\right)$ dal punto $B\\left(4;\\ -5;\\ 3\\right)$? Scrivi il valore esatto."],
+  ["V1.M12.A11.g1", 2, 1, "Qual è il centro della sfera $x^{2} + y^{2} + z^{2} + 8y - 10z + 35 = 0$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$, $z$."],
+  ["V1.M12.A11.g1", 2, 2, "Qual è il centro della sfera $x^{2} + y^{2} + z^{2} - 10y - 2z + 16 = 0$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$, $z$."],
+  ["V1.M12.A11.g1", 3, 1, "Il piano $z = -4$ taglia la sfera $x^{2} + y^{2} + z^{2} - 6x + 6y + 2z - 17 = 0$ in una circonferenza. Quanto vale il raggio della circonferenza? Scrivi il valore esatto."],
+  ["V1.M12.A11.g1", 3, 2, "Il piano $z = 2$ taglia la sfera $x^{2} + y^{2} + z^{2} - 8x + 6y - 2z - 10 = 0$ in una circonferenza. Quanto vale il raggio della circonferenza? Scrivi il valore esatto."],
 ];
 
 describe("semi congelati", () => {
