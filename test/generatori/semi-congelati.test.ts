@@ -687,6 +687,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M11.A11.g1", 2, 2, "Un cono ha raggio di base $3$ e altezza $11$. Quanto vale la sua superficie totale? Scrivi il valore esatto, con $\\pi$."],
   ["V1.M11.A11.g1", 3, 1, "Un cono ha raggio di base $10$ e apotema $11$. Quanto vale il suo volume? Scrivi il valore esatto, con $\\pi$."],
   ["V1.M11.A11.g1", 3, 2, "Un cono ha raggio di base $4$ e apotema $10$. Quanto vale il suo volume? Scrivi il valore esatto, con $\\pi$."],
+  ["V1.M12.A01.g1", 1, 1, "Quanto dista il punto $A\\left(3;\\ 8\\right)$ dal punto $B\\left(5;\\ 4\\right)$? Scrivi il valore esatto."],
+  ["V1.M12.A01.g1", 1, 2, "Quanto dista il punto $A\\left(7;\\ 0\\right)$ dal punto $B\\left(5;\\ 5\\right)$? Scrivi il valore esatto."],
+  ["V1.M12.A01.g1", 2, 1, "Quanto dista il punto $A\\left(3;\\ -7\\right)$ dal punto $B\\left(-3;\\ 4\\right)$? Scrivi il valore esatto."],
+  ["V1.M12.A01.g1", 2, 2, "Il segmento $AB$ ha l'estremo $A\\left(1;\\ -3\\right)$ e il punto medio $M\\left(3;\\ 2\\right)$. Quali sono le coordinate di $B$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M12.A01.g1", 3, 1, "Il segmento $AB$ ha l'estremo $A\\left(-6;\\ 7\\right)$ e il punto medio $M\\left(-\\frac{13}{2};\\ \\frac{11}{2}\\right)$. Quali sono le coordinate di $B$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M12.A01.g1", 3, 2, "Il triangolo $ABC$ ha i vertici $A\\left(-6;\\ -6\\right)$ e $B\\left(8;\\ 4\\right)$, e il baricentro $G\\left(0;\\ 1\\right)$. Quali sono le coordinate di $C$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
 ];
 
 describe("semi congelati", () => {
