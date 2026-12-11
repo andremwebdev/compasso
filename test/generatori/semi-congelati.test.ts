@@ -705,6 +705,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M12.A03.g1", 2, 2, "La retta $s$ passa per $P\\left(-3;\\ 0\\right)$ ed è perpendicolare alla retta $5x + 6y - 5 = 0$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
   ["V1.M12.A03.g1", 3, 1, "Nel fascio di rette $\\left(x + y - 8\\right) + k\\left(-2x + y + 4\\right) = 0$ trova il valore di $k$ per cui la retta passa per $P\\left(-5;\\ 1\\right)$. Scrivi il valore esatto."],
   ["V1.M12.A03.g1", 3, 2, "Nel fascio di rette $\\left(x - 2y - 12\\right) + k\\left(-y - 4\\right) = 0$ trova il valore di $k$ per cui la retta passa per $P\\left(-5;\\ -3\\right)$. Scrivi il valore esatto."],
+  ["V1.M12.A04.g1", 1, 1, "Quanto dista il punto $P\\left(3;\\ -5\\right)$ dalla retta $4x + 3y = 0$? Scrivi il valore esatto."],
+  ["V1.M12.A04.g1", 1, 2, "Quanto dista il punto $P\\left(2;\\ 1\\right)$ dalla retta $3x - 4y + 17 = 0$? Scrivi il valore esatto."],
+  ["V1.M12.A04.g1", 2, 1, "Quanto dista il punto $P\\left(5;\\ 0\\right)$ dalla retta $y = -4x - 4$? Scrivi il valore esatto."],
+  ["V1.M12.A04.g1", 2, 2, "Quanto dista il punto $P\\left(1;\\ 5\\right)$ dalla retta $y = -2x + 4$? Scrivi il valore esatto."],
+  ["V1.M12.A04.g1", 3, 1, "Le rette $r\\colon y = -x - 3$ e $s\\colon y = -x - 8$ sono parallele. Quanto distano l'una dall'altra? Scrivi il valore esatto."],
+  ["V1.M12.A04.g1", 3, 2, "Le rette $r\\colon y = 3x + 2$ e $s\\colon y = 3x + 5$ sono parallele. Quanto distano l'una dall'altra? Scrivi il valore esatto."],
 ];
 
 describe("semi congelati", () => {
