@@ -729,6 +729,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M12.A07.g1", 2, 2, "La direttrice della parabola $y = \\frac{1}{2}x^{2} + 2x + 3$ è la retta $y = k$. Quanto vale $k$? Scrivi il valore esatto."],
   ["V1.M12.A07.g1", 3, 1, "Per quale valore di $k$ la retta $y = 2x + k$ è tangente alla parabola $y = -x^{2} - 4x + 2$? Scrivi il valore esatto."],
   ["V1.M12.A07.g1", 3, 2, "Per quale valore di $k$ la retta $y = -x + k$ è tangente alla parabola $y = -2x^{2} + 2x + 6$? Scrivi il valore esatto."],
+  ["V1.M12.A08.g1", 1, 1, "I fuochi dell'ellisse $\\frac{x^2}{121} + \\frac{y^2}{81} = 1$ stanno su uno degli assi, a distanza $c$ dal centro. Quanto vale $c$? Scrivi il valore esatto."],
+  ["V1.M12.A08.g1", 1, 2, "I fuochi dell'ellisse $\\frac{x^2}{49} + \\frac{y^2}{121} = 1$ stanno su uno degli assi, a distanza $c$ dal centro. Quanto vale $c$? Scrivi il valore esatto."],
+  ["V1.M12.A08.g1", 2, 1, "Qual è l'eccentricità dell'ellisse $\\frac{x^2}{169} + \\frac{y^2}{144} = 1$? Scrivi il valore esatto."],
+  ["V1.M12.A08.g1", 2, 2, "Qual è l'eccentricità dell'ellisse $x^2 + \\frac{y^2}{144} = 1$? Scrivi il valore esatto."],
+  ["V1.M12.A08.g1", 3, 1, "Qual è l'eccentricità dell'ellisse $324x^2 + 16y^2 = 1296$? Scrivi il valore esatto."],
+  ["V1.M12.A08.g1", 3, 2, "Qual è l'eccentricità dell'ellisse $100x^2 + 4y^2 = 100$? Scrivi il valore esatto."],
 ];
 
 describe("semi congelati", () => {
