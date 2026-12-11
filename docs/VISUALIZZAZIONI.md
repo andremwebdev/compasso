@@ -10,7 +10,7 @@ Ogni scheda dice: che cosa si manipola, che cosa si vede, i parametri che una le
 | `VIS.trasformazioni-funzioni` | V1.M08 | fatta (visualizzazioni parte 2); in `V1.M08.L08` |
 | `VIS.esponenziale-logaritmo` | V1.M09 | fatta (visualizzazioni parte 2); in V1.M09.L01 e L05 |
 | `VIS.circonferenza-goniometrica` | V1.M10 | fatta (visualizzazioni parte 2); in V1.M10.L02 e L03 |
-| `VIS.coniche-parametri` | V1.M12 | fatta (visualizzazioni parte 2; non ancora in una lezione) |
+| `VIS.coniche-parametri` | V1.M12 | fatta (visualizzazioni parte 2); in V1.M12.L06 e L08 |
 | `VIS.limite-epsilon-delta` | V2.M04 | da fare |
 | `VIS.secante-tangente` | V2.M06 | da fare |
 | `VIS.taylor` | V2.M08 | da fare |
@@ -184,5 +184,5 @@ Le altre coniche partono dai loro valori predefiniti. La finestra non è un para
 
 **Lezioni che la usano**
 
-- `V1.M12.L06` «La parabola» (quando sarà scritta), con `coniche=parabola`.
-- `V1.M12.L08` «L'iperbole», con tutte e quattro e `conica=iperbole`.
+- `V1.M12.L06` «La parabola», con `coniche=parabola coefficienti="1; -4; 3"`.
+- `V1.M12.L08` «L'iperbole», con tutte e quattro, `conica=iperbole coefficienti="4; 3; 1"`. Prova in Chrome: `test/app/visualizzazioni-coniche-chrome.test.ts`.

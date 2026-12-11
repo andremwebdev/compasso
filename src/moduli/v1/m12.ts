@@ -10,6 +10,7 @@ import l04 from "../../contenuti/v1/m12/l04.md";
 import l05 from "../../contenuti/v1/m12/l05.md";
 import l06 from "../../contenuti/v1/m12/l06.md";
 import l07 from "../../contenuti/v1/m12/l07.md";
+import l08 from "../../contenuti/v1/m12/l08.md";
 import l01Distanza from "../../contenuti/v1/m12/l01-distanza.svg";
 import l05Posizioni from "../../contenuti/v1/m12/l05-posizioni.svg";
 import l07Ellisse from "../../contenuti/v1/m12/l07-ellisse.svg";
@@ -23,6 +24,7 @@ export default defineModule("V1.M12", {
     "V1.M12.L05": l05,
     "V1.M12.L06": l06,
     "V1.M12.L07": l07,
+    "V1.M12.L08": l08,
   },
   generators: [],
   figures: {
