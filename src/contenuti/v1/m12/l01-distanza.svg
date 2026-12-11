@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <title>Distanza tra A e B come ipotenusa del triangolo rettangolo ACB</title>
+  <!-- Unità: 30 unità del disegno. Origine in (40; 210). A(1; 1), B(7; 5), C(7; 1). -->
+  <line class="fig-linea" x1="20" y1="210" x2="306" y2="210"/>
+  <polygon class="fig-pieno" points="312,210 302,206 302,214"/>
+  <line class="fig-linea" x1="40" y1="228" x2="40" y2="14"/>
+  <polygon class="fig-pieno" points="40,8 36,18 44,18"/>
+  <text class="fig-testo-corsivo" x="300" y="228">x</text>
+  <text class="fig-testo-corsivo" x="48" y="16">y</text>
+  <text class="fig-testo-corsivo" x="26" y="226">O</text>
+  <line class="fig-tratteggio" x1="70" y1="180" x2="70" y2="210"/>
+  <line class="fig-tratteggio" x1="70" y1="180" x2="40" y2="180"/>
+  <line class="fig-tratteggio" x1="250" y1="60" x2="250" y2="210"/>
+  <line class="fig-tratteggio" x1="250" y1="60" x2="40" y2="60"/>
+  <polygon class="fig-area-1" points="70,180 250,180 250,60"/>
+  <line class="fig-accento" x1="70" y1="180" x2="250" y2="60"/>
+  <line class="fig-linea" x1="70" y1="180" x2="250" y2="180"/>
+  <line class="fig-linea" x1="250" y1="180" x2="250" y2="60"/>
+  <polyline class="fig-sottile" points="238,180 238,168 250,168" fill="none"/>
+  <circle class="fig-pieno" cx="70" cy="180" r="4"/>
+  <circle class="fig-pieno" cx="250" cy="60" r="4"/>
+  <circle class="fig-pieno" cx="250" cy="180" r="4"/>
+  <text class="fig-testo-corsivo" x="56" y="174">A</text>
+  <text class="fig-testo-corsivo" x="258" y="56">B</text>
+  <text class="fig-testo-corsivo" x="258" y="196">C</text>
+  <text class="fig-testo" x="66" y="228">1</text>
+  <text class="fig-testo" x="246" y="228">7</text>
+  <text class="fig-testo" x="28" y="185">1</text>
+  <text class="fig-testo" x="28" y="65">5</text>
+  <text class="fig-testo" x="152" y="198">6</text>
+  <text class="fig-testo" x="258" y="126">4</text>
+</svg>
