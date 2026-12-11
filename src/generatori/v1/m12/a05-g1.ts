@@ -268,7 +268,8 @@ function verify(exercise: Exercise): boolean {
     const qGiven = -model.line[2] / model.line[1];
     return pts.every((p) => close(dist(model.line, p), model.k)) && (model.upper ? q > qGiven : q < qGiven);
   }
-  const slope = (pts[1][1] - pts[0][1]) / 8;
+  const [first, second] = pts as [[number, number], [number, number]];
+  const slope = (second[1] - first[1]) / 8;
   return pts.every((p) => close(dist(model.r1, p), dist(model.r2, p))) && slope > 0;
 }
 
