@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <title>Una circonferenza e tre rette: secante, tangente, esterna</title>
+  <!-- Centro C in (150; 112), raggio 70. -->
+  <circle class="fig-area-1 fig-linea" cx="150" cy="112" r="70"/>
+  <circle class="fig-pieno" cx="150" cy="112" r="3.5"/>
+  <text class="fig-testo-corsivo" x="132" y="108">C</text>
+  <!-- secante: la retta y = 70, a distanza 42 dal centro; punti comuni in x = 150 ± 56 -->
+  <line class="fig-linea" x1="34" y1="70" x2="212" y2="70"/>
+  <circle class="fig-pieno" cx="94" cy="70" r="3.5"/>
+  <circle class="fig-pieno" cx="206" cy="70" r="3.5"/>
+  <text class="fig-testo-corsivo" x="20" y="74">s</text>
+  <!-- tangente: verticale a distanza 70 dal centro -->
+  <line class="fig-accento" x1="220" y1="14" x2="220" y2="226"/>
+  <line class="fig-tratteggio" x1="150" y1="112" x2="220" y2="112"/>
+  <polyline class="fig-sottile" points="208,112 208,100 220,100" fill="none"/>
+  <circle class="fig-pieno" cx="220" cy="112" r="3.5"/>
+  <text class="fig-testo-corsivo" x="226" y="108">T</text>
+  <text class="fig-testo-corsivo" x="226" y="28">t</text>
+  <text class="fig-testo-corsivo" x="180" y="106">r</text>
+  <!-- esterna -->
+  <line class="fig-linea" x1="16" y1="222" x2="200" y2="200"/>
+  <text class="fig-testo-corsivo" x="204" y="204">e</text>
+</svg>
