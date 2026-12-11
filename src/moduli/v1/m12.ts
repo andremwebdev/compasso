@@ -4,11 +4,13 @@
 
 import { defineModule } from "../definizione";
 import l01 from "../../contenuti/v1/m12/l01.md";
+import l02 from "../../contenuti/v1/m12/l02.md";
 import l01Distanza from "../../contenuti/v1/m12/l01-distanza.svg";
 
 export default defineModule("V1.M12", {
   lessons: {
     "V1.M12.L01": l01,
+    "V1.M12.L02": l02,
   },
   generators: [],
   figures: {
