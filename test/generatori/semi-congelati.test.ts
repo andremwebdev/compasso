@@ -711,6 +711,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M12.A04.g1", 2, 2, "Quanto dista il punto $P\\left(1;\\ 5\\right)$ dalla retta $y = -2x + 4$? Scrivi il valore esatto."],
   ["V1.M12.A04.g1", 3, 1, "Le rette $r\\colon y = -x - 3$ e $s\\colon y = -x - 8$ sono parallele. Quanto distano l'una dall'altra? Scrivi il valore esatto."],
   ["V1.M12.A04.g1", 3, 2, "Le rette $r\\colon y = 3x + 2$ e $s\\colon y = 3x + 5$ sono parallele. Quanto distano l'una dall'altra? Scrivi il valore esatto."],
+  ["V1.M12.A05.g1", 1, 1, "Trova l'asse del segmento con estremi $A\\left(0;\\ -6\\right)$ e $B\\left(3;\\ 6\\right)$, come luogo dei punti equidistanti da $A$ e da $B$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A05.g1", 1, 2, "Trova l'asse del segmento con estremi $A\\left(6;\\ 6\\right)$ e $B\\left(5;\\ -3\\right)$, come luogo dei punti equidistanti da $A$ e da $B$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A05.g1", 2, 1, "Il luogo dei punti che distano $2$ dalla retta $5x + 12y - 8 = 0$ è formato da due rette. Trova quella con l'ordinata all'origine minore. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A05.g1", 2, 2, "Il luogo dei punti che distano $2$ dalla retta $4x - 3y + 9 = 0$ è formato da due rette. Trova quella con l'ordinata all'origine maggiore. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A05.g1", 3, 1, "Il luogo dei punti equidistanti dalle rette $x - 1 = 0$ e $5x + 12y - 29 = 0$ è formato da due rette, le bisettrici. Trova quella con il coefficiente angolare positivo. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A05.g1", 3, 2, "Il luogo dei punti equidistanti dalle rette $-y - 2 = 0$ e $3x + 4y + 17 = 0$ è formato da due rette, le bisettrici. Trova quella con il coefficiente angolare positivo. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
 ];
 
 describe("semi congelati", () => {
