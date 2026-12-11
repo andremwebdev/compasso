@@ -717,6 +717,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M12.A05.g1", 2, 2, "Il luogo dei punti che distano $2$ dalla retta $4x - 3y + 9 = 0$ è formato da due rette. Trova quella con l'ordinata all'origine maggiore. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
   ["V1.M12.A05.g1", 3, 1, "Il luogo dei punti equidistanti dalle rette $x - 1 = 0$ e $5x + 12y - 29 = 0$ è formato da due rette, le bisettrici. Trova quella con il coefficiente angolare positivo. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
   ["V1.M12.A05.g1", 3, 2, "Il luogo dei punti equidistanti dalle rette $-y - 2 = 0$ e $3x + 4y + 17 = 0$ è formato da due rette, le bisettrici. Trova quella con il coefficiente angolare positivo. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A06.g1", 1, 1, "Quanto vale il raggio della circonferenza $x^{2} + y^{2} - 6x - 8y + 17 = 0$? Scrivi il valore esatto."],
+  ["V1.M12.A06.g1", 1, 2, "Qual è il centro della circonferenza $x^{2} + y^{2} - 2x - 10y + 20 = 0$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M12.A06.g1", 2, 1, "Scrivi l'equazione della circonferenza di centro $C\\left(-1;\\ -1\\right)$ che passa per $P\\left(-5;\\ 0\\right)$, nella forma $x^2 + y^2 + ax + by + c = 0$: nella casella va solo il primo membro, sviluppato."],
+  ["V1.M12.A06.g1", 2, 2, "Scrivi l'equazione della circonferenza di centro $C\\left(-1;\\ 2\\right)$ che passa per $P\\left(-4;\\ 4\\right)$, nella forma $x^2 + y^2 + ax + by + c = 0$: nella casella va solo il primo membro, sviluppato."],
+  ["V1.M12.A06.g1", 3, 1, "Il punto $P\\left(3;\\ 2\\right)$ sta sulla circonferenza $x^{2} + y^{2} + 2x + 2y - 23 = 0$. Trova la retta tangente in $P$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A06.g1", 3, 2, "Il punto $P\\left(0;\\ 3\\right)$ sta sulla circonferenza $x^{2} + y^{2} - 2x + 2y - 15 = 0$. Trova la retta tangente in $P$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
 ];
 
 describe("semi congelati", () => {
