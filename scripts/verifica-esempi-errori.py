@@ -702,6 +702,68 @@ def _():
     assert line.distance(Point(1, 2)) == Rational(6, 5)
 
 
+@check("GEO.COEFFICIENTE_ANGOLARE")
+def _():
+    A, B = Point(1, 2), Point(3, 8)
+    assert Line(A, B).slope == 3 == Rational(8 - 2, 3 - 1)
+    assert Rational(3 - 1, 8 - 2) == Rational(1, 3) and Rational(8 - 2, 1 - 3) == -3
+    assert Line(A, B).slope != Rational(1, 3) and Line(A, B).slope != -3
+
+
+@check("GEO.PERPENDICOLARE_RECIPROCO")
+def _():
+    r_ = Line(Point(0, 1), Point(1, 3))  # y = 2x + 1
+    assert r_.slope == 2
+    assert r_.is_perpendicular(Line(Point(0, 0), Point(2, -1)))  # m' = -1/2
+    assert 2 * (-2) == -4 and 2 * Rational(1, 2) == 1
+    assert not r_.is_perpendicular(Line(Point(0, 0), Point(1, -2)))
+    assert not r_.is_perpendicular(Line(Point(0, 0), Point(2, 1)))
+
+
+@check("GEO.CENTRO_RAGGIO")
+def _():
+    from sympy import Circle
+
+    expr = x**2 + y**2 - 6 * x + 4 * y - 3
+    assert eq(expr, (x - 3) ** 2 + (y + 2) ** 2 - 16)
+    circle = Circle(Point(3, -2), 4)
+    assert eq(circle.equation(x, y), expr)
+    assert sqrt(9 + 4 + 3) == 4 and sqrt(36 + 16 + 3) == sqrt(55)
+
+
+@check("GEO.FUOCO_PARABOLA")
+def _():
+    F, k = Point(0, Rational(1, 8)), -Rational(1, 8)
+    P = Point(1, 2)
+    assert P.y == 2 * P.x**2
+    assert F.distance(P) == Rational(17, 8) == P.y - k
+    # ogni punto della parabola è equidistante da fuoco e direttrice
+    assert eq((x**2 + (2 * x**2 - Rational(1, 8)) ** 2) - (2 * x**2 + Rational(1, 8)) ** 2, 0)
+    wrong = Point(0, Rational(1, 2))
+    assert wrong.distance(P) != P.y + Rational(1, 2)
+
+
+@check("GEO.FUOCHI_CONICA")
+def _():
+    from sympy import Ellipse
+
+    el = Ellipse(Point(0, 0), 5, 3)
+    assert set(el.foci) == {Point(4, 0), Point(-4, 0)} and sqrt(25 - 9) == 4
+    # iperbole: |PF1 - PF2| = 2a sul punto (4·sec θ; 3·tan θ) con θ generico: provato in (5; 9/4)
+    P = Point(5, Rational(9, 4))
+    assert eq(P.x**2 / 16 - P.y**2 / 9, 1)
+    assert Abs(P.distance(Point(5, 0)) - P.distance(Point(-5, 0))) == 8 and sqrt(16 + 9) == 5
+    assert sqrt(25 + 9) == sqrt(34) and 5 - 3 == 2
+
+
+@check("GEO.ASINTOTI_IPERBOLE")
+def _():
+    yy = 3 * sqrt(x**2 / 16 - 1)
+    assert limit(yy / x, x, oo) == Rational(3, 4)
+    assert limit(yy - Rational(3, 4) * x, x, oo) == 0
+    assert Rational(3, 4) != Rational(4, 3)
+
+
 # ───────────────────────────── STAT ─────────────────────────────
 
 

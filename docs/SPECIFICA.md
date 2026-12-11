@@ -483,6 +483,12 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | GEO.COSTRUZIONE\_ORDINE | Passo di una costruzione prima di quello che lo prepara | Ogni passo usa solo punti già costruiti | V1.M11.L08 |
 | GEO.RETTE\_SGHEMBE | Rette che non si incontrano prese per parallele | Nello spazio possono essere sghembe: parallele solo se complanari | V1.M11.L09 |
 | GEO.DISTANZA\_PUNTO\_RETTA | Distanza punto-retta calcolata male | Retta in forma implicita e valore assoluto al numeratore | V1.M12 |
+| GEO.COEFFICIENTE\_ANGOLARE | Coefficiente angolare come Δx/Δy o con le differenze in ordine diverso | m = (y_B − y_A)/(x_B − x_A): ordinate sopra, stesso ordine | V1.M12.L02 |
+| GEO.PERPENDICOLARE\_RECIPROCO | Coefficiente angolare della perpendicolare sbagliato | m′ = −1/m, non −m né 1/m | V1.M12.L03 |
+| GEO.CENTRO\_RAGGIO | Centro o raggio letti male dall'equazione | Centro (−a/2; −b/2), r² = a²/4 + b²/4 − c | V1.M12.L05 |
+| GEO.FUOCO\_PARABOLA | Fuoco e direttrice della parabola con la distanza sbagliata | Per y = ax²: fuoco (0; 1/(4a)), direttrice y = −1/(4a) | V1.M12.L06 |
+| GEO.FUOCHI\_CONICA | Fuochi di ellisse e iperbole con la relazione sbagliata | Ellisse c² = a² − b², iperbole c² = a² + b² | V1.M12.L07 |
+| GEO.ASINTOTI\_IPERBOLE | Asintoti dell'iperbole con il rapporto rovesciato | y = ±(b/a)x | V1.M12.L08 |
 | STAT.EVENTI\_NON\_DISGIUNTI | Probabilità dell'unione sommata | P(A∪B) = P(A)+P(B)−P(A∩B) | V1.M13 |
 | STAT.ORDINE\_CONTA | Disposizioni e combinazioni scambiate | Ordine che conta: disposizioni; altrimenti combinazioni | V1.M13 |
 | STAT.MEDIANA | Mediana senza ordinare i dati | Prima si ordinano i dati | V1.M14 |
