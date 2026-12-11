@@ -1,7 +1,7 @@
 // Strumenti comuni ai generatori di geometria analitica (V1.M12): coordinate scritte all'italiana,
 // punti come vettori nelle caselle, rette ed equazioni in x, y (e z) scritte come sul quaderno.
 
-import { add, mul, neg, num, sub, sym, toLatex, type Expr } from "../../motore/expr";
+import { add, mul, neg, num, sym, toLatex, type Expr } from "../../motore/expr";
 import { columnVector, type Matrix } from "../../motore/linalg";
 import { Rational } from "../../motore/numbers/rational";
 import type { Surd } from "../../motore/numbers/surd";
@@ -38,15 +38,14 @@ export function termOf(k: Rational, e: Expr): Expr {
 
 /** La somma dei termini k·e non nulli, scritta a mano (il segno meno al posto di «+ −»); 0 se non resta niente. */
 export function linearCombination(parts: readonly (readonly [number | Rational, Expr | null])[]): Expr {
-  let result: Expr | null = null;
+  const terms: Expr[] = [];
   for (const [value, e] of parts) {
     const k = R(value);
     if (k.isZero()) continue;
     const piece = e === null ? num(k.abs()) : termOf(k.abs(), e);
-    if (result === null) result = k.sign() < 0 ? (e === null ? num(k) : termOf(k, e)) : piece;
-    else result = k.sign() < 0 ? sub(result, piece) : add(result, piece);
+    terms.push(k.sign() < 0 ? neg(piece) : piece);
   }
-  return result ?? num(0);
+  return terms.length === 0 ? num(0) : terms.length === 1 ? (terms[0] as Expr) : add(...terms);
 }
 
 /** Il secondo membro dell'equazione esplicita y = mx + q. */
