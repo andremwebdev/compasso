@@ -93,3 +93,12 @@ export function implicitThrough(m: Rational, x0: Rational, y0: Rational): [numbe
   if (a < 0 || (a === 0 && b < 0)) [a, b, k] = [-a, -b, -k];
   return [a, b, k];
 }
+
+/**
+ * Una catena di uguaglianze senza membri ripetuti di seguito: «e = √51/10 = √51/10» diventa «e = √51/10».
+ * Il primo membro può cominciare con il nome della grandezza («c = »), che non conta nel confronto.
+ */
+export function chain(...parts: string[]): string {
+  const bare = (part: string): string => part.replace(/^[a-zA-Z]+ = /, "");
+  return parts.filter((part, i) => i === 0 || bare(part) !== bare(parts[i - 1] as string)).join(" = ");
+}

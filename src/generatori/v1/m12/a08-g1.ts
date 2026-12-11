@@ -23,7 +23,7 @@ import { evaluate, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { sl } from "../../comuni/analytic";
+import { chain, sl } from "../../comuni/analytic";
 import { step } from "../../comuni/equations";
 import { surdExpr } from "../../comuni/trig";
 import { distinctWrongExpressions } from "../../comuni/wrong";
@@ -104,8 +104,6 @@ function promptOf(model: Model): string {
   return `Qual è l'eccentricità dell'ellisse $${equation}$? Scrivi il valore esatto.`;
 }
 
-/** Una catena di uguaglianze senza membri ripetuti di seguito: √51 = √51 diventa √51. */
-const chain = (...parts: string[]): string => parts.filter((part, i) => i === 0 || part !== parts[i - 1]).join(" = ");
 
 function stepsOf(model: Model): SolutionStep[] {
   const M = major(model);
