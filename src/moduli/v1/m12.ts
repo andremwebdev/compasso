@@ -9,6 +9,7 @@ import a03g1 from "../../generatori/v1/m12/a03-g1";
 import a04g1 from "../../generatori/v1/m12/a04-g1";
 import a05g1 from "../../generatori/v1/m12/a05-g1";
 import a06g1 from "../../generatori/v1/m12/a06-g1";
+import a07g1 from "../../generatori/v1/m12/a07-g1";
 import l01 from "../../contenuti/v1/m12/l01.md";
 import l02 from "../../contenuti/v1/m12/l02.md";
 import l03 from "../../contenuti/v1/m12/l03.md";
@@ -37,7 +38,7 @@ export default defineModule("V1.M12", {
     "V1.M12.L09": l09,
     "V1.M12.L10": l10,
   },
-  generators: [a01g1, a02g1, a03g1, a04g1, a05g1, a06g1],
+  generators: [a01g1, a02g1, a03g1, a04g1, a05g1, a06g1, a07g1],
   figures: {
     "v1/m12/l01-distanza.svg": l01Distanza,
     "v1/m12/l05-posizioni.svg": l05Posizioni,

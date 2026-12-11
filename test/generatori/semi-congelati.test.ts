@@ -723,6 +723,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M12.A06.g1", 2, 2, "Scrivi l'equazione della circonferenza di centro $C\\left(-1;\\ 2\\right)$ che passa per $P\\left(-4;\\ 4\\right)$, nella forma $x^2 + y^2 + ax + by + c = 0$: nella casella va solo il primo membro, sviluppato."],
   ["V1.M12.A06.g1", 3, 1, "Il punto $P\\left(3;\\ 2\\right)$ sta sulla circonferenza $x^{2} + y^{2} + 2x + 2y - 23 = 0$. Trova la retta tangente in $P$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
   ["V1.M12.A06.g1", 3, 2, "Il punto $P\\left(0;\\ 3\\right)$ sta sulla circonferenza $x^{2} + y^{2} - 2x + 2y - 15 = 0$. Trova la retta tangente in $P$. Scrivi la sua equazione esplicita $y = mx + q$: nella casella va solo il secondo membro."],
+  ["V1.M12.A07.g1", 1, 1, "Qual è il vertice della parabola $y = -3x^{2} + 6x$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M12.A07.g1", 1, 2, "Qual è il fuoco della parabola $y = \\frac{1}{8}x^{2}$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M12.A07.g1", 2, 1, "Qual è il fuoco della parabola $y = \\frac{1}{2}x^{2} - x + 4$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M12.A07.g1", 2, 2, "La direttrice della parabola $y = \\frac{1}{2}x^{2} + 2x + 3$ è la retta $y = k$. Quanto vale $k$? Scrivi il valore esatto."],
+  ["V1.M12.A07.g1", 3, 1, "Per quale valore di $k$ la retta $y = 2x + k$ è tangente alla parabola $y = -x^{2} - 4x + 2$? Scrivi il valore esatto."],
+  ["V1.M12.A07.g1", 3, 2, "Per quale valore di $k$ la retta $y = -x + k$ è tangente alla parabola $y = -2x^{2} + 2x + 6$? Scrivi il valore esatto."],
 ];
 
 describe("semi congelati", () => {
