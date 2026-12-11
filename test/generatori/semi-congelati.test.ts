@@ -741,6 +741,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M12.A09.g1", 2, 2, "Qual è l'eccentricità dell'iperbole $\\frac{x^2}{121} - \\frac{y^2}{49} = 1$? Scrivi il valore esatto."],
   ["V1.M12.A09.g1", 3, 1, "Il grafico di $y = \\dfrac{-3x + 5}{2x + 4}$ è un'iperbole equilatera. Qual è il suo centro, il punto in cui si incontrano gli asintoti? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
   ["V1.M12.A09.g1", 3, 2, "Il grafico di $y = \\dfrac{4x - 1}{x - 2}$ è un'iperbole equilatera. Qual è il suo centro, il punto in cui si incontrano gli asintoti? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$."],
+  ["V1.M12.A10.g1", 1, 1, "L'equazione $x^{2} + y^{2} = 16$ rappresenta una circonferenza: vero o falso?"],
+  ["V1.M12.A10.g1", 1, 2, "L'equazione $3x^{2} + 3y^{2} = 16$ rappresenta un'iperbole: vero o falso?"],
+  ["V1.M12.A10.g1", 2, 1, "Risolvi l'equazione $\\sqrt{45 - x^{2}} = 3$, aiutandoti con il grafico dei due membri."],
+  ["V1.M12.A10.g1", 2, 2, "Risolvi l'equazione $\\sqrt{27 - x^{2}} = 1$, aiutandoti con il grafico dei due membri."],
+  ["V1.M12.A10.g1", 3, 1, "Risolvi l'equazione $\\sqrt{56 - x^{2}} = -5$, aiutandoti con il grafico dei due membri."],
+  ["V1.M12.A10.g1", 3, 2, "Risolvi l'equazione $\\sqrt{22 - x^{2}} = -3$, aiutandoti con il grafico dei due membri."],
 ];
 
 describe("semi congelati", () => {
