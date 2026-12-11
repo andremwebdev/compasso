@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 224">
+  <title>Ellisse con i fuochi, i semiassi e un punto P con le sue distanze dai fuochi</title>
+  <!-- x²/25 + y²/9 = 1, 26 unità del disegno per unità. Centro in (160; 112). Fuochi (±4; 0). P(5/2; 3√3/2). -->
+  <line class="fig-sottile" x1="12" y1="112" x2="308" y2="112"/>
+  <line class="fig-sottile" x1="160" y1="20" x2="160" y2="204"/>
+  <ellipse class="fig-area-1 fig-linea" cx="160" cy="112" rx="130" ry="78"/>
+  <line class="fig-accento" x1="56" y1="112" x2="225" y2="44.45"/>
+  <line class="fig-accento" x1="264" y1="112" x2="225" y2="44.45"/>
+  <circle class="fig-pieno" cx="56" cy="112" r="3.5"/>
+  <circle class="fig-pieno" cx="264" cy="112" r="3.5"/>
+  <circle class="fig-pieno" cx="225" cy="44.45" r="3.5"/>
+  <circle class="fig-pieno" cx="30" cy="112" r="3"/>
+  <circle class="fig-pieno" cx="290" cy="112" r="3"/>
+  <circle class="fig-pieno" cx="160" cy="34" r="3"/>
+  <circle class="fig-pieno" cx="160" cy="190" r="3"/>
+  <text class="fig-testo-corsivo" x="48" y="130">F</text>
+  <text class="fig-testo" x="58" y="134">1</text>
+  <text class="fig-testo-corsivo" x="256" y="130">F</text>
+  <text class="fig-testo" x="266" y="134">2</text>
+  <text class="fig-testo-corsivo" x="230" y="38">P</text>
+  <text class="fig-testo" x="14" y="106">−5</text>
+  <text class="fig-testo" x="294" y="106">5</text>
+  <text class="fig-testo" x="166" y="30">3</text>
+  <text class="fig-testo" x="166" y="206">−3</text>
+  <text class="fig-testo-corsivo" x="100" y="106">a</text>
+  <text class="fig-testo-corsivo" x="150" y="76">b</text>
+  <text class="fig-testo" x="152" y="128">O</text>
+</svg>

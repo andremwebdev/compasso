@@ -9,8 +9,10 @@ import l03 from "../../contenuti/v1/m12/l03.md";
 import l04 from "../../contenuti/v1/m12/l04.md";
 import l05 from "../../contenuti/v1/m12/l05.md";
 import l06 from "../../contenuti/v1/m12/l06.md";
+import l07 from "../../contenuti/v1/m12/l07.md";
 import l01Distanza from "../../contenuti/v1/m12/l01-distanza.svg";
 import l05Posizioni from "../../contenuti/v1/m12/l05-posizioni.svg";
+import l07Ellisse from "../../contenuti/v1/m12/l07-ellisse.svg";
 
 export default defineModule("V1.M12", {
   lessons: {
@@ -20,10 +22,12 @@ export default defineModule("V1.M12", {
     "V1.M12.L04": l04,
     "V1.M12.L05": l05,
     "V1.M12.L06": l06,
+    "V1.M12.L07": l07,
   },
   generators: [],
   figures: {
     "v1/m12/l01-distanza.svg": l01Distanza,
     "v1/m12/l05-posizioni.svg": l05Posizioni,
+    "v1/m12/l07-ellisse.svg": l07Ellisse,
   },
 });
