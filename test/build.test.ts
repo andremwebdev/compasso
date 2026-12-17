@@ -115,11 +115,13 @@ async function expectAppWorks(ui: Ui) {
 
   // Teoria → volume → modulo → la lezione, letta dal file Markdown: titolo, riquadri, formule.
   await ui.click("nav.tab-bar button", "Teoria");
-  await ui.click(".card-link", "Fondamenta");
-  // Le lezioni non ancora scritte ci sono, come «in arrivo» (V1.M14: V1.M13 ora è completo nelle lezioni).
-  await ui.click(".card-link", "V1.M14");
+  // Le lezioni non ancora scritte ci sono, come «in arrivo» (V2.M01: il Volume 1 ora è completo nelle lezioni).
+  await ui.click(".card-link", "Analisi 1");
+  await ui.click(".card-link", "V2.M01");
   expect((await ui.text(".card-coming"))).toContain("In arrivo");
-  await ui.click("main button.back", "Volume 1");
+  await ui.click("main button.back", "Volume 2");
+  await ui.click("main button.back", "Teoria");
+  await ui.click(".card-link", "Fondamenta");
   await ui.click(".card-link", "V1.M06");
   await ui.click(".card-link", "Disequazioni fratte");
   // I prerequisiti mancanti sono segnalati, ma la lezione si apre.
