@@ -1,0 +1,107 @@
+// Calcolo combinatorio e probabilità classica per i generatori di V1.M13: fattoriali, disposizioni,
+// combinazioni e permutazioni con ripetizione come interi esatti (number, piccoli), probabilità come
+// Rational, e le risposte sbagliate previste di tipo numero (diverse dalla giusta e tra loro).
+// Qui ci sono solo i conti «per formula»; le verifiche dei generatori contano per un'altra strada
+// (elenco degli esiti, triangolo di Tartaglia, ricorsione sui gruppi).
+
+import type { ErrorCode } from "../../errori";
+import type { ExpectedWrong } from "../../esercizi";
+import { num, toLatex, type Expr } from "../../motore/expr";
+import { Rational } from "../../motore/numbers/rational";
+import { distinctWrongExpressions } from "./wrong";
+
+/** Una frazione esatta (o un intero). */
+export const R = (n: number, d = 1): Rational => Rational.of(n, d);
+
+/** Il fattoriale n! di un naturale piccolo. */
+export function factorialOf(n: number): number {
+  let out = 1;
+  for (let i = 2; i <= n; i++) out *= i;
+  return out;
+}
+
+/** Disposizioni semplici D(n, k) = n(n − 1)⋯(n − k + 1). */
+export function dispositions(n: number, k: number): number {
+  let out = 1;
+  for (let i = 0; i < k; i++) out *= n - i;
+  return out;
+}
+
+/** Combinazioni semplici C(n, k), coefficiente binomiale. */
+export function binomial(n: number, k: number): number {
+  if (k < 0 || k > n) return 0;
+  return dispositions(n, k) / factorialOf(k);
+}
+
+/** Permutazioni con ripetizione: n! diviso il fattoriale di ogni gruppo. */
+export function multinomial(groups: readonly number[]): number {
+  let out = factorialOf(groups.reduce((s, g) => s + g, 0));
+  for (const g of groups) out /= factorialOf(g);
+  return out;
+}
+
+/** Il LaTeX di un numero esatto (interi, frazioni ridotte). */
+export const latexOf = (r: Rational | number): string => toLatex(num(r));
+
+/** Il LaTeX di una frazione scritta così com'è, senza ridurla (casi favorevoli su casi possibili). */
+export const rawFrac = (n: number, d: number): string => `\\dfrac{${n}}{${d}}`;
+
+/** Un candidato di risposta sbagliata: null se per questi numeri l'errore non si può fare. */
+export type NumberCandidate = { readonly error: ErrorCode; readonly value: Rational } | null;
+
+/**
+ * Le risposte sbagliate previste di tipo numero: diverse dalla giusta e tra loro, nell'ordine dato,
+ * al più quattro. Con `probability` si scartano i valori fuori da (0; 1]: un'opzione con una
+ * probabilità maggiore di 1 non è credibile.
+ */
+export function numberWrongs(right: Rational, candidates: readonly NumberCandidate[], probability: boolean): ExpectedWrong<Expr>[] {
+  const kept = candidates.filter((c): c is { error: ErrorCode; value: Rational } => {
+    if (c === null) return false;
+    if (c.value.sign() <= 0) return false;
+    return !probability || c.value.cmp(1) <= 0;
+  });
+  return distinctWrongExpressions(
+    num(right),
+    kept.map((c) => ({ error: c.error, value: num(c.value) })),
+  ).slice(0, 4);
+}
+
+/** Vero se ogni numero (giusta e sbagliate) sta nei limiti: numeratore e denominatore. */
+export function withinLimits(values: readonly Rational[], maxInteger: number, maxDenominator: number): boolean {
+  return values.every((v) => v.abs().n <= BigInt(maxInteger) && v.d <= BigInt(maxDenominator));
+}
+
+/** Il valore Rational di una risposta numerica (solo numeri esatti, come li costruiscono questi generatori). */
+export function rationalOf(expr: Expr): Rational | null {
+  return expr.kind === "num" ? expr.value : null;
+}
+
+/** I coefficienti binomiali fino alla riga n con il triangolo di Tartaglia (somme, nessuna divisione): per le verifiche. */
+export function pascalRow(n: number): number[] {
+  let row = [1];
+  for (let i = 1; i <= n; i++) {
+    const next = [1];
+    for (let j = 1; j < i; j++) next.push((row[j - 1] as number) + (row[j] as number));
+    next.push(1);
+    row = next;
+  }
+  return row;
+}
+
+/** Le file distinte di oggetti a gruppi, contate per ricorsione sul primo posto: per le verifiche. */
+export function countArrangements(groups: readonly number[]): number {
+  const memo = new Map<string, number>();
+  const go = (g: readonly number[]): number => {
+    if (g.every((x) => x === 0)) return 1;
+    const key = g.join(",");
+    const known = memo.get(key);
+    if (known !== undefined) return known;
+    let total = 0;
+    g.forEach((x, i) => {
+      if (x > 0) total += go(g.map((y, j) => (j === i ? y - 1 : y)));
+    });
+    memo.set(key, total);
+    return total;
+  };
+  return go(groups);
+}

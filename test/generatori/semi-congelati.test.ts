@@ -753,6 +753,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M12.A11.g1", 2, 2, "Qual è il centro della sfera $x^{2} + y^{2} + z^{2} - 10y - 2z + 16 = 0$? Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$, $z$."],
   ["V1.M12.A11.g1", 3, 1, "Il piano $z = -4$ taglia la sfera $x^{2} + y^{2} + z^{2} - 6x + 6y + 2z - 17 = 0$ in una circonferenza. Quanto vale il raggio della circonferenza? Scrivi il valore esatto."],
   ["V1.M12.A11.g1", 3, 2, "Il piano $z = 2$ taglia la sfera $x^{2} + y^{2} + z^{2} - 8x + 6y - 2z - 10 = 0$ in una circonferenza. Quanto vale il raggio della circonferenza? Scrivi il valore esatto."],
+  ["V1.M13.A01.g1", 1, 1, "Una bandiera ha $3$ strisce, da colorare una dopo l'altra con $4$ colori a disposizione; uno stesso colore si può usare più volte, anche in strisce vicine. Quante bandiere diverse si possono ottenere? Scrivi il numero."],
+  ["V1.M13.A01.g1", 1, 2, "Ci sono $7$ persone. In quanti modi diversi si possono sedere su $7$ sedie in fila? Scrivi il numero."],
+  ["V1.M13.A01.g1", 2, 1, "Tra $12$ partecipanti a una lotteria si assegnano il primo premio, il secondo, il terzo e il quarto, a persone diverse. In quanti modi si può fare? Scrivi il numero."],
+  ["V1.M13.A01.g1", 2, 2, "Tra $10$ partecipanti a una lotteria si assegnano il primo premio, il secondo e il terzo, a persone diverse. In quanti modi si può fare? Scrivi il numero."],
+  ["V1.M13.A01.g1", 3, 1, "Quanti numeri pari di $5$ cifre, tutte diverse, si possono scrivere usando solo le cifre da $1$ a $8$? Scrivi il numero."],
+  ["V1.M13.A01.g1", 3, 2, "Quanti numeri dispari di $3$ cifre, tutte diverse, si possono scrivere usando solo le cifre da $1$ a $8$? Scrivi il numero."],
 ];
 
 describe("semi congelati", () => {
