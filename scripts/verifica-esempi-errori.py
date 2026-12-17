@@ -17,6 +17,7 @@ import re
 import statistics
 import sys
 from math import comb, factorial, perm
+from fractions import Fraction
 from pathlib import Path
 
 from sympy import (
@@ -870,6 +871,63 @@ def _():
     assert Rational(4 + 8, 2) == 6
     assert Rational(4 * 1 + 8 * 3, 1 + 3) == 7
     assert Rational(sum([4, 8, 8, 8]), 4) == 7  # la stessa media sui dati ripetuti
+
+
+@check("STAT.FREQUENZA_RELATIVA")
+def _():
+    assert Rational(5, 25) == Rational(1, 5) and Rational(5, 25) * 100 == 20
+    assert Rational(5, 4) != Rational(5, 25)
+
+
+@check("STAT.FREQUENZA_CUMULATA")
+def _():
+    freq = [3, 6, 7, 4]  # voti 5, 6, 7, 8
+    assert sum(freq[:3]) == 16
+    assert sum(freq[:2]) == 9 and freq[2] == 7 and sum(freq[2:]) == 11
+
+
+@check("STAT.SETTORE_TORTA")
+def _():
+    assert Rational(30, 100) * 360 == 108
+
+
+@check("STAT.ISTOGRAMMA_DENSITA")
+def _():
+    assert Rational(20, 10) == 2 and Rational(30, 40 - 10) == 1
+    assert Rational(20, 10) > Rational(30, 30)
+
+
+@check("STAT.MODA_FREQUENZA")
+def _():
+    freq = {38: 4, 39: 9, 40: 6, 41: 2}
+    assert max(freq, key=freq.get) == 39 and max(freq.values()) == 9
+
+
+@check("STAT.DEVIAZIONE_VARIANZA")
+def _():
+    data = [2, 4, 4, 4, 5, 5, 7, 9]
+    assert statistics.mean(data) == 5 and statistics.pvariance(data) == 4
+    assert sqrt(4) == 2 and 4**2 == 16
+
+
+@check("STAT.VARIANZA_FORMULA")
+def _():
+    data = [1, 2, 3]
+    mq = Rational(sum(x * x for x in data), 3)
+    qm = Rational(sum(data), 3) ** 2
+    assert mq == Rational(14, 3) and qm == 4
+    assert mq - qm == Rational(2, 3) == statistics.pvariance([Fraction(x) for x in data])
+    assert qm - mq == Rational(-2, 3)
+
+
+@check("STAT.TRASFORMAZIONE_LINEARE")
+def _():
+    a, b, media, varianza = 3, 5, 10, 4
+    assert a * media + b == 35 and a**2 * varianza == 36 and sqrt(a**2 * varianza) == 6
+    assert a * varianza == 12 and a * varianza + b == 17
+    dati = [8, 8, 12, 12]  # media 10, varianza 4
+    assert statistics.mean(dati) == 10 and statistics.pvariance(dati) == 4
+    assert statistics.pvariance([a * x + b for x in dati]) == 36
 
 
 # ───────────────────────────── AN ─────────────────────────────

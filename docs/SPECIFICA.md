@@ -502,6 +502,14 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | STAT.PERCORSO\_SOLO | Un percorso solo dell'albero al posto della somma dei percorsi | P(A) = Σ P(Eᵢ)·P(A\|Eᵢ); Bayes divide un percorso per la somma | V1.M13.L07 |
 | STAT.MEDIANA | Mediana senza ordinare i dati | Prima si ordinano i dati | V1.M14 |
 | STAT.MEDIA\_PONDERATA | Media semplice al posto della ponderata | Con frequenze diverse ogni valore va pesato | V1.M14 |
+| STAT.FREQUENZA\_RELATIVA | Frequenza relativa sul totale sbagliato | Frequenza assoluta divisa per il numero totale dei dati | V1.M14.L01 |
+| STAT.FREQUENZA\_CUMULATA | Frequenza cumulata sbagliata | Somma delle frequenze fino alla modalità compresa | V1.M14.L01 |
+| STAT.SETTORE\_TORTA | Ampiezza del settore del diagramma a torta sbagliata | Angolo = frequenza relativa · 360° | V1.M14.L02 |
+| STAT.ISTOGRAMMA\_DENSITA | Istogramma con l'altezza uguale alla frequenza e classi di ampiezza diversa | Altezza = frequenza / ampiezza; la frequenza è l'area | V1.M14.L02 |
+| STAT.MODA\_FREQUENZA | La frequenza della moda al posto della moda | La moda è la modalità più frequente, non la sua frequenza | V1.M14.L03 |
+| STAT.DEVIAZIONE\_VARIANZA | Varianza e deviazione standard confuse | σ = √(varianza) | V1.M14.L04 |
+| STAT.VARIANZA\_FORMULA | Media dei quadrati e quadrato della media confusi | σ² = media dei quadrati − quadrato della media | V1.M14.L04 |
+| STAT.TRASFORMAZIONE\_LINEARE | Varianza o deviazione standard di a·x + b sbagliate | Media a·x̄ + b, varianza a²σ², deviazione standard \|a\|σ | V1.M14.L05 |
 | AN.COMPLESSI\_ARGOMENTO | Argomento nel quadrante sbagliato | arctan(b/a) va corretto quando a < 0 | V2.M02 |
 | AN.FORMA\_INDETERMINATA | Forma indeterminata trattata come determinata | 1^∞ non vale 1; ∞−∞ non vale 0 | V2.M04 |
 | AN.HOPITAL\_IPOTESI | de l'Hôpital senza ipotesi | Serve una forma 0/0 o ∞/∞, più le altre ipotesi del teorema | V2.M06 |
