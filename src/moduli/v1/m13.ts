@@ -14,6 +14,7 @@ import a01g1 from "../../generatori/v1/m13/a01-g1";
 import a02g1 from "../../generatori/v1/m13/a02-g1";
 import a03g1 from "../../generatori/v1/m13/a03-g1";
 import a04g1 from "../../generatori/v1/m13/a04-g1";
+import a05g1 from "../../generatori/v1/m13/a05-g1";
 import l01Albero from "../../contenuti/v1/m13/l01-albero.svg";
 import l07Albero from "../../contenuti/v1/m13/l07-albero.svg";
 
@@ -27,7 +28,7 @@ export default defineModule("V1.M13", {
     "V1.M13.L06": l06,
     "V1.M13.L07": l07,
   },
-  generators: [a01g1, a02g1, a03g1, a04g1],
+  generators: [a01g1, a02g1, a03g1, a04g1, a05g1],
   figures: {
     "v1/m13/l01-albero.svg": l01Albero,
     "v1/m13/l07-albero.svg": l07Albero,

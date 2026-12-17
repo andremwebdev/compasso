@@ -777,6 +777,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M13.A04.g1", 2, 2, "Un'urna contiene $4$ palline bianche, $5$ blu e $4$ nere. Se ne estraggono $2$ insieme. Qual è la probabilità che siano tutte e due bianche? Scrivi il risultato come frazione."],
   ["V1.M13.A04.g1", 3, 1, "Un'urna contiene $4$ palline verdi, $5$ rosse e $5$ gialle. Se ne estraggono $3$ insieme. Qual è la probabilità che siano una per colore? Scrivi il risultato come frazione."],
   ["V1.M13.A04.g1", 3, 2, "Un'urna contiene $6$ palline gialle e $5$ verdi. Se ne estraggono $3$ insieme. Qual è la probabilità che siano due gialle e una verde? Scrivi il risultato come frazione."],
+  ["V1.M13.A05.g1", 1, 1, "Si lancia un dado $3$ volte. Qual è la probabilità che esca almeno una volta un $4$? Scrivi il risultato come frazione."],
+  ["V1.M13.A05.g1", 1, 2, "Si pesca una carta da un mazzo di $40$ carte (quattro semi: denari, coppe, spade e bastoni; in ogni seme un asso, le carte dal $2$ al $7$ e tre figure: fante, cavallo e re). Qual è la probabilità che sia di bastoni oppure un re? Scrivi il risultato come frazione."],
+  ["V1.M13.A05.g1", 2, 1, "Un'urna contiene $1$ pallina rossa e $5$ blu. Si estrae una pallina, se ne guarda il colore e la si rimette nell'urna; si fa così $4$ volte in tutto. Qual è la probabilità di estrarre almeno una volta una pallina rossa? Scrivi il risultato come frazione."],
+  ["V1.M13.A05.g1", 2, 2, "Un'urna contiene $2$ palline rosse e $4$ blu. Se ne estraggono $2$ insieme. Qual è la probabilità che almeno una sia rossa? Scrivi il risultato come frazione."],
+  ["V1.M13.A05.g1", 3, 1, "Si lancia un dado $3$ volte. Qual è la probabilità che esca un numero maggiore di $4$ almeno due volte? Scrivi il risultato come frazione."],
+  ["V1.M13.A05.g1", 3, 2, "Un'urna contiene $4$ palline rosse e $8$ blu. Si estrae una pallina, se ne guarda il colore e la si rimette nell'urna; si fa così $4$ volte in tutto. Qual è la probabilità di estrarre una pallina rossa almeno due volte? Scrivi il risultato come frazione."],
 ];
 
 describe("semi congelati", () => {

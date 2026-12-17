@@ -64,14 +64,14 @@ export type NumberCandidate = { readonly error: ErrorCode; readonly value: Ratio
 
 /**
  * Le risposte sbagliate previste di tipo numero: diverse dalla giusta e tra loro, nell'ordine dato,
- * al più quattro. Con `probability` si scartano i valori fuori da (0; 1]: un'opzione con una
- * probabilità maggiore di 1 non è credibile.
+ * al più quattro. Con `probability` si scartano i valori fuori da (0; 1): un'opzione con una
+ * probabilità maggiore di 1, o uguale a 1 (l'evento certo), non è credibile.
  */
 export function numberWrongs(right: Rational, candidates: readonly NumberCandidate[], probability: boolean): ExpectedWrong<Expr>[] {
   const kept = candidates.filter((c): c is { error: ErrorCode; value: Rational } => {
     if (c === null || c.value === null) return false;
     if (c.value.sign() <= 0) return false;
-    return !probability || c.value.cmp(1) <= 0;
+    return !probability || c.value.cmp(1) < 0;
   });
   return distinctWrongExpressions(
     num(right),
