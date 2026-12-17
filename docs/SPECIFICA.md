@@ -491,6 +491,14 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | GEO.ASINTOTI\_IPERBOLE | Asintoti dell'iperbole con il rapporto rovesciato | y = ±(b/a)x | V1.M12.L08 |
 | STAT.EVENTI\_NON\_DISGIUNTI | Probabilità dell'unione sommata | P(A∪B) = P(A)+P(B)−P(A∩B) | V1.M13 |
 | STAT.ORDINE\_CONTA | Disposizioni e combinazioni scambiate | Ordine che conta: disposizioni; altrimenti combinazioni | V1.M13 |
+| STAT.SCELTE\_SOMMATE | Scelte successive sommate invece che moltiplicate | Scelte in più tappe: i modi si moltiplicano | V1.M13.L01 |
+| STAT.RIPETIZIONE | Con e senza ripetizione confusi | Con ripetizione nᵏ; senza n(n−1)⋯(n−k+1) | V1.M13.L02 |
+| STAT.ELEMENTI\_UGUALI | Elementi uguali contati come diversi | Si divide n! per il fattoriale di ogni gruppo di uguali | V1.M13.L02 |
+| STAT.CASI\_NON\_EQUIPROBABILI | Casi possibili non ugualmente probabili | Favorevoli su possibili solo con casi equiprobabili | V1.M13.L04 |
+| STAT.CONTRARIO | Evento contrario sbagliato | Il contrario di «almeno uno» è «nessuno» | V1.M13.L05 |
+| STAT.INDIPENDENZA | Probabilità moltiplicate senza indipendenza | In generale P(A∩B) = P(A)·P(B\|A) | V1.M13.L06 |
+| STAT.CONDIZIONATA\_SCAMBIATA | P(A\|B) scambiata con P(B\|A) | Le due sono legate dalla formula di Bayes | V1.M13.L06 |
+| STAT.BERNOULLI\_COEFFICIENTE | Coefficiente binomiale dimenticato nelle prove ripetute | P = C(n,k)·pᵏ(1−p)ⁿ⁻ᵏ | V1.M13.L07 |
 | STAT.MEDIANA | Mediana senza ordinare i dati | Prima si ordinano i dati | V1.M14 |
 | STAT.MEDIA\_PONDERATA | Media semplice al posto della ponderata | Con frequenze diverse ogni valore va pesato | V1.M14 |
 | AN.COMPLESSI\_ARGOMENTO | Argomento nel quadrante sbagliato | arctan(b/a) va corretto quando a < 0 | V2.M02 |

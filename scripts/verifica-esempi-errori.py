@@ -16,7 +16,7 @@ import itertools
 import re
 import statistics
 import sys
-from math import comb, perm
+from math import comb, factorial, perm
 from pathlib import Path
 
 from sympy import (
@@ -783,6 +783,71 @@ def _():
     assert perm(10, 2) == 90 == len(list(itertools.permutations(range(10), 2)))
     assert ff(10, 2) == 90 == Integer(3628800) / Integer(40320)  # 10!/(10-2)!
     assert comb(10, 2) == perm(10, 2) // 2  # D = C · k!, con k = 2
+
+
+@check("STAT.SCELTE_SOMMATE")
+def _():
+    primi, secondi = range(3), range(4)
+    assert len(list(itertools.product(primi, secondi))) == 12 == 3 * 4
+    assert 3 + 4 == 7 != 12  # i 7 modi sono quelli di un piatto solo
+
+
+@check("STAT.RIPETIZIONE")
+def _():
+    cifre = range(10)
+    assert len(list(itertools.permutations(cifre, 3))) == 720 == 10 * 9 * 8 == perm(10, 3)
+    assert len(list(itertools.product(cifre, repeat=3))) == 1000 == 10**3
+
+
+@check("STAT.ELEMENTI_UGUALI")
+def _():
+    assert len(set(itertools.permutations("ANNA"))) == 6 == factorial(4) // (factorial(2) * factorial(2))
+    assert factorial(4) == 24
+
+
+@check("STAT.CASI_NON_EQUIPROBABILI")
+def _():
+    coppie = list(itertools.product(range(1, 7), repeat=2))
+    sette = [c for c in coppie if sum(c) == 7]
+    assert len(coppie) == 36 and len(sette) == 6 and Rational(len(sette), 36) == Rational(1, 6)
+    somme = {sum(c) for c in coppie}
+    assert somme == set(range(2, 13)) and len(somme) == 11
+    assert Rational(1, 11) != Rational(1, 6)
+    assert sum(1 for c in coppie if sum(c) == 2) < len(sette)  # la somma 7 è più probabile della 2
+
+
+@check("STAT.CONTRARIO")
+def _():
+    coppie = list(itertools.product(range(1, 7), repeat=2))
+    nessun6 = [c for c in coppie if 6 not in c]
+    almeno6 = [c for c in coppie if 6 in c]
+    assert Rational(len(nessun6), 36) == Rational(25, 36)
+    assert Rational(len(almeno6), 36) == 1 - Rational(25, 36) == Rational(11, 36)
+    assert 1 - Rational(1, 36) == Rational(35, 36) != Rational(11, 36)
+
+
+@check("STAT.INDIPENDENZA")
+def _():
+    mazzo = ["asso"] * 4 + ["altro"] * 36
+    coppie = list(itertools.permutations(range(40), 2))
+    due_assi = [c for c in coppie if mazzo[c[0]] == "asso" and mazzo[c[1]] == "asso"]
+    assert Rational(len(due_assi), len(coppie)) == Rational(4, 40) * Rational(3, 39) == Rational(1, 130)
+    assert Rational(4, 40) * Rational(4, 40) == Rational(1, 100) != Rational(1, 130)
+
+
+@check("STAT.CONDIZIONATA_SCAMBIATA")
+def _():
+    A_, B_ = {6}, {2, 4, 6}
+    assert Rational(len(A_ & B_), len(B_)) == Rational(1, 3)  # P(A|B)
+    assert Rational(len(A_ & B_), len(A_)) == 1  # P(B|A)
+
+
+@check("STAT.BERNOULLI_COEFFICIENTE")
+def _():
+    lanci = list(itertools.product("TC", repeat=3))
+    due_teste = [s for s in lanci if s.count("T") == 2]
+    assert Rational(len(due_teste), 8) == comb(3, 2) * Rational(1, 2) ** 2 * Rational(1, 2) == Rational(3, 8)
+    assert Rational(1, 2) ** 3 == Rational(1, 8) and Rational(sum(1 for s in lanci if s == tuple("TTC")), 8) == Rational(1, 8)
 
 
 @check("STAT.MEDIANA")
