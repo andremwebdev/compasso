@@ -4,10 +4,20 @@
 
 import { defineModule } from "../definizione";
 import l01 from "../../contenuti/v1/m14/l01.md";
+import l02 from "../../contenuti/v1/m14/l02.md";
+import l02Barre from "../../contenuti/v1/m14/l02-barre.svg";
+import l02Istogramma from "../../contenuti/v1/m14/l02-istogramma.svg";
+import l02Torta from "../../contenuti/v1/m14/l02-torta.svg";
 
 export default defineModule("V1.M14", {
   lessons: {
     "V1.M14.L01": l01,
+    "V1.M14.L02": l02,
   },
   generators: [],
+  figures: {
+    "v1/m14/l02-barre.svg": l02Barre,
+    "v1/m14/l02-istogramma.svg": l02Istogramma,
+    "v1/m14/l02-torta.svg": l02Torta,
+  },
 });
