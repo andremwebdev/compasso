@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210">
+  <title>Diagramma ad albero: 3 magliette, poi 2 pantaloni per ognuna, 6 abbinamenti</title>
+  <!-- Radice in (24; 105); magliette in x = 110; pantaloni in x = 200; abbinamenti scritti da x = 236. -->
+  <line class="fig-linea" x1="24" y1="105" x2="110" y2="40"/>
+  <line class="fig-linea" x1="24" y1="105" x2="110" y2="105"/>
+  <line class="fig-linea" x1="24" y1="105" x2="110" y2="170"/>
+  <line class="fig-sottile" x1="110" y1="40" x2="200" y2="20"/>
+  <line class="fig-sottile" x1="110" y1="40" x2="200" y2="60"/>
+  <line class="fig-sottile" x1="110" y1="105" x2="200" y2="85"/>
+  <line class="fig-sottile" x1="110" y1="105" x2="200" y2="125"/>
+  <line class="fig-sottile" x1="110" y1="170" x2="200" y2="150"/>
+  <line class="fig-sottile" x1="110" y1="170" x2="200" y2="190"/>
+  <circle class="fig-pieno" cx="24" cy="105" r="4"/>
+  <circle class="fig-pieno" cx="110" cy="40" r="4"/>
+  <circle class="fig-pieno" cx="110" cy="105" r="4"/>
+  <circle class="fig-pieno" cx="110" cy="170" r="4"/>
+  <circle class="fig-pieno" cx="200" cy="20" r="3"/>
+  <circle class="fig-pieno" cx="200" cy="60" r="3"/>
+  <circle class="fig-pieno" cx="200" cy="85" r="3"/>
+  <circle class="fig-pieno" cx="200" cy="125" r="3"/>
+  <circle class="fig-pieno" cx="200" cy="150" r="3"/>
+  <circle class="fig-pieno" cx="200" cy="190" r="3"/>
+  <text class="fig-testo" x="96" y="30">M1</text>
+  <text class="fig-testo" x="96" y="95">M2</text>
+  <text class="fig-testo" x="96" y="160">M3</text>
+  <text class="fig-testo" x="186" y="14">P1</text>
+  <text class="fig-testo" x="186" y="54">P2</text>
+  <text class="fig-testo" x="186" y="79">P1</text>
+  <text class="fig-testo" x="186" y="119">P2</text>
+  <text class="fig-testo" x="186" y="144">P1</text>
+  <text class="fig-testo" x="186" y="184">P2</text>
+  <text class="fig-testo" x="236" y="24">M1 P1</text>
+  <text class="fig-testo" x="236" y="64">M1 P2</text>
+  <text class="fig-testo" x="236" y="89">M2 P1</text>
+  <text class="fig-testo" x="236" y="129">M2 P2</text>
+  <text class="fig-testo" x="236" y="154">M3 P1</text>
+  <text class="fig-testo" x="236" y="194">M3 P2</text>
+</svg>

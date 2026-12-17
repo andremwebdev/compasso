@@ -3,8 +3,15 @@
 // riga nell'elenco (REGOLE.md, «Per aggiungere una lezione» e «Come replicare un generatore»).
 
 import { defineModule } from "../definizione";
+import l01 from "../../contenuti/v1/m13/l01.md";
+import l01Albero from "../../contenuti/v1/m13/l01-albero.svg";
 
 export default defineModule("V1.M13", {
-  lessons: {},
+  lessons: {
+    "V1.M13.L01": l01,
+  },
   generators: [],
+  figures: {
+    "v1/m13/l01-albero.svg": l01Albero,
+  },
 });
