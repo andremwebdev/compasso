@@ -998,6 +998,14 @@ export const errorCatalog = [
     reference: "V1.M13.L07",
   },
   {
+    code: "STAT.PERCORSO_SOLO",
+    name: "Un percorso solo dell'albero al posto della somma dei percorsi",
+    category: "STAT",
+    explanation: tex`Un evento che si può raggiungere per più strade ha per probabilità la **somma** dei percorsi dell'albero che arrivano a lui (probabilità totale). Nella formula di Bayes il percorso della strada che interessa si **divide** per quella somma: preso da solo non è la risposta.`,
+    example: tex`Due macchine fanno i $\dfrac35$ e i $\dfrac25$ dei pezzi, e sbagliano $1$ pezzo su $50$ e $1$ su $20$. I percorsi verso «difettoso» valgono $\dfrac{3}{250}$ e $\dfrac{5}{250}$: $P(D) = \dfrac{8}{250} = \dfrac{4}{125}$, non $\dfrac{3}{250}$. Sapendo che il pezzo è difettoso, viene dalla prima macchina con probabilità $\dfrac{3/250}{8/250} = \dfrac38$, non $\dfrac{3}{250}$.`,
+    reference: "V1.M13.L07",
+  },
+  {
     code: "STAT.MEDIANA",
     name: "Mediana senza ordinare i dati",
     category: "STAT",

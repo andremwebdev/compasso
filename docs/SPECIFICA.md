@@ -499,6 +499,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | STAT.INDIPENDENZA | Probabilità moltiplicate senza indipendenza | In generale P(A∩B) = P(A)·P(B\|A) | V1.M13.L06 |
 | STAT.CONDIZIONATA\_SCAMBIATA | P(A\|B) scambiata con P(B\|A) | Le due sono legate dalla formula di Bayes | V1.M13.L06 |
 | STAT.BERNOULLI\_COEFFICIENTE | Coefficiente binomiale dimenticato nelle prove ripetute | P = C(n,k)·pᵏ(1−p)ⁿ⁻ᵏ | V1.M13.L07 |
+| STAT.PERCORSO\_SOLO | Un percorso solo dell'albero al posto della somma dei percorsi | P(A) = Σ P(Eᵢ)·P(A\|Eᵢ); Bayes divide un percorso per la somma | V1.M13.L07 |
 | STAT.MEDIANA | Mediana senza ordinare i dati | Prima si ordinano i dati | V1.M14 |
 | STAT.MEDIA\_PONDERATA | Media semplice al posto della ponderata | Con frequenze diverse ogni valore va pesato | V1.M14 |
 | AN.COMPLESSI\_ARGOMENTO | Argomento nel quadrante sbagliato | arctan(b/a) va corretto quando a < 0 | V2.M02 |

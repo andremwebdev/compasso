@@ -850,6 +850,14 @@ def _():
     assert Rational(1, 2) ** 3 == Rational(1, 8) and Rational(sum(1 for s in lanci if s == tuple("TTC")), 8) == Rational(1, 8)
 
 
+@check("STAT.PERCORSO_SOLO")
+def _():
+    percorsi = [Rational(3, 5) * Rational(1, 50), Rational(2, 5) * Rational(1, 20)]
+    assert percorsi == [Rational(3, 250), Rational(5, 250)]
+    assert sum(percorsi) == Rational(8, 250) == Rational(4, 125) != percorsi[0]
+    assert percorsi[0] / sum(percorsi) == Rational(3, 8) != percorsi[0]
+
+
 @check("STAT.MEDIANA")
 def _():
     data = [7, 1, 9, 3, 5]
