@@ -8,6 +8,7 @@ import l02 from "../../contenuti/v1/m13/l02.md";
 import l03 from "../../contenuti/v1/m13/l03.md";
 import l04 from "../../contenuti/v1/m13/l04.md";
 import l05 from "../../contenuti/v1/m13/l05.md";
+import l06 from "../../contenuti/v1/m13/l06.md";
 import l01Albero from "../../contenuti/v1/m13/l01-albero.svg";
 
 export default defineModule("V1.M13", {
@@ -17,6 +18,7 @@ export default defineModule("V1.M13", {
     "V1.M13.L03": l03,
     "V1.M13.L04": l04,
     "V1.M13.L05": l05,
+    "V1.M13.L06": l06,
   },
   generators: [],
   figures: {
