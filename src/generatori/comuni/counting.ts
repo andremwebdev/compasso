@@ -47,7 +47,7 @@ export const latexOf = (r: Rational | number): string => toLatex(num(r));
 export const rawFrac = (n: number, d: number): string => `\\dfrac{${n}}{${d}}`;
 
 /** Un candidato di risposta sbagliata: null se per questi numeri l'errore non si può fare. */
-export type NumberCandidate = { readonly error: ErrorCode; readonly value: Rational } | null;
+export type NumberCandidate = { readonly error: ErrorCode; readonly value: Rational | null } | null;
 
 /**
  * Le risposte sbagliate previste di tipo numero: diverse dalla giusta e tra loro, nell'ordine dato,
@@ -56,7 +56,7 @@ export type NumberCandidate = { readonly error: ErrorCode; readonly value: Ratio
  */
 export function numberWrongs(right: Rational, candidates: readonly NumberCandidate[], probability: boolean): ExpectedWrong<Expr>[] {
   const kept = candidates.filter((c): c is { error: ErrorCode; value: Rational } => {
-    if (c === null) return false;
+    if (c === null || c.value === null) return false;
     if (c.value.sign() <= 0) return false;
     return !probability || c.value.cmp(1) <= 0;
   });

@@ -759,6 +759,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M13.A01.g1", 2, 2, "Tra $10$ partecipanti a una lotteria si assegnano il primo premio, il secondo e il terzo, a persone diverse. In quanti modi si può fare? Scrivi il numero."],
   ["V1.M13.A01.g1", 3, 1, "Quanti numeri pari di $5$ cifre, tutte diverse, si possono scrivere usando solo le cifre da $1$ a $8$? Scrivi il numero."],
   ["V1.M13.A01.g1", 3, 2, "Quanti numeri dispari di $3$ cifre, tutte diverse, si possono scrivere usando solo le cifre da $1$ a $8$? Scrivi il numero."],
+  ["V1.M13.A02.g1", 1, 1, "Quante «parole» di $2$ lettere (anche senza senso) si possono scrivere con le lettere $B,\\ C,\\ E,\\ G,\\ R$, se ogni lettera si può usare più volte? Scrivi il numero."],
+  ["V1.M13.A02.g1", 1, 2, "Quante «parole» di $4$ lettere (anche senza senso) si possono scrivere con le lettere $B,\\ E,\\ H,\\ L,\\ M,\\ S$, se ogni lettera si può usare più volte? Scrivi il numero."],
+  ["V1.M13.A02.g1", 2, 1, "Quanti numeri di $4$ cifre, tutte diverse, si possono scrivere usando solo le cifre da $1$ a $6$? Scrivi il numero."],
+  ["V1.M13.A02.g1", 2, 2, "Quante «parole» di $3$ lettere (anche senza senso) si possono scrivere con le lettere $B,\\ D,\\ F,\\ G,\\ H,\\ M,\\ N,\\ R$, se le lettere devono essere tutte diverse? Scrivi il numero."],
+  ["V1.M13.A02.g1", 3, 1, "Quanti sono gli anagrammi della parola TARTARUGA, cioè le parole (anche senza senso) che si ottengono riordinandone tutte le lettere? Scrivi il numero."],
+  ["V1.M13.A02.g1", 3, 2, "Quanti sono gli anagrammi della parola TARTARUGA, cioè le parole (anche senza senso) che si ottengono riordinandone tutte le lettere? Scrivi il numero."],
 ];
 
 describe("semi congelati", () => {
