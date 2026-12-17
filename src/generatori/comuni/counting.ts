@@ -53,6 +53,12 @@ export const latexOf = (r: Rational | number): string => toLatex(num(r));
 /** Il LaTeX di una frazione scritta così com'è, senza ridurla (casi favorevoli su casi possibili). */
 export const rawFrac = (n: number, d: number): string => `\\dfrac{${n}}{${d}}`;
 
+/** «n/d = ridotta», oppure solo la frazione se è già ridotta. */
+export const fracChain = (n: number, d: number): string => {
+  const reduced = R(n, d);
+  return reduced.n === BigInt(n) && reduced.d === BigInt(d) ? latexOf(reduced) : `${rawFrac(n, d)} = ${latexOf(reduced)}`;
+};
+
 /** Un candidato di risposta sbagliata: null se per questi numeri l'errore non si può fare. */
 export type NumberCandidate = { readonly error: ErrorCode; readonly value: Rational | null } | null;
 

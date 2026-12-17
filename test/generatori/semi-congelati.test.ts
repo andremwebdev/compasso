@@ -771,6 +771,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M13.A03.g1", 2, 2, "Da un mazzo di $52$ carte, tutte diverse, si prende una mano di $2$ carte (l'ordine in cui si ricevono non conta). Quante mani diverse ci sono? Scrivi il numero."],
   ["V1.M13.A03.g1", 3, 1, "In una squadra di $14$ giocatori si sceglie un capitano, e poi altri $2$ giocatori, senza ruoli tra loro, che giocano con lui la prima partita. In quanti modi si può fare la scelta? Scrivi il numero."],
   ["V1.M13.A03.g1", 3, 2, "Ci sono $3$ docenti, $4$ studenti e $3$ genitori, tutti diversi tra loro. Si forma una commissione con $2$ docenti, $2$ studenti e $1$ genitore, senza ruoli né ordine. In quanti modi si può fare? Scrivi il numero."],
+  ["V1.M13.A04.g1", 1, 1, "Si lanciano due dadi. Qual è la probabilità che la differenza tra il numero più grande e il più piccolo sia $1$? Scrivi il risultato come frazione."],
+  ["V1.M13.A04.g1", 1, 2, "Si lanciano due dadi. Qual è la probabilità che escano due numeri uguali? Scrivi il risultato come frazione."],
+  ["V1.M13.A04.g1", 2, 1, "Un'urna contiene $4$ palline rosse e $7$ bianche. Se ne estraggono $3$ insieme. Qual è la probabilità che siano tutte e tre rosse? Scrivi il risultato come frazione."],
+  ["V1.M13.A04.g1", 2, 2, "Un'urna contiene $4$ palline bianche, $5$ blu e $4$ nere. Se ne estraggono $2$ insieme. Qual è la probabilità che siano tutte e due bianche? Scrivi il risultato come frazione."],
+  ["V1.M13.A04.g1", 3, 1, "Un'urna contiene $4$ palline verdi, $5$ rosse e $5$ gialle. Se ne estraggono $3$ insieme. Qual è la probabilità che siano una per colore? Scrivi il risultato come frazione."],
+  ["V1.M13.A04.g1", 3, 2, "Un'urna contiene $6$ palline gialle e $5$ verdi. Se ne estraggono $3$ insieme. Qual è la probabilità che siano due gialle e una verde? Scrivi il risultato come frazione."],
 ];
 
 describe("semi congelati", () => {
