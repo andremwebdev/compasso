@@ -9,7 +9,9 @@ import l03 from "../../contenuti/v1/m13/l03.md";
 import l04 from "../../contenuti/v1/m13/l04.md";
 import l05 from "../../contenuti/v1/m13/l05.md";
 import l06 from "../../contenuti/v1/m13/l06.md";
+import l07 from "../../contenuti/v1/m13/l07.md";
 import l01Albero from "../../contenuti/v1/m13/l01-albero.svg";
+import l07Albero from "../../contenuti/v1/m13/l07-albero.svg";
 
 export default defineModule("V1.M13", {
   lessons: {
@@ -19,9 +21,11 @@ export default defineModule("V1.M13", {
     "V1.M13.L04": l04,
     "V1.M13.L05": l05,
     "V1.M13.L06": l06,
+    "V1.M13.L07": l07,
   },
   generators: [],
   figures: {
     "v1/m13/l01-albero.svg": l01Albero,
+    "v1/m13/l07-albero.svg": l07Albero,
   },
 });
