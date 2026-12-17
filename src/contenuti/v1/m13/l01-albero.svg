@@ -22,7 +22,7 @@
   <circle class="fig-pieno" cx="200" cy="190" r="3"/>
   <text class="fig-testo" x="96" y="30">M1</text>
   <text class="fig-testo" x="96" y="95">M2</text>
-  <text class="fig-testo" x="96" y="160">M3</text>
+  <text class="fig-testo" x="100" y="192">M3</text>
   <text class="fig-testo" x="186" y="14">P1</text>
   <text class="fig-testo" x="186" y="54">P2</text>
   <text class="fig-testo" x="186" y="79">P1</text>
