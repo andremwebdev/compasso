@@ -765,6 +765,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M13.A02.g1", 2, 2, "Quante «parole» di $3$ lettere (anche senza senso) si possono scrivere con le lettere $B,\\ D,\\ F,\\ G,\\ H,\\ M,\\ N,\\ R$, se le lettere devono essere tutte diverse? Scrivi il numero."],
   ["V1.M13.A02.g1", 3, 1, "Quanti sono gli anagrammi della parola TARTARUGA, cioè le parole (anche senza senso) che si ottengono riordinandone tutte le lettere? Scrivi il numero."],
   ["V1.M13.A02.g1", 3, 2, "Quanti sono gli anagrammi della parola TARTARUGA, cioè le parole (anche senza senso) che si ottengono riordinandone tutte le lettere? Scrivi il numero."],
+  ["V1.M13.A03.g1", 1, 1, "Da un mazzo di $40$ carte, tutte diverse, si prende una mano di $2$ carte (l'ordine in cui si ricevono non conta). Quante mani diverse ci sono? Scrivi il numero."],
+  ["V1.M13.A03.g1", 1, 2, "A una festa ci sono $8$ persone, e ognuna stringe la mano a ognuna delle altre una volta sola. Quante strette di mano ci sono in tutto? Scrivi il numero."],
+  ["V1.M13.A03.g1", 2, 1, "Ci sono $9$ antipasti e $6$ primi, tutti diversi tra loro. Si forma un menù di degustazione con $3$ antipasti e $3$ primi, senza ruoli né ordine. In quanti modi si può fare? Scrivi il numero."],
+  ["V1.M13.A03.g1", 2, 2, "Da un mazzo di $52$ carte, tutte diverse, si prende una mano di $2$ carte (l'ordine in cui si ricevono non conta). Quante mani diverse ci sono? Scrivi il numero."],
+  ["V1.M13.A03.g1", 3, 1, "In una squadra di $14$ giocatori si sceglie un capitano, e poi altri $2$ giocatori, senza ruoli tra loro, che giocano con lui la prima partita. In quanti modi si può fare la scelta? Scrivi il numero."],
+  ["V1.M13.A03.g1", 3, 2, "Ci sono $3$ docenti, $4$ studenti e $3$ genitori, tutti diversi tra loro. Si forma una commissione con $2$ docenti, $2$ studenti e $1$ genitore, senza ruoli né ordine. In quanti modi si può fare? Scrivi il numero."],
 ];
 
 describe("semi congelati", () => {

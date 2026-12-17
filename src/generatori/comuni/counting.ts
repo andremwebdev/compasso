@@ -20,6 +20,13 @@ export function factorialOf(n: number): number {
   return out;
 }
 
+/** Il fattoriale esatto come BigInt, anche oltre 18! (per le verifiche). */
+export function bigFactorial(n: number): bigint {
+  let out = 1n;
+  for (let i = 2n; i <= BigInt(n); i++) out *= i;
+  return out;
+}
+
 /** Disposizioni semplici D(n, k) = n(n − 1)⋯(n − k + 1). */
 export function dispositions(n: number, k: number): number {
   let out = 1;
