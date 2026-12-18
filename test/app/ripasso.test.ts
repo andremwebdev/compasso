@@ -7,10 +7,12 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { loadLesson } from "../../src/contenuti";
 import { parseLesson } from "../../src/contenuti/formato";
-import { skillsOfModule } from "../../src/contenuti/programma";
+import { findVolume, skillsOfModule } from "../../src/contenuti/programma";
+import type { ModuleCode } from "../../src/codici";
+import { loadedModule } from "../../src/moduli/caricamento";
 import { cardsOfLesson, proofsOfLesson } from "../../src/app/ripasso/cards";
 import { completeTask, isInOrder, moveStep, proofAttempt, shuffledOrder, wrongTask } from "../../src/app/ripasso/drill";
-import { CHECK_PASS, checkRecord, knownCheckPlan } from "../../src/app/schermate/checks";
+import { CHECK_LEVELS, CHECK_PASS, checkRecord, knownCheckPlan } from "../../src/app/schermate/checks";
 import { seriesItems } from "../../src/app/schermate/Esercizi";
 import { findGenerator } from "../../src/generatori";
 import { generateExercise } from "../../src/esercizi";
@@ -117,91 +119,24 @@ describe("serie di esercizi e «Lo so già»", () => {
     expect(failed).toMatchObject({ passed: false, skills: ["V1.M06.A04"], failed: ["V1.M06.A04"] });
   });
 
-  it("«Lo so già» di V1.M07 usa i generatori dei sistemi, e i loro esercizi si generano", () => {
-    const plan = knownCheckPlan("V1.M07");
-    expect(plan.items.map((item) => item.generator)).toEqual(["V1.M07.A01.g1", "V1.M07.A02.g1", "V1.M07.A03.g1", "V1.M07.A04.g1", "V1.M07.A05.g1"]);
-    expect(skillsOfModule("V1.M07")).toEqual(["V1.M07.A01", "V1.M07.A02", "V1.M07.A03", "V1.M07.A04", "V1.M07.A05", "V1.M07.A06"]);
-    for (const item of plan.items) {
-      const generator = findGenerator(item.generator);
-      expect(generator, item.generator).toBeDefined();
-      if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("«Lo so già» di V1.M08 usa i generatori delle funzioni, e i loro esercizi si generano", () => {
-    const plan = knownCheckPlan("V1.M08");
-    expect(plan.items.map((item) => item.generator)).toEqual(["V1.M08.A01.g1", "V1.M08.A02.g1", "V1.M08.A03.g1", "V1.M08.A04.g1", "V1.M08.A05.g1"]);
-    expect(skillsOfModule("V1.M08")).toEqual(["V1.M08.A01", "V1.M08.A02", "V1.M08.A03", "V1.M08.A04", "V1.M08.A05", "V1.M08.A06", "V1.M08.A07", "V1.M08.A08", "V1.M08.A09"]);
-    for (const item of plan.items) {
-      const generator = findGenerator(item.generator);
-      expect(generator, item.generator).toBeDefined();
-      if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("«Lo so già» di V1.M09 usa i generatori di esponenziali e logaritmi, e i loro esercizi si generano", () => {
-    const plan = knownCheckPlan("V1.M09");
-    expect(plan.items.map((item) => item.generator)).toEqual(["V1.M09.A01.g1", "V1.M09.A02.g1", "V1.M09.A03.g1", "V1.M09.A04.g1", "V1.M09.A05.g1"]);
-    expect(skillsOfModule("V1.M09")).toEqual(["V1.M09.A01", "V1.M09.A02", "V1.M09.A03", "V1.M09.A04", "V1.M09.A05", "V1.M09.A06", "V1.M09.A07"]);
-    for (const item of plan.items) {
-      const generator = findGenerator(item.generator);
-      expect(generator, item.generator).toBeDefined();
-      if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("«Lo so già» di V1.M10 usa i generatori di goniometria e trigonometria, e i loro esercizi si generano", () => {
-    const plan = knownCheckPlan("V1.M10");
-    expect(plan.items.map((item) => item.generator)).toEqual(["V1.M10.A01.g1", "V1.M10.A02.g1", "V1.M10.A03.g1", "V1.M10.A04.g1", "V1.M10.A05.g1"]);
-    expect(skillsOfModule("V1.M10")).toEqual(Array.from({ length: 13 }, (_, i) => `V1.M10.A${String(i + 1).padStart(2, "0")}`));
-    for (const item of plan.items) {
-      const generator = findGenerator(item.generator);
-      expect(generator, item.generator).toBeDefined();
-      if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("«Lo so già» di V1.M11 usa i generatori di geometria euclidea, e i loro esercizi si generano", () => {
-    const plan = knownCheckPlan("V1.M11");
-    expect(plan.items.map((item) => item.generator)).toEqual(["V1.M11.A01.g1", "V1.M11.A02.g1", "V1.M11.A03.g1", "V1.M11.A04.g1", "V1.M11.A05.g1"]);
-    expect(skillsOfModule("V1.M11")).toEqual(Array.from({ length: 11 }, (_, i) => `V1.M11.A${String(i + 1).padStart(2, "0")}`));
-    for (const item of plan.items) {
-      const generator = findGenerator(item.generator);
-      expect(generator, item.generator).toBeDefined();
-      if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("«Lo so già» di V1.M12 usa i generatori di geometria analitica, e i loro esercizi si generano", () => {
-    const plan = knownCheckPlan("V1.M12");
-    expect(plan.items.map((item) => item.generator)).toEqual(["V1.M12.A01.g1", "V1.M12.A02.g1", "V1.M12.A03.g1", "V1.M12.A04.g1", "V1.M12.A05.g1"]);
-    expect(skillsOfModule("V1.M12")).toEqual(Array.from({ length: 11 }, (_, i) => `V1.M12.A${String(i + 1).padStart(2, "0")}`));
-    for (const item of plan.items) {
-      const generator = findGenerator(item.generator);
-      expect(generator, item.generator).toBeDefined();
-      if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("«Lo so già» di V1.M14 usa i generatori di statistica, e i loro esercizi si generano", () => {
-    const plan = knownCheckPlan("V1.M14");
-    expect(plan.items.map((item) => item.generator)).toEqual(["V1.M14.A01.g1", "V1.M14.A02.g1", "V1.M14.A03.g1", "V1.M14.A04.g1", "V1.M14.A05.g1"]);
-    expect(skillsOfModule("V1.M14")).toEqual(Array.from({ length: 5 }, (_, i) => `V1.M14.A${String(i + 1).padStart(2, "0")}`));
-    for (const item of plan.items) {
-      const generator = findGenerator(item.generator);
-      expect(generator, item.generator).toBeDefined();
-      if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("«Lo so già» di V1.M13 usa i generatori di combinatoria e probabilità, e i loro esercizi si generano", () => {
-    const plan = knownCheckPlan("V1.M13");
-    expect(plan.items.map((item) => item.generator)).toEqual(["V1.M13.A01.g1", "V1.M13.A02.g1", "V1.M13.A03.g1", "V1.M13.A04.g1", "V1.M13.A05.g1"]);
-    expect(skillsOfModule("V1.M13")).toEqual(Array.from({ length: 7 }, (_, i) => `V1.M13.A${String(i + 1).padStart(2, "0")}`));
-    for (const item of plan.items) {
-      const generator = findGenerator(item.generator);
-      expect(generator, item.generator).toBeDefined();
-      if (generator && item.level !== "auto") expect(generateExercise(generator, item.level, 7).steps.length).toBeGreaterThan(0);
+  it("«Lo so già» di ogni modulo del Volume 1 usa i generatori del modulo, e i loro esercizi si generano", () => {
+    for (const module of findVolume("V1")?.modules ?? []) {
+      const code = module.code as ModuleCode;
+      const plan = knownCheckPlan(code);
+      const skills = skillsOfModule(code);
+      expect(plan.check, code).toBe(code);
+      expect(plan.items.map((item) => item.level), code).toEqual([...CHECK_LEVELS]);
+      // I generatori del modulo, uno per abilità, a turno (i primi cinque: vedi STATO.md, «Problemi noti»).
+      const expected = skills.slice(0, 5).map((skill) => loadedModule(code)?.generators.find((g) => g.skill === skill)?.code);
+      expect(plan.items.map((item) => item.generator), code).toEqual(expected);
+      for (const item of plan.items) {
+        const generator = findGenerator(item.generator);
+        expect(generator, item.generator).toBeDefined();
+        expect(skills, item.generator).toContain(generator?.skill);
+        if (generator && item.level !== "auto") {
+          for (const seed of [7, 4821]) expect(generateExercise(generator, item.level, seed).steps.length, `${item.generator} ${item.level} ${seed}`).toBeGreaterThan(0);
+        }
+      }
     }
   });
 });
