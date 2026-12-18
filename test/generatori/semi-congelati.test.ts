@@ -813,6 +813,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M14.A03.g1", 2, 2, "Si sono raccolti i voti di $30$ studenti in una verifica. I dati sono riassunti in questa tabella delle frequenze:\n\n$$\\begin{array}{c|cccc} \\text{voto} & 4 & 5 & 6 & 7 \\\\ \\hline f & 15 & 7 & 6 & 2 \\end{array}$$\n\nQual è la mediana? Scrivi il risultato come numero decimale o come frazione."],
   ["V1.M14.A03.g1", 3, 1, "Si sono raccolti i voti di $36$ studenti in una verifica. I dati sono riassunti in questa tabella delle frequenze:\n\n$$\\begin{array}{c|cccccc} \\text{voto} & 3 & 4 & 5 & 6 & 7 & 8 \\\\ \\hline f & 14 & 2 & 2 & 7 & 6 & 5 \\end{array}$$\n\nQual è la mediana? Scrivi il risultato come numero decimale o come frazione."],
   ["V1.M14.A03.g1", 3, 2, "Si è registrato il numero di scarpe di $40$ ragazzi. I dati sono riassunti in questa tabella delle frequenze:\n\n$$\\begin{array}{c|ccccc} \\text{numero} & 37 & 38 & 39 & 40 & 41 \\\\ \\hline f & 20 & 6 & 1 & 8 & 5 \\end{array}$$\n\nQual è la mediana? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M14.A04.g1", 1, 1, "Un insieme di dati ha varianza $81$. Qual è la sua deviazione standard? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M14.A04.g1", 1, 2, "Questi sono i punti segnati da un giocatore di basket in $5$ partite:\n\n$7$, $11$, $7$, $5$, $5$.\n\nQual è la varianza? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M14.A04.g1", 2, 1, "Si è chiesto a $20$ persone quanti libri hanno letto in un anno. I dati sono riassunti in questa tabella delle frequenze:\n\n$$\\begin{array}{c|cccc} \\text{libri} & 1 & 2 & 3 & 4 \\\\ \\hline f & 8 & 2 & 1 & 9 \\end{array}$$\n\nQual è la varianza? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M14.A04.g1", 2, 2, "Questi sono i punti segnati da un giocatore di basket in $10$ partite:\n\n$2$, $5$, $7$, $2$, $8$, $8$, $2$, $3$, $6$, $5$.\n\nQual è la varianza? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M14.A04.g1", 3, 1, "Di $8$ dati si sa che la loro somma è $96$ e che la somma dei loro quadrati è $1800$. Qual è la deviazione standard? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M14.A04.g1", 3, 2, "Di $50$ dati si sa che la loro somma è $-400$ e che la somma dei loro quadrati è $14450$. Qual è la deviazione standard? Scrivi il risultato come numero decimale o come frazione."],
 ];
 
 describe("semi congelati", () => {
