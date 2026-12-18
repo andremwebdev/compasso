@@ -819,6 +819,12 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M14.A04.g1", 2, 2, "Questi sono i punti segnati da un giocatore di basket in $10$ partite:\n\n$2$, $5$, $7$, $2$, $8$, $8$, $2$, $3$, $6$, $5$.\n\nQual è la varianza? Scrivi il risultato come numero decimale o come frazione."],
   ["V1.M14.A04.g1", 3, 1, "Di $8$ dati si sa che la loro somma è $96$ e che la somma dei loro quadrati è $1800$. Qual è la deviazione standard? Scrivi il risultato come numero decimale o come frazione."],
   ["V1.M14.A04.g1", 3, 2, "Di $50$ dati si sa che la loro somma è $-400$ e che la somma dei loro quadrati è $14450$. Qual è la deviazione standard? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M14.A05.g1", 1, 1, "In un gruppo di $9$ amici l'età media è $17$ anni. Si aggiunge al gruppo un amico di $57$ anni. Qual è ora l'età media, in anni? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M14.A05.g1", 1, 2, "$3$ dati hanno media $22$. Si aggiunge il dato $10$. Qual è la nuova media? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M14.A05.g1", 2, 1, "Dei dati hanno varianza $100$. Ogni dato viene moltiplicato per $2$ e poi diminuito di $9$. Qual è la nuova varianza? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M14.A05.g1", 2, 2, "Un giocatore ha segnato in media $17$ punti nelle sue prime $4$ partite. Nella partita successiva segna $21$ punti. Qual è ora la sua media punti? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M14.A05.g1", 3, 1, "Un giocatore ha segnato in media $7$ punti nelle sue prime $9$ partite. Si scopre che una partita, in cui aveva segnato $4$ punti, non era valida e si toglie dal conto. Qual è ora la sua media punti? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M14.A05.g1", 3, 2, "Un giocatore ha segnato in media $7$ punti nelle sue prime $6$ partite. Si scopre che una partita, in cui aveva segnato $5$ punti, non era valida e si toglie dal conto. Qual è ora la sua media punti? Scrivi il risultato come numero decimale o come frazione."],
 ];
 
 describe("semi congelati", () => {
