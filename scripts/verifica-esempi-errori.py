@@ -930,6 +930,27 @@ def _():
     assert statistics.pvariance([a * x + b for x in dati]) == 36
 
 
+@check("STAT.MEDIANA_PARI")
+def _():
+    dati = [3, 4, 5, 8, 10, 12]
+    assert dati == sorted(dati) and dati[2] == 5 and dati[3] == 8
+    assert statistics.median(dati) == Fraction(13, 2)
+
+
+@check("STAT.INDICE_SCAMBIATO")
+def _():
+    dati = [1, 1, 2, 4, 7]
+    assert statistics.mean(dati) == 3 and statistics.median(dati) == 2 and statistics.mode(dati) == 1
+
+
+@check("STAT.MEDIA_AGGIORNATA")
+def _():
+    n, media, nuovo = 4, 10, 25
+    assert n * media + nuovo == 65 and Fraction(65, n + 1) == 13
+    assert Fraction(65, n) == Fraction(1625, 100) and Fraction(media + nuovo, n + 1) == 7
+    assert statistics.mean([10, 10, 10, 10, 25]) == 13
+
+
 # ───────────────────────────── AN ─────────────────────────────
 
 

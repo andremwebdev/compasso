@@ -510,6 +510,9 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | STAT.DEVIAZIONE\_VARIANZA | Varianza e deviazione standard confuse | σ = √(varianza) | V1.M14.L04 |
 | STAT.VARIANZA\_FORMULA | Media dei quadrati e quadrato della media confusi | σ² = media dei quadrati − quadrato della media | V1.M14.L04 |
 | STAT.TRASFORMAZIONE\_LINEARE | Varianza o deviazione standard di a·x + b sbagliate | Media a·x̄ + b, varianza a²σ², deviazione standard \|a\|σ | V1.M14.L05 |
+| STAT.MEDIANA\_PARI | Mediana con un solo valore centrale | Con n pari, la media dei due dati centrali | V1.M14.L03 |
+| STAT.INDICE\_SCAMBIATO | Media, mediana e moda confuse | Media: somma/n; mediana: centro dei dati ordinati; moda: modalità più frequente | V1.M14.L03 |
+| STAT.MEDIA\_AGGIORNATA | Totale o numero di dati sbagliati quando si aggiunge o si toglie un dato | Totale n·x̄ aggiornato, diviso per il nuovo numero di dati | V1.M14.L05 |
 | AN.COMPLESSI\_ARGOMENTO | Argomento nel quadrante sbagliato | arctan(b/a) va corretto quando a < 0 | V2.M02 |
 | AN.FORMA\_INDETERMINATA | Forma indeterminata trattata come determinata | 1^∞ non vale 1; ∞−∞ non vale 0 | V2.M04 |
 | AN.HOPITAL\_IPOTESI | de l'Hôpital senza ipotesi | Serve una forma 0/0 o ∞/∞, più le altre ipotesi del teorema | V2.M06 |

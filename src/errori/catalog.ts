@@ -1085,6 +1085,30 @@ export const errorCatalog = [
     example: tex`Dati con media $10$ e varianza $4$, trasformati con $3x + 5$: media $35$, varianza $9 \cdot 4 = 36$, deviazione standard $3 \cdot 2 = 6$. Non varianza $3 \cdot 4 = 12$ (per $a$ invece che per $a^2$) né $3 \cdot 4 + 5 = 17$ (la stessa trasformazione dei dati).`,
     reference: "V1.M14.L05",
   },
+  {
+    code: "STAT.MEDIANA_PARI",
+    name: "Mediana con un solo valore centrale",
+    category: "STAT",
+    explanation: tex`Con un numero pari $n$ di dati i valori centrali sono due, ai posti $\dfrac n2$ e $\dfrac n2 + 1$ dei dati ordinati: la mediana è la loro media. Prenderne uno solo dà un numero che non sta al centro.`,
+    example: tex`Dati ordinati $3,\ 4,\ 5,\ 8,\ 10,\ 12$: i centrali sono il $3°$ e il $4°$, cioè $5$ e $8$, e la mediana è $\dfrac{5 + 8}{2} = 6{,}5$; non $5$ né $8$.`,
+    reference: "V1.M14.L03",
+  },
+  {
+    code: "STAT.INDICE_SCAMBIATO",
+    name: "Media, mediana e moda confuse",
+    category: "STAT",
+    explanation: tex`I tre indici di posizione rispondono a domande diverse: la **media** è la somma dei dati divisa per $n$, la **mediana** è il valore centrale dei dati ordinati, la **moda** è la modalità più frequente. Di solito sono tre numeri diversi: si calcola quello chiesto.`,
+    example: tex`Dati $1,\ 1,\ 2,\ 4,\ 7$: la media è $\dfrac{15}{5} = 3$, la mediana è $2$, la moda è $1$. Chi risponde $2$ o $1$ alla domanda sulla media ha calcolato un altro indice.`,
+    reference: "V1.M14.L03",
+  },
+  {
+    code: "STAT.MEDIA_AGGIORNATA",
+    name: "Totale o numero di dati sbagliati quando si aggiunge o si toglie un dato",
+    category: "STAT",
+    explanation: tex`Per aggiornare una media si passa dal totale: la somma degli $n$ dati è $n\bar x$. Si aggiunge (o si toglie) il dato al totale e si divide per il **nuovo** numero di dati. La media non è il totale, e il vecchio $n$ non vale più.`,
+    example: tex`$4$ dati hanno media $10$; si aggiunge il dato $25$. Il totale passa da $40$ a $65$, su $5$ dati: la nuova media è $13$. Non $\dfrac{65}{4} = 16{,}25$ (diviso per il vecchio numero di dati), né $\dfrac{10 + 25}{5} = 7$ (la media presa come totale).`,
+    reference: "V1.M14.L05",
+  },
 
   // ───────────────────────────── AN: analisi ─────────────────────────────
   {
