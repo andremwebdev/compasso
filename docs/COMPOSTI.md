@@ -1,6 +1,6 @@
 # Esercizi composti e livelli superiori
 
-Stato: **proposta** (21 dicembre 2026), solo progetto: nessun codice è stato scritto. Le scelte che spettano ad Andrea sono nella sezione 8; finché non sono prese, i codici della sezione 4 non sono fissi.
+Stato: **approvato** (21 dicembre 2026), solo progetto: nessun codice è stato ancora scritto. Andrea ha risposto alle domande D1-D3 (sezione 8.1): modulo nuovo `V1.M15`, livello 4 a scelta multipla e livello 5 a risposta scritta, tutto prima dei Volumi 2 e 3. I codici della sezione 4.2 sono fissi.
 
 Fonti: specifica (sezioni 0, 3, 4, 5, 7, 8, 9), `REGOLE.md`, `STATO.md`, `docs/SCALETTE.md` (Volume 1), i commenti in testa ai generatori del Volume 1. Per lo stile del TOL: il Politest (M. Verri, M. Bramanti, *POLItest, Matematica*, Polipress 2008: circa 130 quesiti veri di logica, matematica e statistica, svolti e classificati per argomento) e i due Test di autovalutazione del Politecnico con le loro soluzioni. Il sito del Politecnico conferma la sezione: **25 quesiti in 65 minuti**, cioè 2′36″ a quesito; nei materiali ufficiali ogni quesito ha **5 opzioni** (A-E).
 
@@ -75,15 +75,15 @@ Le modifiche le fa la prima chat dell'impalcatura (sezione 7, chat 1), anche nel
 | Sezione | Cambio |
 | --- | --- |
 | 0, «Termini» | nuove righe: **Esercizio composto** = un'abilità che combina altre abilità (dichiarate dal generatore) o parte da un testo; **Quesito TOL** = esercizio di livello 4 |
-| 2, Programma | Volume 1: `V1.M15` «Verso il TOL: esercizi composti» (se Andrea sceglie D1 = a) |
+| 2, Programma | Volume 1: `V1.M15` «Verso il TOL: esercizi composti» (decisione D1; la riga la scrive la chat 3) |
 | 3, «Esercizi» | «difficoltà (automatica oppure 1, 2, 3)» → «automatica oppure uno dei livelli che l'abilità ha, da 1 a 5»; «Difficoltà automatica»: tabella della sezione 2.2 |
 | 4, «Codici fissi» | una riga: le abilità composte hanno codici di abilità normali (`V1.M15.A02`) |
 | 4, «Generatori» | «Dichiara»: anche, per un composto, le abilità che combina. «Restituisce»: le risposte sbagliate previste possono dire in quale passaggio nasce l'errore e a quale abilità appartiene. «Livelli di difficoltà»: il testo della sezione 2.1 (1-3 per tutti, 4 e 5 facoltativi, composti 2-5, dal 4 almeno quattro sbagliate) |
 | 5, «Come si riconosce un errore» | «In un esercizio composto l'app dice anche in quale passaggio è nato l'errore e porta alla lezione di quel passaggio» |
-| 7, «Tipi di risposta» | scelta multipla: «5 opzioni al livello 4 e nella simulazione»; una riga sulla forma di livello 4 e 5 (decisione D2) |
+| 7, «Tipi di risposta» | scelta multipla: «5 opzioni al livello 4 e nella simulazione»; una riga nuova: «al livello 4 l'esercizio si mostra sempre come scelta multipla a 5 opzioni; al livello 5 si risponde scrivendo» (decisione D2) |
 | 8, «Simulazione TOL» | «Quesiti presi dai generatori del Volume 1 al livello 4 (al 3 mostrato come scelta multipla, se il generatore non ha il 4), compresi gli esercizi composti»; «prevalenza di livello 2» → «livello 4»; la distribuzione per aree della sezione 5.3 come proposta da tarare sulla Demo TOL |
 | 9, «Livelli di padronanza» | «la difficoltà dell'esercizio (livello 1, 2, 3)» → «(livelli da 1 a 5; il 4 e il 5 valgono come il 3)» |
-| 13, Ordine di costruzione | tra la 5 e la 6: «5b. Esercizi composti e livelli 4-5 (`docs/COMPOSTI.md`)», con l'ordine scelto da Andrea (D3) |
+| 13, Ordine di costruzione | tra la 5 e la 6: «5b. Esercizi composti e livelli 4-5 (`docs/COMPOSTI.md`), tutta prima della fase 6» (decisione D3) |
 
 ## 3. Famiglie di esercizi composti
 
@@ -350,9 +350,9 @@ Esempio T4, livello 4 di `V1.M14.A05`. *12 persone hanno età media 25 anni. Ne 
 - **Non si inventano forme nuove di codice** (per esempio `TOL.01` o `V1.C01`): servirebbero tipi, controlli e una padronanza a parte, e un codice di forma nuova non si potrebbe più togliere.
 - **Niente varianti `.g2` per alzare la difficoltà**: una variante allena la stessa abilità con la stessa padronanza; per un'abilità sola basta il livello 4, per più abilità serve un'abilità composta.
 
-### 4.2 Proposta (D1 = a): modulo `V1.M15` «Verso il TOL: esercizi composti»
+### 4.2 Scelta di Andrea (D1 = a): modulo `V1.M15` «Verso il TOL: esercizi composti»
 
-Quindicesimo modulo del Volume 1, ultimo del binario. Sei lezioni brevi di strategia, dieci abilità composte. I codici diventano fissi quando Andrea approva questa scaletta (decisione D1); da lì la chat 3 la copia in `docs/SCALETTE.md`.
+Quindicesimo modulo del Volume 1, ultimo del binario. Sei lezioni brevi di strategia, dieci abilità composte. Andrea l'ha approvata il 21 dicembre 2026 (decisione D1): i codici sono fissi. La chat 3 la copia in `docs/SCALETTE.md` con lo stato `approvata`.
 
 | Lezione | Titolo · durata | Prerequisiti | Abilità |
 | --- | --- | --- | --- |
@@ -370,7 +370,7 @@ Quindicesimo modulo del Volume 1, ultimo del binario. Sei lezioni brevi di strat
 
 Perché un modulo nuovo: le famiglie attraversano più moduli e non hanno un posto naturale in uno solo; le lezioni di strategia hanno un posto; la padronanza dei moduli 1-14 non scende (un'abilità nuova «nuovo» abbasserebbe la media del modulo che la ospita); la padronanza del modulo V1.M15 diventa da sola l'indicatore «pronto per il TOL»; il mini-test del modulo (fase 7) è un piccolo TOL. Costo: il registro dei moduli, oggi fisso a 35 righe, passa a 36, e la specifica (sezione 2) cambia il programma del Volume 1.
 
-### 4.3 Alternativa (D1 = b): abilità in coda ai moduli esistenti
+### 4.3 Alternativa scartata (D1 = b): abilità in coda ai moduli esistenti
 
 | Famiglia | Codice | Ospitata da |
 | --- | --- | --- |
@@ -450,7 +450,7 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 
 | # | Chat | Modello | Impegno | Dopo | Stato |
 | --- | --- | --- | --- | --- | --- |
-| 1 | ⚙ Impalcatura dei livelli 4 e 5 (I1) | Claude Opus 5.6 | alto | risposte a D1-D3 | da fare |
+| 1 | ⚙ Impalcatura dei livelli 4 e 5 (I1) | Claude Opus 5.6 | alto | — | da fare |
 | 2 | ⚙ Campi dei composti e tabella dei segni su un dominio (I2, I3) | Claude Opus 5.6 | alto | 1 | da fare |
 | 3 | Modulo V1.M15: scaletta, struttura, lezione L01 (I4) | Claude Sonnet 5.6 | alto | 2 | da fare |
 | 4 | Generatore di riferimento dei composti: `V1.M15.A02` Domini composti, strumenti comuni, lezione L02 (I5) | Claude Fable 5.2 | alto | 3 | da fare |
@@ -469,6 +469,8 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 | 17 | Livello 4 di V1.M13, V1.M14 e V1.M01 | Claude Sonnet 5.6 | alto | 5 | da fare |
 | 18 | Livello 4 di V1.M07 e V1.M08 | Claude Sonnet 5.6 | alto | 5 | da fare |
 
+Se la prima finestra del TOL si avvicina prima della chat 11, la simulazione si può anticipare subito dopo la chat 5: userà al livello 3 i generatori che hanno già almeno quattro sbagliate e diventerà più completa da sola, man mano che arrivano i livelli 4 e i composti.
+
 Perché questi modelli: le chat ⚙ toccano schema, dati e app insieme (Opus 5.6); il generatore di riferimento dei composti fissa lo schema che tutti gli altri copieranno, come i riferimenti della sessione 3 (Fable 5.2); geometria e deduzioni hanno le verifiche più delicate (Opus); le altre seguono un riferimento già scritto (Sonnet 5.6, come i generatori del Volume 1).
 
 ### Messaggi da incollare
@@ -480,11 +482,11 @@ Ogni messaggio va in una chat nuova del Progetto Compasso. Le istruzioni del Pro
 Compasso, impalcatura dei livelli 4 e 5 (⚙).
 Repository: andremwebdev/compasso. Leggi REGOLE.md, STATO.md e docs/COMPOSTI.md (sezioni 2, 5, 6 punto I1 e 8). Dalla specifica: sezioni 0, 3, 4, 7 e 9.
 
-Compito: aggiungi i livelli 4 «TOL» e 5 «sfida» come descritti in COMPOSTI.md, sezione 2, seguendo le decisioni di Andrea della sezione 8 (se una manca, usa l'opzione consigliata e annotalo in STATO.md). Nessun generatore vero riceve ancora i livelli nuovi: prova tutto con un generatore di prova con i livelli 1-5.
+Compito: aggiungi i livelli 4 «TOL» e 5 «sfida» come descritti in COMPOSTI.md, sezione 2, con le decisioni di Andrea della sezione 8.1: il livello 4 si mostra sempre come scelta multipla a 5 opzioni, il livello 5 si risponde scrivendo (è un po' più difficile proprio perché non ci sono opzioni). Nessun generatore vero riceve ancora i livelli nuovi: prova tutto con un generatore di prova con i livelli 1-5.
 - Schema, creazione e verifica: livelli da 1 a 5; dal livello 4 almeno quattro risposte sbagliate previste per ogni seme.
 - Dati: livello da 1 a 5 nel registro, versione dei dati 4 con il passo di conversione e il suo test, backup.
 - Padronanza e difficoltà automatica: merito 1 per i livelli 4 e 5; abilità padroneggiate al livello 4 dove esiste; livello sempre tra quelli che l'abilità ha (Esercizi, Practice, Oggi, ripasso misto).
-- Interfaccia: solo i livelli dell'abilità, con i nomi «4 · TOL» e «5 · sfida»; il livello 4 mostrato come dice la decisione D2.
+- Interfaccia: solo i livelli dell'abilità, con i nomi «4 · TOL» e «5 · sfida»; livello 4 sempre a scelta multipla con 5 opzioni (in Esercizi, Practice e Oggi), livello 5 sempre a risposta scritta.
 - Specifica: le righe della tabella 2.5 di COMPOSTI.md, tranne il modulo V1.M15 e la simulazione; anche nella copia del Progetto, se puoi. REGOLE.md aggiornato.
 I livelli 1-3 di tutti i generatori non cambiano: i semi congelati restano identici.
 
@@ -510,7 +512,7 @@ Compasso, modulo V1.M15 «Verso il TOL»: scaletta, struttura e lezione L01.
 Repository: andremwebdev/compasso. Leggi REGOLE.md («Come scrivere una lezione»), STATO.md, docs/COMPOSTI.md (sezioni 4, 5 e 6, punto I4) e docs/SCALETTE.md (Volume 1). Dalla specifica: sezioni 2, 3 e 4.
 
 Compito:
-- Copia in docs/SCALETTE.md la scaletta di V1.M15 di COMPOSTI.md, sezione 4.2 (approvata da Andrea con la decisione D1; se D1 è «b», fermati: questo messaggio non vale).
+- Copia in docs/SCALETTE.md la scaletta di V1.M15 di COMPOSTI.md, sezione 4.2, con lo stato `approvata` (Andrea l'ha approvata il 21 dicembre 2026).
 - Registra il modulo (registro da 35 a 36 righe, file del modulo, programma rigenerato), aggiorna la specifica (sezione 2) e i test del Volume 1: M01-M14 controllati come oggi, M15 a parte finché non è completo.
 - Scrivi la lezione V1.M15.L01 «Strategie per i quesiti a risposta multipla», con `abilita: []` e domande lampo scritte a mano (l'abilità A01 arriva con il suo generatore). Esempi solo con numeri tuoi, verificati.
 
@@ -641,7 +643,11 @@ Finito quando: verifica senza problemi né avvisi, test verdi in locale e su Git
 
 ## 8. Decisioni
 
-### 8.1 Domande per Andrea
+### 8.1 Domande per Andrea e risposte (21 dicembre 2026)
+
+**Risposte di Andrea**: D1 = a (modulo nuovo `V1.M15`, scaletta della sezione 4.2 approvata); D2 = a (livello 4 «TOL» sempre a scelta multipla con 5 opzioni, livello 5 «sfida» sempre a risposta scritta, quindi un po' più difficile); D3 = a (tutto il piano prima dei Volumi 2 e 3). Andrea proverà il TOL sia nella prima sia nella seconda finestra, anche se la prima andasse male: conviene che la simulazione (chat 11) arrivi presto.
+
+Le domande, come erano state poste:
 
 **D1 · Dove vivono i composti (codici fissi, cambia il programma).**
 - **a) Modulo nuovo `V1.M15` «Verso il TOL» (consigliata).** Conseguenze: il registro dei moduli passa da 35 a 36 e la specifica aggiunge un modulo al Volume 1; sei lezioni di strategia nel binario; la padronanza dei moduli 1-14 non cambia; V1.M15 diventa l'indicatore «pronto per il TOL». Approvi anche la scaletta della sezione 4.2 (o la correggi).
