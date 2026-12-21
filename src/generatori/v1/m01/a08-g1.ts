@@ -24,6 +24,7 @@ import { defineGenerator, type Exercise, type ExerciseDraft, type GeneratorConte
 import type { ErrorCode } from "../../../errori";
 import { Rng } from "../../../motore/random/rng";
 import { checkImplication, implicationPair, type Condition, type Domain, type ImplicationPair, type PairFamily } from "../../comuni/conditions";
+import { basicLevel, type BasicLevel } from "../../comuni/levels";
 import { and, assignments, atom, implies, not, or, tableValue, type Formula } from "../../comuni/propositions";
 
 type Rng_ = GeneratorContext["rng"];
@@ -62,13 +63,13 @@ interface Model {
 
 // ───────────────────────────── costruzione ─────────────────────────────
 
-const FAMILIES: Record<Level, readonly PairFamily[]> = {
+const FAMILIES: Record<BasicLevel, readonly PairFamily[]> = {
   1: ["multiples", "multiples", "thresholds", "even"],
   2: ["thresholds", "digits", "multiples"],
   3: ["squares", "squares", "negated"],
 };
 
-const FORMS: Record<Level, { valid: readonly Form[]; invalid: readonly Form[] }> = {
+const FORMS: Record<BasicLevel, { valid: readonly Form[]; invalid: readonly Form[] }> = {
   1: { valid: ["ponens", "tollens"], invalid: ["affirmConsequent", "denyAntecedent"] },
   2: { valid: ["ponens", "tollens", "chain", "chain"], invalid: ["affirmConsequent", "denyAntecedent", "chainReversed", "chainReversed"] },
   3: { valid: ["ponens", "tollens", "disjunctive", "disjunctive"], invalid: ["affirmConsequent", "denyAntecedent", "exclusive", "exclusive"] },
@@ -97,7 +98,7 @@ function disjunctionConditions(rng: Rng_): { p: Condition; q: Condition } {
 
 function buildModel(level: Level, rng: Rng_): Model {
   const valid = rng.bool();
-  const form = rng.pick(valid ? FORMS[level].valid : FORMS[level].invalid);
+  const form = rng.pick(valid ? FORMS[basicLevel(level)].valid : FORMS[basicLevel(level)].invalid);
   switch (form) {
     case "chain":
     case "chainReversed":
@@ -106,7 +107,7 @@ function buildModel(level: Level, rng: Rng_): Model {
     case "exclusive":
       return { form, domain: "natural", ...disjunctionConditions(rng) };
     default: {
-      const pair: ImplicationPair = implicationPair(rng, rng.pick(FAMILIES[level]));
+      const pair: ImplicationPair = implicationPair(rng, rng.pick(FAMILIES[basicLevel(level)]));
       return { form, domain: pair.domain, p: pair.strong, q: pair.weak };
     }
   }

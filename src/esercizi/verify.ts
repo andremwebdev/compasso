@@ -466,7 +466,7 @@ export function verifyGenerator(definition: GeneratorDefinition, options: Verify
       exercises += 1;
       const { exercise } = first;
       let structural = false;
-      for (const problem of draftProblems(definition, exercise)) {
+      for (const problem of draftProblems(definition, exercise, level)) {
         // Passaggi, indizi e codici di errore hanno il loro controllo (9 e 6): qui restano le altre regole.
         if (problem.rule === "steps" || problem.rule === "hints" || problem.rule === "errors") continue;
         report(1, level, seed, problem.message);

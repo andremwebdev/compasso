@@ -4,6 +4,7 @@
 // La formula è descritta in REGOLE.md («Padronanza e ripasso»); la fase 8 la tarerà sui dati veri.
 
 import type { SkillCode } from "../codici";
+import type { Level } from "../esercizi";
 import { addDays, ageInDays, dateOf, daysBetween } from "./dates";
 import type { AttemptRecord, KnownCheck } from "./types";
 
@@ -19,8 +20,8 @@ export const MASTERY_LABELS: Readonly<Record<MasteryLevel, string>> = {
   padroneggiato: "Padroneggiato",
 };
 
-/** Merito di una risposta giusta per livello di difficoltà e per indizi usati. */
-const LEVEL_CREDIT = { 1: 0.7, 2: 0.9, 3: 1 } as const;
+/** Merito di una risposta giusta per livello di difficoltà (4 «TOL» e 5 «sfida» valgono come il 3) e per indizi usati. */
+const LEVEL_CREDIT: Readonly<Record<Level, number>> = { 1: 0.7, 2: 0.9, 3: 1, 4: 1, 5: 1 };
 const HINT_FACTOR = [1, 0.75, 0.5] as const;
 /** Il peso di un risultato si dimezza ogni 30 giorni: i recenti contano di più. */
 const HALF_LIFE_DAYS = 30;
@@ -47,7 +48,7 @@ export interface SkillMastery {
 interface Result {
   readonly at: string;
   readonly correct: boolean;
-  readonly level: 1 | 2 | 3;
+  readonly level: Level;
   readonly hints: number;
   readonly known?: boolean;
 }
@@ -160,9 +161,24 @@ export function aggregateLevel(levels: readonly MasteryLevel[]): MasteryLevel {
   return MASTERY_LEVELS[Math.max(1, Math.floor(average))] ?? "apprendimento";
 }
 
-/** Il livello di partenza della difficoltà automatica (specifica, sezione 3). */
-export function startingLevel(level: MasteryLevel): 1 | 2 | 3 {
-  return level === "nuovo" ? 1 : level === "apprendimento" ? 2 : 3;
+/** Il livello di partenza della difficoltà automatica (specifica, sezione 3), prima di guardare quali livelli ha l'abilità. */
+export function startingLevel(level: MasteryLevel): Level {
+  switch (level) {
+    case "nuovo":
+      return 1;
+    case "apprendimento":
+      return 2;
+    case "consolidato":
+      return 3;
+    case "padroneggiato":
+      return 4;
+  }
+}
+
+/** Il livello più vicino a quello voluto tra quelli che l'abilità ha (a parità, il più basso). */
+export function closestLevel(wanted: Level, available: readonly Level[]): Level {
+  const [closest] = [...available].sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted) || a - b);
+  return closest ?? wanted;
 }
 
 /**
@@ -170,13 +186,12 @@ export function startingLevel(level: MasteryLevel): 1 | 2 | 3 {
  * tre risposte giuste di fila sale di uno, restando tra i livelli che il generatore offre.
  * `recent` sono gli esiti (giusta = true) dall'ultimo cambio di livello: chi chiama lo azzera quando il livello cambia.
  */
-export function nextAutoLevel(current: 1 | 2 | 3, recent: readonly boolean[], available: readonly number[]): 1 | 2 | 3 {
+export function nextAutoLevel(current: Level, recent: readonly boolean[], available: readonly Level[]): Level {
   const tail = (n: number, value: boolean): boolean => recent.length >= n && recent.slice(-n).every((r) => r === value);
-  let next = current;
-  if (tail(2, false)) next = Math.max(1, current - 1) as 1 | 2 | 3;
-  else if (tail(3, true)) next = Math.min(3, current + 1) as 1 | 2 | 3;
-  if (available.includes(next)) return next;
-  // Il generatore non ha quel livello: il più vicino tra quelli che ha.
-  const sorted = [...available].sort((a, b) => Math.abs(a - next) - Math.abs(b - next));
-  return (sorted[0] ?? current) as 1 | 2 | 3;
+  const level = closestLevel(current, available);
+  // Il livello dell'abilità subito sotto o subito sopra; se non c'è, si resta dove si è.
+  const sorted = [...available].sort((a, b) => a - b);
+  if (tail(2, false)) return sorted.filter((other) => other < level).at(-1) ?? level;
+  if (tail(3, true)) return sorted.find((other) => other > level) ?? level;
+  return level;
 }

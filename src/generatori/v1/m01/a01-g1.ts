@@ -18,6 +18,7 @@
 
 import { defineGenerator, type Exercise, type ExerciseDraft, type GeneratorContext, type Level, type SolutionStep } from "../../../esercizi";
 import { Rng } from "../../../motore/random/rng";
+import { basicLevel } from "../../comuni/levels";
 import {
   holds,
   listing,
@@ -117,7 +118,7 @@ function propertyPair(rng: Rng_, truth: boolean): { a: NaturalProperty; b: Natur
 }
 
 function buildModel(level: Level, rng: Rng_): Model {
-  switch (level) {
+  switch (basicLevel(level)) {
     case 1:
       return buildLevel1(rng);
     case 2:

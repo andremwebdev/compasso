@@ -13,6 +13,7 @@ import { RichText } from "../componenti/RichText";
 import { lessonChunks } from "../lezione/chunks";
 import { FigureBlock, GraphBlock } from "../lezione/figure";
 import { loadGlossaryItem, type GlossaryItem } from "../lezione/glossary";
+import { rampLevels } from "../oggi/plan";
 import { isWritten, lessonTitle, missingPrerequisites } from "../programma";
 import { freshSeed } from "../risposta/seeds";
 import { lessonProgress, newId, open, randomSeed, recordAttempt, saveLessonProgress } from "../state";
@@ -203,7 +204,7 @@ function LessonContent({ code, embedded }: LessonViewProps) {
                       key: `lezione-${code}-${Date.now()}`,
                       plan: {
                         title: generator.title,
-                        items: ([1, 1, 2, 2, 3] as const).map((level) => ({ generator: generator.code, level })),
+                        items: rampLevels(5, generator.levels).map((level) => ({ generator: generator.code, level })),
                         endless: false,
                         context: "lezione",
                         lesson: code,

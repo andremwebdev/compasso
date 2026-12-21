@@ -20,6 +20,7 @@
 import { defineGenerator, exact, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type Level } from "../../../esercizi";
 import { num } from "../../../motore/expr";
 import { Rng } from "../../../motore/random/rng";
+import { basicLevel } from "../../comuni/levels";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 
 type Rng_ = GeneratorContext["rng"];
@@ -70,7 +71,7 @@ function buildModel(level: Level, rng: Rng_): Model {
 }
 
 function draw(level: Level, rng: Rng_): Model {
-  switch (level) {
+  switch (basicLevel(level)) {
     case 1: {
       const form = rng.pick(["2to10", "8to10", "10to2"] as const);
       if (form === "2to10") return { n: rng.int(9, 63), from: 2, to: 10 };

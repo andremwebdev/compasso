@@ -24,6 +24,7 @@ import { decimal, div, frac, neg, toLatex, type Expr } from "../../../motore/exp
 import { parseExpression } from "../../../motore/parser";
 import { simplify } from "../../../motore/algebra/simplify";
 import { Rng } from "../../../motore/random/rng";
+import { basicLevel } from "../../comuni/levels";
 import { gcd } from "../../comuni/primes";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 
@@ -83,7 +84,7 @@ function drawFraction(rng: Rng_, dens: readonly number[], min: number, max: numb
 }
 
 function buildModel(level: Level, rng: Rng_): Model {
-  switch (level) {
+  switch (basicLevel(level)) {
     case 1: {
       if (rng.bool(1 / 3)) {
         const [p, q] = drawFraction(rng, [8, 20, 25, 40, 50], 1, 49);

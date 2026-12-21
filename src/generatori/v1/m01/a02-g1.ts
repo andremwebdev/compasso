@@ -23,6 +23,7 @@
 import { defineGenerator, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type Level } from "../../../esercizi";
 import type { ErrorCode } from "../../../errori";
 import { Rng } from "../../../motore/random/rng";
+import { basicLevel } from "../../comuni/levels";
 import { listLatex } from "../../comuni/natural-sets";
 
 type Rng_ = GeneratorContext["rng"];
@@ -189,7 +190,7 @@ function pair(rng: Rng_, notReversed: boolean): Model {
 }
 
 function buildModel(level: Level, rng: Rng_): Model {
-  switch (level) {
+  switch (basicLevel(level)) {
     case 1:
       return buildLevel1(rng);
     case 2:

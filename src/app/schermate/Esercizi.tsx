@@ -1,5 +1,5 @@
 // Sezione Esercizi (specifica, sezione 3): tre schede. Esercizi: scelta di argomento (volume, modulo,
-// lezione o abilità), difficoltà (automatica o 1, 2, 3) e quantità, ripasso misto su più moduli,
+// lezione o abilità), difficoltà (automatica o un livello delle abilità scelte) e quantità, ripasso misto su più moduli,
 // controllo «Lo so già» del modulo scelto. Flashcard: ripasso a scelta. Dimostrazioni: le tre modalità.
 
 import { signal } from "@preact/signals";
@@ -7,11 +7,11 @@ import { useState } from "preact/hooks";
 import type { GeneratorCode, LessonCode, ModuleCode, SkillCode } from "../../codici";
 import { findModule, lessonOfSkill, programme } from "../../contenuti/programma";
 import { cardSchedules, dueCards } from "../../dati";
-import type { Level } from "../../esercizi";
 import { generatorInfos as generators, type GeneratorInfo } from "../../generatori";
 import { contentIndex } from "../../moduli/indice";
 import { modulesWithLessons, WithModules } from "../caricamento";
 import { Choice, GroupTitle, Tabs } from "../componenti/Common";
+import { difficultyOptions, levelLabel, withDifficulty, type Difficulty } from "../difficolta";
 import { allProofs } from "../ripasso/cards";
 import { DRILL_MODES } from "../ripasso/drill";
 import { generatorsOfModule, isWritten, knownModules, lessonCovered, lessonTitle } from "../programma";
@@ -42,13 +42,6 @@ export function Esercizi() {
 
 // ───────────────────────────── Esercizi ─────────────────────────────
 
-type Difficulty = "auto" | 1 | 2 | 3;
-const DIFFICULTIES: readonly { value: Difficulty; label: string }[] = [
-  { value: "auto", label: "Automatica" },
-  { value: 1, label: "1" },
-  { value: 2, label: "2" },
-  { value: 3, label: "3" },
-];
 const QUANTITIES: readonly { value: number; label: string }[] = [
   { value: 5, label: "5" },
   { value: 10, label: "10" },
@@ -67,15 +60,16 @@ function shuffle<T>(items: readonly T[]): T[] {
 
 /**
  * Gli esercizi di una serie: i generatori a turno (mescolati a ogni giro, così due esercizi di fila
- * sono di tipo diverso quando si può), al livello scelto o con la difficoltà automatica.
+ * sono di tipo diverso quando si può), al livello scelto o con la difficoltà automatica. Con un livello
+ * fisso le abilità che non ce l'hanno restano fuori.
  */
 export function seriesItems(pool: readonly GeneratorInfo[], count: number, difficulty: Difficulty): PracticeItem[] {
   const items: PracticeItem[] = [];
-  while (items.length < count && pool.length > 0) {
-    for (const generator of shuffle(pool)) {
+  const usable = withDifficulty(pool, difficulty);
+  while (items.length < count && usable.length > 0) {
+    for (const generator of shuffle(usable)) {
       if (items.length >= count) break;
-      const level: Level | "auto" = difficulty === "auto" ? "auto" : generator.levels.includes(difficulty) ? difficulty : (Math.max(...generator.levels) as Level);
-      items.push({ generator: generator.code, level });
+      items.push({ generator: generator.code, level: difficulty });
     }
   }
   return items;
@@ -100,7 +94,10 @@ function ExerciseChooser() {
   const [topic, setTopic] = useState<string>("tutto");
   const lessons = [...new Set(moduleGenerators.map((g) => g.lesson))];
   const pool = topic === "tutto" ? moduleGenerators : moduleGenerators.filter((g) => g.lesson === topic || g.skill === topic);
-  const [difficulty, setDifficulty] = useState<Difficulty>("auto");
+  // Solo i livelli che l'argomento ha: se cambiando argomento quello scelto non c'è più, si torna ad «Automatica».
+  const difficulties = difficultyOptions(pool);
+  const [wanted, setDifficulty] = useState<Difficulty>("auto");
+  const difficulty = difficulties.some((option) => option.value === wanted) ? wanted : "auto";
   const [quantity, setQuantity] = useState(10);
 
   return (
@@ -165,7 +162,7 @@ function ExerciseChooser() {
               ))}
             </select>
             <span class="field-label">Difficoltà</span>
-            <Choice options={DIFFICULTIES} value={difficulty} onChange={setDifficulty} label="Difficoltà" />
+            <Choice options={difficulties} value={difficulty} onChange={setDifficulty} label="Difficoltà" />
             <p class="muted">Automatica: parte dalla tua padronanza, scende dopo due errori di fila, sale dopo tre risposte giuste di fila.</p>
             <span class="field-label">Quantità</span>
             <Choice options={QUANTITIES} value={quantity} onChange={setQuantity} label="Quantità" />
@@ -207,11 +204,14 @@ function ExerciseChooser() {
 function MixedReview({ modules }: { modules: readonly { code: ModuleCode; title: string }[] }) {
   const [chosen, setChosen] = useState<ReadonlySet<ModuleCode>>(new Set());
   const [quantity, setQuantity] = useState(10);
+  const [difficulty, setDifficulty] = useState<Difficulty>("auto");
   const pool = modules.filter((m) => chosen.has(m.code)).flatMap((m) => generatorsOfModule(m.code));
+  // Un livello che nessuna abilità dei moduli scelti ha: lo si dice, invece di cambiarlo di nascosto.
+  const missing = difficulty !== "auto" && chosen.size >= 2 && withDifficulty(pool, difficulty).length === 0;
   return (
     <div class="card">
       <span class="card-title">Ripasso misto</span>
-      <p class="card-text">Esercizi da più moduli, mescolati, con la difficoltà automatica: il tipo di esercizio non te lo dice nessuno.</p>
+      <p class="card-text">Esercizi da più moduli, mescolati: il tipo di esercizio non te lo dice nessuno.</p>
       {modules.map((m) => (
         <label key={m.code} class="check-row">
           <input
@@ -229,17 +229,21 @@ function MixedReview({ modules }: { modules: readonly { code: ModuleCode; title:
           </span>
         </label>
       ))}
+      <span class="field-label">Difficoltà</span>
+      <Choice options={difficultyOptions(generators)} value={difficulty} onChange={setDifficulty} label="Difficoltà del ripasso misto" />
+      {difficulty !== "auto" && <p class="muted">Le abilità che non hanno il livello {levelLabel(difficulty)} restano fuori.</p>}
       <span class="field-label">Quantità</span>
       <Choice options={QUANTITIES} value={quantity} onChange={setQuantity} label="Quantità del ripasso misto" />
       <button
         type="button"
         class="button button-primary"
-        disabled={chosen.size < 2}
-        onClick={() => startPlan({ title: "Ripasso misto", items: seriesItems(pool, quantity, "auto"), endless: false, context: "esercizi", lesson: null, check: null })}
+        disabled={chosen.size < 2 || missing}
+        onClick={() => startPlan({ title: "Ripasso misto", items: seriesItems(pool, quantity, difficulty), endless: false, context: "esercizi", lesson: null, check: null })}
       >
         Inizia il ripasso misto
       </button>
       {chosen.size < 2 && <p class="muted">Scegli almeno due moduli.</p>}
+      {missing && <p class="muted">Nessuna abilità dei moduli scelti ha il livello {levelLabel(difficulty)}.</p>}
     </div>
   );
 }

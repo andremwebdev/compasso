@@ -22,6 +22,7 @@ import { simplify } from "../../../motore/algebra/simplify";
 import { div, frac, repeatingDecimal, toLatex, type Expr } from "../../../motore/expr";
 import { parseExpression } from "../../../motore/parser";
 import { Rng } from "../../../motore/random/rng";
+import { basicLevel } from "../../comuni/levels";
 import { gcd } from "../../comuni/primes";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 
@@ -80,7 +81,7 @@ function buildModel(level: Level, rng: Rng_): Model {
 }
 
 function drawModel(level: Level, rng: Rng_): Model {
-  switch (level) {
+  switch (basicLevel(level)) {
     case 1:
       return draw(rng, () => rng.pick([0, 0, 1] as const), () => 0, () => rng.pick([1, 2, 2, 2] as const), false);
     case 2:

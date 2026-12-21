@@ -11,7 +11,7 @@ export { openIndexedDbStore, openJsonStore, openStore, type DataStore, type Text
 export { skillSummaries, type SkillSummary } from "./summary";
 export { addDays, dateOf, dayNumber, daysBetween, localDate, weekStart } from "./dates";
 export {
-  aggregateLevel, countsForMastery, dueSkills, MASTERY_LABELS, MASTERY_LEVELS, masteryOf, nextAutoLevel, REVIEW_STEPS, skillMasteries, startingLevel,
+  aggregateLevel, closestLevel, countsForMastery, dueSkills, MASTERY_LABELS, MASTERY_LEVELS, masteryOf, nextAutoLevel, REVIEW_STEPS, skillMasteries, startingLevel,
   type MasteryLevel, type SkillMastery,
 } from "./mastery";
 export { cardSchedules, dueCards, GRADE_LABELS, type CardSchedule } from "./flashcards";

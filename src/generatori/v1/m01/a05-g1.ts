@@ -20,6 +20,7 @@
 import { defineGenerator, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
 import { Rng } from "../../../motore/random/rng";
 import { checkImplication, domainText, implicationPair, type ImplicationPair, type PairFamily } from "../../comuni/conditions";
+import { basicLevel, type BasicLevel } from "../../comuni/levels";
 
 type Rng_ = GeneratorContext["rng"];
 
@@ -37,14 +38,14 @@ interface Model {
   readonly strongFirst: boolean;
 }
 
-const FAMILIES: Record<Level, readonly PairFamily[]> = {
+const FAMILIES: Record<BasicLevel, readonly PairFamily[]> = {
   1: ["multiples", "multiples", "even"],
   2: ["thresholds", "thresholds", "multiples", "multiples", "digits"],
   3: ["squares", "squares", "negated"],
 };
 
 function buildModel(level: Level, rng: Rng_): Model {
-  return { pair: implicationPair(rng, rng.pick(FAMILIES[level])), strongFirst: rng.bool() };
+  return { pair: implicationPair(rng, rng.pick(FAMILIES[basicLevel(level)])), strongFirst: rng.bool() };
 }
 
 function draftOf(model: Model): ExerciseDraft {

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "preact/hooks";
 import { skillOf } from "../../codici";
 import type { AttemptContext } from "../../dati";
 import { findError, UNCLASSIFIED } from "../../errori";
-import { choiceOptions, evaluateResponse, orderingStart, type Evaluation, type Exercise, type Response } from "../../esercizi";
+import { choiceOptions, evaluateResponse, orderingStart, shownAsChoice, type Evaluation, type Exercise, type Response } from "../../esercizi";
 import { limitToLatex } from "../../motore/calculus/limit";
 import { EngineError } from "../../motore/errors";
 import { toLatex } from "../../motore/expr";
@@ -20,7 +20,7 @@ interface ExerciseViewProps {
   exercise: Exercise;
   /** Dove viene fatto l'esercizio: finisce nel registro dei tentativi. */
   context: AttemptContext;
-  /** Se vero, quando l'esercizio ha le opzioni si mostra come scelta multipla (domande lampo). */
+  /** Se vero, quando l'esercizio ha le opzioni si mostra come scelta multipla (domande lampo). Il livello 4 lo fa sempre, il 5 mai. */
   preferChoice?: boolean;
   /** «Esercizio simile»: stesso generatore e livello, numeri nuovi. */
   onSimilar?: (() => void) | undefined;
@@ -70,7 +70,7 @@ function correctAnswerText(exercise: Exercise): string {
  */
 export function ExerciseView({ exercise, context, preferChoice = false, onSimilar, onLesson, onNext, nextLabel, onAnswered }: ExerciseViewProps) {
   const { answer } = exercise;
-  const options = useMemo(() => (preferChoice || answer.kind === "choice" ? choiceOptions(exercise) : null), [exercise, preferChoice]);
+  const options = useMemo(() => (shownAsChoice(exercise, preferChoice) ? choiceOptions(exercise) : null), [exercise, preferChoice]);
   const field = fieldKindOf(answer);
   const size = answer.kind === "matrix" ? matrixSize(answer.correct) : { rows: 1, cols: 1 };
 

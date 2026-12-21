@@ -5,7 +5,7 @@ import { isErrorCode } from "../errori";
 import { EngineError } from "../motore/errors";
 import { Rng } from "../motore/random/rng";
 import { checkErrorCodes } from "./checks";
-import type { AnswerSpec, Exercise, ExerciseDraft, GeneratorDefinition, Level } from "./schema";
+import { LEVELS, TOL_LEVEL, TOL_WRONG, type AnswerSpec, type Exercise, type ExerciseDraft, type GeneratorDefinition, type Level } from "./schema";
 
 /**
  * Dichiara un generatore. Controlla subito quello che i tipi non possono garantire del tutto
@@ -23,7 +23,7 @@ export function defineGenerator(definition: GeneratorDefinition): GeneratorDefin
   if (definition.levels.length === 0 || new Set(definition.levels).size !== definition.levels.length) {
     problem("i livelli devono essere almeno uno e senza ripetizioni.");
   }
-  if (definition.levels.some((level) => ![1, 2, 3].includes(level))) problem("i livelli ammessi sono 1, 2 e 3.");
+  if (definition.levels.some((level) => !LEVELS.includes(level))) problem("i livelli ammessi vanno da 1 a 5.");
   for (const error of definition.errors) {
     if (!isErrorCode(error)) problem(`il codice di errore ${error} non esiste nel catalogo.`);
   }
@@ -54,12 +54,15 @@ export function errorCodesOf(answer: AnswerSpec): string[] {
 /** Una regola di base dello schema non rispettata da un esercizio. */
 export interface DraftProblem {
   /** Quale parte dell'esercizio riguarda: serve alla verifica automatica per sapere di quale controllo si tratta. */
-  readonly rule: "prompt" | "steps" | "hints" | "errors" | "choice" | "tolerance" | "ordering";
+  readonly rule: "prompt" | "steps" | "hints" | "errors" | "choice" | "tolerance" | "ordering" | "level";
   readonly message: string;
 }
 
-/** Controlla le regole di base dello schema su quello che un generatore ha restituito. */
-export function draftProblems(definition: GeneratorDefinition, draft: ExerciseDraft): DraftProblem[] {
+/** Quante risposte sbagliate previste ha una risposta: vero o falso e riordino non ne hanno. */
+const wrongCount = (answer: AnswerSpec): number => (answer.kind === "truefalse" || answer.kind === "ordering" ? 0 : answer.wrong.length);
+
+/** Controlla le regole di base dello schema su quello che un generatore ha restituito per un livello. */
+export function draftProblems(definition: GeneratorDefinition, draft: ExerciseDraft, level: Level): DraftProblem[] {
   const problems: DraftProblem[] = [];
   if (typeof draft.prompt !== "string" || draft.prompt.trim() === "") problems.push({ rule: "prompt", message: "il testo dell'esercizio è vuoto." });
   if (!Array.isArray(draft.steps) || draft.steps.length === 0 || draft.steps.some((step) => step.text.trim() === "")) {
@@ -76,6 +79,13 @@ export function draftProblems(definition: GeneratorDefinition, draft: ExerciseDr
   const { answer } = draft;
   if (answer.kind === "choice" && (answer.wrong.length < 3 || answer.wrong.length > 4)) {
     problems.push({ rule: "choice", message: "una scelta multipla ha 3 o 4 opzioni sbagliate." });
+  }
+  // Livelli 4 e 5 (docs/COMPOSTI.md, sezione 2): cinque opzioni al 4, risposta scritta al 5.
+  if (level >= TOL_LEVEL && wrongCount(answer) < TOL_WRONG) {
+    problems.push({ rule: "level", message: `al livello ${level} servono almeno ${TOL_WRONG} risposte sbagliate previste (qui sono ${wrongCount(answer)}).` });
+  }
+  if (level === 5 && answer.kind === "choice") {
+    problems.push({ rule: "level", message: "al livello 5 si risponde scrivendo: la scelta multipla non è ammessa." });
   }
   if (answer.kind === "number" && answer.mode.kind === "approx" && !(answer.mode.tolerance > 0)) {
     problems.push({ rule: "tolerance", message: "la tolleranza dell'approssimazione deve essere positiva." });
@@ -100,7 +110,7 @@ export function generateExercise(definition: GeneratorDefinition, level: Level, 
   if (!Number.isSafeInteger(seed) || seed < 0) problem("il seme deve essere un intero non negativo.");
 
   const draft = definition.generate({ level, seed, rng: Rng.forExercise(definition.code, level, seed) });
-  const [first] = draftProblems(definition, draft);
+  const [first] = draftProblems(definition, draft, level);
   if (first) problem(first.message);
   return { ...draft, generator: definition.code, level, seed };
 }

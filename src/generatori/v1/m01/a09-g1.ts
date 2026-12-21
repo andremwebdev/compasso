@@ -20,6 +20,7 @@ import { defineGenerator, type Exercise, type ExerciseDraft, type GeneratorConte
 import type { ErrorCode } from "../../../errori";
 import { Rng } from "../../../motore/random/rng";
 import { implicationPair, type PairFamily } from "../../comuni/conditions";
+import { basicLevel, type BasicLevel } from "../../comuni/levels";
 import { atom, equivalent, iff, implies, not, or, type Formula } from "../../comuni/propositions";
 
 type Rng_ = GeneratorContext["rng"];
@@ -89,14 +90,14 @@ function drawPair(rng: Rng_, allowNumbers: boolean): { action: Sentence; conditi
   return { action, condition, numeric: false };
 }
 
-const FORMS: Record<Level, readonly Form[]> = {
+const FORMS: Record<BasicLevel, readonly Form[]> = {
   1: ["onlyIf", "if"],
   2: ["onlyIf", "if", "sufficient", "necessary", "unless", "unless"],
   3: ["onlyIf", "if", "sufficient", "necessary", "unless", "unless"],
 };
 
 function buildModel(level: Level, rng: Rng_): Model {
-  const form = rng.pick(FORMS[level]);
+  const form = rng.pick(FORMS[basicLevel(level)]);
   // «A, a meno che B» solo con frasi di tutti i giorni: il congiuntivo delle condizioni su n suona male.
   const { action, condition, numeric } = drawPair(rng, form !== "unless");
   // Con le frasi di tutti i giorni A è l'azione e B la condizione («vado al mare solo se c'è il sole»,

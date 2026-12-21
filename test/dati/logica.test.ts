@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  addDays, aggregateLevel, backupDue, backupFileText, cardSchedules, daysBetween, diaryCategories, diaryEntries, dueCards, dueSkills, emptyData,
+  addDays, aggregateLevel, backupDue, backupFileText, cardSchedules, closestLevel, daysBetween, diaryCategories, diaryEntries, dueCards, dueSkills, emptyData,
   mergeData, nextAutoLevel, readBackupFile, skillMasteries, startingLevel, streakInfo, trendOf, weakestErrors, weekStart,
   type AttemptRecord, type DayRecord, type KnownCheck, type StoredData,
 } from "../../src/dati";
@@ -116,12 +116,39 @@ describe("padronanza", () => {
     expect(aggregateLevel(["nuovo", "nuovo"])).toBe("nuovo");
     expect(aggregateLevel(["nuovo", "padroneggiato"])).toBe("apprendimento");
     expect(aggregateLevel(["consolidato", "padroneggiato"])).toBe("consolidato");
-    expect([startingLevel("nuovo"), startingLevel("apprendimento"), startingLevel("consolidato"), startingLevel("padroneggiato")]).toEqual([1, 2, 3, 3]);
+    expect([startingLevel("nuovo"), startingLevel("apprendimento"), startingLevel("consolidato"), startingLevel("padroneggiato")]).toEqual([1, 2, 3, 4]);
     expect(nextAutoLevel(2, [false, false], [1, 2, 3])).toBe(1);
     expect(nextAutoLevel(2, [true, true, true], [1, 2, 3])).toBe(3);
     expect(nextAutoLevel(2, [true, true], [1, 2, 3])).toBe(2);
     expect(nextAutoLevel(3, [true, true, true], [1, 2, 3])).toBe(3);
     expect(nextAutoLevel(2, [true, true, true], [1, 2])).toBe(2);
+  });
+
+  it("il livello resta tra quelli che l'abilità ha", () => {
+    // Padroneggiata: 4 dove esiste, sennò 3. Un composto (2-5) nuovo parte da 2.
+    expect(closestLevel(startingLevel("padroneggiato"), [1, 2, 3, 4])).toBe(4);
+    expect(closestLevel(startingLevel("padroneggiato"), [1, 2, 3])).toBe(3);
+    expect(closestLevel(startingLevel("nuovo"), [2, 3, 4, 5])).toBe(2);
+    expect(closestLevel(2, [1, 3])).toBe(1);
+    // In una serie si sale fino al livello più alto che c'è, e si scende fino al più basso.
+    expect(nextAutoLevel(3, [true, true, true], [1, 2, 3, 4])).toBe(4);
+    expect(nextAutoLevel(4, [true, true, true], [1, 2, 3, 4])).toBe(4);
+    expect(nextAutoLevel(4, [true, true, true], [2, 3, 4, 5])).toBe(5);
+    expect(nextAutoLevel(5, [true, true, true], [2, 3, 4, 5])).toBe(5);
+    expect(nextAutoLevel(5, [true, false, false], [2, 3, 4, 5])).toBe(4);
+    expect(nextAutoLevel(2, [false, false], [2, 3, 4, 5])).toBe(2);
+    // Un buco tra i livelli non blocca né la salita né la discesa.
+    expect(nextAutoLevel(2, [true, true, true], [2, 4])).toBe(4);
+    expect(nextAutoLevel(4, [false, false], [2, 4])).toBe(2);
+  });
+
+  it("i livelli 4 e 5 valgono come il 3 per la padronanza", () => {
+    const levels = (list: readonly (1 | 2 | 3 | 4 | 5)[]) =>
+      skillMasteries(list.map((level) => attempt("2026-11-19", { level })), [], now("2026-11-20"), "2026-11-20").get("V1.M06.A04")?.level;
+    expect(levels([2, 2, 2, 2, 3, 3])).toBe("padroneggiato");
+    expect(levels([2, 2, 2, 2, 4, 5])).toBe("padroneggiato");
+    expect(levels([4, 4, 4, 4, 4, 4])).toBe("padroneggiato");
+    expect(levels([2, 2, 2, 2, 2, 5])).toBe("consolidato");
   });
 });
 
@@ -222,6 +249,13 @@ describe("backup", () => {
     // Un backup della versione 1 si legge e si porta alla versione attuale.
     const v1 = readBackupFile(JSON.stringify({ app: "compasso", data: { version: 1, attempts: data.attempts, lessons: data.lessons } }));
     expect(v1.ok && v1.data.attempts.length).toBe(2);
+    // Un backup della versione 3 entra intero, e quello nuovo tiene i livelli 4 e 5.
+    const v3 = readBackupFile(JSON.stringify({ app: "compasso", data: { ...data, version: 3 } }));
+    expect(v3.ok && v3.data).toEqual(data);
+    const withLevels: StoredData = { ...data, attempts: [attempt("2026-12-20", { level: 4 }), attempt("2026-12-21", { level: 5 })] };
+    const round = readBackupFile(backupFileText(withLevels, "2026-12-21T18:00:00.000Z"));
+    expect(round.ok && round.data).toEqual(withLevels);
+    expect(round.ok && mergeData(data, round.data).attempts.map((a) => a.level)).toEqual([2, 2, 4, 5]);
   });
 
   it("unisce due dispositivi: tentativi senza doppioni, lezione al punto più avanti, giorni uniti", () => {

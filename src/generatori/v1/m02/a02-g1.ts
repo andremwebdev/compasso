@@ -21,6 +21,7 @@
 import { defineGenerator, exact, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type Level } from "../../../esercizi";
 import { num, type Expr } from "../../../motore/expr";
 import { Rng } from "../../../motore/random/rng";
+import { basicLevel } from "../../comuni/levels";
 
 type Rng_ = GeneratorContext["rng"];
 
@@ -121,7 +122,7 @@ function buildRemainder(rng: Rng_, level: Level): Model {
 }
 
 function buildModel(level: Level, rng: Rng_): Model {
-  switch (level) {
+  switch (basicLevel(level)) {
     case 1: {
       const form = rng.pick(["three", "four", "remainder"] as const);
       return form === "remainder" ? buildRemainder(rng, 1) : buildDivisible(rng, form === "three" ? 3 : 4, 3);

@@ -194,7 +194,34 @@ describe("migrazioni", () => {
   it("dalla versione 2: tutto resta com'è, i tentativi vecchi senza il campo delle dimostrazioni", () => {
     const v2 = { ...emptyData(), version: 2, attempts: [attempt("a")], lessons: [progress], settings: { theme: "dark", tracks: ["V1", "V2"], defaultMinutes: 20 } };
     expect(migrateData(JSON.parse(JSON.stringify(v2)))).toEqual({ ...v2, version: DATA_VERSION });
-    expect(DATA_VERSION).toBe(3);
+  });
+
+  it("dalla versione 3: tutto resta com'è, e ora un tentativo può avere i livelli 4 e 5", async () => {
+    const proof = attempt("p", { context: "dimostrazione", skill: null, generator: null, seed: null, level: null, lesson: "V2.M06.L99", error: null, outcome: "correct", proof: { theorem: "V2.M06.T03", mode: "completa" } });
+    const v3 = {
+      ...emptyData(),
+      version: 3,
+      attempts: [attempt("a"), attempt("bb", { level: 2 }), attempt("ccc", { level: 3 }), proof],
+      lessons: [progress],
+      days: [{ date: "2026-12-20", minutes: 40, track: "V1", completedAt: "2026-12-20T18:00:00.000Z" }],
+      settings: { theme: "dark", tracks: ["V1"], defaultMinutes: 60 },
+      backup: { lastAt: "2026-12-19T18:00:00.000Z", lessonsAtLast: 12 },
+    };
+    expect(DATA_VERSION).toBe(4);
+    expect(migrateData(JSON.parse(JSON.stringify(v3)))).toEqual({ ...v3, version: 4 });
+    // Il ripiego su localStorage apre gli stessi dati e ci aggiunge un tentativo di livello 5.
+    const storage = fakeStorage({ "compasso.dati": JSON.stringify(v3) });
+    const store = openJsonStore(storage);
+    expect(store.version).toBe(4);
+    await store.addAttempt(attempt("eeeee", { level: 5 }));
+    const again = await openJsonStore(storage).exportData();
+    expect(again.version).toBe(4);
+    expect(again.attempts.map((item) => item.level)).toEqual([1, null, 2, 3, 5]);
+  });
+
+  it("un livello che non esiste diventa «non indicato», e il tentativo resta", () => {
+    const strange = { ...emptyData(), attempts: [attempt("a", { level: 5 }), { ...attempt("bb"), level: 9 }, { ...attempt("ccc"), level: "4" }] };
+    expect(migrateData(JSON.parse(JSON.stringify(strange))).attempts).toEqual([attempt("a", { level: 5 }), attempt("bb", { level: null }), attempt("ccc", { level: null })]);
   });
 
   it("un tentativo su una dimostrazione si salva e si rilegge con teorema e modalità", async () => {
@@ -205,10 +232,10 @@ describe("migrazioni", () => {
     expect(migrateData(JSON.parse(JSON.stringify(await store.exportData()))).attempts).toEqual([proof]);
   });
 
-  it("una base IndexedDB della versione 2 si apre e tiene i suoi dati", async () => {
+  it.each([2, 3])("una base IndexedDB della versione %i si apre e tiene i suoi dati", async (from) => {
     const factory = new IDBFactory();
     await new Promise<void>((resolve, reject) => {
-      const request = factory.open("compasso", 2);
+      const request = factory.open("compasso", from);
       request.onupgradeneeded = () => {
         const db = request.result;
         db.createObjectStore("attempts", { keyPath: "id" }).createIndex("at", "at");
@@ -232,6 +259,8 @@ describe("migrazioni", () => {
     const store = await openIndexedDbStore(factory);
     expect(store.version).toBe(DATA_VERSION);
     expect(await store.exportData()).toEqual({ ...emptyData(), attempts: [attempt("a")], lessons: [progress], settings: { theme: "dark", tracks: ["V1"], defaultMinutes: 60 } });
+    await store.addAttempt(attempt("bb", { level: 4 }));
+    expect((await store.attempts()).map((item) => item.level)).toEqual([1, 4]);
   });
 
   it("impostazioni strane prendono i valori predefiniti", () => {

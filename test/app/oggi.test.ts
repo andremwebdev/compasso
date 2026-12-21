@@ -33,6 +33,14 @@ describe("sessione di Oggi", () => {
     expect(rampLevels(1)).toEqual([2]);
   });
 
+  it("la rampa resta dentro i livelli dell'abilità: per un composto 2 → 3 → 4", () => {
+    expect(rampLevels(5, [1, 2, 3, 4])).toEqual([1, 1, 2, 2, 3]);
+    expect(rampLevels(5, [2, 3, 4, 5])).toEqual([2, 2, 3, 3, 4]);
+    expect(rampLevels(5, [1, 2])).toEqual([1, 1, 2, 2, 2]);
+    expect(rampLevels(1, [2, 3, 4, 5])).toEqual([2]);
+    expect(rampLevels(1, [3, 4])).toEqual([3]);
+  });
+
   it("i binari attivi si alternano giorno per giorno; una lezione a metà continua il giorno dopo", () => {
     const none = (): boolean => false;
     expect(trackForToday(["V2", "V3"], [], "2026-11-20", none)).toBe("V2");

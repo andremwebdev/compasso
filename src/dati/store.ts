@@ -64,7 +64,8 @@ function upgrade(db: IDBDatabase, from: number): void {
     db.createObjectStore("meta", { keyPath: "key" });
   }
   // Versione 3: nessun magazzino nuovo (i tentativi sulle dimostrazioni stanno con gli altri).
-  // Le versioni successive aggiungono qui i loro passi: if (from < 4) { … }
+  // Versione 4: nessun magazzino nuovo (cambia solo il livello dei tentativi, che arriva a 5).
+  // Le versioni successive aggiungono qui i loro passi: if (from < 5) { … }
 }
 
 /** Apre IndexedDB. Rifiuta se il browser non la offre, se è bloccata o se i dati sono di una versione futura. */

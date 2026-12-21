@@ -23,6 +23,7 @@
 import { defineGenerator, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type Level } from "../../../esercizi";
 import type { ErrorCode } from "../../../errori";
 import { Rng } from "../../../motore/random/rng";
+import { basicLevel } from "../../comuni/levels";
 import { and as andF, atom as atomF, equivalent, implies as impliesF, not as notF, or as orF, type Formula } from "../../comuni/propositions";
 
 type Rng_ = GeneratorContext["rng"];
@@ -215,7 +216,7 @@ function buildModel(level: Level, rng: Rng_): Model {
 }
 
 function draw(level: Level, rng: Rng_): Model {
-  switch (level) {
+  switch (basicLevel(level)) {
     case 1: {
       const domain = rng.pick(["N", "Z"] as const);
       return { quantifier: rng.pick(["all", "exists"] as const), domain, body: { kind: "atom", a: cmp(rng, false, domain) } };

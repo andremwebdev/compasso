@@ -4,9 +4,10 @@
 // scrive un passaggio di migrazione in migrate.ts.
 
 import type { GeneratorCode, LessonCode, ModuleCode, SkillCode, TheoremCode } from "../codici";
+import type { Level } from "../esercizi";
 
 /** Versione della struttura dei dati. Si aumenta di uno a ogni cambiamento della struttura. */
-export const DATA_VERSION = 3;
+export const DATA_VERSION = 4;
 
 /**
  * Dove è stato fatto un tentativo. «controllo» è il controllo «Lo so già» di un modulo; «dimostrazione»
@@ -32,7 +33,8 @@ export interface AttemptRecord {
   readonly skill: SkillCode | null;
   readonly generator: GeneratorCode | null;
   readonly seed: number | null;
-  readonly level: 1 | 2 | 3 | null;
+  /** Livello di difficoltà, da 1 a 5 (4 «TOL» e 5 «sfida» dalla versione 4 dei dati). */
+  readonly level: Level | null;
   /** Per le domande lampo scritte a mano: la lezione e la riga del blocco. */
   readonly lesson: LessonCode | null;
   readonly question: number | null;

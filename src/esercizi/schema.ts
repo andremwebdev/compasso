@@ -19,10 +19,21 @@ export type RichText = string;
 /**
  * Livelli di difficoltà, uguali per tutti i generatori:
  * 1 = applicazione diretta, numeri semplici, uno o due passaggi;
- * 2 = livello tipico di verifica e di TOL, più passaggi;
- * 3 = casi particolari, parametri, più tecniche insieme, livello d'esame.
+ * 2 = livello tipico di verifica, più passaggi;
+ * 3 = casi particolari, parametri, più tecniche insieme, livello d'esame;
+ * 4 = «TOL»: un quesito del TOL, sempre mostrato come scelta multipla a 5 opzioni;
+ * 5 = «sfida»: oltre il TOL, sempre a risposta scritta.
+ * I livelli 4 e 5 sono facoltativi (docs/COMPOSTI.md, sezione 2). Il livello finisce nel registro dei
+ * tentativi: aggiungerne uno cambia il formato dei dati (DATA_VERSION in src/dati/types.ts).
  */
-export type Level = 1 | 2 | 3;
+export type Level = 1 | 2 | 3 | 4 | 5;
+
+/** Tutti i livelli, dal più basso. */
+export const LEVELS: readonly Level[] = [1, 2, 3, 4, 5];
+
+/** Dal livello 4 ogni esercizio ha almeno quattro risposte sbagliate previste: cinque opzioni, come al TOL. */
+export const TOL_LEVEL: Level = 4;
+export const TOL_WRONG = 4;
 
 /** Una risposta sbagliata prevista: il risultato che si ottiene facendo un errore tipico preciso. */
 export interface ExpectedWrong<V> {

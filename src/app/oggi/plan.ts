@@ -2,7 +2,7 @@
 // fasi sempre nello stesso ordine, con la taratura iniziale dei tempi; binari che si alternano giorno
 // per giorno. Qui ci sono solo i conti: la schermata è in Oggi.tsx.
 
-import type { DayRecord, SessionMinutes, TrackId } from "../../dati";
+import { closestLevel, type DayRecord, type SessionMinutes, type TrackId } from "../../dati";
 import type { Level } from "../../esercizi";
 
 export const PHASE_NAMES = ["Ripasso", "Lezione nuova", "Esercizi sulla lezione", "Punti deboli", "Chiusura"] as const;
@@ -39,9 +39,15 @@ export function reviewPlan(budget: number, dueCards: number, dueSkills: number):
   return { cards, exercises };
 }
 
-/** Livelli a difficoltà crescente per `n` esercizi: un terzo a livello 1, un terzo a 2, il resto a 3. */
-export function rampLevels(n: number): Level[] {
-  return Array.from({ length: n }, (_, i) => (n === 1 ? 2 : ((1 + Math.floor((3 * i) / n)) as Level)));
+/**
+ * Livelli a difficoltà crescente per `n` esercizi, dentro i livelli dell'abilità (`available`): un terzo
+ * al suo livello più basso, un terzo al secondo, il resto al terzo. Per quasi tutte è 1 → 2 → 3, per un
+ * esercizio composto 2 → 3 → 4. Un esercizio solo è al livello 2, quello tipico di verifica.
+ */
+export function rampLevels(n: number, available: readonly Level[] = [1, 2, 3]): Level[] {
+  if (n === 1) return [closestLevel(2, available)];
+  const ramp = [...available].sort((a, b) => a - b).slice(0, 3);
+  return Array.from({ length: n }, (_, i) => ramp[Math.floor((3 * i) / n)] ?? ramp.at(-1) ?? 1);
 }
 
 /**

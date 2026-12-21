@@ -20,6 +20,7 @@
 
 import { defineGenerator, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type Level } from "../../../esercizi";
 import { Rng } from "../../../motore/random/rng";
+import { basicLevel } from "../../comuni/levels";
 
 type Rng_ = GeneratorContext["rng"];
 
@@ -75,7 +76,7 @@ function draw(rng: Rng_, primes: readonly number[], counts: readonly number[], m
 }
 
 function buildModel(level: Level, rng: Rng_): Model {
-  switch (level) {
+  switch (basicLevel(level)) {
     case 1:
       return { factors: draw(rng, [2, 3, 5, 7], [2, 3], 24, 1000) };
     case 2:

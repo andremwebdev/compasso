@@ -1,8 +1,9 @@
 // Migrazioni dei dati: portano un salvataggio vecchio alla versione attuale, un passo alla volta.
 // Quando DATA_VERSION sale da n a n+1, qui si aggiunge il passo «n» (e un test con dati della versione n).
 
+import type { Level } from "../esercizi";
 import {
-  DATA_VERSION, defaultSettings, emptyBackup, emptyData, SESSION_MINUTES, TRACKS, type BackupInfo, type SessionMinutes, type Settings,
+  DATA_VERSION, defaultSettings, emptyBackup, emptyData, SESSION_MINUTES, TRACKS, type AttemptRecord, type BackupInfo, type SessionMinutes, type Settings,
   type StoredData, type TodaySession, type TrackId,
 } from "./types";
 
@@ -25,6 +26,9 @@ const STEPS: Readonly<Record<number, Step>> = {
   // 2 → 3: arrivano i tentativi sulle dimostrazioni (contesto «dimostrazione», campo facoltativo
   // `proof`). I tentativi vecchi non ne hanno bisogno: restano come sono.
   2: (data) => ({ ...data, version: 3 }),
+  // 3 → 4: arrivano i livelli 4 «TOL» e 5 «sfida». I tentativi vecchi hanno livelli da 1 a 3, che
+  // vogliono dire quello che volevano dire prima: restano come sono.
+  3: (data) => ({ ...data, version: 4 }),
 };
 
 const list = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
@@ -39,6 +43,13 @@ export function readSettings(value: unknown): Settings {
   const minutes = SESSION_MINUTES.find((m) => m === value["defaultMinutes"]) ?? base.defaultMinutes;
   return { theme, tracks: tracks.length > 0 ? tracks : base.tracks, defaultMinutes: minutes };
 }
+
+/** I livelli che un tentativo può avere. */
+const ATTEMPT_LEVELS: readonly Level[] = [1, 2, 3, 4, 5];
+
+/** I tentativi letti da un salvataggio: nessuno si perde; un livello che non esiste diventa «non indicato» (null). */
+const readAttempts = (value: unknown): AttemptRecord[] =>
+  list<AttemptRecord>(value).map((attempt) => (attempt.level === null || ATTEMPT_LEVELS.includes(attempt.level) ? attempt : { ...attempt, level: null }));
 
 function readBackup(value: unknown): BackupInfo {
   if (!isRecord(value)) return emptyBackup();
@@ -82,7 +93,7 @@ export function migrateData(raw: unknown): StoredData {
   }
   return {
     version: DATA_VERSION,
-    attempts: list(data["attempts"]),
+    attempts: readAttempts(data["attempts"]),
     lessons: list(data["lessons"]),
     days: list(data["days"]),
     reviews: list(data["reviews"]),

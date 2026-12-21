@@ -23,6 +23,7 @@ import { defineGenerator, exact, type Exercise, type ExerciseDraft, type Expecte
 import type { ErrorCode } from "../../../errori";
 import { num } from "../../../motore/expr";
 import { Rng } from "../../../motore/random/rng";
+import { basicLevel } from "../../comuni/levels";
 
 type Rng_ = GeneratorContext["rng"];
 
@@ -205,7 +206,7 @@ function keptWrong(model: Model): { error: ErrorCode; value: number }[] {
 
 function buildModel(level: Level, rng: Rng_): Model {
   const theme = rng.pick(THEMES);
-  switch (level) {
+  switch (basicLevel(level)) {
     case 1: {
       const question = rng.pick(["union", "onlyFirst", "exactlyOne", "none"] as const);
       for (;;) {

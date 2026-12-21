@@ -20,6 +20,7 @@
 import { defineGenerator, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
 import { Rng } from "../../../motore/random/rng";
 import { checkImplication, domainText, implicationPair, type Condition, type ImplicationPair, type PairFamily } from "../../comuni/conditions";
+import { basicLevel, type BasicLevel } from "../../comuni/levels";
 
 type Rng_ = GeneratorContext["rng"];
 
@@ -31,14 +32,14 @@ interface Model {
   readonly question: "contrapositive" | "surely";
 }
 
-const FAMILIES: Record<Level, readonly PairFamily[]> = {
+const FAMILIES: Record<BasicLevel, readonly PairFamily[]> = {
   1: ["multiples", "multiples", "even", "thresholds"],
   2: ["thresholds", "thresholds", "digits", "multiples"],
   3: ["squares", "squares", "negated", "negated"],
 };
 
 function buildModel(level: Level, rng: Rng_): Model {
-  const pair = implicationPair(rng, rng.pick(FAMILIES[level]));
+  const pair = implicationPair(rng, rng.pick(FAMILIES[basicLevel(level)]));
   const question = level === 1 ? "contrapositive" : level === 2 ? "surely" : rng.pick(["contrapositive", "surely"] as const);
   return { pair, question };
 }

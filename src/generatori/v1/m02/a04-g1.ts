@@ -19,6 +19,7 @@
 import { defineGenerator, exact, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
 import { num } from "../../../motore/expr";
 import { Rng } from "../../../motore/random/rng";
+import { basicLevel } from "../../comuni/levels";
 import { factorize, gcd, lcm, powersLatex, productOf, type PrimePower } from "../../comuni/primes";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 
@@ -100,7 +101,7 @@ function enoughWrong(model: Model, need: number): boolean {
 function buildModel(level: Level, rng: Rng_): Model {
   for (;;) {
     let model: Model;
-    switch (level) {
+    switch (basicLevel(level)) {
       case 1:
         model = { numbers: drawNumbers(rng, 2, [2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 18], 9, 150), want: rng.pick(["gcd", "lcm"] as const), problem: null };
         break;

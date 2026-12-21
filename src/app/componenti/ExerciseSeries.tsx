@@ -5,10 +5,11 @@
 
 import { useMemo, useRef, useState } from "preact/hooks";
 import type { GeneratorCode, SkillCode } from "../../codici";
-import { masteryOf, nextAutoLevel, startingLevel, type AttemptContext } from "../../dati";
+import { closestLevel, masteryOf, nextAutoLevel, startingLevel, type AttemptContext } from "../../dati";
 import { generateExercise, type Evaluation, type GeneratorDefinition, type Level } from "../../esercizi";
 import { findGenerator } from "../../generatori";
 import { modulesOf, WithModules } from "../caricamento";
+import { levelLabel } from "../difficolta";
 import { isWritten } from "../programma";
 import { freshSeed } from "../risposta/seeds";
 import { masteries, open, randomSeed, type PracticeItem } from "../state";
@@ -38,8 +39,7 @@ interface ExerciseSeriesProps {
 
 /** Il livello iniziale della difficoltà automatica per un generatore. */
 function autoStart(generator: GeneratorDefinition): Level {
-  const wanted = startingLevel(masteryOf(masteries.value, generator.skill));
-  return nextAutoLevel(wanted, [], generator.levels);
+  return closestLevel(startingLevel(masteryOf(masteries.value, generator.skill)), generator.levels);
 }
 
 /** La serie, dopo aver caricato i moduli dei suoi generatori (versione telefono: un modulo alla volta). */
@@ -51,7 +51,8 @@ function Series({ items, endless, context, startAt = 0, onAnswered, onFinished, 
   // Stato della difficoltà automatica per generatore: livello attuale ed esiti dall'ultimo cambio.
   const auto = useRef(new Map<string, { level: Level; recent: boolean[] }>());
   const levelFor = (item: PracticeItem, generator: GeneratorDefinition): Level => {
-    if (item.level !== "auto") return item.level;
+    // Anche un livello fisso resta tra quelli che l'abilità ha, da qualunque schermata arrivi la serie.
+    if (item.level !== "auto") return closestLevel(item.level, generator.levels);
     const state = auto.current.get(generator.code) ?? { level: autoStart(generator), recent: [] };
     auto.current.set(generator.code, state);
     return state.level;
@@ -60,7 +61,8 @@ function Series({ items, endless, context, startAt = 0, onAnswered, onFinished, 
   const [current, setCurrent] = useState(() => {
     const item = itemAt(startAt);
     const generator = item ? findGenerator(item.generator) : undefined;
-    return { index: startAt, level: item && generator ? levelFor(item, generator) : (1 as Level), seed: randomSeed() };
+    const level: Level = item && generator ? levelFor(item, generator) : 1;
+    return { index: startAt, level, seed: generator ? freshSeed(generator, level, new Set(), randomSeed) : 0 };
   });
   const [results, setResults] = useState<readonly SeriesResult[]>([]);
   const item = itemAt(current.index);
@@ -93,7 +95,7 @@ function Series({ items, endless, context, startAt = 0, onAnswered, onFinished, 
   return (
     <div class="series">
       <p class="eyebrow series-position">
-        {endless ? `Esercizio ${current.index + 1}` : `Esercizio ${current.index + 1} di ${items.length}`} · livello {current.level}
+        {endless ? `Esercizio ${current.index + 1}` : `Esercizio ${current.index + 1} di ${items.length}`} · livello {levelLabel(current.level)}
         {item.level === "auto" && " (automatico)"} · {generator.title}
       </p>
       <ExerciseView

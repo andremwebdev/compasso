@@ -4,7 +4,7 @@
 
 import type { ModuleCode, SkillCode } from "../../codici";
 import { findModule, skillsOfModule } from "../../contenuti/programma";
-import type { KnownCheck } from "../../dati";
+import { closestLevel, type KnownCheck } from "../../dati";
 import type { Level } from "../../esercizi";
 import type { SeriesResult } from "../componenti/ExerciseSeries";
 import { generatorsOfModule } from "../programma";
@@ -21,9 +21,7 @@ export function knownCheckPlan(module: ModuleCode): PracticePlan {
   const items = CHECK_LEVELS.flatMap((level, index) => {
     const generator = pool[index % Math.max(pool.length, 1)];
     if (!generator) return [];
-    // Se il generatore non ha quel livello, il più alto che ha.
-    const chosen = (generator.levels.includes(level) ? level : Math.max(...generator.levels)) as Level;
-    return [{ generator: generator.code, level: chosen }];
+    return [{ generator: generator.code, level: closestLevel(level, generator.levels) }];
   });
   return { title: `Lo so già: ${findModule(module)?.title ?? module}`, items, endless: false, context: "controllo", lesson: null, check: module };
 }

@@ -10,6 +10,7 @@
 // 3 = (a + b·c)² (parentesi, poi la potenza fuori).
 
 import { defineGenerator, type ExerciseDraft, type Level } from "../../../src/esercizi";
+import { basicLevel } from "../../../src/generatori/comuni/levels";
 import { add, evaluate, mul, num, pow, toLatex, type Expr } from "../../../src/motore/expr";
 import { Rng } from "../../../src/motore/random/rng";
 
@@ -24,7 +25,7 @@ export function buildOrderingModel(level: Level, rng: Rng): OrderingModel {
   const a = rng.int(2, 9);
   const b = rng.int(2, 9);
   const c = rng.int(2, 5);
-  switch (level) {
+  switch (basicLevel(level)) {
     case 1: {
       const power = c * c;
       const product = b * power;

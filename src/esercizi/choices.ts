@@ -41,6 +41,16 @@ function optionContents(exercise: Exercise): RichText[] | null {
 }
 
 /**
+ * Vero se l'esercizio si mostra con le opzioni e non con la risposta scritta. Al livello 4 «TOL» sempre,
+ * al livello 5 «sfida» mai; agli altri livelli decide chi chiama (`preferChoice`: domande lampo). Una
+ * scelta multipla «pura» non ha altro modo di mostrarsi.
+ */
+export function shownAsChoice(exercise: Exercise, preferChoice = false): boolean {
+  if (exercise.answer.kind === "choice" || exercise.level === 4) return true;
+  return exercise.level !== 5 && preferChoice;
+}
+
+/**
  * Le opzioni di scelta multipla dell'esercizio, mescolate in modo deterministico (stesso esercizio,
  * stesso ordine). null se l'esercizio non si può mostrare come scelta multipla.
  */

@@ -7,7 +7,6 @@ import { useEffect, useState } from "preact/hooks";
 import type { LessonCode } from "../../codici";
 import { findPlannedLesson, findVolume, lessonsOfVolume } from "../../contenuti/programma";
 import { backupDue, dueSkills, SESSION_MINUTES, streakInfo, weakestErrors, type SessionMinutes, type TodaySession, type TrackId } from "../../dati";
-import type { Level } from "../../esercizi";
 import { findError } from "../../errori";
 import { generatorInfos as generators, type GeneratorInfo } from "../../generatori";
 import { Choice, GroupTitle } from "../componenti/Common";
@@ -34,10 +33,6 @@ function hasLessonInProgress(track: TrackId): boolean {
   return lessonsOfVolume(track).some((lesson) => lessonProgress.value[lesson.code] !== undefined && !lessonProgress.value[lesson.code]?.completed);
 }
 
-/** Il generatore più vicino al livello voluto tra quelli che offre. */
-const clampLevel = (generator: GeneratorInfo, level: Level): Level =>
-  (generator.levels.includes(level) ? level : ([...generator.levels].sort((a, b) => Math.abs(a - level) - Math.abs(b - level))[0] ?? 1)) as Level;
-
 // ───────────────────────────── contenuto delle fasi ─────────────────────────────
 
 /** Ripasso: flashcard in scadenza e un esercizio per ogni abilità in scadenza (difficoltà automatica). */
@@ -62,9 +57,10 @@ function lessonExercises(session: TodaySession, budget: number): PracticeItem[] 
   if (lesson && lessonProgress.value[lesson]?.completed) {
     const planned = findPlannedLesson(lesson);
     const pool = [...new Set([...(planned ? generatorsOfLesson(planned) : []), ...generators.filter((g) => g.lesson === lesson)])];
-    if (pool.length > 0) return rampLevels(n).map((level, i) => {
+    if (pool.length > 0) return Array.from({ length: n }, (_, i) => {
+      // La rampa è una sola per tutta la fase; ogni abilità la percorre dentro i suoi livelli.
       const generator = pool[i % pool.length] as GeneratorInfo;
-      return { generator: generator.code, level: clampLevel(generator, level) };
+      return { generator: generator.code, level: rampLevels(n, generator.levels)[i] ?? "auto" };
     });
   }
   const track = session.track;

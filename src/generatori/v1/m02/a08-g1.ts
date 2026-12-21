@@ -20,6 +20,7 @@ import { defineGenerator, type Exercise, type ExerciseDraft, type GeneratorConte
 import { decimal, div, neg, sqrt, toLatex } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
+import { basicLevel } from "../../comuni/levels";
 import { gcd } from "../../comuni/primes";
 
 type Rng_ = GeneratorContext["rng"];
@@ -112,7 +113,7 @@ function buildModel(level: Level, rng: Rng_): Model {
 }
 
 function draw(level: Level, rng: Rng_): Model {
-  switch (level) {
+  switch (basicLevel(level)) {
     case 1: {
       const tenths = rng.int(3, 9);
       const c = Rational.of(tenths, 10);
