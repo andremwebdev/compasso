@@ -309,7 +309,7 @@ Tutto ciò che il motore mostra passa da LaTeX (KaTeX, caratteri incorporati) o 
 - `AnswerSpec` è un'unione per tipo di risposta: `choice`, `number`, `expression`, `set`, `limit`, `matrix`, `truefalse`, `ordering`. Ogni variante porta la risposta giusta e le **risposte sbagliate previste** dello stesso tipo, ognuna con il suo codice di errore: il compilatore impedisce di dare a un esercizio di espressioni una risposta sbagliata che non sia un'espressione, o un codice di errore che non esiste.
 - `generate.ts`: `defineGenerator` (controlla la definizione) e `generateExercise(def, level, seed)` (crea l'`Rng`, chiama il generatore, controlla le regole di base, aggiunge l'identità `generatore, livello, seme`).
 - `evaluate.ts`: `evaluateResponse(exercise, response)` → `correct`, `wrong` (con codice di errore o `NON_CLASSIFICATO` e il motivo), `skipped` («Non lo so»), `invalid` (testo non interpretabile: non si registra, si chiede di correggere).
-- `choices.ts`: `choiceOptions(exercise)` trasforma qualunque esercizio con almeno tre risposte sbagliate previste in una scelta multipla, con ordine deterministico (serve alla simulazione TOL).
+- `choices.ts`: `choiceOptions(exercise)` trasforma qualunque esercizio con almeno tre risposte sbagliate previste in una scelta multipla, con ordine deterministico (serve alla simulazione TOL); `shownAsChoice(exercise)` dice se va mostrato così: al livello 4 sempre, al 5 mai.
 
 Ordine dei controlli per una risposta scritta (specifica, sezioni 5 e 7):
 
@@ -332,7 +332,7 @@ In modalità **approssimazione** (solo tipo `number`, tolleranza dichiarata) si 
 
 | N. | Controllo | Come |
 | --- | --- | --- |
-| 1 | produce un esercizio senza errori e in pochi millisecondi | genera con `definition.generate`; eccezioni, regole di base dello schema (`draftProblems`), tempo per esercizio (limite 50 ms, misura ripetuta per scartare le pause del sistema) e tempo medio (limite 5 ms) |
+| 1 | produce un esercizio senza errori e in pochi millisecondi | genera con `definition.generate`; eccezioni, regole di base dello schema (`draftProblems`, compresi i livelli 4 e 5: almeno quattro risposte sbagliate previste, al 5 niente scelta multipla), tempo per esercizio (limite 50 ms, misura ripetuta per scartare le pause del sistema) e tempo medio (limite 5 ms) |
 | 2 | stesso seme, stesso esercizio | genera due volte e confronta le impronte (JSON dell'esercizio intero) |
 | 3 | la risposta giusta è giusta | è ben definita (numero definito, espressione valutabile, insieme con forma canonica…) e supera `definition.verify` |
 | 4 | vincoli di forma | `checkForms` sulla risposta giusta; `isCanonicalSet` se `canonicalForm` |

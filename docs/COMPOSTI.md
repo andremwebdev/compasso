@@ -1,6 +1,6 @@
 # Esercizi composti e livelli superiori
 
-Stato: **approvato** (21 dicembre 2026), solo progetto: nessun codice è stato ancora scritto. Andrea ha risposto alle domande D1-D3 (sezione 8.1): modulo nuovo `V1.M15`, livello 4 a scelta multipla e livello 5 a risposta scritta, tutto prima dei Volumi 2 e 3. I codici della sezione 4.2 sono fissi.
+Stato: **approvato** (21 dicembre 2026). Fatta la chat 1 (livelli 4 e 5 nell'app, senza ancora generatori che li usano); il resto è da fare: vedi la sezione 7. Andrea ha risposto alle domande D1-D3 (sezione 8.1): modulo nuovo `V1.M15`, livello 4 a scelta multipla e livello 5 a risposta scritta, tutto prima dei Volumi 2 e 3. I codici della sezione 4.2 sono fissi.
 
 Fonti: specifica (sezioni 0, 3, 4, 5, 7, 8, 9), `REGOLE.md`, `STATO.md`, `docs/SCALETTE.md` (Volume 1), i commenti in testa ai generatori del Volume 1. Per lo stile del TOL: il Politest (M. Verri, M. Bramanti, *POLItest, Matematica*, Polipress 2008: circa 130 quesiti veri di logica, matematica e statistica, svolti e classificati per argomento) e i due Test di autovalutazione del Politecnico con le loro soluzioni. Il sito del Politecnico conferma la sezione: **25 quesiti in 65 minuti**, cioè 2′36″ a quesito; nei materiali ufficiali ogni quesito ha **5 opzioni** (A-E).
 
@@ -33,7 +33,7 @@ Nel Politest i capitoli più lunghi sono geometria (piana, analitica e dello spa
 | --- | --- | --- |
 | 1, 2, 3 | Come oggi (specifica, sezione 4). Cambia solo la frase del livello 2: «livello tipico di verifica» (non più «e di TOL») | come oggi |
 | **4 · TOL** | Un quesito del TOL: si risolve senza calcolatrice in circa 2-3 minuti e ha almeno una di queste difficoltà: due abilità da combinare, una condizione nascosta (trappola), una stima, un testo da tradurre, cinque affermazioni da giudicare. Numeri puliti: la difficoltà è vedere la strada, non fare i conti | **scelta multipla a 5 opzioni** (decisione D2) |
-| **5 · sfida** | Oltre il TOL: tre o più passaggi, oppure un parametro, oppure casi da distinguere; come i quesiti più difficili del Politest, ma senza opzioni a cui appoggiarsi | risposta scritta (se il tipo di risposta lo permette) |
+| **5 · sfida** | Oltre il TOL: tre o più passaggi, oppure un parametro, oppure casi da distinguere; come i quesiti più difficili del Politest, ma senza opzioni a cui appoggiarsi | **risposta scritta**, sempre (decisione D2): la scelta multipla al livello 5 è rifiutata |
 
 Regole nuove per i generatori:
 
@@ -283,7 +283,7 @@ Esempio C11, livello 4 (quesito 50 del Test di autovalutazione 1, con le opzioni
 #### `V1.M15.A01` Deduzioni sui numeri («quale deduzione è corretta»)
 
 - **Abilità coinvolte**: `V1.M01.A05` (necessaria e sufficiente), `V1.M01.A08` (deduzioni), `V1.M02.A02` (divisibilità), `V1.M06.A01` e `V1.M02.A08` (disuguaglianze e segni), `V1.M03.A04` (potenze).
-- **Livelli**. 2: una condizione su un intero (pari, multiplo di), cinque affermazioni. 3: due interi legati da un'equazione ($3a = 2b$, $ab$ multiplo di 10). 4: reali con segni e valori assoluti («se $x < 0$ allora $x - |x| < 0$»; «$a < 3$ e $b \le 0$, allora $ab \ge 3b$»). 5: tre condizioni insieme, oppure affermazioni con «per ogni» ed «esiste».
+- **Livelli**. 2: una condizione su un intero (pari, multiplo di), cinque affermazioni. 3: due interi legati da un'equazione ($3a = 2b$, $ab$ multiplo di 10). 4: reali con segni e valori assoluti («se $x < 0$ allora $x - |x| < 0$»; «$a < 3$ e $b \le 0$, allora $ab \ge 3b$»). 5: tre condizioni insieme, oppure affermazioni con «per ogni» ed «esiste». *Da decidere nella chat 9*: al livello 5 si risponde sempre scrivendo (D2), quindi «quale deduzione è corretta» lì non si può fare; o una forma con risposta scritta (per esempio un numero da trovare), o l'abilità si ferma al 4.
 - **Errori**: `LOG.DA_UN_ESEMPIO` (nuova: l'affermazione vera per l'esempio più semplice), `LOG.INVERSA`, `LOG.NECESSARIA_SUFFICIENTE`, `DISEQ.VERSO_NON_INVERTITO` (moltiplicare per un negativo), `ALG.COEFFICIENTE_INVERTITO`, `ALG.RADICE_DEL_QUADRATO`.
 - **Costruzione**: per ogni forma, un elenco di modelli di affermazione (`statement`, come in `V1.M07`) con la loro verità **decisa provando i numeri** (tutte le coppie che rispettano l'ipotesi fino a una soglia, più i casi limite) e, per le false, l'esempio per cui sembrano vere. Prima si sceglie quale opzione è vera, poi le quattro false. È il generatore più delicato da verificare: la verità di «per ogni» si prova su una famiglia parametrica (qui $a = 2k$, $b = 3k$) e non su un campione.
 
@@ -450,7 +450,7 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 
 | # | Chat | Modello | Impegno | Dopo | Stato |
 | --- | --- | --- | --- | --- | --- |
-| 1 | ⚙ Impalcatura dei livelli 4 e 5 (I1) | Claude Opus 5.6 | alto | — | da fare |
+| 1 | ⚙ Impalcatura dei livelli 4 e 5 (I1) | Claude Opus 5.6 | alto | — | **fatta** (21 dicembre 2026) |
 | 2 | ⚙ Campi dei composti e tabella dei segni su un dominio (I2, I3) | Claude Opus 5.6 | alto | 1 | da fare |
 | 3 | Modulo V1.M15: scaletta, struttura, lezione L01 (I4) | Claude Sonnet 5.6 | alto | 2 | da fare |
 | 4 | Generatore di riferimento dei composti: `V1.M15.A02` Domini composti, strumenti comuni, lezione L02 (I5) | Claude Fable 5.2 | alto | 3 | da fare |

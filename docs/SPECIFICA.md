@@ -23,6 +23,8 @@ Compasso è un'app di studio della matematica, in italiano, per una sola persona
 | Modulo | Un capitolo di un volume (es. Disequazioni). |
 | Lezione | Un'unità di studio da 10-20 minuti dentro un modulo. |
 | Abilità | Un tipo di esercizio preciso (es. disequazioni fratte). È l'unità con cui si misura la padronanza. |
+| Esercizio composto | Un'abilità che combina altre abilità (dichiarate dal generatore) o che parte da un testo da tradurre. |
+| Quesito TOL | Un esercizio di livello 4 (sezione 4): cinque opzioni, come al TOL. |
 | Generatore | Il codice che crea esercizi sempre nuovi per un'abilità. |
 | Seme | Il numero che determina un esercizio: stesso generatore, stesso seme, stesso livello = esercizio identico. |
 | Risposta sbagliata prevista | Il risultato che si ottiene facendo un errore tipico preciso. Diventa un'opzione sbagliata nella scelta multipla e serve a riconoscere l'errore nelle risposte scritte. |
@@ -193,11 +195,20 @@ In un angolo della schermata, in modo discreto, sono visibili codice del generat
 
 Tre schede: **Esercizi, Flashcard, Dimostrazioni**.
 
-- Si sceglie argomento (volume, modulo, lezione o abilità), difficoltà (automatica oppure 1, 2, 3) e quantità.
-- **Ripasso misto**: pesca da più moduli scelti, mescolando i tipi di esercizio. Allena a riconoscere che esercizio si ha davanti.
+- Si sceglie argomento (volume, modulo, lezione o abilità), difficoltà (automatica oppure uno dei livelli che l'abilità ha, da 1 a 5) e quantità.
+- **Ripasso misto**: pesca da più moduli scelti, mescolando i tipi di esercizio. Allena a riconoscere che esercizio si ha davanti. La difficoltà è automatica oppure un livello scelto: le abilità che non ce l'hanno restano fuori.
 - Le flashcard compaiono anche da sole nel ripasso di Oggi; la scheda serve per ripassarle a scelta.
 
-**Difficoltà automatica**: nuovo → livello 1, in apprendimento → livello 2, consolidato e padroneggiato → livello 3. Dopo due errori di fila il livello scende di uno; dopo tre risposte giuste di fila sale di uno.
+**Difficoltà automatica**: il livello di partenza dipende dalla padronanza dell'abilità.
+
+| Padronanza | Livello di partenza |
+| --- | --- |
+| nuovo | 1 |
+| in apprendimento | 2 |
+| consolidato | 3 |
+| padroneggiato | 4 (3 se l'abilità non ha il livello 4) |
+
+Dopo due errori di fila il livello scende di uno; dopo tre risposte giuste di fila sale di uno. Il livello resta sempre tra il più basso e il più alto che l'abilità ha: un esercizio composto nuovo parte da 2, e al 5 si arriva solo dove esiste.
 
 ### Test
 
@@ -232,7 +243,7 @@ Ogni elemento ha un codice che **non si rinomina mai**: progressi, prerequisiti,
 | Termine del glossario | nome-con-trattini | segno-di-una-frazione |
 | Visualizzazione | VIS.nome | VIS.circonferenza-goniometrica |
 
-Di norma un'abilità ha un solo generatore; più generatori per la stessa abilità sono ammessi come varianti.
+Di norma un'abilità ha un solo generatore; più generatori per la stessa abilità sono ammessi come varianti. Le abilità composte hanno codici di abilità normali (es. V1.M15.A02).
 
 ### Lezioni
 
@@ -296,7 +307,7 @@ Testo con un rimando al glossario: [[segno-di-una-frazione]].
 
 Codice TypeScript con uno schema fisso, che la sessione 1 traduce in tipi. Il generatore costruisce l'esercizio **all'indietro**: sceglie prima la soluzione, poi l'esercizio intorno, così i numeri sono puliti e la soluzione è garantita.
 
-**Riceve**: livello di difficoltà (1, 2, 3) e seme.
+**Riceve**: livello di difficoltà (da 1 a 5) e seme.
 
 **Restituisce sempre**:
 
@@ -305,11 +316,11 @@ Codice TypeScript con uno schema fisso, che la sessione 1 traduce in tipi. Il ge
 - risposta giusta;
 - modalità di valutazione: forma esatta oppure approssimazione con tolleranza dichiarata nel testo;
 - vincoli di forma, se l'esercizio li richiede (es. "fattorizzata");
-- **risposte sbagliate previste**, ognuna con il codice dell'errore tipico che la produce: diventano le opzioni sbagliate della scelta multipla e servono a riconoscere l'errore nelle risposte scritte;
+- **risposte sbagliate previste**, ognuna con il codice dell'errore tipico che la produce: diventano le opzioni sbagliate della scelta multipla e servono a riconoscere l'errore nelle risposte scritte. In un esercizio composto possono dire anche in quale passaggio nasce l'errore e a quale abilità appartiene;
 - passaggi della soluzione;
 - due indizi progressivi.
 
-**Dichiara**: codice, abilità, lezione di riferimento, livelli supportati, codici di errore che può produrre.
+**Dichiara**: codice, abilità, lezione di riferimento, livelli supportati, codici di errore che può produrre; per un esercizio composto, anche le abilità che combina.
 
 **Regole**:
 
@@ -317,7 +328,15 @@ Codice TypeScript con uno schema fisso, che la sessione 1 traduce in tipi. Il ge
 - "Esercizio simile" = stesso generatore, seme nuovo, stesso livello.
 - Ogni generatore deve superare la verifica automatica (sezione 12) prima di entrare nell'app.
 
-**Livelli di difficoltà**, uguali per tutti i generatori: **1** = applicazione diretta, numeri semplici, uno o due passaggi; **2** = livello tipico di verifica e di TOL, più passaggi; **3** = casi particolari, parametri, più tecniche insieme, livello d'esame.
+**Livelli di difficoltà**, con lo stesso significato per tutti i generatori:
+
+- **1** = applicazione diretta, numeri semplici, uno o due passaggi;
+- **2** = livello tipico di verifica, più passaggi;
+- **3** = casi particolari, parametri, più tecniche insieme, livello d'esame;
+- **4 · TOL** = un quesito del TOL: si risolve senza calcolatrice in circa 2-3 minuti e ha almeno una di queste difficoltà: due abilità da combinare, una condizione nascosta, una stima, un testo da tradurre, cinque affermazioni da giudicare. Numeri puliti: la difficoltà è vedere la strada, non fare i conti;
+- **5 · sfida** = oltre il TOL: tre o più passaggi, oppure un parametro, oppure casi da distinguere, senza opzioni a cui appoggiarsi.
+
+I livelli 1-3 li hanno tutti i generatori delle abilità semplici; 4 e 5 sono facoltativi. Gli esercizi composti hanno i livelli da 2 a 5. Dal livello 4 ogni esercizio ha almeno quattro risposte sbagliate previste, per ogni seme.
 
 ### Dimostrazioni interattive
 
@@ -360,6 +379,7 @@ CALC calcolo · ALG algebra · COND condizioni e domini · DISEQ disequazioni ·
 - **Risposta scritta** (numero, espressione, intervallo): il motore confronta la risposta con quella giusta e, se non coincide, con tutte le risposte sbagliate previste. Se coincide con una di queste, l'errore è riconosciuto.
 - **Valore giusto in forma sbagliata**: registrato come FORMA.DECIMALE o FORMA.NON\_RICHIESTA.
 - **Nessuna corrispondenza**: registrato come NON\_CLASSIFICATO.
+- **Esercizio composto**: l'app dice anche in quale passaggio è nato l'errore e porta alla lezione di quel passaggio.
 - **Etichetta "distrazione"**: messa da Andrea dopo la risposta. L'errore conta per la padronanza, ma il diario lo tiene separato.
 
 ### Diario degli errori
@@ -624,13 +644,15 @@ Lo standard è rigoroso: **forma esatta per default**, e ogni esercizio dichiara
 
 | Tipo | Come risponde Andrea | Come si valuta |
 | --- | --- | --- |
-| Scelta multipla | Tocca un'opzione (4 o 5) | Opzione giusta; le sbagliate sono risposte sbagliate previste con codice di errore |
+| Scelta multipla | Tocca un'opzione (4 o 5; sempre 5 al livello 4 e nella simulazione) | Opzione giusta; le sbagliate sono risposte sbagliate previste con codice di errore |
 | Numero | Tastiera matematica | Valore esatto, o entro la tolleranza se è un'approssimazione |
 | Espressione | Tastiera matematica | Equivalenza con la risposta giusta più eventuali vincoli di forma |
 | Intervallo o insieme | Tastiera matematica, livello insiemi | Confronto di struttura: estremi, estremi inclusi o esclusi, unioni, periodo |
 | Matrice o vettore | Griglia di caselle | Elemento per elemento, in forma esatta |
 | Vero o falso | Due pulsanti | Diretto |
 | Riordino | Trascinamento dei passaggi | Ordine giusto (con eventuali passaggi fissi) |
+
+Al livello 4 l'esercizio si mostra sempre come scelta multipla a 5 opzioni, qualunque sia il suo tipo di risposta; al livello 5 si risponde sempre scrivendo.
 
 Nella simulazione TOL il numero di opzioni è quello del TOL vero, da verificare sulla Demo TOL del Politecnico.
 
@@ -706,7 +728,7 @@ Quattro livelli, mai percentuali (spingono a fissarsi sul numero): **nuovo, in a
 Cosa entra nel calcolo:
 
 - i risultati recenti contano più di quelli vecchi;
-- la difficoltà dell'esercizio (livello 1, 2, 3);
+- la difficoltà dell'esercizio (livelli da 1 a 5; il 4 e il 5 valgono come il 3);
 - gli indizi usati riducono il merito di una risposta giusta;
 - "Non lo so" conta come esercizio non riuscito;
 - le distrazioni contano come errori.
@@ -905,6 +927,7 @@ L'ordine lo decidono le dipendenze tecniche: ogni pezzo si costruisce solo quand
    - Finita quando: tutte le sezioni esistono e funzionano con i contenuti presenti, e l'app è installabile su iPhone e funziona offline.
 5. **Volume 1, Fondamenta.** Elenco delle lezioni, lezioni, generatori, flashcard, dimostrazioni dove servono, le cinque visualizzazioni del volume.
    - Finita quando: ogni modulo ha lezioni, abilità con generatori verificati e controllo "Lo so già".
+   - **5b. Esercizi composti e livelli 4-5** (`docs/COMPOSTI.md` nel repository): tutta prima della fase 6.
 6. **Volumi 2 e 3, in parallelo.** Teoria completa con dimostrazioni (da confrontare con un libro di testo), generatori, dimostrazioni interattive, le sei visualizzazioni.
    - Finita quando: come il Volume 1, più dimostrazioni interattive per i teoremi principali.
 7. **Sezione Test.** Simulazione TOL, mini-test, storico, analisi della penalità.
