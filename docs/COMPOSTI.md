@@ -340,3 +340,331 @@ Due esempi verificati di livello 4 su un'abilità sola:
 Esempio T3, livello 4 di `V1.M01.A03`. *In una città il 45% legge il giornale A, il 30% il B, il 15% il C; il 12% legge A e B, l'8% A e C, il 6% B e C, il 3% tutti e tre. Che percentuale non legge nessun giornale?* A. 33% (giusta); B. 36% `LOG.INCLUSIONE_ESCLUSIONE` (dimenticato chi li legge tutti e tre); C. 39% `LOG.INCLUSIONE_ESCLUSIONE` (tolto invece che aggiunto); D. 10% `STAT.EVENTI_NON_DISGIUNTI`; E. 67% `LOG.COMPLEMENTARE` (chi ne legge almeno uno).
 
 Esempio T4, livello 4 di `V1.M14.A05`. *12 persone hanno età media 25 anni. Ne arrivano altre 3 e l'età media diventa 27. L'età media delle 3 nuove è*: A. 35 (giusta: $15 \cdot 27 - 12 \cdot 25 = 105$, diviso 3); B. 29 `STAT.MEDIA_PONDERATA` ($\frac{25 + m}{2} = 27$); C. 8 `STAT.MEDIA_AGGIORNATA` (il vecchio numero di persone); D. 105 `STAT.MEDIA_AGGIORNATA` (il totale al posto della media); E. 135 `STAT.MEDIA_AGGIORNATA` (tutto il nuovo totale diviso per i nuovi).
+
+## 4. Codici
+
+### 4.1 Regole
+
+- **I livelli non sono codici.** Aggiungere il livello 4 o 5 a un generatore esistente non cambia il suo codice né gli esercizi dei livelli 1-3 (sezione 2.1); nei semi congelati si aggiungono righe, non se ne cambiano.
+- **Un'abilità composta è un'abilità come le altre**: codice `V{v}.M{nn}.A{nn}`, generatore `…g1`, padronanza propria, posto nel diario e nel ripasso. Così non cambia niente in `src/codici.ts`, nel registro dei tentativi né nel calcolo della padronanza.
+- **Non si inventano forme nuove di codice** (per esempio `TOL.01` o `V1.C01`): servirebbero tipi, controlli e una padronanza a parte, e un codice di forma nuova non si potrebbe più togliere.
+- **Niente varianti `.g2` per alzare la difficoltà**: una variante allena la stessa abilità con la stessa padronanza; per un'abilità sola basta il livello 4, per più abilità serve un'abilità composta.
+
+### 4.2 Proposta (D1 = a): modulo `V1.M15` «Verso il TOL: esercizi composti»
+
+Quindicesimo modulo del Volume 1, ultimo del binario. Sei lezioni brevi di strategia, dieci abilità composte. I codici diventano fissi quando Andrea approva questa scaletta (decisione D1); da lì la chat 3 la copia in `docs/SCALETTE.md`.
+
+| Lezione | Titolo · durata | Prerequisiti | Abilità |
+| --- | --- | --- | --- |
+| `V1.M15.L01` | Strategie per i quesiti a risposta multipla · 15 min (punteggio +1, −0,25, 0 e quando conviene rispondere; eliminare le opzioni; controesempi; sostituire un'opzione; controllo di plausibilità) | `V1.M01.L08`, `V1.M02.L02` | `A01` Deduzioni sui numeri |
+| `V1.M15.L02` | Condizioni nascoste: domini e disequazioni composte · 20 min | `V1.M08.L02`, `V1.M06.L06`, `V1.M06.L07`, `V1.M09.L07` | `A02` Domini composti; `A03` Disequazioni composte con esponenziali e logaritmi |
+| `V1.M15.L03` | Dal testo alle equazioni: percentuali, medie, età · 20 min | `V1.M03.L08`, `V1.M14.L05`, `V1.M07.L06` | `A04` Percentuali e proporzioni nei problemi; `A05` Medie nei problemi; `A06` Problemi che diventano equazioni o sistemi |
+| `V1.M15.L04` | Probabilità e conteggi nei problemi · 15 min | `V1.M13.L07`, `V1.M01.L03` | `A07` Probabilità e conteggi da un testo |
+| `V1.M15.L05` | Figure combinate e trigonometria · 20 min | `V1.M11.L07`, `V1.M11.L11`, `V1.M10.L13` | `A08` Geometria con più figure; `A09` Trigonometria nei problemi |
+| `V1.M15.L06` | Parametri · 15 min | `V1.M05.L08`, `V1.M04.L05` | `A10` Polinomi ed equazioni con un parametro |
+
+- Termini nuovi del glossario: nessuno (le lezioni usano i rimandi `[[…]]` ai termini dei moduli 1-14). Teoremi: nessuno.
+- Ogni generatore: `V1.M15.Ann.g1`, `lesson` = la lezione della tabella, `parts` = le abilità di base che combina (sezione 3), livelli 2-5.
+- Area di ogni abilità nella simulazione (sezione 5.3): `A01` logica; `A02`, `A03` funzioni; `A04` aritmetica; `A05`, `A07` statistica e probabilità; `A06`, `A10` algebra; `A08` geometria; `A09` trigonometria.
+- «Lo so già» di V1.M15: come gli altri moduli, `A01`-`A05` ai livelli 2, 2, 2, 3, 3.
+
+Perché un modulo nuovo: le famiglie attraversano più moduli e non hanno un posto naturale in uno solo; le lezioni di strategia hanno un posto; la padronanza dei moduli 1-14 non scende (un'abilità nuova «nuovo» abbasserebbe la media del modulo che la ospita); la padronanza del modulo V1.M15 diventa da sola l'indicatore «pronto per il TOL»; il mini-test del modulo (fase 7) è un piccolo TOL. Costo: il registro dei moduli, oggi fisso a 35 righe, passa a 36, e la specifica (sezione 2) cambia il programma del Volume 1.
+
+### 4.3 Alternativa (D1 = b): abilità in coda ai moduli esistenti
+
+| Famiglia | Codice | Ospitata da |
+| --- | --- | --- |
+| Deduzioni sui numeri | `V1.M01.A10` | lezione nuova `V1.M01.L09` |
+| Domini composti | `V1.M09.A08` | lezione nuova `V1.M09.L08` |
+| Disequazioni composte | `V1.M09.A09` | `V1.M09.L08` |
+| Percentuali e proporzioni | `V1.M03.A12` | lezione nuova `V1.M03.L10` |
+| Medie nei problemi | `V1.M14.A06` | lezione nuova `V1.M14.L06` |
+| Problemi → equazioni | `V1.M07.A07` | lezione nuova `V1.M07.L07` |
+| Probabilità da un testo | `V1.M13.A08` | lezione nuova `V1.M13.L08` |
+| Geometria con più figure | `V1.M11.A12` | lezione nuova `V1.M11.L12` |
+| Trigonometria nei problemi | `V1.M10.A14` | lezione nuova `V1.M10.L14` |
+| Parametri | `V1.M05.A09` | lezione nuova `V1.M05.L09` |
+
+Pro: il registro dei moduli non cambia, Teoria resta con 14 moduli. Contro: dieci scalette già approvate da modificare e dieci lezioni sparse; la padronanza di quei dieci moduli scende finché i composti sono «nuovo» (la media del modulo conta anche loro); prerequisiti incrociati scomodi (una lezione di V1.M09 che richiede V1.M06 e V1.M08); nessun indicatore unico «pronto per il TOL».
+
+## 5. Dove compaiono nell'app
+
+### 5.1 Teoria ed Esercizi
+
+- **Teoria**: V1.M15 è l'ultimo modulo del Volume 1, con le sue sei lezioni. Le lezioni avvisano dei prerequisiti mancanti come le altre.
+- **Esercizi**: si scelgono V1.M15 o le sue abilità come ogni altro argomento. La difficoltà mostra solo i livelli che l'abilità ha («automatica, 2, 3, 4 · TOL, 5 · sfida» per un composto; «automatica, 1, 2, 3, 4 · TOL» per un generatore con il livello 4).
+- **Ripasso misto con il livello 4**: scegliendo più moduli e il livello «4 · TOL» si ottiene un allenamento TOL senza cronometro; le abilità che non hanno il livello 4 restano fuori (se non ne resta nessuna, lo dice).
+- **Dopo una risposta sbagliata in un composto**: oltre al nome dell'errore, «l'errore è nel passaggio 2, il dominio» e un rimando alla lezione di quel passaggio; nella soluzione il passaggio è evidenziato.
+
+### 5.2 Oggi
+
+Nessuna fase nuova: cambia che cosa entra nelle fasi di oggi.
+
+- **Ripasso**: le abilità padroneggiate in scadenza si ripassano al livello 4 (dove c'è). È l'effetto più grande e immediato del piano.
+- **Lezione nuova**: le lezioni di V1.M15 entrano nel binario del Volume 1 dopo V1.M14, quindi Oggi le propone come le altre.
+- **Esercizi sulla lezione**: la rampa di difficoltà resta crescente ma dentro i livelli dell'abilità (per un composto 2 → 3 → 4).
+- **Punti deboli**: per un errore frequente, prima i generatori di base che lo dichiarano; un composto che lo dichiara entra solo se la sua lezione è completata (regola di idoneità, impalcatura I2).
+
+### 5.3 Simulazione TOL (fase 7)
+
+- 25 quesiti in 65 minuti, 5 opzioni, punteggio +1, −0,25, 0 (specifica, sezione 8).
+- Ogni quesito è al livello 4 del suo generatore; un generatore senza livello 4 può entrare al livello 3 solo se ha almeno quattro risposte sbagliate previste per quel seme (sennò resta fuori).
+- **Distribuzione proposta**, in proporzione ai capitoli del Politest (122 quesiti letti), da confrontare con la Demo TOL:
+
+| Area | Quesiti | Da dove |
+| --- | --- | --- |
+| Logica | 3 | V1.M01, V1.M15.A01 |
+| Aritmetica | 3 | V1.M02, V1.M03, V1.M15.A04 |
+| Algebra | 4 | V1.M04-M07, V1.M15.A06, A10 |
+| Funzioni | 4 | V1.M08, V1.M09, V1.M15.A02, A03 |
+| Geometria | 6 | V1.M11, V1.M12, V1.M15.A08 |
+| Trigonometria | 3 | V1.M10, V1.M15.A09 |
+| Statistica e probabilità | 2 | V1.M13, V1.M14, V1.M15.A05, A07 |
+
+- In ogni area, quando c'è, almeno un composto (circa un terzo dei quesiti in tutto). Due quesiti della stessa abilità non escono nella stessa prova.
+- Gli errori della simulazione entrano nel diario come gli altri; quelli dei composti con il passaggio in cui sono nati.
+
+### 5.4 Padronanza, diario, ripasso
+
+- **Padronanza** (Tu): i composti hanno la loro, nel modulo V1.M15; il livello del modulo V1.M15 è l'indicatore «pronto per il TOL» (sempre in parole, mai in percentuale). I tentativi di livello 4 sulle abilità di base contano per quelle abilità, con merito pieno.
+- **Diario**: un errore in un composto si conta sotto il suo codice, come oggi; la riga può dire anche in quale abilità è nato (ricavato dall'esercizio, sezione 6, I2). «Allenati su questo» segue la regola di idoneità.
+- **Fase 8** (strato adattivo): con l'abilità del passaggio sbagliato si potrà far ripassare subito l'abilità di base. Non serve ora: i dati per farlo ci sono già (generatore, livello e seme ridanno l'esercizio).
+
+## 6. Impalcatura: che cosa serve prima
+
+| | Che cosa | Dove | Chat |
+| --- | --- | --- | --- |
+| **I1** ⚙ | **Livelli 4 e 5.** Livelli da 1 a 5 (`schema.ts`, il controllo «i livelli ammessi sono 1, 2 e 3» di `generate.ts`, `verify.ts` con il controllo nuovo «dal livello 4 almeno quattro sbagliate per ogni seme»). Dati: `level` da 1 a 5 in `types.ts`, `DATA_VERSION` da 3 a 4 con il passo in `store.ts` e `migrate.ts` (nessun dato da trasformare) e il test che parte da dati della versione 3; validazione del backup. Padronanza: merito dei livelli 4 e 5, `startingLevel`, `nextAutoLevel`. App: scelta del livello in Esercizi e Practice, rampa di Oggi (`rampLevels` tenuta tra i livelli del generatore), ripasso misto, `ExerciseView` (livello 4 come scelta a 5 opzioni, D2), etichette. Un generatore di prova con i livelli 1-5. Specifica (2.5) e `REGOLE.md` | esercizi, dati, app | 1 |
+| **I2** ⚙ | **Campi dei composti.** `GeneratorDefinition.parts` (abilità combinate, anche nell'indice leggero); `ExpectedWrong.part` e `step` facoltativi; `verify.ts` controlla che `part` stia tra le `parts` e `step` tra i passaggi; `ExerciseView` dice il passaggio e rimanda alla lezione dell'abilità; regola di idoneità per le scelte automatiche. Il registro dei tentativi **non cambia**: `part` si ricava rigenerando l'esercizio | esercizi, moduli, app | 2 |
+| **I3** ⚙ | **Tabella dei segni su un dominio** (per esempio $x > 0$): opzione nuova di `signTable`, rispettata da `solutionFromSigns` e `signStudySteps`, con i test. Serve a `V1.M15.A03` (fratte con un logaritmo) | motore | 2 |
+| **I4** | **Modulo V1.M15**: scaletta in `docs/SCALETTE.md`, `src/moduli/index.ts` da 35 a 36 righe, `src/moduli/v1/m15.ts`, programma rigenerato, `test/contenuti/volume1.test.ts` (M01-M14 come oggi; M15 controllato a parte finché non è completo), specifica sezione 2 | moduli, contenuti, test | 3 |
+| **I5** | **Strumenti comuni dei composti**: `src/generatori/comuni/composti.ts` (pezzi, passaggi raggruppati per pezzo, errore iniettato in un pezzo e propagato, `part` e `step` riempiti) e le funzioni spostate dai generatori di V1.M08 e V1.M09 senza cambiarne le estrazioni; `REGOLE.md`, sezione nuova «Come scrivere un composto» e riga nella tabella dei generatori di riferimento | generatori | 4 |
+| **I6** | **Voci nuove del catalogo** (tabella 3.0): ognuna nella chat che la usa per prima, con la riga nella specifica, il controllo in `scripts/verifica-esempi-errori.py` e il numero di voci aggiornato | errori | 7, 8, 9, 13, 15 |
+| I7 | *Facoltativa, dopo*: figure e grafici nel testo e nelle opzioni degli esercizi (quesiti «quale di questi grafici», geometria con la figura). Si aggancia alla fase 6, punto 3 (grafici statici nelle soluzioni) | motore, app | — |
+
+Rischio da tenere d'occhio: ogni livello in più aggiunge 2.000 semi di verifica per generatore, e il controllo su GitHub dura già 10-16 minuti. La chat 5 misura il tempo dopo i primi livelli 4; se cresce troppo, una chat ⚙ divide i test in gruppi paralleli (senza ridurre i semi).
+
+## 7. Piano delle chat
+
+In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più frequente (funzioni) come riferimento, poi le altre famiglie e i livelli 4 alternati, la simulazione appena ogni area ha i suoi quesiti di livello 4. Ogni chat aggiorna `STATO.md` e la colonna «Stato» qui sotto. Una chat che finisce la capacità a metà lascia scritto in `STATO.md` dove è arrivata: la chat dopo riprende con lo stesso messaggio.
+
+| # | Chat | Modello | Impegno | Dopo | Stato |
+| --- | --- | --- | --- | --- | --- |
+| 1 | ⚙ Impalcatura dei livelli 4 e 5 (I1) | Claude Opus 5.6 | alto | risposte a D1-D3 | da fare |
+| 2 | ⚙ Campi dei composti e tabella dei segni su un dominio (I2, I3) | Claude Opus 5.6 | alto | 1 | da fare |
+| 3 | Modulo V1.M15: scaletta, struttura, lezione L01 (I4) | Claude Sonnet 5.6 | alto | 2 | da fare |
+| 4 | Generatore di riferimento dei composti: `V1.M15.A02` Domini composti, strumenti comuni, lezione L02 (I5) | Claude Fable 5.2 | alto | 3 | da fare |
+| 5 | Livello 4 di V1.M09 e V1.M06 (riferimento per il livello 4) | Claude Opus 5.6 | alto | 1 | da fare |
+| 6 | `V1.M15.A03` Disequazioni composte con esponenziali e logaritmi | Claude Sonnet 5.6 | alto | 4 | da fare |
+| 7 | `V1.M15.A04` Percentuali e `A05` Medie, lezione L03 | Claude Sonnet 5.6 | alto | 4 | da fare |
+| 8 | `V1.M15.A08` Geometria con più figure e `A09` Trigonometria nei problemi, lezione L05 | Claude Opus 5.5 | alto | 4 | da fare |
+| 9 | `V1.M15.A01` Deduzioni sui numeri, lezione L01 con l'abilità | Claude Opus 5.6 | alto | 4 | da fare |
+| 10 | Livello 4 di V1.M03 e V1.M02 | Claude Sonnet 5.6 | alto | 5 | da fare |
+| 11 | Fase 7, parte 1: simulazione TOL | Claude Opus 5.6 | alto | 1-10 | da fare |
+| 12 | `V1.M15.A07` Probabilità e conteggi da un testo, lezione L04 | Claude Sonnet 5.6 | alto | 4 | da fare |
+| 13 | `V1.M15.A06` Problemi → equazioni e `A10` Parametri, lezione L06; chiusura di V1.M15 | Claude Sonnet 5.6 | alto | 7 | da fare |
+| 14 | Livello 4 di V1.M05 e V1.M04 | Claude Sonnet 5.6 | alto | 5 | da fare |
+| 15 | Livello 4 di V1.M10 | Claude Sonnet 5.6 | alto | 5 | da fare |
+| 16 | Livello 4 di V1.M11 e V1.M12 | Claude Opus 5.5 | alto | 5 | da fare |
+| 17 | Livello 4 di V1.M13, V1.M14 e V1.M01 | Claude Sonnet 5.6 | alto | 5 | da fare |
+| 18 | Livello 4 di V1.M07 e V1.M08 | Claude Sonnet 5.6 | alto | 5 | da fare |
+
+Perché questi modelli: le chat ⚙ toccano schema, dati e app insieme (Opus 5.6); il generatore di riferimento dei composti fissa lo schema che tutti gli altri copieranno, come i riferimenti della sessione 3 (Fable 5.2); geometria e deduzioni hanno le verifiche più delicate (Opus); le altre seguono un riferimento già scritto (Sonnet 5.6, come i generatori del Volume 1).
+
+### Messaggi da incollare
+
+Ogni messaggio va in una chat nuova del Progetto Compasso. Le istruzioni del Progetto fanno già collegare il repository, leggere `REGOLE.md` e `STATO.md`, salvare dopo ogni parte e rispondere in italiano.
+
+**Chat 1**
+```
+Compasso, impalcatura dei livelli 4 e 5 (⚙).
+Repository: andremwebdev/compasso. Leggi REGOLE.md, STATO.md e docs/COMPOSTI.md (sezioni 2, 5, 6 punto I1 e 8). Dalla specifica: sezioni 0, 3, 4, 7 e 9.
+
+Compito: aggiungi i livelli 4 «TOL» e 5 «sfida» come descritti in COMPOSTI.md, sezione 2, seguendo le decisioni di Andrea della sezione 8 (se una manca, usa l'opzione consigliata e annotalo in STATO.md). Nessun generatore vero riceve ancora i livelli nuovi: prova tutto con un generatore di prova con i livelli 1-5.
+- Schema, creazione e verifica: livelli da 1 a 5; dal livello 4 almeno quattro risposte sbagliate previste per ogni seme.
+- Dati: livello da 1 a 5 nel registro, versione dei dati 4 con il passo di conversione e il suo test, backup.
+- Padronanza e difficoltà automatica: merito 1 per i livelli 4 e 5; abilità padroneggiate al livello 4 dove esiste; livello sempre tra quelli che l'abilità ha (Esercizi, Practice, Oggi, ripasso misto).
+- Interfaccia: solo i livelli dell'abilità, con i nomi «4 · TOL» e «5 · sfida»; il livello 4 mostrato come dice la decisione D2.
+- Specifica: le righe della tabella 2.5 di COMPOSTI.md, tranne il modulo V1.M15 e la simulazione; anche nella copia del Progetto, se puoi. REGOLE.md aggiornato.
+I livelli 1-3 di tutti i generatori non cambiano: i semi congelati restano identici.
+
+Finito quando: typecheck, build e test verdi in locale e su GitHub; un dato della versione 3 si apre con la 4; STATO.md e la riga 1 del piano in COMPOSTI.md aggiornati.
+```
+
+**Chat 2**
+```
+Compasso, campi dei composti e tabella dei segni su un dominio (⚙).
+Repository: andremwebdev/compasso. Leggi REGOLE.md, STATO.md e docs/COMPOSTI.md (sezioni 3.0, 5 e 6, punti I2 e I3). Dalla specifica: sezioni 4, 5 e 7; docs/ARCHITETTURA.md solo per la tabella dei segni.
+
+Compito:
+- I2: `parts` nel generatore e nell'indice leggero; `part` e `step` facoltativi nelle risposte sbagliate previste, controllati da verify; dopo una risposta sbagliata riconosciuta in un composto, l'app dice il passaggio e rimanda alla lezione dell'abilità; regola di idoneità per Oggi, ripasso misto automatico e «Allenati su questo». Il registro dei tentativi non cambia. Prova con un generatore composto di prova.
+- I3: tabella dei segni ristretta a un dominio (per esempio x > 0), rispettata dalla soluzione e dai passaggi, con i test del motore.
+- Specifica (righe della tabella 2.5 su generatori ed errori) e REGOLE.md.
+
+Finito quando: typecheck, build e test verdi in locale e su GitHub; STATO.md e la riga 2 del piano in COMPOSTI.md aggiornati.
+```
+
+**Chat 3**
+```
+Compasso, modulo V1.M15 «Verso il TOL»: scaletta, struttura e lezione L01.
+Repository: andremwebdev/compasso. Leggi REGOLE.md («Come scrivere una lezione»), STATO.md, docs/COMPOSTI.md (sezioni 4, 5 e 6, punto I4) e docs/SCALETTE.md (Volume 1). Dalla specifica: sezioni 2, 3 e 4.
+
+Compito:
+- Copia in docs/SCALETTE.md la scaletta di V1.M15 di COMPOSTI.md, sezione 4.2 (approvata da Andrea con la decisione D1; se D1 è «b», fermati: questo messaggio non vale).
+- Registra il modulo (registro da 35 a 36 righe, file del modulo, programma rigenerato), aggiorna la specifica (sezione 2) e i test del Volume 1: M01-M14 controllati come oggi, M15 a parte finché non è completo.
+- Scrivi la lezione V1.M15.L01 «Strategie per i quesiti a risposta multipla», con `abilita: []` e domande lampo scritte a mano (l'abilità A01 arriva con il suo generatore). Esempi solo con numeri tuoi, verificati.
+
+Finito quando: typecheck, build e test verdi in locale e su GitHub; la lezione si apre dall'app; STATO.md e la riga 3 del piano aggiornati.
+```
+
+**Chat 4**
+```
+Compasso, generatore di riferimento dei composti: V1.M15.A02 «Domini composti».
+Repository: andremwebdev/compasso. Leggi REGOLE.md («Come aggiungere un generatore», «Come replicare un generatore»), STATO.md e docs/COMPOSTI.md (sezioni 3.0, 3.1 e 6, punto I5). Dalla specifica: sezioni 4, 5 e 7. Tieni aperti src/generatori/v1/m09/a05-g1.ts e src/generatori/v1/m08/a02-g1.ts.
+
+Compito:
+- Strumenti comuni dei composti in src/generatori/comuni/composti.ts; sposta in comuni le funzioni di V1.M08.A02 e V1.M09.A05 che servono, senza cambiare le loro estrazioni (i semi congelati devono restare identici).
+- Il generatore V1.M15.A02.g1, livelli 2-5, come in COMPOSTI.md 3.1: errori su più passaggi con `part` e `step`, almeno quattro sbagliate dal livello 4; gli esempi C1, C2 e C3 devono uscire (con questi o altri numeri). Ricalcolo con sympy dal testo mostrato (300 semi per livello, script fuori dal repository).
+- La lezione V1.M15.L02, che dichiara A02 (A03 arriva dopo), con le domande lampo del generatore ai due livelli più bassi.
+- REGOLE.md: «Come scrivere un composto» e la riga del riferimento nella tabella.
+
+Finito quando: verifica automatica senza problemi né avvisi, test verdi in locale e su GitHub, STATO.md e la riga 4 del piano aggiornati.
+```
+
+**Chat 5**
+```
+Compasso, livello 4 dei generatori di V1.M09 e V1.M06.
+Repository: andremwebdev/compasso. Leggi REGOLE.md, STATO.md e docs/COMPOSTI.md (sezioni 2, 3.0, 3.1 «Catene di sostituzione» e 3.5). Dalla specifica: sezioni 4, 7 e 8.
+
+Compito: aggiungi il livello 4 ai generatori di V1.M09 e V1.M06 della tabella 3.5, in ordine di stella (★ prima). Ogni livello 4 è un ramo nuovo: i livelli 1-3 e i loro semi congelati non cambiano. Almeno quattro sbagliate per ogni seme; l'esempio T1 deve poter uscire da V1.M09.A02. Ricalcolo con sympy dal testo mostrato. Scrivi in REGOLE.md «Come aggiungere il livello 4 a un generatore» (sei il riferimento per le chat dopo) e misura quanto dura il controllo su GitHub prima e dopo.
+
+Finito quando: verifica senza problemi né avvisi, test verdi in locale e su GitHub, STATO.md e la riga 5 del piano aggiornati (con i generatori fatti, se non sono tutti).
+```
+
+**Chat 6**
+```
+Compasso, V1.M15.A03 «Disequazioni composte con esponenziali e logaritmi».
+Repository: andremwebdev/compasso. Leggi REGOLE.md («Come scrivere un composto»), STATO.md e docs/COMPOSTI.md (sezione 3.1). Dalla specifica: sezioni 4, 5 e 7. Tieni aperti src/generatori/v1/m15/a02-g1.ts e src/generatori/v1/m09/a07-g1.ts.
+
+Compito: il generatore V1.M15.A03.g1, livelli 2-5, come in COMPOSTI.md (esempi C4, C5, C6), con la tabella dei segni su un dominio; aggiungi A03 alla lezione V1.M15.L02 con le sue domande lampo. Ricalcolo con sympy dal testo mostrato.
+
+Finito quando: verifica senza problemi né avvisi, test verdi in locale e su GitHub, STATO.md e la riga 6 del piano aggiornati.
+```
+
+**Chat 7**
+```
+Compasso, V1.M15.A04 «Percentuali e proporzioni» e V1.M15.A05 «Medie» nei problemi, lezione L03.
+Repository: andremwebdev/compasso. Leggi REGOLE.md («Come scrivere un composto», «Catalogo degli errori»), STATO.md e docs/COMPOSTI.md (sezioni 3.0 e 3.2). Dalla specifica: sezioni 4, 5 e 7.
+
+Compito: le voci nuove CALC.RAPPORTO_PARTE_TUTTO e LOG.DATI_INSUFFICIENTI (prima controlla che non esistano con un altro nome); i generatori V1.M15.A04.g1 e A05.g1, livelli 2-5 (esempi C7 e C8); la lezione V1.M15.L03 «Dal testo alle equazioni», che dichiara A04 e A05 (A06 arriva dopo). Ricalcolo dal testo mostrato. Se la capacità non basta, A05 passa alla chat dopo: scrivilo in STATO.md.
+
+Finito quando: verifica senza problemi né avvisi, test verdi in locale e su GitHub, STATO.md e la riga 7 del piano aggiornati.
+```
+
+**Chat 8**
+```
+Compasso, V1.M15.A08 «Geometria con più figure» e V1.M15.A09 «Trigonometria nei problemi», lezione L05.
+Repository: andremwebdev/compasso. Leggi REGOLE.md («Come scrivere un composto», trappole di V1.M11), STATO.md e docs/COMPOSTI.md (sezioni 3.0 e 3.2). Dalla specifica: sezioni 4, 5 e 7.
+
+Compito: le voci nuove GEO.RAGGIO_DIAMETRO e LOG.RISPOSTA_IMPLAUSIBILE (prima controlla i doppioni); i generatori V1.M15.A08.g1 e A09.g1, livelli 2-5 (esempi C10 e C11), con verifica per coordinate; la lezione V1.M15.L05. Ricalcolo dal testo mostrato.
+
+Finito quando: verifica senza problemi né avvisi, test verdi in locale e su GitHub, STATO.md e la riga 8 del piano aggiornati.
+```
+
+**Chat 9**
+```
+Compasso, V1.M15.A01 «Deduzioni sui numeri».
+Repository: andremwebdev/compasso. Leggi REGOLE.md (scelta multipla scritta a mano, «Come scrivere un composto»), STATO.md e docs/COMPOSTI.md (sezioni 3.0, 3.3 e 3.4). Dalla specifica: sezioni 4, 5, 7 e 8. Tieni aperti src/generatori/v1/m01/a08-g1.ts e src/generatori/comuni/conditions.ts.
+
+Compito: la voce nuova LOG.DA_UN_ESEMPIO (prima controlla i doppioni); il generatore V1.M15.A01.g1, livelli 2-5 (esempio C12), con la verità di ogni affermazione ricalcolata provando i numeri (famiglie parametriche e casi limite, mai scritta a mano); A01 nella lezione V1.M15.L01 con le sue domande lampo. Controlla che la risposta giusta non sia sempre la stessa forma di frase.
+
+Finito quando: verifica senza problemi né avvisi, test verdi in locale e su GitHub, STATO.md e la riga 9 del piano aggiornati.
+```
+
+**Chat 10**
+```
+Compasso, livello 4 dei generatori di V1.M03 e V1.M02.
+Repository: andremwebdev/compasso. Leggi REGOLE.md («Come aggiungere il livello 4 a un generatore»), STATO.md e docs/COMPOSTI.md (sezioni 2, 3.0 e 3.5). Dalla specifica: sezioni 4 e 7.
+
+Compito: il livello 4 ai generatori di V1.M03 e V1.M02 della tabella 3.5, ★ prima; livelli 1-3 e semi congelati identici; almeno quattro sbagliate per ogni seme; ricalcolo dal testo mostrato.
+
+Finito quando: verifica senza problemi né avvisi, test verdi in locale e su GitHub, STATO.md e la riga 10 del piano aggiornati.
+```
+
+**Chat 11**
+```
+Compasso, fase 7 parte 1: simulazione TOL.
+Repository: andremwebdev/compasso. Leggi REGOLE.md, STATO.md e docs/COMPOSTI.md (sezione 5.3). Dalla specifica: sezioni 3 («Test»), 7 e 8.
+
+Compito: la simulazione nella sezione Test: 25 quesiti in 65 minuti con il cronometro, composizione per aree come in COMPOSTI.md 5.3 (livello 4, oppure 3 con almeno quattro sbagliate), 5 opzioni, segnalino «dubbio», navigazione avanti e indietro, punteggio +1, −0,25, 0 con il totale × 2,6, analisi a fine prova (aree, tempi, strategia della penalità), tentativi nel registro con il contesto «simulazione». Aggiorna la sezione 8 della specifica con la composizione. Mini-test e storico restano alla parte 2.
+
+Finito quando: una simulazione completa si fa dal telefono simulato in Chrome, punteggio e analisi controllati dai test, tutto verde su GitHub, STATO.md e la riga 11 del piano aggiornati.
+```
+
+**Chat 12**
+```
+Compasso, V1.M15.A07 «Probabilità e conteggi da un testo», lezione L04.
+Repository: andremwebdev/compasso. Leggi REGOLE.md («Come scrivere un composto», trappole di V1.M13), STATO.md e docs/COMPOSTI.md (sezione 3.2). Dalla specifica: sezioni 4, 5 e 7.
+
+Compito: il generatore V1.M15.A07.g1, livelli 2-5 (esempio C9), con verifica contando su una popolazione costruita regione per regione; la lezione V1.M15.L04. Ricalcolo dal testo mostrato.
+
+Finito quando: verifica senza problemi né avvisi, test verdi in locale e su GitHub, STATO.md e la riga 12 del piano aggiornati.
+```
+
+**Chat 13**
+```
+Compasso, V1.M15.A06 «Problemi che diventano equazioni o sistemi» e V1.M15.A10 «Parametri»; chiusura di V1.M15.
+Repository: andremwebdev/compasso. Leggi REGOLE.md («Come scrivere un composto», trappole di V1.M07), STATO.md e docs/COMPOSTI.md (sezioni 3.2 e 3.3). Dalla specifica: sezioni 3, 4, 5 e 7.
+
+Compito: la voce nuova LOG.ALTRA_DOMANDA (prima controlla i doppioni); i generatori V1.M15.A06.g1 e A10.g1, livelli 2-5 (esempi C13 e C14); A06 nella lezione L03; la lezione V1.M15.L06. Poi chiudi il modulo: V1.M15 controllato come gli altri in test/contenuti/volume1.test.ts e «Lo so già» di V1.M15 nel test di test/app/ripasso.test.ts. Se la capacità non basta, A10 e la chiusura passano alla chat dopo: scrivilo in STATO.md.
+
+Finito quando: verifica senza problemi né avvisi, test verdi in locale e su GitHub, STATO.md e la riga 13 del piano aggiornati.
+```
+
+**Chat 14, 15, 16, 17, 18** (stesso messaggio, cambiano i moduli e il numero della riga)
+```
+Compasso, livello 4 dei generatori di <MODULI>.
+Repository: andremwebdev/compasso. Leggi REGOLE.md («Come aggiungere il livello 4 a un generatore» e le trappole dei moduli), STATO.md e docs/COMPOSTI.md (sezioni 2, 3.0 e 3.5). Dalla specifica: sezioni 4 e 7.
+
+Compito: il livello 4 ai generatori di <MODULI> della tabella 3.5, ★ prima; livelli 1-3 e semi congelati identici; almeno quattro sbagliate per ogni seme; ricalcolo dal testo mostrato. <NOTA>
+
+Finito quando: verifica senza problemi né avvisi, test verdi in locale e su GitHub, STATO.md e la riga <N> del piano aggiornati.
+```
+
+| Chat | `<MODULI>` | `<NOTA>` |
+| --- | --- | --- |
+| 14 | V1.M05 e V1.M04 | — |
+| 15 | V1.M10 | Decidi se serve la voce COND.AUSILIARIA_IMPOSSIBILE (COMPOSTI.md 3.0) e, se serve, aggiungila; l'esempio T2 deve poter uscire da V1.M10.A10. |
+| 16 | V1.M11 e V1.M12 | Le verifiche di geometria con le coordinate, come in V1.M11. |
+| 17 | V1.M13, V1.M14 e V1.M01 | Gli esempi T3 e T4 devono poter uscire da V1.M01.A03 e V1.M14.A05. |
+| 18 | V1.M07 e V1.M08 | — |
+
+## 8. Decisioni
+
+### 8.1 Domande per Andrea
+
+**D1 · Dove vivono i composti (codici fissi, cambia il programma).**
+- **a) Modulo nuovo `V1.M15` «Verso il TOL» (consigliata).** Conseguenze: il registro dei moduli passa da 35 a 36 e la specifica aggiunge un modulo al Volume 1; sei lezioni di strategia nel binario; la padronanza dei moduli 1-14 non cambia; V1.M15 diventa l'indicatore «pronto per il TOL». Approvi anche la scaletta della sezione 4.2 (o la correggi).
+- b) Abilità in coda ai moduli esistenti (sezione 4.3). Conseguenze: nessun modulo nuovo, ma dieci scalette approvate da cambiare, la padronanza di dieci moduli scende finché i composti sono nuovi, nessun indicatore unico.
+
+**D2 · Come si risponde al livello 4 in Esercizi e in Oggi.**
+- **a) Sempre scelta multipla a 5 opzioni, come al TOL (consigliata).** Allena anche a eliminare le opzioni e a controllarle; il livello 5 resta a risposta scritta, per non appoggiarsi alle opzioni.
+- b) Risposta scritta come gli altri livelli; le opzioni solo nella simulazione. Più rigoroso, ma il livello 4 diventa solo «un livello 3 più difficile» e non allena la forma del TOL.
+- c) Un interruttore nelle impostazioni («livello 4 a scelta multipla»), con a) come valore iniziale. Un'impostazione in più da costruire e provare.
+
+**D3 · Quando farlo rispetto alla fase 6 (Volumi 2 e 3).**
+- **a) Prima questo piano, poi la fase 6 (consigliata se il TOL è entro qualche mese).** Le chat 1-11 portano livelli 4, composti principali e simulazione.
+- b) Alternare una chat di questo piano e una della fase 6.
+- c) Prima la fase 6. Il TOL aspetta.
+- Per scegliere conta la data del TOL: in quale sessione pensi di farlo?
+
+### 8.2 Scelte prese seguendo la sezione 0 della specifica (da rivedere)
+
+1. Livello 4 = TOL, livello 5 = sfida, facoltativi; composti con i livelli 2-5; dal livello 4 almeno quattro sbagliate per ogni seme (sezione 2.1).
+2. Merito dei livelli 4 e 5 uguale al 3 (1); soglie della padronanza invariate; abilità padroneggiate che partono dal livello 4 (sezioni 2.2 e 2.3).
+3. Le opzioni tipiche del TOL «non è possibile rispondere» e «è notte» diventano errori del catalogo (`LOG.DATI_INSUFFICIENTI`, `LOG.RISPOSTA_IMPLAUSIBILE`), al più una per esercizio, invece di opzioni senza codice: resta valida la regola «ogni opzione sbagliata ha il suo codice».
+4. Un errore per risposta sbagliata, anche nei composti; due errori insieme danno `NON_CLASSIFICATO` (sezione 3.0).
+5. Il passaggio e l'abilità in cui nasce l'errore non si salvano nel registro: si ricavano rigenerando l'esercizio (sezione 6, I2). Nessun cambio dei dati oltre al livello.
+6. Oggi non ha fasi nuove; i composti entrano nelle scelte automatiche solo dopo la loro lezione (sezione 5.2).
+7. Distribuzione della simulazione per aree in proporzione al Politest, da confrontare con la Demo TOL (sezione 5.3).
+8. Livello 5 dei generatori esistenti: non previsto per ora; si aggiunge solo dove il livello 4 lascia spazio, in una chat apposta.
