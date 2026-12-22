@@ -64,6 +64,17 @@ export function generatorsOfLesson(lesson: PlannedLesson): GeneratorInfo[] {
   return generators.filter((generator) => skills.includes(generator.skill));
 }
 
+/**
+ * Regola di idoneità (docs/COMPOSTI.md, sezioni 5 e 6): nelle scelte automatiche (Oggi, ripasso misto
+ * con la difficoltà automatica, «Allenati su questo») un esercizio composto entra solo se la sua lezione
+ * è completata, o coperta da «Lo so già». Gli altri generatori entrano sempre; quello che Andrea sceglie
+ * di persona non passa da qui.
+ */
+export function eligibleGenerators(pool: readonly GeneratorInfo[]): GeneratorInfo[] {
+  const known = knownModules();
+  return pool.filter((generator) => generator.parts === undefined || lessonCovered(generator.lesson, known));
+}
+
 /** Il primo generatore di un'abilità (di norma l'unico). */
 export const generatorOfSkill = (skill: SkillCode): GeneratorInfo | undefined => generators.find((generator) => generator.skill === skill);
 

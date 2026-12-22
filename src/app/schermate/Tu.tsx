@@ -12,7 +12,7 @@ import { errorCategories, findError, type ErrorCategory } from "../../errori";
 import { generatorInfos as generators } from "../../generatori";
 import { BackButton, Choice, GroupTitle, MasteryBadge, Tabs } from "../componenti/Common";
 import { RichText } from "../componenti/RichText";
-import { generatorOfSkill, groupLevel, isWritten, lessonTitle } from "../programma";
+import { eligibleGenerators, generatorOfSkill, groupLevel, isWritten, lessonTitle } from "../programma";
 import {
   attempts, backupInfo, currentData, dataProblem, dataStore, days, lessonProgress, masteries, open, replaceAllData, saveBackupInfo, saveSettings, settings,
   today,
@@ -450,7 +450,7 @@ export function DiaryScreen() {
 
 function DiaryCard({ entry }: { entry: DiaryEntry }) {
   const error = findError(entry.code);
-  const trainers = generators.filter((g) => g.errors.includes(entry.code as (typeof g.errors)[number]));
+  const trainers = eligibleGenerators(generators.filter((g) => g.errors.includes(entry.code as (typeof g.errors)[number])));
   const reference = error?.reference ?? "";
   const lessonRef = isWritten(reference) ? reference : null;
   const moduleRef = findModule(reference) ? reference : null;

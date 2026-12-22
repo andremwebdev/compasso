@@ -1530,6 +1530,24 @@ p {
   font-weight: 700;
 }
 
+.steps .step-wrong {
+  padding: var(--s-2) var(--s-3);
+  border-left: 4px solid var(--sbagliato);
+  background: var(--sbagliato-fondo);
+}
+
+.step-wrong-label {
+  display: block;
+  margin-bottom: var(--s-1);
+  color: var(--sbagliato);
+  font-size: var(--testo-minimo);
+  font-weight: 700;
+}
+
+.verdict-lesson {
+  margin-bottom: var(--s-3);
+}
+
 .verdict {
   margin: var(--s-1) 0 var(--s-4);
   padding: var(--s-3) var(--s-4);

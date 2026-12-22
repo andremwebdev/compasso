@@ -14,7 +14,7 @@ import { Choice, GroupTitle, Tabs } from "../componenti/Common";
 import { difficultyOptions, levelLabel, withDifficulty, type Difficulty } from "../difficolta";
 import { allProofs } from "../ripasso/cards";
 import { DRILL_MODES } from "../ripasso/drill";
-import { generatorsOfModule, isWritten, knownModules, lessonCovered, lessonTitle } from "../programma";
+import { eligibleGenerators, generatorsOfModule, isWritten, knownModules, lessonCovered, lessonTitle } from "../programma";
 import { open, reviews, today, type PracticeItem, type PracticePlan } from "../state";
 import { knownCheckPlan } from "./checks";
 
@@ -205,7 +205,11 @@ function MixedReview({ modules }: { modules: readonly { code: ModuleCode; title:
   const [chosen, setChosen] = useState<ReadonlySet<ModuleCode>>(new Set());
   const [quantity, setQuantity] = useState(10);
   const [difficulty, setDifficulty] = useState<Difficulty>("auto");
-  const pool = modules.filter((m) => chosen.has(m.code)).flatMap((m) => generatorsOfModule(m.code));
+  const all = modules.filter((m) => chosen.has(m.code)).flatMap((m) => generatorsOfModule(m.code));
+  // Con la difficoltà automatica sceglie l'app: i composti aspettano la loro lezione. Con un livello
+  // fisso (il «4 · TOL» per allenarsi al test) sceglie Andrea, ed entrano tutti.
+  const pool = difficulty === "auto" ? eligibleGenerators(all) : all;
+  const waiting = pool.length < all.length;
   // Un livello che nessuna abilità dei moduli scelti ha: lo si dice, invece di cambiarlo di nascosto.
   const missing = difficulty !== "auto" && chosen.size >= 2 && withDifficulty(pool, difficulty).length === 0;
   return (
@@ -237,12 +241,13 @@ function MixedReview({ modules }: { modules: readonly { code: ModuleCode; title:
       <button
         type="button"
         class="button button-primary"
-        disabled={chosen.size < 2 || missing}
+        disabled={chosen.size < 2 || missing || pool.length === 0}
         onClick={() => startPlan({ title: "Ripasso misto", items: seriesItems(pool, quantity, difficulty), endless: false, context: "esercizi", lesson: null, check: null })}
       >
         Inizia il ripasso misto
       </button>
       {chosen.size < 2 && <p class="muted">Scegli almeno due moduli.</p>}
+      {waiting && <p class="muted">Gli esercizi composti entrano dopo aver completato la loro lezione, oppure se scegli tu il livello.</p>}
       {missing && <p class="muted">Nessuna abilità dei moduli scelti ha il livello {levelLabel(difficulty)}.</p>}
     </div>
   );

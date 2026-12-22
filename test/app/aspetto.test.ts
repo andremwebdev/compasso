@@ -50,6 +50,8 @@ const TEXT_PAIRS: readonly (readonly [string, string])[] = [
   ["blu", "def-fondo"],
   ["blu", "dim-fondo"],
   ["blu", "teo-fondo"],
+  // Il rimando alla lezione dentro il riquadro «Sbagliata» (composti).
+  ["blu", "sbagliato-fondo"],
   ["arancio", "carta"],
   ["arancio", "carta-alta"],
   ["arancio", "teo-fondo"],

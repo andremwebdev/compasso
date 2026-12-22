@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "preact/hooks";
-import { skillOf } from "../../codici";
+import { skillOf, type SkillCode } from "../../codici";
+import { lessonOfSkill, skillText } from "../../contenuti/programma";
 import type { AttemptContext } from "../../dati";
 import { findError, UNCLASSIFIED } from "../../errori";
 import { choiceOptions, evaluateResponse, orderingStart, shownAsChoice, type Evaluation, type Exercise, type Response } from "../../esercizi";
@@ -11,7 +12,8 @@ import { setToInequalityLatex, setToLatex } from "../../motore/sets";
 import { keyboardFor } from "../risposta/levels";
 import { rightPlaces } from "../risposta/ordering";
 import { fieldKindOf, previewText } from "../risposta/preview";
-import { markDistraction, newId, recordAttempt } from "../state";
+import { generatorOfSkill, isWritten, lessonTitle } from "../programma";
+import { markDistraction, newId, open, recordAttempt } from "../state";
 import { AnswerEditor } from "./AnswerEditor";
 import { ReorderList } from "./ReorderList";
 import { RichText } from "./RichText";
@@ -346,11 +348,15 @@ export function ExerciseView({ exercise, context, preferChoice = false, onSimila
 
           {showSteps && (
             <ol class="steps" aria-label="Soluzione passo passo">
-              {exercise.steps.map((step, index) => (
-                <li key={index}>
-                  <RichText text={step.text} />
-                </li>
-              ))}
+              {exercise.steps.map((step, index) => {
+                const wrongHere = done.evaluation.outcome === "wrong" && done.evaluation.step === index + 1;
+                return (
+                  <li key={index} class={wrongHere ? "step-wrong" : undefined}>
+                    {wrongHere && <span class="step-wrong-label">Qui nasce l'errore</span>}
+                    <RichText text={step.text} />
+                  </li>
+                );
+              })}
             </ol>
           )}
         </>
@@ -360,6 +366,37 @@ export function ExerciseView({ exercise, context, preferChoice = false, onSimila
         {exercise.generator} · livello {exercise.level} · seme {exercise.seed}
       </p>
     </article>
+  );
+}
+
+/**
+ * In un esercizio composto: il passaggio in cui è nato l'errore, l'abilità a cui appartiene e il rimando
+ * alla sua lezione (specifica, sezione 5). Niente se la risposta sbagliata prevista non lo dice.
+ */
+function WrongPlace({ part, step }: { part: SkillCode | undefined; step: number | undefined }) {
+  if (part === undefined && step === undefined) return null;
+  const lesson = part ? (lessonOfSkill(part)?.code ?? generatorOfSkill(part)?.lesson) : undefined;
+  const skill = part ? (generatorOfSkill(part)?.title ?? skillText(part) ?? part) : null;
+  return (
+    <>
+      <p>
+        L'errore nasce {step === undefined ? "in questa abilità" : `nel passaggio ${step} della soluzione`}
+        {skill && (
+          <>
+            : <strong>{skill}</strong>
+          </>
+        )}
+        .
+      </p>
+      {lesson &&
+        (isWritten(lesson) ? (
+          <button type="button" class="button verdict-lesson" onClick={() => open({ kind: "lesson", code: lesson }, "teoria")}>
+            Rivedi «{lessonTitle(lesson)}»
+          </button>
+        ) : (
+          <p class="muted">La lezione «{lessonTitle(lesson)}» è in arrivo.</p>
+        ))}
+    </>
   );
 }
 
@@ -394,6 +431,7 @@ function Verdict({ evaluation }: { evaluation: Evaluation }) {
           {entry ? (
             <>
               <p class="verdict-error">Errore riconosciuto: {entry.name}</p>
+              <WrongPlace part={evaluation.part} step={evaluation.step} />
               <RichText text={entry.explanation} />
               <RichText text={`Esempio: ${entry.example}`} class="verdict-example" />
             </>

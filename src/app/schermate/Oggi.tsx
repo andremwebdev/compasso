@@ -12,7 +12,7 @@ import { generatorInfos as generators, type GeneratorInfo } from "../../generato
 import { Choice, GroupTitle } from "../componenti/Common";
 import { ExerciseSeries } from "../componenti/ExerciseSeries";
 import { CLOSING_PHASE, exerciseCount, PHASE_NAMES, phaseMinutes, rampLevels, reviewPlan, trackForToday } from "../oggi/plan";
-import { generatorOfSkill, generatorsOfLesson, generatorsOfModule, isWritten, lessonState, lessonTitle, nextLessonOfTrack } from "../programma";
+import { eligibleGenerators, generatorOfSkill, generatorsOfLesson, generatorsOfModule, isWritten, lessonState, lessonTitle, nextLessonOfTrack } from "../programma";
 import {
   attempts, backupInfo, dataLoaded, days, lessonProgress, masteries, open, recordDay, reviews, saveTodaySession, settings, today, todaySession, type PracticeItem,
 } from "../state";
@@ -38,10 +38,10 @@ function hasLessonInProgress(track: TrackId): boolean {
 /** Ripasso: flashcard in scadenza e un esercizio per ogni abilità in scadenza (difficoltà automatica). */
 function reviewContent(budget: number): { cards: string[]; items: PracticeItem[] } {
   const cards = dueFlashcards();
-  const skills = dueSkills(masteries.value, today()).flatMap((m) => {
+  const skills = eligibleGenerators(dueSkills(masteries.value, today()).flatMap((m) => {
     const generator = generatorOfSkill(m.skill);
     return generator ? [generator] : [];
-  });
+  }));
   const plan = reviewPlan(budget, cards.length, skills.length);
   return { cards: cards.slice(0, plan.cards), items: skills.slice(0, plan.exercises).map((g) => ({ generator: g.code, level: "auto" })) };
 }
@@ -56,7 +56,7 @@ function lessonExercises(session: TodaySession, budget: number): PracticeItem[] 
   const lesson = session.lesson;
   if (lesson && lessonProgress.value[lesson]?.completed) {
     const planned = findPlannedLesson(lesson);
-    const pool = [...new Set([...(planned ? generatorsOfLesson(planned) : []), ...generators.filter((g) => g.lesson === lesson)])];
+    const pool = eligibleGenerators([...new Set([...(planned ? generatorsOfLesson(planned) : []), ...generators.filter((g) => g.lesson === lesson)])]);
     if (pool.length > 0) return Array.from({ length: n }, (_, i) => {
       // La rampa è una sola per tutta la fase; ogni abilità la percorre dentro i suoi livelli.
       const generator = pool[i % pool.length] as GeneratorInfo;
@@ -68,19 +68,25 @@ function lessonExercises(session: TodaySession, budget: number): PracticeItem[] 
   const completed = lessonsOfVolume(track)
     .filter((l) => lessonProgress.value[l.code]?.completed)
     .sort((a, b) => (lessonProgress.value[b.code]?.completedAt ?? "").localeCompare(lessonProgress.value[a.code]?.completedAt ?? ""));
-  let pool = completed.flatMap((l) => generatorsOfLesson(l));
-  if (pool.length === 0) pool = (findVolume(track)?.modules ?? []).flatMap((m) => generatorsOfModule(m.code));
+  let pool = eligibleGenerators(completed.flatMap((l) => generatorsOfLesson(l)));
+  if (pool.length === 0) pool = eligibleGenerators((findVolume(track)?.modules ?? []).flatMap((m) => generatorsOfModule(m.code)));
   return Array.from({ length: pool.length === 0 ? 0 : n }, (_, i) => ({ generator: (pool[i % pool.length] as GeneratorInfo).code, level: "auto" as const }));
 }
 
-/** Punti deboli: esercizi dai generatori che producono gli errori di concetto più frequenti del diario. */
+/**
+ * Punti deboli: esercizi dai generatori che producono gli errori di concetto più frequenti del diario.
+ * Il primo esercizio su ogni errore viene da un generatore di base, se c'è; dal secondo entrano anche i
+ * composti (solo quelli con la lezione completata).
+ */
 function weakExercises(budget: number): PracticeItem[] {
   const pools = weakestErrors(attempts.value, new Date(), 3)
-    .map((code) => generators.filter((g) => g.errors.includes(code as (typeof g.errors)[number])))
+    .map((code) => eligibleGenerators(generators.filter((g) => g.errors.includes(code as (typeof g.errors)[number]))))
     .filter((pool) => pool.length > 0);
   if (pools.length === 0) return [];
   return Array.from({ length: exerciseCount(budget) }, (_, i) => {
-    const pool = pools[i % pools.length] ?? [];
+    const all = pools[i % pools.length] ?? [];
+    const base = all.filter((g) => g.parts === undefined);
+    const pool = i < pools.length && base.length > 0 ? base : all;
     const generator = pool[Math.floor(Math.random() * pool.length)] as GeneratorInfo;
     return { generator: generator.code, level: "auto" as const };
   });
