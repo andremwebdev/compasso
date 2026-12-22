@@ -165,7 +165,7 @@ Fasi 1, 2 e 3 della specifica (sezione 13) complete e riviste.
   - `REGOLE.md`: «Come scrivere un composto» e riga nella tabella dei riferimenti. «Lo so già» sistemato (decisione 309).
 - **Problemi con percentuali e medie** (chat 7 della fase 5b, 22 dicembre 2026): `V1.M15.A04.g1` e `V1.M15.A05.g1`, livelli 2-5, verifica automatica senza problemi né avvisi; 300 semi per livello ricalcolati con Python e sympy **dal testo mostrato** (2.400 esercizi, nessuna differenza; script fuori dal repository). Gli esempi C7 (seme 92) e C8 (seme 19516) di `docs/COMPOSTI.md` escono con le stesse risposte sbagliate.
   - Comuni nuovi: `word-problems.ts` (problemi con testo: catena che si ferma quando la risposta c'è, «non si può dire», opzioni a parole, articoli davanti alle percentuali) e `percentages.ts` (conti spostati da `V1.M03.A10.g1`: 1.000 semi per livello confrontati per intero, esercizi identici).
-  - Lezione `V1.M15.L03` «Dal testo alle equazioni» (`abilita: [V1.M15.A04, V1.M15.A05]`, `D03`, `F05`, `F06`): conti rifatti con Python; percorsa in Chrome a 414 e 320 px, nessuno scorrimento orizzontale. **La chat 13 aggiunge `A06`**, ma la durata è già 19 minuti su 20: vedi decisione 315.
+  - Lezione `V1.M15.L03` «Dal testo alle equazioni» (`abilita: [V1.M15.A04, V1.M15.A05]`, `D03`, `F05`, `F06`): conti rifatti con Python; percorsa in Chrome a 414 e 320 px, nessuno scorrimento orizzontale. **La chat 13 aggiunge `A06`**, e la lezione può superare i 20 minuti («Decisioni di Andrea», punto 10).
   - Due errori nuovi nel catalogo, aggiunti anche alla specifica del Progetto. `REGOLE.md`: «Problemi con un testo».
 - **Livello 4 «TOL» di V1.M09 e V1.M06** (chat 5 della fase 5b, 22 dicembre 2026): tutti e nove i generatori della tabella 3.5 di `docs/COMPOSTI.md`, `V1.M09.A01`, `A02`, `A04`, `A06`, `A07` e `V1.M06.A03`, `A04`, `A06`, `A07`. Verifica automatica senza problemi né avvisi, almeno quattro sbagliate per ogni seme; 300 semi per generatore ricalcolati con sympy **dal testo mostrato**, opzioni comprese (2.700 esercizi, nessuna differenza; script fuori dal repository). Livelli 1-3 identici: 400 semi per livello confrontati per intero, passaggi compresi. Nessun codice nuovo nel catalogo.
   - Forme: confronti «quale è vera» e ordine di quattro potenze (`A01`); $4^x - 2^{x + 1} - 8 = 0$ e $2^x - 2^{3 - x} = 2$ (`A02`; l'esempio T1 esce con le sue quattro sbagliate, per esempio al seme 12); $7^{2 - 2\log_7 x}$ (`A04`); $2\log(x + 1) = \log(22 - 2x)$ e $\ln^2 x = \ln x^2$ (`A06`); $\log_{\frac12}(x^2 - 2x) \ge -3$ (`A07`); $x^3 \le x^4$ (`V1.M06.A03`); $x + \frac6x \ge 5$ e $\frac1x < 2$ (`V1.M06.A04`); $\sqrt{x^2 - 4} \le x + 2$ (`V1.M06.A06`); $|2x - 1| > |x + 2|$, $1 < |x - 2| \le 3$, $5 - |x - 2| > 3$ (`V1.M06.A07`).
@@ -372,6 +372,11 @@ Prese in chat sulle domande aperte; da eseguire nelle sessioni indicate, non anc
 7. **Modulo nuovo `V1.M15` «Verso il TOL: esercizi composti»**, con la scaletta di `docs/COMPOSTI.md`, sezione 4.2, approvata: i codici sono fissi. Fatto (chat 3).
 8. **Livello 4 «TOL» sempre a scelta multipla con 5 opzioni; livello 5 «sfida» sempre a risposta scritta.** Fatto (chat 1).
 9. **Tutta la fase 5b prima dei Volumi 2 e 3.** Andrea proverà il TOL sia nella prima sia nella seconda finestra: se la prima si avvicina, la simulazione (chat 11) si anticipa subito dopo la chat 5.
+
+*22 dicembre 2026, per la chat 13 (A06 nella lezione V1.M15.L03)*
+
+10. **V1.M15.L03 può superare i 20 minuti**: A06 si aggiunge lì, senza accorciare la lezione e senza spostare l'abilità. Vale solo per L03. Oggi il controllo rifiuta una durata sopra 20 (`MAX_MINUTES` in `src/contenuti/formato/parse.ts`): la chat 13 prevede l'eccezione per questa lezione, con il suo test, e scrive la durata vera.
+11. **«Non si può dire» deve essere a volte la risposta giusta**: lo fa il livello 4 di A06, con il verdetto «servono altri dati».
 
 ## Decisioni da rivedere
 
@@ -782,8 +787,8 @@ Prese seguendo la sezione 0 della specifica, dove il testo non decide. Il numero
 311. Le abilità combinate cambiano un po' rispetto a `docs/COMPOSTI.md`: in A04 c'è anche `V1.M14.A03` (la media semplice di due percentuali è l'errore più naturale); in A05 manca `V1.M07.A06`, perché nessun errore di quella abilità dava numeri credibili.
 312. `CALC.RAPPORTO_PARTE_TUTTO` e `LOG.DATI_INSUFFICIENTI` non hanno `part`: sono errori di lettura del testo, spiegati in L03, e «Torna alla lezione» porta lì.
 313. Errori in più rispetto al progetto: in A04 `ALG.COEFFICIENTE_INVERTITO`, `CALC.SEGNO_TRASPORTO`, `CALC.DIVISIONE_FRAZIONI`, `CALC.REGOLA_SEGNI`, `STAT.MEDIA_PONDERATA`; in A05 `CALC.SEGNO_TRASPORTO`. Al livello 4 di A04 non ci sono i prezzi in due valute né «è aumentato più del 10%?»: al loro posto rapporto tra due gruppi, percentuale complessiva e prodotto di due variazioni (incasso, area, stipendio).
-314. In A04 e A05 «non si può dire» è **sempre sbagliata**. La lezione avverte che a volte è giusta, ma Andrea potrebbe imparare a scartarla sempre: conviene che il livello 4 di A06 (chat 13, il verdetto «servono altri dati») la dia anche come risposta giusta.
-315. **Da guardare nella chat 13**: L03 dura già 19 minuti e deve accogliere A06. O si accorcia (la parte sulle tre variazioni e quella sul numero dei dati sono le prime candidate), o A06 passa a un'altra lezione, che però cambia la scaletta approvata.
+314. In A04 e A05 «non si può dire» è **sempre sbagliata**. La lezione avverte che a volte è giusta, ma Andrea potrebbe imparare a scartarla sempre. **Deciso da Andrea**: in A06 a volte è quella giusta (punto 11).
+315. L03 dura già 19 minuti e deve accogliere A06. **Deciso da Andrea**: può sforare i 20 minuti (punto 10).
 
 *Livello 4 di V1.M09 e V1.M06 (22 dicembre 2026)*
 

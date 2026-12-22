@@ -618,7 +618,7 @@ Finito quando: verifica senza problemi né avvisi, test verdi in locale e su Git
 Compasso, V1.M15.A06 «Problemi che diventano equazioni o sistemi» e V1.M15.A10 «Parametri»; chiusura di V1.M15.
 Repository: andremwebdev/compasso. Leggi REGOLE.md («Come scrivere un composto», trappole di V1.M07), STATO.md e docs/COMPOSTI.md (sezioni 3.2 e 3.3). Dalla specifica: sezioni 3, 4, 5 e 7.
 
-Compito: la voce nuova LOG.ALTRA_DOMANDA (prima controlla i doppioni); i generatori V1.M15.A06.g1 e A10.g1, livelli 2-5 (esempi C13 e C14); A06 nella lezione L03; la lezione V1.M15.L06. Poi chiudi il modulo: V1.M15 controllato come gli altri in test/contenuti/volume1.test.ts e «Lo so già» di V1.M15 nel test di test/app/ripasso.test.ts. Se la capacità non basta, A10 e la chiusura passano alla chat dopo: scrivilo in STATO.md.
+Compito: la voce nuova LOG.ALTRA_DOMANDA (prima controlla i doppioni); i generatori V1.M15.A06.g1 e A10.g1, livelli 2-5 (esempi C13 e C14); al livello 4 di A06 «non si può dire» è a volte la risposta giusta; A06 nella lezione L03, che può superare i 20 minuti (STATO.md, «Decisioni di Andrea», punti 10 e 11); la lezione V1.M15.L06. Poi chiudi il modulo: V1.M15 controllato come gli altri in test/contenuti/volume1.test.ts e «Lo so già» di V1.M15 nel test di test/app/ripasso.test.ts. Se la capacità non basta, A10 e la chiusura passano alla chat dopo: scrivilo in STATO.md.
 
 Finito quando: verifica senza problemi né avvisi, test verdi in locale e su GitHub, STATO.md e la riga 13 del piano aggiornati.
 ```
