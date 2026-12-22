@@ -527,6 +527,11 @@ Vale tutto quello che c'è in «Come aggiungere» e «Come replicare un generato
 - L'errore di lettura del testo (`CALC.RAPPORTO_PARTE_TUTTO`, `LOG.DATI_INSUFFICIENTI`) non ha `part`: porta alla lezione del composto.
 - `verify` rilegge il valore da quello che si vede (`shownValue`) e lo rimette in una popolazione vera. Il test usa `checkRecognition` (`test/generatori/v1/m15/problemi.ts`).
 
+**Disequazioni composte** (`V1.M15.A03.g1`). Lo stato contiene il segno di ogni fattore già studiato (zero e verso), e `fromSigns` ricava la soluzione dalla tabella dei segni ristretta al dominio: ogni svista è uno zero, un verso, un ruolo o un dominio cambiato. Con l'incognita ausiliaria la tabella si fa in $t$, e un pezzo a parte riporta gli intervalli alla $x$ (`backToX`).
+
+- Due fattori con il verso sbagliato danno la stessa risposta (il segno opposto del prodotto), qualunque sia il codice: `distinct` ne tiene uno solo, quindi quelle sviste valgono come una quando si contano le quattro sbagliate.
+- Lo zero di una svista può cadere sullo zero dell'altro fattore: la risposta sbagliata diventa $\mathbb{R}$ o un punto isolato. Si scarta nell'estrazione (`hasTwoZeros`).
+
 **Trappole emerse con `V1.M15.A02`**
 
 - $\log_{\frac12} 2x + 2$ si legge male: un argomento senza parentesi seguito da una somma si evita scegliendo i numeri (con lo zero in $0$ la pendenza è $\pm1$).
