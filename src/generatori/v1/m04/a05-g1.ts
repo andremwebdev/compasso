@@ -1,12 +1,14 @@
 // V1.M04.A05.g1 — Regola di Ruffini e teorema del resto.
 //
-// Tre forme, una per livello:
+// Una forma per livello, tre al livello 4:
 // - livello 1: il resto della divisione di P(x) per x + b, senza dividere (teorema del resto: R = P(−b));
 //   risposta un numero;
 // - livello 2: il quoziente della divisione con Ruffini per x − a, con un grado mancante nel dividendo;
 //   risposta un'espressione ridotta (vincolo `expanded`);
 // - livello 3: il valore del parametro k per cui P(x) è divisibile per x + b (teorema di Ruffini:
 //   P(−b) = 0, un'equazione di primo grado in k); risposta un numero.
+// - livello 4 «TOL» (risposta un numero): il valore di k che dà un resto assegnato, diverso da zero; il k per
+//   cui le divisioni per x − a e x − b hanno lo stesso resto; esponenti grandi, divisi per x + 1 (il resto, o k).
 //
 // All'indietro: a livello 1 e 2 si scelgono il numero a e il quoziente (coefficienti interi); a livello 3
 // si sceglie k e si calcola il termine noto perché P(a) = 0.
@@ -17,11 +19,12 @@
 // - CALC.REGOLA_SEGNI: (−2)³ preso positivo nella sostituzione, oppure un prodotto della tabella di
 //   Ruffini con il segno sbagliato;
 // - ALG.GRADO_MANCANTE: Ruffini sui coefficienti senza lo zero del grado mancante;
-// - CALC.SEGNO_TRASPORTO: da α + βk = 0 ricavato k = α/β invece di −α/β.
+// - CALC.SEGNO_TRASPORTO: da α + βk = 0 ricavato k = α/β invece di −α/β; al livello 4 anche il resto portato
+//   dall'altra parte senza cambiare segno.
 //
 // Verifica: con il motore (upEval, ruffini, upDivMod) si ricalcola dal polinomio del testo.
 
-import { defineGenerator, exact, type ExerciseDraft, type GeneratorContext } from "../../../esercizi";
+import { defineGenerator, exact, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext } from "../../../esercizi";
 import type { ErrorCode } from "../../../errori";
 import { upolyToExpr } from "../../../motore/algebra/expand";
 import { upDivMod, upEval, upMul, upoly, type UPoly } from "../../../motore/algebra/upoly";
@@ -296,19 +299,193 @@ function draftOf(model: Model): ExerciseDraft {
   }
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+interface TolModel {
+  readonly kind: "assigned" | "same" | "big";
+  /** Il polinomio, con il valore di k al suo posto. */
+  readonly p: UPoly;
+  /** Il grado del termine con k; −1 se k non c'è (si chiede il resto). */
+  readonly at: number;
+  /** Gli zeri dei divisori: uno, oppure due («same»). */
+  readonly roots: readonly number[];
+}
+
+/** α + β·k: il valore del polinomio in un punto. */
+interface Line {
+  readonly alpha: Rational;
+  readonly beta: Rational;
+}
+
+/** Uno sbaglio nelle potenze di un numero negativo: pari negative, oppure la potenza dispari di grado dato (o tutte) positiva. */
+type PowerSlip = "even" | { readonly odd: number | "all" } | null;
+
+function lineAt({ p, at }: TolModel, root: number, slip: PowerSlip = null): Line {
+  let [alpha, beta] = [Rational.ZERO, Rational.ZERO];
+  p.forEach((c, e) => {
+    let power = Rational.of(root).pow(e);
+    if (root < 0 && e > 1) {
+      if (slip === "even" && e % 2 === 0) power = power.neg();
+      if (slip && slip !== "even" && e % 2 === 1 && (slip.odd === "all" || slip.odd === e)) power = power.abs();
+    }
+    if (e === at) beta = power;
+    else alpha = alpha.add(c.mul(power));
+  });
+  return { alpha, beta };
+}
+
+const remainderOf = (model: TolModel): Rational => evaluate(model.p, Rational.of(model.roots[0] as number));
+
+/** La risposta a partire dai valori del polinomio negli zeri dei divisori (giusti o sbagliati). */
+function answerFrom(model: TolModel, lines: readonly Line[]): Rational | null {
+  const [first, second] = lines as [Line, Line | undefined];
+  if (model.at < 0) return first.alpha;
+  const beta = second ? first.beta.sub(second.beta) : first.beta;
+  const target = second ? second.alpha : remainderOf(model);
+  return beta.isZero() ? null : target.sub(first.alpha).div(beta);
+}
+
+function tolWrongs(model: TolModel): ExpectedWrong<Expr>[] {
+  const { roots, at, p } = model;
+  const from = (slip: PowerSlip, sign: 1 | -1 = 1): Rational | null => answerFrom(model, roots.map((root) => lineAt(model, sign * root, slip)));
+  const right = answerFrom(model, roots.map((root) => lineAt(model, root))) as Rational;
+  const slips: (readonly [ErrorCode, Rational | null])[] = [
+    [SIGN_ROOT, from(null, -1)],
+    [MINUS_POWER, from("even")],
+  ];
+  if (model.kind === "big") for (let e = p.length - 1; e > 1; e--) if (e % 2 === 1 && !(p[e] as Rational).isZero()) slips.push([SIGNS, from({ odd: e })]);
+  slips.push([SIGNS, from({ odd: "all" })]);
+  if (at >= 0) {
+    // Il resto (o il secondo valore) passa dall'altra parte senza cambiare segno; oppure sbaglia l'ultimo passaggio.
+    const lines = roots.map((root) => lineAt(model, root));
+    const target = lines[1] ? lines[1].alpha : remainderOf(model);
+    const beta = lines[1] ? (lines[0] as Line).beta.sub(lines[1].beta) : (lines[0] as Line).beta;
+    slips.splice(1, 0, [TRANSPORT, target.isZero() ? null : target.add((lines[0] as Line).alpha).neg().div(beta)]);
+    slips.push([TRANSPORT, right.neg()]);
+  }
+  const clean = (v: Rational | null): v is Rational => v !== null && v.abs().cmp(40) <= 0 && v.d <= 6n && v.mul(Number(v.d)).abs().cmp(60) <= 0;
+  return distinctWrongExpressions(num(right), slips.map(([error, value]) => (clean(value) ? { error, value: num(value) } : null)));
+}
+
+function drawTol(rng: Rng_, kind: TolModel["kind"]): TolModel | null {
+  if (kind === "big") {
+    // Potenze di −1: il segno è tutto. Un esponente pari, due dispari, un termine noto.
+    const even = 2 * rng.int(4, 15);
+    const [odd1, odd2] = rng.sample([5, 7, 9, 11, 13, 15, 17, 19, 21, 25], 2) as [number, number];
+    const coefficients = Array.from({ length: Math.max(even, odd1, odd2) + 1 }, () => 0);
+    coefficients[0] = nz(rng, 9);
+    coefficients[even] = nz(rng, 4);
+    coefficients[odd1] = nz(rng, 4);
+    coefficients[odd2] = nz(rng, 4);
+    const at = rng.bool(0.4) ? -1 : rng.pick([even, odd1]);
+    // Il primo coefficiente si scrive positivo, salvo che sia k.
+    if (at !== coefficients.length - 1 && (coefficients[coefficients.length - 1] as number) < 0) return null;
+    return { kind, p: upoly(...coefficients), at, roots: [-1] };
+  }
+  const at = rng.pick([1, 2, 2]);
+  const coefficients = [nz(rng, 9), nz(rng, 5), nz(rng, 5), rng.pick([1, 1, 2, 3])];
+  coefficients[at] = nz(rng, 7);
+  const roots = kind === "assigned" ? [-rng.int(1, 3)] : rng.sample([-3, -2, -1, 1, 2, 3], 2);
+  if (kind === "same" && (roots[0] as number) + (roots[1] as number) === 0) return null;
+  return { kind, p: upoly(...coefficients), at, roots };
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["assigned", "assigned", "same", "same", "big", "big"] as const);
+  for (;;) {
+    const model = drawTol(rng, kind);
+    if (!model) continue;
+    const remainder = remainderOf(model);
+    if (remainder.abs().cmp(30) > 0 || (kind === "assigned" && remainder.isZero())) continue;
+    // Nel terzo grado con due divisori k si ricava dai due resti: deve venire quello scelto, e i resti uguali.
+    if (kind === "same") {
+      const right = answerFrom(model, model.roots.map((root) => lineAt(model, root)));
+      if (!right || !right.isInteger() || right.isZero() || right.abs().cmp(12) > 0) continue;
+      const solved: TolModel = { ...model, p: upoly(...model.p.map((c, e) => (e === model.at ? right : c))) };
+      if (tolWrongs(solved).length >= TOL_WRONG) return solved;
+      continue;
+    }
+    if (tolWrongs(model).length >= TOL_WRONG) return model;
+  }
+}
+
+function tolDraft(model: TolModel): ExerciseDraft {
+  const { kind, p, at, roots } = model;
+  const polynomial = `$${at < 0 ? L(p) : toLatex(parametricExpr(p, at))}$`;
+  const [first, second] = roots as [number, number | undefined];
+  const right = answerFrom(model, roots.map((root) => lineAt(model, root))) as Rational;
+  const answer = { kind: "number", correct: num(right), wrong: tolWrongs(model), mode: exact } as const;
+  const lineLatex = (root: number): string => {
+    const { alpha, beta } = lineAt(model, root);
+    const kTerm = beta.eq(1) ? k : beta.eq(-1) ? neg(k) : mul(num(beta), k);
+    return toLatex(alpha.isZero() ? kTerm : add(kTerm, num(alpha)));
+  };
+  // «1k» si scrive «k».
+  const substitution = (root: number): string => substitutionLatex(p, Rational.of(root), at).replace(/(^|[^0-9])1k/g, "$1k");
+  const signNote = "Con un numero negativo, l'esponente pari dà un risultato positivo e quello dispari negativo.";
+
+  if (second !== undefined) {
+    return {
+      prompt: `Dividendo ${polynomial} per $${divisorLatex(first)}$ e per $${divisorLatex(second)}$ si ottiene lo stesso resto. Allora $k$ vale:`,
+      answer,
+      steps: [
+        { text: `**Passo 1.** Per il teorema del resto i due resti sono $P(${first})$ e $P(${second})$: non serve dividere.` },
+        { text: `**Passo 2.** Il primo resto. ${first < 0 ? `${signNote} ` : ""}$$P(${first}) = ${substitution(first)} = ${lineLatex(first)}$$` },
+        { text: `**Passo 3.** Il secondo resto. ${first > 0 ? `${signNote} ` : ""}$$P(${second}) = ${substitution(second)} = ${lineLatex(second)}$$` },
+        { text: `**Passo 4.** I resti sono uguali: si risolve l'equazione in $k$. $$${lineLatex(first)} = ${lineLatex(second)}$$ $$k = ${n$(right)}$$` },
+      ],
+      hints: ["Per avere il resto di una divisione per $x - a$ non serve fare la divisione.", `I due resti sono $P(${first})$ e $P(${second})$: calcolali lasciando $k$ com'è, poi scrivi che sono uguali.`],
+    };
+  }
+  const remainder = remainderOf(model);
+  const divisor = `$${divisorLatex(first)}$`;
+  const theorem = `**Passo 1.** Per il teorema del resto, il resto della divisione per ${divisor} è $P(${first})$.`;
+  if (at < 0) {
+    return {
+      prompt: `Il resto della divisione di ${polynomial} per ${divisor} è:`,
+      answer,
+      steps: [{ text: `${theorem} Con esponenti così grandi dividere è impensabile, sostituire è immediato.` }, { text: `**Passo 2.** ${signNote} $$P(${first}) = ${substitution(first)} = ${n$(right)}$$` }],
+      hints: ["Con questi esponenti la divisione è lunghissima: quale teorema dà il resto senza farla?", `Sostituisci $${first}$ a $x$: quanto vale $(-1)^n$ con $n$ pari? E con $n$ dispari?`],
+    };
+  }
+  const zero = remainder.isZero();
+  return {
+    prompt: zero ? `Il polinomio ${polynomial} è divisibile per ${divisor}. Allora $k$ vale:` : `Il resto della divisione di ${polynomial} per ${divisor} è $${n$(remainder)}$. Allora $k$ vale:`,
+    answer,
+    steps: [
+      { text: `${theorem}${zero ? " Divisibile vuol dire resto zero." : ""}` },
+      { text: `**Passo 2.** Si sostituisce, lasciando $k$ com'è. ${signNote} $$P(${first}) = ${substitution(first)} = ${lineLatex(first)}$$` },
+      { text: `**Passo 3.** Il resto deve essere $${n$(remainder)}$. $$${lineLatex(first)} = ${n$(remainder)} \\quad\\Longrightarrow\\quad k = ${n$(right)}$$` },
+    ],
+    hints: ["Quale teorema lega il resto della divisione per $x - a$ al valore del polinomio?", `Sostituisci $${first}$ a $x$ e scrivi che il risultato è uguale al resto${zero ? ", cioè a zero" : ""}: ottieni un'equazione in $k$.`],
+  };
+}
+
+/** Le divisioni fatte davvero (upDivMod), con il k della risposta messo nel polinomio. */
+function verifyTol(exercise: Exercise, model: TolModel): boolean {
+  const { answer } = exercise;
+  if (answer.kind !== "number" || answer.correct.kind !== "num") return false;
+  const value = answer.correct.value;
+  const p = model.at < 0 ? model.p : upoly(...model.p.map((c, e) => (e === model.at ? value : c)));
+  const remainders = model.roots.map((root) => upDivMod(p, upoly(-root, 1)).remainder[0] ?? Rational.ZERO);
+  if (model.at < 0) return (remainders[0] as Rational).eq(value);
+  return (remainders[0] as Rational).eq(remainders[1] ?? remainderOf(model));
+}
+
 export default defineGenerator({
   code: "V1.M04.A05.g1",
   skill: "V1.M04.A05",
   lesson: "V1.M04.L05",
   title: "Regola di Ruffini e teorema del resto",
-  levels: [1, 2, 3],
+  levels: [1, 2, 3, 4],
   errors: [SIGN_ROOT, MINUS_POWER, SIGNS, MISSING, TRANSPORT],
   limits: { maxInteger: 100, maxDenominator: 27 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   // Verifica indipendente, con le funzioni del motore: il resto è il resto della divisione (upDivMod); il
   // quoziente moltiplicato per x − a, più il resto P(a), ridà P; con k trovato, P(a) = 0.
   verify: (exercise) => {
     const { answer } = exercise;
+    if (exercise.level === 4) return verifyTol(exercise, buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)));
     const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
     const divisor = upoly(-model.a, 1);
     switch (model.kind) {

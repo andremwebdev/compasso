@@ -1,6 +1,6 @@
 // V1.M04.A09.g1 — Frazioni algebriche: condizioni di esistenza e semplificazione.
 //
-// Due forme di esercizio:
+// Due forme di esercizio, con risposta scritta ai livelli 1-3 e a scelta (`choice`) al livello 4:
 // - «C.E.»: le condizioni di esistenza di una frazione algebrica; risposta un insieme (i reali tolti gli
 //   zeri del denominatore);
 // - «semplifica»: la frazione semplificata; risposta un'espressione con il vincolo `reducedFraction`.
@@ -13,7 +13,8 @@
 // - ALG.SEGNI_FATTORI: gli zeri presi con il segno sbagliato (x + 2 ≠ 0 letto x ≠ 2); un trinomio
 //   scomposto con i segni sbagliati; due fattori opposti (3 − x e x − 3) semplificati come uguali, senza −1;
 // - ALG.SEMPLIFICAZIONE_ADDENDI: tolto lo stesso addendo sopra e sotto (x² con x²);
-// - ALG.QUADRATO_BINOMIO: x² − r² scomposto come (x − r)², prima di semplificare.
+// - ALG.QUADRATO_BINOMIO: x² − r² scomposto come (x − r)², prima di semplificare;
+// - ALG.SOMMA_QUADRATI (livello 4): x² + q² trattato come se si annullasse in q e −q.
 //
 // Livello 1: C.E. con il denominatore di secondo grado; semplificazione con un raccoglimento e una
 //   differenza di quadrati.
@@ -21,11 +22,16 @@
 //   annulla (x² + b); semplificazione tra trinomi.
 // Livello 3: fattori opposti (3 − x) con un trinomio, due lettere (x² − xy)/(x² − y²), C.E. con il
 //   denominatore in parte scomposto e un fattore scritto r − x.
+// Livello 4 «TOL», la condizione che la semplificazione nasconde:
+//   - la frazione semplificata **con** le sue condizioni: la stessa espressione con le condizioni lette dopo aver
+//     semplificato è un'opzione sbagliata;
+//   - un'uguaglianza tra la frazione e la sua forma semplificata: per quali numeri non vale.
+//   Una scomposizione sbagliata del denominatore si porta dietro anche le condizioni sbagliate.
 //
 // Verifica: con il motore, l'insieme risposta contiene un punto se e solo se il denominatore del testo
 // lì non vale zero (provati gli zeri e punti vicini); la frazione semplificata è equivalente a quella del testo.
 
-import { defineGenerator, type ExerciseDraft, type GeneratorContext } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type Exercise, type ExerciseDraft, type GeneratorContext } from "../../../esercizi";
 import type { ErrorCode } from "../../../errori";
 import { equivalent } from "../../../motore/equivalence/equivalence";
 import { simplify } from "../../../motore/algebra/simplify";
@@ -34,8 +40,10 @@ import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { setContains, setToLatex, type SolutionSet } from "../../../motore/sets";
 import { domainOf, expandedSide, flipTrinomial, K, lin, linOpposite, sideExpr, simplifyFraction, squaresInsteadOfDifference, X, Y, zerosOf, type Side } from "../../comuni/fractions";
+import { rationalAt } from "../../comuni/exact";
 import { polyEq, polyExpr, polyNeg, polySub, type Mono, type Poly } from "../../comuni/monomials";
-import { distinctWrongExpressions, distinctWrongSets, type WrongCandidate } from "../../comuni/wrong";
+import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
+import { distinctWrong, distinctWrongExpressions, distinctWrongSets, type WrongCandidate } from "../../comuni/wrong";
 
 type Rng_ = GeneratorContext["rng"];
 
@@ -43,6 +51,7 @@ const DENOMINATOR: ErrorCode = "COND.DENOMINATORE";
 const FACTOR_SIGNS: ErrorCode = "ALG.SEGNI_FATTORI";
 const ADDENDS: ErrorCode = "ALG.SEMPLIFICAZIONE_ADDENDI";
 const SQUARE: ErrorCode = "ALG.QUADRATO_BINOMIO";
+const SUM_OF_SQUARES: ErrorCode = "ALG.SOMMA_QUADRATI";
 
 interface Model {
   readonly kind: "domain" | "simplify";
@@ -248,19 +257,230 @@ function denominatorZero(model: Model, z: Rational): boolean {
   return equivalent(substitute(polyExpr(expandedSide(model.den)), { x: num(z), y: num(1) }), num(0));
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+interface TolModel {
+  readonly ask: "simplify" | "equality";
+  readonly num: Side;
+  readonly den: Side;
+}
+
+/** Una frazione semplificata con i valori esclusi. */
+interface Reduced {
+  readonly expr: Expr;
+  readonly zeros: readonly Rational[];
+}
+
+/** «$x \ne 0$ e $x \ne 3$». */
+const conditionsText = (zeros: readonly Rational[]): string => listText(zeros.map((z) => `$x \\ne ${r$(z)}$`));
+const listText = (items: readonly string[]): string => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} e ${items[items.length - 1]}`);
+
+const zerosKey = (zeros: readonly Rational[]): string => zeros.map((z) => r$(z)).join(" ");
+const big = (expr: Expr): string => toLatex(expr).replace(/\\frac/g, "\\dfrac");
+const reducedText = ({ expr, zeros }: Reduced): string => `$${big(expr)}$, ${zeros.length ? `con ${conditionsText(zeros)}` : "per ogni $x$"}`;
+
+/** I valori esclusi dalla frazione **dopo** aver semplificato i fattori comuni (anche opposti). */
+function zerosAfter({ num: n, den: d }: TolModel): Rational[] {
+  const top = [...n.factors];
+  const left = d.factors.filter((f) => {
+    const twin = top.findIndex((t) => polyEq(t, f) || polyEq(t, polyNeg(f)));
+    if (twin >= 0) top.splice(twin, 1);
+    return twin < 0;
+  });
+  return zerosOf(left);
+}
+
+/** Gli zeri del denominatore di chi «scompone» x² + q² come (x − q)(x + q); null se non c'è una somma di quadrati. */
+function zerosWithSum({ den }: TolModel): Rational[] | null {
+  const sum = den.factors.find((f) => f.length === 2 && f[0]?.x === 2 && (f[1] as Mono).c.sign() > 0);
+  if (!sum) return null;
+  const q = Rational.of(Math.sqrt((sum[1] as Mono).c.toInteger()));
+  return [...zerosOf(den.factors), q, q.neg()].sort((a, b) => a.cmp(b));
+}
+
+/** Le opzioni sbagliate della semplificazione: un errore solo, con le condizioni che ne vengono. */
+function reducedWrongs(model: TolModel): { readonly error: ErrorCode; readonly value: Reduced }[] {
+  const { num: n, den: d } = model;
+  const right = simplifyFraction(n, d);
+  const zeros = zerosOf(d.factors);
+  const after = zerosAfter(model);
+  const candidates: WrongCandidate<Reduced>[] = [];
+  const push = (error: ErrorCode, expr: Expr, excluded: readonly Rational[]): void => void candidates.push({ error, value: { expr, zeros: excluded } });
+  push(DENOMINATOR, right, after);
+  const sum = zerosWithSum(model);
+  if (sum) push(SUM_OF_SQUARES, right, sum);
+  push(FACTOR_SIGNS, simplifyFraction(n, d, true), zeros);
+  const flippedTop = flipTrinomial(n);
+  if (flippedTop) push(FACTOR_SIGNS, simplifyFraction(flippedTop, d), zeros);
+  const flippedBottom = flipTrinomial(d);
+  if (flippedBottom) push(FACTOR_SIGNS, simplifyFraction(n, flippedBottom), zerosOf(flippedBottom.factors));
+  for (const top of squaresInsteadOfDifference(n)) push(SQUARE, simplifyFraction(top, d), zeros);
+  for (const bottom of squaresInsteadOfDifference(d)) push(SQUARE, simplifyFraction(n, bottom), zerosOf(bottom.factors));
+  // Lo stesso addendo tolto sopra e sotto.
+  const [N, D] = [expandedSide(n), expandedSide(d)];
+  const shared = N.find((t) => D.some((m) => m.x === t.x && m.c.eq(t.c)));
+  if (shared && N.length > 1 && D.length > 1) push(ADDENDS, simplify(div(polyExpr(polySub(N, [shared])), polyExpr(polySub(D, [shared])))), zeros);
+  // Gli zeri del denominatore presi con il segno sbagliato, con la frazione giusta.
+  push(FACTOR_SIGNS, right, zeros.map((z) => z.neg()).sort((p, q) => p.cmp(q)));
+  const same = (p: Reduced, q: Reduced): boolean => zerosKey(p.zeros) === zerosKey(q.zeros) && equivalent(p.expr, q.expr);
+  return distinctWrong<Reduced>({ expr: right, zeros }, candidates, same).slice(0, TOL_WRONG);
+}
+
+/** Per quali numeri l'uguaglianza non vale: «$x = 0$ e $x = 3$». */
+const exceptOption = (zeros: readonly Rational[]): TolOption => {
+  const sorted = [...zeros].sort((p, q) => p.cmp(q));
+  return { text: sorted.length === 0 ? "nessuno" : sorted.length === 1 ? `solo $x = ${r$(sorted[0] as Rational)}$` : listText(sorted.map((z) => `$x = ${r$(z)}$`)), key: zerosKey(sorted) };
+};
+
+function exceptSlips(model: TolModel): TolSlip[] {
+  const zeros = zerosOf(model.den.factors);
+  const after = zerosAfter(model);
+  const lost = zeros.filter((z) => !after.some((w) => w.eq(z)));
+  const top = zerosOf(model.num.factors);
+  const sum = zerosWithSum(model);
+  const slip = (error: ErrorCode, values: readonly Rational[]): TolSlip => ({ ...exceptOption(values), error });
+  return [
+    // Condizioni lette dopo aver semplificato, oppure solo dal fattore semplificato.
+    slip(DENOMINATOR, after),
+    sum ? slip(SUM_OF_SQUARES, sum) : null,
+    slip(FACTOR_SIGNS, zeros.map((z) => z.neg())),
+    slip(DENOMINATOR, lost),
+    // Gli zeri del numeratore al posto di quelli del denominatore.
+    top.length > 0 ? slip(DENOMINATOR, top) : null,
+    // Una condizione sola delle due (quando si semplifica tutto, le altre strade coincidono).
+    ...zeros.map((z) => slip(DENOMINATOR, [z])),
+    // Lo zero del fattore che resta al numeratore.
+    ...top.map((z) => slip(DENOMINATOR, [z])),
+    slip(DENOMINATOR, []),
+  ];
+}
+
+type TolShape = "collectOverSquares" | "squaresOverCollect" | "oppositeSquares" | "oppositeCollect" | "trinomials" | "squareDen" | "sumOfSquares" | "constant";
+
+function drawTolSides(rng: Rng_, shape: TolShape): { num: Side; den: Side } {
+  const r = nz(rng, 6);
+  const p = Math.abs(r);
+  const s = nz(rng, 6, [r, -r]);
+  const t = nz(rng, 6, [r, s]);
+  const side = (...factors: Poly[]): Side => ({ c: 1, factors });
+  switch (shape) {
+    case "collectOverSquares":
+      return { num: side([X(1)], lin(r)), den: side(lin(r), lin(-r)) };
+    case "squaresOverCollect":
+      return { num: side(lin(r), lin(-r)), den: side([X(1)], lin(r)) };
+    case "oppositeSquares":
+      // (p² − x²)/((x − p)(x − s)), oppure (x − p)(x − s)/(p² − x²).
+      return rng.bool() ? { num: side(linOpposite(p), lin(-p)), den: side(lin(p), lin(s)) } : { num: side(lin(p), lin(s)), den: side(linOpposite(p), lin(-p)) };
+    case "oppositeCollect":
+      // (x − p)(x − s)/(px − x²).
+      return { num: side(lin(p), lin(s)), den: side([X(1)], linOpposite(p)) };
+    case "trinomials":
+      return { num: side(lin(r), lin(s)), den: side(lin(r), lin(t)) };
+    case "squareDen":
+      // Il fattore comune resta anche sotto: si esclude un numero solo.
+      return { num: side(lin(r), lin(s)), den: side(lin(r), lin(r)) };
+    case "sumOfSquares":
+      // x² + q² non si annulla mai: dopo aver semplificato la frazione esiste sempre, ma r resta escluso.
+      return { num: side(lin(r), lin(s)), den: side(lin(r), [X(1, 2), K(rng.pick([1, 4, 9]))]) };
+    case "constant":
+      // (p − x)(x − s)/((x − p)(x − s)) = −1.
+      return { num: side(linOpposite(p), lin(s)), den: side(lin(p), lin(s)) };
+  }
+}
+
+const tolCount = (model: TolModel): number => (model.ask === "simplify" ? reducedWrongs(model).length : tolWrongs(exceptOption(zerosOf(model.den.factors)), exceptSlips(model)).length);
+
+function buildLevel4(rng: Rng_): TolModel {
+  const ask = rng.pick(["simplify", "simplify", "equality"] as const);
+  const shape = rng.pick(["collectOverSquares", "squaresOverCollect", "oppositeSquares", "oppositeSquares", "oppositeCollect", "oppositeCollect", "trinomials", "trinomials", "trinomials", "squareDen", "squareDen", "sumOfSquares", "sumOfSquares", ...(ask === "equality" ? (["constant"] as const) : [])] as const);
+  for (;;) {
+    const model: TolModel = { ask, ...drawTolSides(rng, shape) };
+    if (tolCount(model) >= TOL_WRONG) return model;
+  }
+}
+
+function tolDraft(model: TolModel): ExerciseDraft {
+  const fraction = tolFraction(model);
+  const zeros = zerosOf(model.den.factors);
+  const right = simplifyFraction(model.num, model.den);
+  const lost = zeros.filter((z) => !zerosAfter(model).some((w) => w.eq(z)));
+  const hasOpposite = model.num.factors.some((t) => model.den.factors.some((f) => polyEq(t, polyNeg(f))));
+  const never = model.den.factors.find((f) => f.some((m) => m.x === 2));
+  const steps = [
+    { text: `**Passo 1.** Scomponi numeratore e denominatore. $$${big(fraction)} = ${big(div(sideExpr(model.num.c, model.num.factors), sideExpr(model.den.c, model.den.factors)))}$$` },
+    { text: `**Passo 2.** Le condizioni di esistenza si scrivono **prima** di semplificare: ogni fattore del denominatore è diverso da zero, quindi ${conditionsText(zeros)}.${never ? ` Il fattore $${toLatex(polyExpr(never))}$ non si annulla mai.` : ""} Gli zeri del numeratore non danno condizioni.` },
+    { text: `**Passo 3.** Semplifica il fattore comune${hasOpposite ? ": è scritto con il segno opposto, quindi lascia un $-1$" : ""}. $$${big(fraction)} = ${big(right)}$$` },
+    {
+      text: `**Passo 4.** ${
+        lost.length === 0
+          ? `Il fattore che si annulla per ${exceptOption(zeros).text.replace("solo ", "")} resta anche al denominatore: qui la condizione si vede ancora.`
+          : lost.length === 1
+            ? `La condizione ${conditionsText(lost)} non si vede più nella frazione semplificata, ma resta: per $x = ${r$(lost[0] as Rational)}$ la frazione di partenza non esiste.`
+            : `Le condizioni ${conditionsText(lost)} non si vedono più nella forma semplificata, ma restano: lì la frazione di partenza non esiste.`
+      }${model.ask === "equality" ? ` L'uguaglianza vale per tutti gli altri numeri, tranne ${exceptOption(zeros).text.replace("solo ", "")}.` : ""}`,
+    },
+  ];
+  if (model.ask === "simplify") {
+    const wrong = reducedWrongs(model).map(({ error, value }) => ({ error, value: reducedText(value) }));
+    return {
+      prompt: `La frazione $${big(fraction)}$, con le sue condizioni di esistenza, è uguale a:`,
+      answer: { kind: "choice", correct: reducedText({ expr: right, zeros }), wrong },
+      steps,
+      hints: ["Si semplificano solo i fattori, mai gli addendi. E le condizioni di esistenza, da quale frazione si leggono?", "Scomponi, scrivi le condizioni dal denominatore di partenza e solo dopo semplifica. Due fattori opposti lasciano un $-1$."],
+    };
+  }
+  const correct = exceptOption(zeros);
+  return {
+    prompt: `L'uguaglianza $${big(fraction)} = ${big(right)}$ è vera per tutti i numeri reali tranne:`,
+    answer: { kind: "choice", correct: correct.text, wrong: tolWrongs(correct, exceptSlips(model)) },
+    steps,
+    hints: ["I due membri hanno le stesse condizioni di esistenza?", "Scomponi il denominatore della frazione a sinistra: quali numeri lo annullano? Semplificando, qualcuno può sparire."],
+  };
+}
+
+/** La frazione del testo, sviluppata; un polinomio con il primo coefficiente negativo si scrive dal termine noto. */
+function tolFraction(model: TolModel): Expr {
+  const written = (side: Side): Expr => {
+    const p = expandedSide(side);
+    const last = p[p.length - 1] as Mono;
+    return polyExpr((p[0] as Mono).c.sign() < 0 && last.c.sign() > 0 ? [...p].reverse() : p);
+  };
+  return div(written(model.num), written(model.den));
+}
+
+/** Numero per numero (interi tra −12 e 12): dove esiste la frazione del testo, e quanto valgono i due membri. */
+function verifyTol(exercise: Exercise, model: TolModel): boolean {
+  const { answer } = exercise;
+  if (answer.kind !== "choice") return false;
+  const fraction = tolFraction(model);
+  const right = simplifyFraction(model.num, model.den);
+  const excluded: Rational[] = [];
+  for (let k = -12; k <= 12; k++) {
+    const z = Rational.of(k);
+    const value = rationalAt(fraction, "x", z);
+    if (value === null) excluded.push(z);
+    else if (!rationalAt(right, "x", z)?.eq(value)) return false;
+  }
+  if (!equivalent(right, fraction)) return false;
+  if (model.ask === "equality") return answer.correct === exceptOption(excluded).text;
+  // Nessuna opzione sbagliata ha insieme la stessa frazione e le stesse condizioni.
+  return answer.correct === reducedText({ expr: right, zeros: excluded }) && reducedWrongs(model).every(({ value }) => zerosKey(value.zeros) !== zerosKey(excluded) || !equivalent(value.expr, fraction));
+}
+
 export default defineGenerator({
   code: "V1.M04.A09.g1",
   skill: "V1.M04.A09",
   lesson: "V1.M04.L09",
   title: "Frazioni algebriche: condizioni di esistenza e semplificazione",
-  levels: [1, 2, 3],
-  errors: [DENOMINATOR, FACTOR_SIGNS, ADDENDS, SQUARE],
+  levels: [1, 2, 3, 4],
+  errors: [DENOMINATOR, FACTOR_SIGNS, ADDENDS, SQUARE, SUM_OF_SQUARES],
   limits: { maxInteger: 100, maxDenominator: 12 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   // Verifica indipendente: per le C.E., ogni intero tra −10 e 10 sta nell'insieme se e solo se il
   // denominatore del testo lì non vale zero; per la semplificazione, la risposta è equivalente alla frazione del testo.
   verify: (exercise) => {
     const { answer } = exercise;
+    if (exercise.level === 4) return verifyTol(exercise, buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)));
     const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
     if (model.kind === "domain") {
       if (answer.kind !== "set") return false;

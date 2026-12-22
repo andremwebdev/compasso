@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m05/a08-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { setToLatex, type SolutionSet } from "../../../../src/motore/sets";
 import { plainText } from "../../scrivi";
 
@@ -47,5 +48,40 @@ describe("V1.M05.A08.g1 — equazioni parametriche", () => {
     if (exercise.answer.kind !== "set") throw new Error("atteso un insieme");
     const text = (/\$\$(.*) \\qquad|Longrightarrow\\quad ([^$]*)\$\$/.exec(exercise.steps.map((s) => s.text).join(" "))?.[2] ?? "").replace("\\le", "≤").replace("\\ge", "≥").trim();
     expect(evaluateResponse(exercise, { kind: "text", text }).outcome, text).toBe("correct");
+  });
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore; con gli altri livelli escono tutti i codici dichiarati", () => {
+    const errors = expectTolLevel(generator, 300);
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 0; seed < 300; seed++) {
+        const { answer } = generateExercise(generator, level, seed);
+        if (answer.kind === "truefalse" || answer.kind === "ordering") throw new Error("tipo di risposta inatteso");
+        for (const wrong of answer.wrong) errors.add(wrong.error);
+      }
+    }
+    expect([...errors].sort()).toEqual([...generator.errors].sort());
+  }, 60_000);
+
+  it("gli esempi del TOL: il coefficiente che si annulla va contato, oppure no", () => {
+    expect(tolOptions(generator, 203)).toEqual({
+      prompt: "Per quanti valori di $k$ l'equazione $\\left(k - 1\\right)x^{2} + 4x + k + 2 = 0$ ha per soluzione un solo numero reale?",
+      options: {
+        "tre: $k = -3$, $k = 1$ e $k = 2": "giusta",
+        "due: $k = -3$ e $k = 2": "ALG.PARAMETRO_COEFFICIENTE",
+        "uno: $k = 1": "CALC.REGOLA_SEGNI",
+        "tre: $k = -3$, $k = -1$ e $k = 2": "ALG.SEGNI_FATTORI",
+        "tre: $k = -2$, $k = 1$ e $k = 3": "ALG.FORMULA_RISOLUTIVA",
+      },
+    });
+    expect(tolOptions(generator, 4185)).toEqual({
+      prompt: "Per quanti valori di $k$ l'equazione $\\left(k - 1\\right)x^{2} + 2\\left(k - 1\\right)x + 2 = 0$ ha per soluzione un solo numero reale?",
+      options: {
+        "uno: $k = 3": "giusta",
+        "due: $k = 1$ e $k = 3": "ALG.PARAMETRO_COEFFICIENTE",
+        "uno: $k = -1": "CALC.REGOLA_SEGNI",
+        "uno: $k = 1": "CALC.SEGNO_TRASPORTO",
+        "due: $k = -3$ e $k = -1": "ALG.FORMULA_RISOLUTIVA",
+      },
+    });
   });
 });

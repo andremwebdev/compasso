@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m04/a09-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { setToLatex, type SolutionSet } from "../../../../src/motore/sets";
 import { plainText } from "../../scrivi";
 
@@ -67,5 +68,40 @@ describe("V1.M04.A09.g1 — condizioni di esistenza e semplificazione", () => {
         expect(evaluateResponse(exercise, { kind: "text", text }), `livello ${level}, seme ${seed}: ${text}`).toMatchObject({ outcome: "wrong", error: "FORMA.NON_RICHIESTA" });
       }
     }
+  });
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore; con gli altri livelli escono tutti i codici dichiarati", () => {
+    const errors = expectTolLevel(generator, 300);
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 0; seed < 300; seed++) {
+        const { answer } = generateExercise(generator, level, seed);
+        if (answer.kind === "truefalse" || answer.kind === "ordering") throw new Error("tipo di risposta inatteso");
+        for (const wrong of answer.wrong) errors.add(wrong.error);
+      }
+    }
+    expect([...errors].sort()).toEqual([...generator.errors].sort());
+  }, 60_000);
+
+  it("gli esempi del TOL: la condizione che la semplificazione nasconde", () => {
+    expect(tolOptions(generator, 287)).toEqual({
+      prompt: "La frazione $\\dfrac{x^{2} - 9}{x^{2} - 3x}$, con le sue condizioni di esistenza, è uguale a:",
+      options: {
+        "\\dfrac{x + 3}{x}$, con $x \\ne 0$ e $x \\ne 3": "giusta",
+        "\\dfrac{x + 3}{x}$, con $x \\ne 0": "COND.DENOMINATORE",
+        "\\dfrac{x - 3}{x}$, con $x \\ne 0$ e $x \\ne 3": "ALG.QUADRATO_BINOMIO",
+        "\\dfrac{\\left(x + 3\\right)^{2}}{x\\left(x - 3\\right)}$, con $x \\ne 0$ e $x \\ne 3": "ALG.QUADRATO_BINOMIO",
+        "\\dfrac{3}{x}$, con $x \\ne 0$ e $x \\ne 3": "ALG.SEMPLIFICAZIONE_ADDENDI",
+      },
+    });
+    expect(tolOptions(generator, 156)).toEqual({
+      prompt: "L'uguaglianza $\\dfrac{x^{2} - 4}{x^{2} - 2x} = \\dfrac{x + 2}{x}$ è vera per tutti i numeri reali tranne:",
+      options: {
+        "x = 0$ e $x = 2": "giusta",
+        "solo $x = 0": "COND.DENOMINATORE",
+        "x = -2$ e $x = 0": "ALG.SEGNI_FATTORI",
+        "solo $x = 2": "COND.DENOMINATORE",
+        "x = -2$ e $x = 2": "COND.DENOMINATORE",
+      },
+    });
   });
 });

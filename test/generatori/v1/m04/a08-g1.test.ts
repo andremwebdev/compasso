@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m04/a08-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { expand } from "../../../../src/motore/algebra/expand";
 import { toLatex } from "../../../../src/motore/expr";
 
@@ -15,7 +16,7 @@ describe("V1.M04.A08.g1 — MCD e mcm di polinomi", () => {
     const report = verifyGenerator(generator);
     expect(report.problems, formatReport(report)).toEqual([]);
     expect(report.warnings).toEqual([]);
-  }, 60_000);
+  }, 120_000);
 
   it("ogni esercizio ha almeno due risposte sbagliate previste, tre dal livello 2", () => {
     for (const level of [1, 2, 3] as const) {
@@ -46,5 +47,40 @@ describe("V1.M04.A08.g1 — MCD e mcm di polinomi", () => {
         }
       }
     }
+  });
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore; con gli altri livelli escono tutti i codici dichiarati", () => {
+    const errors = expectTolLevel(generator, 300);
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 0; seed < 300; seed++) {
+        const { answer } = generateExercise(generator, level, seed);
+        if (answer.kind === "truefalse" || answer.kind === "ordering") throw new Error("tipo di risposta inatteso");
+        for (const wrong of answer.wrong) errors.add(wrong.error);
+      }
+    }
+    expect([...errors].sort()).toEqual([...generator.errors].sort());
+  }, 60_000);
+
+  it("gli esempi del TOL: il MCD di tre polinomi, il polinomio che manca", () => {
+    expect(tolOptions(generator, 6241)).toEqual({
+      prompt: "Il MCD dei polinomi $x^{3} - 4x$, $x^{2} - 4x + 4$ e $x^{4} - 16$ è:",
+      options: {
+        "x - 2": "giusta",
+        "\\left(x - 2\\right)\\left(x + 2\\right)": "ALG.MCD_MCM",
+        "\\left(x - 2\\right)^{2}": "ALG.MCD_MCM",
+        "x\\left(x - 2\\right)\\left(x + 2\\right)\\left(x^{2} + 4\\right)": "ALG.MCD_MCM",
+        "x\\left(x - 2\\right)^{2}\\left(x + 2\\right)\\left(x^{2} + 4\\right)": "ALG.MCD_MCM",
+      },
+    });
+    expect(tolOptions(generator, 32)).toEqual({
+      prompt: "Il MCD dei polinomi $A$ e $B$ è $\\left(x - 2\\right)\\left(x - 3\\right)$ e il loro mcm è $x\\left(x - 2\\right)^{2}\\left(x - 3\\right)^{2}$. Se $A = x^{3} - 7x^{2} + 16x - 12$, allora $B$ può essere:",
+      options: {
+        "x\\left(x - 2\\right)\\left(x - 3\\right)^{2}": "giusta",
+        "x\\left(x - 3\\right)": "ALG.MCD_MCM",
+        "x\\left(x - 2\\right)^{2}\\left(x - 3\\right)^{2}": "ALG.MCD_MCM",
+        "x\\left(x - 2\\right)\\left(x - 3\\right)": "ALG.MCD_MCM",
+        "\\left(x - 2\\right)\\left(x - 3\\right)": "ALG.MCD_MCM",
+      },
+    });
   });
 });

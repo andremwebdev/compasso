@@ -9,19 +9,23 @@
 // - ALG.MCD_MCM: MCD e mcm scambiati; il mcm come prodotto dei polinomi; i fattori comuni presi con
 //   l'esponente sbagliato (maggiore nel MCD, minore nel mcm); nel mcm dimenticati i fattori non comuni;
 //   MCD e mcm dei numeri davanti scambiati;
-// - ALG.SEGNI_FATTORI (livello 3): x − a e a − x presi come due fattori diversi.
+// - ALG.SEGNI_FATTORI (livelli 3 e 4): x − a e a − x presi come due fattori diversi;
+// - ALG.QUADRATO_BINOMIO (livello 4): x² − r² scomposto come (x − r)².
 //
 // Livello 1: due polinomi già scomposti, con fattori x, x − r e una potenza.
 // Livello 2: due o tre polinomi sviluppati da scomporre (raccoglimento, differenza di quadrati,
 //   quadrato di binomio, trinomio speciale), come il secondo esempio della lezione.
+// Livello 4 «TOL»: il MCD (più di rado il mcm) di due o tre polinomi fino al quarto grado, da scomporre con più
+//   tecniche (x⁴ − 16, x³ − 8, x³ − 4x² + 4x); oppure il polinomio B, dati A, il MCD e il mcm: si ragiona fattore
+//   per fattore, senza trovare niente altro.
 // Livello 3: tre polinomi sviluppati, uno con un fattore di segno opposto (2 − x, 4 − x²), numeri davanti.
 //
 // Verifica: il motore calcola MCD e mcm dei polinomi del testo con l'algoritmo di Euclide (upGcd, upLcm)
 // e li confronta con la risposta.
 
-import { defineGenerator, type ExerciseDraft, type GeneratorContext } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext } from "../../../esercizi";
 import type { ErrorCode } from "../../../errori";
-import { upolyToExpr } from "../../../motore/algebra/expand";
+import { expand, exprToUPoly, upolyToExpr } from "../../../motore/algebra/expand";
 import { upGcd, upLcm, upMul, upoly, upPow, upScale, type UPoly } from "../../../motore/algebra/upoly";
 import { equivalent } from "../../../motore/equivalence/equivalence";
 import { add, mul, neg, num, pow, sym, toLatex, type Expr } from "../../../motore/expr";
@@ -34,6 +38,7 @@ type Rng_ = GeneratorContext["rng"];
 
 const RULE: ErrorCode = "ALG.MCD_MCM";
 const OPPOSITE: ErrorCode = "ALG.SEGNI_FATTORI";
+const SQUARE: ErrorCode = "ALG.QUADRATO_BINOMIO";
 
 const x = sym("x");
 
@@ -281,25 +286,234 @@ function draftOf(model: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type TolModel =
+  | { readonly kind: "list"; readonly base: Model }
+  /** A e B sui fattori comuni; si danno A, il MCD e il mcm. */
+  | { readonly kind: "missing"; readonly factors: readonly UPoly[]; readonly a: readonly number[]; readonly b: readonly number[]; readonly expanded: boolean };
+
+/** Gli esponenti sui fattori x, x − r, x + r, x − s, x² + r², x² + rx + r². Tutti contengono x − r. */
+const TEMPLATES = {
+  difference: [0, 1, 1, 0, 0, 0], // x² − r²
+  square: [0, 2, 0, 0, 0, 0], // x² − 2rx + r²
+  trinomial: [0, 1, 0, 1, 0, 0], // x² − (r + s)x + rs
+  xDifference: [1, 1, 1, 0, 0, 0], // x³ − r²x
+  xSquare: [1, 2, 0, 0, 0, 0], // x³ − 2rx² + r²x
+  xTrinomial: [1, 1, 0, 1, 0, 0],
+  xxDifference: [2, 1, 1, 0, 0, 0], // x⁴ − r²x²
+  collected: [2, 1, 0, 0, 0, 0], // x³ − rx²
+  fourth: [0, 1, 1, 0, 1, 0], // x⁴ − r⁴
+  cube: [0, 1, 0, 0, 0, 1], // x³ − r³
+  squareTrinomial: [0, 2, 0, 1, 0, 0],
+} as const;
+type Template = keyof typeof TEMPLATES;
+
+/** Gruppi di polinomi con un MCD di forma diversa: x − r, x(x − r), (x − r)², x² − r². */
+const GROUPS: readonly (readonly Template[])[] = [
+  ["difference", "square", "trinomial", "xDifference", "xSquare", "fourth", "cube", "collected"],
+  ["xDifference", "xSquare", "xTrinomial", "xxDifference", "collected"],
+  ["square", "xSquare", "squareTrinomial"],
+  ["difference", "xDifference", "xxDifference", "fourth"],
+];
+
+function drawList(rng: Rng_): Model {
+  const [r, s] = [rng.pick([1, 2, 3, 4, 5, -1, -2, -3, -4]), rng.pick([1, 2, 3, 4, 5, -1, -2, -3, -4])];
+  const ask = rng.pick(["MCD", "MCD", "mcm"] as const);
+  const group = rng.pick([0, 0, 1, 2, 3].map((i) => GROUPS[i] as readonly Template[]));
+  const names = rng.sample(group, ask === "MCD" ? rng.pick([2, 3]) : 2);
+  const all: UPoly[] = [upoly(0, 1), upoly(-r, 1), upoly(r, 1), upoly(-s, 1), upoly(r * r, 0, 1), upoly(r * r, r, 1)];
+  const flip = r > 0 && rng.bool(0.4) ? rng.int(0, names.length - 1) : -1;
+  const items: Item[] = names.map((name, j) => ({
+    c: rng.pick([1, 1, 1, 2, 3]),
+    exps: TEMPLATES[name],
+    ...(j === flip && TEMPLATES[name][1] === 1 ? { flipped: 1 } : {}),
+  }));
+  return { factors: all, items, ask, expanded: true };
+}
+
+/** I fattori presenti in almeno due polinomi, non per forza in tutti. */
+const inTwo = (items: readonly Item[], n: number): number[] => Array.from({ length: n }, (_, j) => (column(items, j).filter((e) => e > 0).length > 1 ? minPresent(column(items, j)) : 0));
+
+function listWrongs(model: Model): WrongCandidate<Expr>[] {
+  const { items, factors, ask } = model;
+  const n = factors.length;
+  const right = ask === "MCD" ? MCD(items, n) : MCM(items, n);
+  const same: Result[] = [right];
+  const out: WrongCandidate<Expr>[] = [];
+  const push = (error: ErrorCode, value: Result): void => {
+    if (same.some((other) => resultsEqual(other, value))) return;
+    same.push(value);
+    out.push({ error, value: resultExpr(model, value) });
+  };
+  const base = wrongResults(model).flatMap((w) => (w ? [w] : []));
+  const [swapped, ...rules] = base.filter((w) => w.error === RULE);
+  for (const w of base) if (w.error === OPPOSITE) push(w.error, w.value);
+  // x² − r² letto come (x − r)², in un polinomio alla volta.
+  items.forEach((item, j) => {
+    if (item.exps[2] !== 1) return;
+    const wrong = items.map((other, i) => (i === j ? { ...other, exps: other.exps.map((e, f) => (f === 1 ? e + 1 : f === 2 ? 0 : e)) } : other));
+    push(SQUARE, ask === "MCD" ? MCD(wrong, n) : MCM(wrong, n));
+  });
+  if (ask === "MCD" && items.length > 2) push(RULE, { c: right.c, exps: inTwo(items, n) });
+  for (const w of rules) push(w.error, w.value);
+  if (swapped) push(swapped.error, swapped.value);
+  return out;
+}
+
+function drawMissing(rng: Rng_): TolModel {
+  const exponents = (): number[] => [rng.int(0, 2), rng.int(0, 3), rng.int(0, 2)];
+  return { kind: "missing", factors: chooseFactors(rng, false), a: exponents(), b: exponents(), expanded: rng.bool() };
+}
+
+type Missing = Extract<TolModel, { kind: "missing" }>;
+const power = (model: Missing, exps: readonly number[]): Expr => productExpr(1, model.factors.map((poly, j) => ({ poly, exp: exps[j] ?? 0 })));
+const lower = ({ a, b }: Missing): number[] => a.map((e, j) => Math.min(e, b[j] ?? 0));
+const upper = ({ a, b }: Missing): number[] => a.map((e, j) => Math.max(e, b[j] ?? 0));
+const degree = (exps: readonly number[]): number => exps.reduce((sum, e) => sum + e, 0);
+
+function missingWrongs(model: Missing): WrongCandidate<Expr>[] {
+  const { a, b } = model;
+  const [low, high] = [lower(model), upper(model)];
+  const candidates: number[][] = [
+    // Il mcm preso per il prodotto A·B.
+    high.map((e, j) => e - (a[j] ?? 0)),
+    high,
+    // I fattori di B sono quelli che mancano ad A, più quelli comuni con l'esponente maggiore.
+    high.map((e, j) => ((low[j] ?? 0) > 0 || (a[j] ?? 0) === 0 ? e : 0)),
+    high.map((e, j) => e - (low[j] ?? 0)),
+    low,
+  ];
+  const seen = [b.join()];
+  return candidates.map((exps) => {
+    if (degree(exps) === 0 || seen.includes(exps.join())) return null;
+    seen.push(exps.join());
+    return { error: RULE, value: power(model, exps) };
+  });
+}
+
+const tolCorrect = (model: TolModel): Expr =>
+  model.kind === "missing" ? power(model, model.b) : resultExpr(model.base, model.base.ask === "MCD" ? MCD(model.base.items, model.base.factors.length) : MCM(model.base.items, model.base.factors.length));
+const tolWrongs = (model: TolModel): ExpectedWrong<Expr>[] => (model.kind === "missing" ? missingWrongs(model) : listWrongs(model.base)).flatMap((w) => (w ? [w] : []));
+
+function tolClean(model: TolModel): boolean {
+  if (model.kind === "missing") {
+    const { a, b, factors, expanded } = model;
+    if (degree(a) < 2 || degree(a) > 4 || degree(b) < 2 || degree(b) > 5 || degree(lower(model)) === 0) return false;
+    return !expanded || factors.reduce<UPoly>((p, f, j) => upMul(p, upPow(f, a[j] ?? 0)), upoly(1)).every((c) => c.abs().cmp(40) <= 0);
+  }
+  const { base } = model;
+  // x − s deve essere un fattore nuovo; i coefficienti restano piccoli.
+  const [r, s] = [base.factors[1], base.factors[3]].map((f) => ((f as UPoly)[0] as Rational).toInteger()) as [number, number];
+  // x⁴ − r⁴ e x³ − r³ insieme danno un mcm troppo lungo per un'opzione.
+  if (base.items.some((item) => item.exps[4]) && base.items.some((item) => item.exps[5])) return false;
+  return Math.abs(r) !== Math.abs(s) && base.items.every((item) => itemPoly(base, item).every((c) => c.abs().cmp(81) <= 0));
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["list", "list", "list", "missing"] as const);
+  for (;;) {
+    const model: TolModel = kind === "list" ? { kind, base: drawList(rng) } : drawMissing(rng);
+    if (tolClean(model) && tolWrongs(model).length >= TOL_WRONG) return model;
+  }
+}
+
+/** Il polinomio A di «missing», com'è scritto nel testo. */
+const givenPoly = (model: Missing): UPoly => model.factors.reduce<UPoly>((p, f, j) => upMul(p, upPow(f, model.a[j] ?? 0)), upoly(1));
+
+function tolDraft(model: TolModel): ExerciseDraft {
+  const correct = tolCorrect(model);
+  const answer = { kind: "expression", correct, wrong: tolWrongs(model), form: ["factored"] } as const;
+  if (model.kind === "missing") {
+    const { factors, a, b, expanded } = model;
+    const [low, high] = [lower(model), upper(model)];
+    const given = expanded ? L(givenPoly(model)) : toLatex(power(model, a));
+    const lines = factors.flatMap((f, j) => {
+      if ((high[j] ?? 0) === 0) return [];
+      const [lowest, highest, mine] = [low[j] ?? 0, high[j] ?? 0, a[j] ?? 0];
+      const why = lowest === highest ? `esponente $${highest}$ sia nel MCD sia nel mcm: è $${b[j]}$ anche in $B$` : `esponenti $${lowest}$ e $${highest}$ nel MCD e nel mcm, in $A$ è $${mine}$: in $B$ è $${b[j]}$`;
+      return [`$${L(f)}$: ${why}`];
+    });
+    return {
+      prompt: `Il MCD dei polinomi $A$ e $B$ è $${toLatex(power(model, low))}$ e il loro mcm è $${toLatex(power(model, high))}$. Se $A = ${given}$, allora $B$ può essere:`,
+      answer,
+      steps: [
+        { text: `**Passo 1.** ${expanded ? `Scomponi $A$: $$${given} = ${toLatex(power(model, a))}$$` : "$A$ è già scomposto."}` },
+        { text: "**Passo 2.** Guarda un fattore alla volta. Il MCD prende l'esponente minore, il mcm il maggiore: uno dei due è quello di $A$, l'altro è quello di $B$." },
+        { text: `**Passo 3.** ${lines.join("; ")}. $$B = ${toLatex(correct)}$$` },
+        { text: `**Controllo.** Il prodotto $A \\cdot B$ è uguale al prodotto del MCD e del mcm: i gradi tornano, $${degree(a)} + ${degree(b)} = ${degree(low)} + ${degree(high)}$.` },
+      ],
+      hints: ["Il mcm di due polinomi non è il loro prodotto, se hanno fattori in comune.", "Per ogni fattore, gli esponenti nel MCD e nel mcm sono il minore e il maggiore tra quello di $A$ e quello di $B$."],
+    };
+  }
+  const { base } = model;
+  const { ask, items } = base;
+  const list = items.map((item) => `$${toLatex(itemExpr(base, item))}$`);
+  const listText = `${list.slice(0, -1).join(", ")} e ${list[list.length - 1]}`;
+  const flipped = items.find((item) => item.flipped !== undefined);
+  const root = L(base.factors[1] as UPoly);
+  const numbers = items.map((item) => item.c).join(", ");
+  const number = (ask === "MCD" ? MCD(items, 0) : MCM(items, 0)).c;
+  return {
+    prompt: `Il ${ask} dei polinomi ${listText} è:`,
+    answer,
+    steps: [
+      { text: `**Passo 1.** Scomponi ogni polinomio, fino in fondo. ${items.map((item) => `$$${toLatex(itemExpr(base, item))} = ${toLatex(itemFactored(base, item))}$$`).join(" ")}` },
+      ...(flipped ? [{ text: `**Segni.** $${toLatex(ascending(opposite(base.factors[1] as UPoly)))} = -\\left(${root}\\right)$: è lo stesso fattore $${root}$, con un segno davanti che non conta.` }] : []),
+      {
+        text:
+          ask === "MCD"
+            ? `**Passo 2.** Il MCD prende solo i fattori che stanno in **tutti** i polinomi, con l'esponente minore. Il MCD dei numeri davanti ($${numbers}$) è $${number}$. $$\\mathrm{MCD} = ${toLatex(correct)}$$`
+            : `**Passo 2.** Il mcm prende tutti i fattori, con l'esponente maggiore. Il mcm dei numeri davanti ($${numbers}$) è $${number}$. $$\\mathrm{mcm} = ${toLatex(correct)}$$`,
+      },
+    ],
+    hints: [
+      "Quale tecnica scompone ogni polinomio? Raccoglimento, prodotti notevoli, trinomi.",
+      ask === "MCD" ? "Un fattore entra nel MCD solo se sta in tutti i polinomi, con l'esponente più piccolo. Attenzione ai fattori con il segno opposto." : "Nel mcm entrano tutti i fattori, ciascuno una volta sola con l'esponente più grande: non è il prodotto dei polinomi.",
+    ],
+  };
+}
+
+/** Con l'algoritmo di Euclide sui polinomi del testo, senza guardare i fattori. */
+function verifyTol(exercise: Exercise, model: TolModel): boolean {
+  const { answer } = exercise;
+  if (answer.kind !== "expression") return false;
+  if (model.kind === "missing") {
+    const a = givenPoly(model);
+    const [low, high] = [exprToUPoly(expand(power(model, lower(model)))), exprToUPoly(expand(power(model, upper(model))))] as [UPoly, UPoly];
+    const fits = (candidate: Expr): boolean => {
+      const b = exprToUPoly(expand(candidate)) as UPoly;
+      return equivalent(upolyToExpr(upGcd(a, b)), upolyToExpr(low)) && equivalent(upolyToExpr(upLcm(a, b)), upolyToExpr(high));
+    };
+    return fits(answer.correct) && answer.wrong.every((wrong) => !fits(wrong.value));
+  }
+  return equivalent(answer.correct, euclid(model.base));
+}
+
+/** MCD o mcm dei polinomi del testo calcolati dal motore (monici), per il MCD o il mcm dei numeri davanti. */
+function euclid(model: Model): Expr {
+  const polys = model.items.map((item) => itemPoly(model, item));
+  const contents = model.items.map((item) => Math.abs(item.c));
+  const monic = polys.reduce((acc, p) => (model.ask === "MCD" ? upGcd(acc, p) : upLcm(acc, p)));
+  const number = model.ask === "MCD" ? contents.reduce(gcd) : contents.reduce(lcm);
+  return upolyToExpr(upScale(monic, Rational.of(number)));
+}
+
 export default defineGenerator({
   code: "V1.M04.A08.g1",
   skill: "V1.M04.A08",
   lesson: "V1.M04.L08",
   title: "MCD e mcm di polinomi",
-  levels: [1, 2, 3],
-  errors: [RULE, OPPOSITE],
+  levels: [1, 2, 3, 4],
+  errors: [RULE, OPPOSITE, SQUARE],
   limits: { maxInteger: 300, maxDenominator: 1 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   // Verifica indipendente: MCD e mcm dei polinomi del testo calcolati dal motore con l'algoritmo di Euclide
   // (monici), per il MCD o il mcm dei numeri davanti.
   verify: (exercise) => {
     const { answer } = exercise;
+    if (exercise.level === 4) return verifyTol(exercise, buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)));
     if (answer.kind !== "expression") return false;
-    const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
-    const polys = model.items.map((item) => itemPoly(model, item));
-    const contents = model.items.map((item) => Math.abs(item.c));
-    const monic = polys.reduce((acc, p) => (model.ask === "MCD" ? upGcd(acc, p) : upLcm(acc, p)));
-    const number = model.ask === "MCD" ? contents.reduce(gcd) : contents.reduce(lcm);
-    return equivalent(answer.correct, upolyToExpr(upScale(monic, Rational.of(number))));
+    return equivalent(answer.correct, euclid(buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed))));
   },
 });
