@@ -480,12 +480,13 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
 - `tolOptions(generator, seme)`: testo e cinque opzioni con il loro errore, per fissare gli esempi di `docs/COMPOSTI.md`.
 - `verifyGenerator` prova da solo anche il livello 4: alza il tempo massimo del test se era sotto i 120 secondi.
 - Due righe nuove nei semi congelati, **nessuna cambiata**.
+- Prima di caricare si esegue anche tutta `test/app`: alcuni test elencano i generatori per livello, e un livello 4 nuovo li cambia (è successo a `composti-vista.test.ts`, ripasso misto di V1.M09).
 
 **Ricalcolo con sympy dal testo** (300 semi per generatore, script fuori dal repository). Il modo che ha funzionato: un piccolo lettore scritto a mano per il LaTeX del testo e delle opzioni (`parse_latex` sbaglia $\ln^{2} x$, $\log_2 x^{2}$ e `x\left(…\right)`); poi i **punti critici** esatti (zeri di polinomi con `real_roots`, dopo la sostituzione $t = 2^x$ o $t = \ln x$) e il segno con 40 cifre in ogni punto e in ogni intervallo, senza `solveset`. Lo stesso script controlla che le cinque opzioni siano insiemi diversi e che nessuna sbagliata sia giusta. Provalo anche scambiando la giusta con una sbagliata: deve accorgersene ogni volta. Attenzione: sympy scrive `Abs(2*x)` come `2*Abs(x)`.
 
 **Uno script per leggere e confrontare gli esercizi** (senza Vitest, mille semi in un secondo): un file `.ts` che importa `generateExercise`, `choiceOptions` e il generatore, e stampa JSON, compilato con `npx esbuild file.ts --bundle --platform=node --format=esm --outfile=file.mjs`.
 
-**Tempi.** Il livello 4 aggiunge circa un terzo al tempo della verifica del suo generatore (misure in `STATO.md`, «Test»).
+**Tempi.** Il livello 4 aggiunge circa la metà al tempo del file di test del suo generatore, cioè lo 0,4% al controllo intero (misure in `STATO.md`, «Test»).
 
 ## Come scrivere un composto
 

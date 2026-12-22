@@ -442,7 +442,7 @@ Nessuna fase nuova: cambia che cosa entra nelle fasi di oggi.
 | **I6** | **Voci nuove del catalogo** (tabella 3.0): ognuna nella chat che la usa per prima, con la riga nella specifica, il controllo in `scripts/verifica-esempi-errori.py` e il numero di voci aggiornato | errori | 7, 8, 9, 13, 15 |
 | I7 | *Facoltativa, dopo*: figure e grafici nel testo e nelle opzioni degli esercizi (quesiti «quale di questi grafici», geometria con la figura). Si aggancia alla fase 6, punto 3 (grafici statici nelle soluzioni) | motore, app | — |
 
-Rischio da tenere d'occhio: ogni livello in più aggiunge 2.000 semi di verifica per generatore, e il controllo su GitHub dura già 10-16 minuti. La chat 5 misura il tempo dopo i primi livelli 4; se cresce troppo, una chat ⚙ divide i test in gruppi paralleli (senza ridurre i semi).
+Rischio da tenere d'occhio: ogni livello in più aggiunge 2.000 semi di verifica per generatore, e il controllo su GitHub dura già 10-16 minuti. Misurato nella chat 5: i nove livelli 4 di V1.M09 e V1.M06 aggiungono circa il 4%, meno della differenza tra due giri uguali su macchine diverse; con tutti quelli del piano ci si aspetta +20-25%. Se cresce troppo, una chat ⚙ divide i test in gruppi paralleli (senza ridurre i semi).
 
 ## 7. Piano delle chat
 
