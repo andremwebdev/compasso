@@ -465,7 +465,7 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 | 11 | Fase 7, parte 1: simulazione TOL | Claude Opus 5.6 | alto | 1-10 | **fatta** (22 dicembre 2026) |
 | 12 | `V1.M15.A07` Probabilità e conteggi da un testo, lezione L04 | Claude Sonnet 5.6 | alto | 4 | **fatta** (22 dicembre 2026) |
 | 13 | `V1.M15.A06` Problemi → equazioni e `A10` Parametri, lezione L06; chiusura di V1.M15 | Claude Sonnet 5.6 | alto | 7 | **fatta** (22 dicembre 2026) |
-| 14 | Livello 4 di V1.M05 e V1.M04 | Claude Sonnet 5.6 | alto | 5 | da fare |
+| 14 | Livello 4 di V1.M05 e V1.M04 | Claude Sonnet 5.6 | alto | 5 | **fatta** (22 dicembre 2026): tutti e sette i generatori |
 | 15 | Livello 4 di V1.M10 | Claude Sonnet 5.6 | alto | 5 | da fare |
 | 16 | Livello 4 di V1.M11 e V1.M12 | Claude Opus 5.5 | alto | 5 | da fare |
 | 17 | Livello 4 di V1.M13, V1.M14 e V1.M01 | Claude Sonnet 5.6 | alto | 5 | da fare |
