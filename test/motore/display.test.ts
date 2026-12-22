@@ -6,7 +6,9 @@ import {
 import { EngineError } from "../../src/motore/errors";
 import { evaluate, num, relation, sym, toLatex } from "../../src/motore/expr";
 import { Rng } from "../../src/motore/random/rng";
-import { setContains, setToLatex } from "../../src/motore/sets";
+import {
+  allReals, atLeast, closed, emptySet, greaterThan, lessThan, open, points, realSet, setContains, setsEqual, setToLatex, type RealSet,
+} from "../../src/motore/sets";
 import { draws, drawsText, parse } from "./helpers";
 
 describe("zeri reali di un polinomio", () => {
@@ -115,6 +117,114 @@ describe("tabella dei segni", () => {
       expect(x.name).toBe("x");
     }
   });
+});
+
+describe("tabella dei segni ristretta a un dominio", () => {
+  const cells = (table: ReturnType<typeof signTable>): string[] => [...table.rows, table.result].map((row) => row.cells.map((cell) => (cell === "outside" ? "/" : cell)).join(" "));
+  const positive = greaterThan(0);
+
+  it("x > 0: gli estremi del dominio sono punti, fuori non c'è nessun segno, gli zeri fuori spariscono", () => {
+    const table = signTable([{ expr: parse("x-1") }, { expr: parse("x+3"), role: "denominator" }], { domain: positive });
+    expect(table.points.map(toLatex)).toEqual(["0", "1"]);
+    expect(cells(table)).toEqual(["/ / - 0 +", "/ / + + +", "/ / - 0 +"]);
+    expect(table.domain && setsEqual(table.domain, positive)).toBe(true);
+    // Senza il dominio la soluzione di «< 0» arriverebbe fino a −3, e quella di «> 0» avrebbe anche x < −3.
+    expect(setToLatex(solutionFromSigns(table, "<"))).toBe("\\left(0; 1\\right)");
+    expect(setToLatex(solutionFromSigns(table, ">="))).toBe("\\left[1; +\\infty\\right)");
+    expect(signTableToLatex(table)).toBe(
+      "\\begin{array}{c|ccccc} x &  & 0 &  & 1 &  \\\\ \\hline x - 1 & / & / & - & 0 & + \\\\ x + 3 & / & / & + & + & + \\\\ \\hline \\frac{x - 1}{x + 3} & / & / & - & 0 & + \\end{array}",
+    );
+    draws(signTableToLatex(table));
+  });
+
+  it("una fratta con ln x (docs/COMPOSTI.md, esempio C4): (ln x − 1)/(ln x + 1) ≥ 0", () => {
+    const table = signTable(
+      [{ expr: parse("ln x - 1"), zeros: [parse("e")] }, { expr: parse("ln x + 1"), role: "denominator", zeros: [parse("1/e")] }],
+      { domain: positive },
+    );
+    expect(cells(table)).toEqual(["/ / - - - 0 +", "/ / - 0 + + +", "/ / + undefined - 0 +"]);
+    const { solution } = signStudySteps(table, ">=");
+    expect(setsEqual(solution, realSet(open(0, parse("1/e")), atLeast(parse("e"))))).toBe(true);
+  });
+
+  it("i passaggi dicono il dominio per primo e la soluzione resta lì dentro", () => {
+    const table = signTable([{ expr: parse("x-1") }, { expr: parse("x+3"), role: "denominator" }], { domain: positive });
+    const study = signStudySteps(table, "<");
+    expect(setToLatex(study.solution)).toBe("\\left(0; 1\\right)");
+    expect(study.steps.map((step) => step.text)).toEqual([
+      "Prima il dominio: fuori da questi valori la disequazione non ha senso, quindi il segno si studia solo qui dentro.",
+      "Studia il segno di $x - 1$: si annulla per $x = 1$.",
+      "Studia il segno di $x + 3$: nel dominio non si annulla mai.",
+      "Riporta i segni in una tabella e, colonna per colonna, applica la regola dei segni. Dove si annulla un denominatore il risultato non esiste. Le caselle con $/$ sono fuori dal dominio.",
+      "La disequazione chiede dove $\\frac{x - 1}{x + 3}$ è negativo: si leggono gli intervalli dall'ultima riga, senza uscire dal dominio.",
+    ]);
+    expect(study.steps[0]?.formula).toBe("x > 0");
+    expect(study.steps.at(-1)?.formula).toBe("S = \\left(0; 1\\right)");
+    for (const step of study.steps) {
+      drawsText(step.text);
+      if (step.formula) draws(step.formula);
+    }
+    // La lettera è quella della tabella.
+    expect(signStudySteps(signTable([{ expr: parse("t-2") }], { variable: "t", domain: positive }), ">").steps[0]?.formula).toBe("t > 0");
+  });
+
+  it("estremi inclusi, domini in più pezzi, punti isolati, zeri sul bordo", () => {
+    // L'estremo incluso fa parte della soluzione se lì il segno è quello chiesto.
+    const included = signTable([{ expr: parse("x-3") }], { domain: atLeast(0) });
+    expect(cells(included)[1]).toBe("/ - - 0 +");
+    expect(setToLatex(solutionFromSigns(included, "<"))).toBe("\\left[0; 3\\right)");
+    const pieces = signTable([{ expr: parse("x-1") }], { domain: realSet(lessThan(-2), closed(0, 4), points(6)) });
+    expect(cells(pieces)[1]).toBe("- / / - - 0 + + / + /");
+    expect(setToLatex(solutionFromSigns(pieces, ">="))).toBe("\\left[1; 4\\right] \\cup \\left\\{6\\right\\}");
+    expect(setToLatex(solutionFromSigns(pieces, "<"))).toBe("\\left(-\\infty; -2\\right) \\cup \\left[0; 1\\right)");
+    // Un solo valore escluso (x ≠ 2) e uno zero che cade sull'estremo escluso.
+    const hole = signTable([{ expr: parse("x") }, { expr: parse("x-2") }], { domain: realSet(lessThan(2), greaterThan(2)) });
+    expect(cells(hole)[2]).toBe("+ 0 - / +");
+    const border = signTable([{ expr: parse("x") }], { domain: positive });
+    expect([border.points.map(toLatex), cells(border)[0]]).toEqual([["0"], "/ / +"]);
+    expect(setToLatex(solutionFromSigns(border, ">="))).toBe("\\left(0; +\\infty\\right)");
+    for (const table of [included, pieces, hole, border]) draws(signTableToLatex(table));
+  });
+
+  it("ℝ come dominio non cambia niente; un dominio vuoto è un errore; uno zero non indicato si nota ancora", () => {
+    const factors = [{ expr: parse("x-1") }, { expr: parse("x+2"), role: "denominator" as const }];
+    expect(signTable(factors, { domain: allReals })).toEqual(signTable(factors));
+    expect(() => signTable(factors, { domain: emptySet })).toThrow(EngineError);
+    expect(() => signTable([{ expr: parse("ln x"), zeros: [] }], { domain: positive, extraPoints: [num(1)] })).toThrow(EngineError);
+  });
+
+  it("un punto in più dove il segno è quello chiesto fa parte della soluzione", () => {
+    const table = signTable([{ expr: parse("x-1") }], { extraPoints: [num(3)] });
+    expect(setToLatex(solutionFromSigns(table, ">"))).toBe("\\left(1; +\\infty\\right)");
+  });
+
+  it("a tappeto: la soluzione è quella senza dominio, intersecata con il dominio, punto per punto", () => {
+    const rng = new Rng("segni-dominio");
+    const randomDomain = (): RealSet => {
+      const a = rng.int(-6, 3);
+      const b = a + rng.int(1, 4);
+      const pieces = [greaterThan(a), atLeast(a), lessThan(b), open(a, b), closed(a, b), realSet(lessThan(a), greaterThan(b)), realSet(lessThan(a), atLeast(b)), realSet(closed(a, b), points(b + 2))];
+      return pieces[rng.int(0, pieces.length - 1)] as RealSet;
+    };
+    for (let round = 0; round < 120; round++) {
+      const factors = Array.from({ length: rng.int(1, 3) }, () => ({
+        expr: rng.bool(0.25) ? parse(`x^2-${rng.int(1, 6)}`) : parse(`${rng.intExcept(-3, 3)}x+${rng.int(-6, 6)}`),
+        role: rng.bool(0.3) ? ("denominator" as const) : ("numerator" as const),
+      }));
+      const domain = randomDomain();
+      const full = signTable(factors);
+      const table = signTable(factors, { domain });
+      draws(signTableToLatex(table));
+      for (const op of ["<", "<=", ">", ">="] as SignRelation[]) {
+        const everywhere = solutionFromSigns(full, op);
+        const solution = solutionFromSigns(table, op);
+        for (let k = -17; k <= 17; k++) {
+          const at = parse(`${k}/2`);
+          expect(setContains(solution, at), `${table.result.label} ${op} 0 in ${k}/2, dominio ${setToLatex(domain)}`).toBe(setContains(everywhere, at) && setContains(domain, at));
+        }
+      }
+    }
+  }, 30_000);
 });
 
 describe("tabella di variazione", () => {

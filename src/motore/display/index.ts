@@ -1,8 +1,8 @@
 // Cose da mostrare (tabelle dei segni e di variazione, sistemi): punto di accesso.
 
 export {
-  realZeros, signStudySteps, signTable, signTableToLatex, solutionFromSigns,
-  type Sign, type SignFactor, type SignRelation, type SignRow, type SignTable, type SignTableOptions,
+  SIGN_LATEX, realZeros, signStudySteps, signTable, signTableToLatex, solutionFromSigns,
+  type Sign, type SignCell, type SignFactor, type SignRelation, type SignRow, type SignTable, type SignTableOptions,
 } from "./sign-table";
 export {
   extrema, variationTable, variationTableToLatex,

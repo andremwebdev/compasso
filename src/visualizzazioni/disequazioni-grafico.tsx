@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from "preact/hooks";
 import { RichText } from "../app/componenti/RichText";
-import { GRAPH_HEIGHT, GRAPH_WIDTH, graphToSvg, type Sign, type SignRelation } from "../motore/display";
+import { GRAPH_HEIGHT, GRAPH_WIDTH, graphToSvg, SIGN_LATEX, type Sign, type SignRelation } from "../motore/display";
 import { evaluate, toLatex } from "../motore/expr";
 import type { Rational } from "../motore/numbers/rational";
 import { Slider, VisualizationBox, VisualizationProblem, pathOf, svgNumber, useDragHandle } from "./comuni";
@@ -23,8 +23,6 @@ export const TITLE = "Disequazioni e grafico";
 const GRIP = 29;
 /** Entro questa distanza (unità del disegno) la sonda si aggancia a un punto della tabella. */
 const SNAP = 5;
-
-const SIGN_LATEX: Readonly<Record<Sign, string>> = { "+": "+", "-": "-", "0": "0", undefined: "\\nexists" };
 
 let instances = 0;
 
