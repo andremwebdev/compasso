@@ -1902,6 +1902,7 @@ export const programme: readonly PlannedVolume[] = [
       "title": "Figure combinate e trigonometria",
       "minutes": 20,
       "prerequisites": [
+       "V1.M11.L05",
        "V1.M11.L07",
        "V1.M11.L11",
        "V1.M10.L13"

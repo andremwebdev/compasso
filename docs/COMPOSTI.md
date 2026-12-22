@@ -360,7 +360,7 @@ Quindicesimo modulo del Volume 1, ultimo del binario. Sei lezioni brevi di strat
 | `V1.M15.L02` | Condizioni nascoste: domini e disequazioni composte · 20 min | `V1.M08.L02`, `V1.M06.L06`, `V1.M06.L07`, `V1.M09.L07` | `A02` Domini composti; `A03` Disequazioni composte con esponenziali e logaritmi |
 | `V1.M15.L03` | Dal testo alle equazioni: percentuali, medie, età · 20 min | `V1.M03.L08`, `V1.M14.L05`, `V1.M07.L06` | `A04` Percentuali e proporzioni nei problemi; `A05` Medie nei problemi; `A06` Problemi che diventano equazioni o sistemi |
 | `V1.M15.L04` | Probabilità e conteggi nei problemi · 15 min | `V1.M13.L07`, `V1.M01.L03` | `A07` Probabilità e conteggi da un testo |
-| `V1.M15.L05` | Figure combinate e trigonometria · 20 min | `V1.M11.L07`, `V1.M11.L11`, `V1.M10.L13` | `A08` Geometria con più figure; `A09` Trigonometria nei problemi |
+| `V1.M15.L05` | Figure combinate e trigonometria · 20 min | `V1.M11.L05`, `V1.M11.L07`, `V1.M11.L11`, `V1.M10.L13` | `A08` Geometria con più figure; `A09` Trigonometria nei problemi |
 | `V1.M15.L06` | Parametri · 15 min | `V1.M05.L08`, `V1.M04.L05` | `A10` Polinomi ed equazioni con un parametro |
 
 - Termini nuovi del glossario: nessuno (le lezioni usano i rimandi `[[…]]` ai termini dei moduli 1-14). Teoremi: nessuno.

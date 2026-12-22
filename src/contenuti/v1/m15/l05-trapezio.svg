@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <title>Trapezio isoscele in una semicirconferenza di centro O: il raggio OC è l'ipotenusa del triangolo rettangolo OHC</title>
+  <path class="fig-sottile" d="M30 165 A130 130 0 0 1 290 165"/>
+  <path class="fig-area-1 fig-linea" d="M30 165 L290 165 L238 61 L82 61 Z"/>
+  <path class="fig-area-2" d="M160 165 L238 165 L238 61 Z"/>
+  <path class="fig-tratteggio" d="M238 165 L238 61"/>
+  <path class="fig-accento" d="M160 165 L238 61"/>
+  <path class="fig-linea" d="M226 165 L226 153 L238 153"/>
+  <circle class="fig-pieno" cx="160" cy="165" r="3"/>
+  <circle class="fig-pieno" cx="238" cy="165" r="3"/>
+  <circle class="fig-pieno" cx="238" cy="61" r="3"/>
+  <text class="fig-testo-corsivo" x="16" y="182">A</text>
+  <text class="fig-testo-corsivo" x="294" y="182">B</text>
+  <text class="fig-testo-corsivo" x="244" y="56">C</text>
+  <text class="fig-testo-corsivo" x="66" y="56">D</text>
+  <text class="fig-testo-corsivo" x="154" y="184">O</text>
+  <text class="fig-testo-corsivo" x="233" y="184">H</text>
+  <text class="fig-testo-corsivo" x="182" y="108">r</text>
+  <text class="fig-testo-corsivo" x="244" y="118">h</text>
+</svg>

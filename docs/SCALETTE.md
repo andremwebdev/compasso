@@ -778,7 +778,7 @@ Prerequisiti: V1.M13.L07, V1.M01.L03
 - Abilità V1.M15.A07: probabilità e conteggi da un testo.
 
 #### V1.M15.L05 · Figure combinate e trigonometria · 20 min
-Prerequisiti: V1.M11.L07, V1.M11.L11, V1.M10.L13
+Prerequisiti: V1.M11.L05, V1.M11.L07, V1.M11.L11, V1.M10.L13
 - Abilità V1.M15.A08: geometria con più figure.
 - Abilità V1.M15.A09: trigonometria nei problemi.
 

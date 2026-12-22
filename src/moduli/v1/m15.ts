@@ -6,6 +6,9 @@ import { defineModule } from "../definizione";
 import l01 from "../../contenuti/v1/m15/l01.md";
 import l02 from "../../contenuti/v1/m15/l02.md";
 import l03 from "../../contenuti/v1/m15/l03.md";
+import l05 from "../../contenuti/v1/m15/l05.md";
+import l05Palo from "../../contenuti/v1/m15/l05-palo.svg";
+import l05Trapezio from "../../contenuti/v1/m15/l05-trapezio.svg";
 import a02g1 from "../../generatori/v1/m15/a02-g1";
 import a03g1 from "../../generatori/v1/m15/a03-g1";
 import a04g1 from "../../generatori/v1/m15/a04-g1";
@@ -18,6 +21,11 @@ export default defineModule("V1.M15", {
     "V1.M15.L01": l01,
     "V1.M15.L02": l02,
     "V1.M15.L03": l03,
+    "V1.M15.L05": l05,
+  },
+  figures: {
+    "v1/m15/l05-palo.svg": l05Palo,
+    "v1/m15/l05-trapezio.svg": l05Trapezio,
   },
   generators: [a02g1, a03g1, a04g1, a05g1, a08g1, a09g1],
 });
