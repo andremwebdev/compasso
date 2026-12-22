@@ -1584,6 +1584,14 @@ def _():
     assert Fraction(60 - 100, 100) == Fraction(30 - 50, 50) == Fraction(-40, 100)
 
 
+@check("LOG.DA_UN_ESEMPIO")
+def _():
+    both = [n for n in range(1, 500) if n % 4 == 0 and n % 6 == 0]
+    assert both[0] == 12 and 12 % 8 != 0
+    assert 24 in both and 24 == 3 * 8
+    assert all(n % 12 == 0 for n in both)
+
+
 def catalog_codes():
     source = (Path(__file__).resolve().parent.parent / "src" / "errori" / "catalog.ts").read_text(encoding="utf-8")
     return re.findall(r'^\s+code: "([A-Z]+\.[A-Z0-9_]+)"', source, flags=re.MULTILINE)

@@ -5,6 +5,7 @@ import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m02/a07-g1";
 import { toLatex } from "../../../../src/motore/expr";
+import { expectTolLevel } from "../../livello4";
 
 describe("V1.M02.A07.g1 — razionali e irrazionali", () => {
   it("supera la verifica automatica (2.000 semi per livello, zero problemi e zero avvisi)", () => {
@@ -28,5 +29,16 @@ describe("V1.M02.A07.g1 — razionali e irrazionali", () => {
         }
       }
     }
+  }, 30_000);
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore", () => {
+    const kinds = new Map<string, number>();
+    const errors = expectTolLevel(generator, 400, ({ prompt }) => {
+      const kind = /\*\*([^*]+)\*\*/.exec(prompt)?.[1] ?? "";
+      kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+    });
+    expect([...errors].sort()).toEqual([...generator.errors].sort());
+    expect([...kinds.keys()].sort()).toEqual(["irrazionale", "può", "razionale", "sicuramente"]);
+    for (const [kind, count] of kinds) expect(count, kind).toBeGreaterThan(40);
   }, 30_000);
 });

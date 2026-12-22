@@ -661,6 +661,14 @@ export const errorCatalog = [
     example: tex`Un prezzo aumenta del $20\%$ e poi diminuisce del $50\%$: qual è la variazione in tutto? Il prezzo iniziale non è scritto, ma non serve: da $x$ si arriva a $x\cdot1{,}2\cdot0{,}5 = 0{,}6\,x$, cioè a $-40\%$. Con $100$ euro si arriva a $60$, con $50$ euro a $30$: la variazione è la stessa.`,
     reference: "V1.M15.L03",
   },
+  {
+    code: "LOG.DA_UN_ESEMPIO",
+    name: "Conclusione generale tratta da un esempio",
+    category: "LOG",
+    explanation: tex`Una deduzione è corretta solo se vale in **tutti** i casi che rispettano l'ipotesi. Un esempio in cui funziona non basta: dopo il primo se ne prova un altro, diverso (un multiplo più grande, lo $0$, due numeri legati tra loro), e basta un caso contrario per scartarla.`,
+    example: tex`Se $n$ è divisibile per $4$ e per $6$, il primo esempio è $n = 12$, che non è divisibile per $8$. Non si può concludere «$n$ non è divisibile per $8$»: anche $24$ è divisibile per $4$ e per $6$, e $24 = 3\cdot8$. Di sicuro, invece, $n$ è divisibile per $12$.`,
+    reference: "V1.M15.L01",
+  },
 
   // ───────────────────────────── FUNZ: funzioni e grafici ─────────────────────────────
   {

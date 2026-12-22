@@ -480,6 +480,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | LOG.DIFFERENZA\_INSIEMI | Differenza tra insiemi calcolata male | A ∖ B: gli elementi di A che non stanno in B; non B ∖ A, non A ∩ B | V1.M01 |
 | LOG.COMPLEMENTARE | Complementare calcolato male | Ā = U ∖ A, e la lineetta vale per tutto quello che copre: complementare di A ∪ B ≠ Ā ∪ B | V1.M01 |
 | LOG.DATI\_INSUFFICIENTI | Dati creduti insufficienti | Un dato che manca non serve se nel conto si semplifica: +20% e poi −50% danno −40% da qualunque prezzo | V1.M15.L03 |
+| LOG.DA\_UN\_ESEMPIO | Conclusione generale tratta da un esempio | n divisibile per 4 e per 6: 12 non è divisibile per 8, ma 24 sì | V1.M15.L01 |
 | FUNZ.TRASLAZIONE\_ORIZZONTALE | Traslazione orizzontale al contrario | f(x+a) con a > 0 trasla verso sinistra | V1.M08 |
 | FUNZ.INVERSA\_RECIPROCO | Inversa confusa con il reciproco | f⁻¹ è la funzione inversa, non 1/f | V1.M08 |
 | FUNZ.ORDINE\_COMPOSIZIONE | Ordine della composizione scambiato | (f∘g)(x) = f(g(x)): prima g, poi f | V1.M08 |

@@ -12,16 +12,22 @@
 // Livello 1: decimali e frazioni positivi minori di 1.
 // Livello 2: anche radici quadrate, numeri tra 2 e 5.
 // Livello 3: tutti negativi (anche −√n): il maggiore è il più vicino allo 0.
+// Livello 4 «TOL»: cinque numeri p, q, r, s, t (due negativi, tre positivi vicini tra loro) da mettere in
+//   ordine. Ogni opzione sbagliata è l'ordine che trova chi legge male un solo tipo di numero: i negativi
+//   senza rovesciare l'ordine, la radice come il suo radicando, la frazione dal numeratore, il decimale dal
+//   numero di cifre; oppure chi ignora del tutto il segno.
 //
 // Verifica: confronto esatto a due a due. Un numero è ±r (r razionale) o ±√n; due numeri si confrontano
-// col segno e, a parità di segno, con i quadrati (razionali esatti): niente virgola mobile.
+// col segno e, a parità di segno, con i quadrati (razionali esatti): niente virgola mobile. Al livello 4 si
+// riprova così ogni coppia vicina di ogni opzione.
 
-import { defineGenerator, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
 import { decimal, div, neg, sqrt, toLatex } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { basicLevel } from "../../comuni/levels";
 import { gcd } from "../../comuni/primes";
+import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
 
 type Rng_ = GeneratorContext["rng"];
 
@@ -271,6 +277,156 @@ function draftOf(model: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+/** Cinque numeri con un nome, da mettere in ordine: due negativi e tre positivi, vicini tra loro. */
+interface TolModel {
+  readonly direction: "crescente" | "decrescente";
+  /** Nell'ordine in cui si leggono: p, q, r, s, t. */
+  readonly items: readonly Item[];
+}
+
+/** I nomi dei numeri (niente «e», che è il numero di Nepero). */
+const NAMES = ["p", "q", "r", "s", "t"] as const;
+
+/** Un modo sbagliato di leggere un numero: il valore che gli dà chi fa quell'errore. */
+type Misread = (item: Item) => number;
+
+const signOf = (item: Item): number => (item.negative ? -1 : 1);
+const size = (item: Item): number => Math.sqrt(squareAndSign(item).square.toNumber());
+const trueValue: Misread = (item) => signOf(item) * size(item);
+
+/** Gli errori, dal più naturale: ognuno rilegge i numeri a modo suo e poi ordina giusto. */
+const MISREADS: readonly { readonly error: typeof COMPARE | typeof SIGN; readonly read: Misread }[] = [
+  // I negativi in ordine di grandezza senza segno: −0,7 prima di −0,75. Restano prima dei positivi.
+  { error: SIGN, read: (item) => (item.negative ? size(item) - 100 : size(item)) },
+  // La radice letta come il suo radicando: √5 come 5.
+  { error: COMPARE, read: (item) => (item.k === "root" ? signOf(item) * item.n : trueValue(item)) },
+  // La frazione giudicata dal numeratore.
+  { error: COMPARE, read: (item) => (item.k === "fraction" ? signOf(item) * item.p : trueValue(item)) },
+  // I decimali giudicati da quante cifre hanno dopo la virgola: 1,409 più di 1,41 («409 > 41»).
+  {
+    error: COMPARE,
+    read: (item) => {
+      if (item.k !== "decimal") return trueValue(item);
+      const [whole = "0", places = "0"] = item.text.split(",");
+      return signOf(item) * (Number(whole) + Number(places) / 1000);
+    },
+  },
+  // Il segno ignorato del tutto.
+  { error: SIGN, read: size },
+];
+
+/** L'ordine scritto, «p < r < s»; null se con quella lettura due numeri sono uguali. */
+function chainOf(model: TolModel, read: Misread): string | null {
+  const down = model.direction === "decrescente";
+  const valued = model.items.map((item, i) => ({ name: NAMES[i] ?? "", value: read(item) })).sort((u, v) => (down ? v.value - u.value : u.value - v.value));
+  if (valued.some((entry, i) => i > 0 && Math.abs(entry.value - (valued[i - 1]?.value ?? 0)) < 1e-9)) return null;
+  return `$${valued.map((entry) => entry.name).join(down ? " > " : " < ")}$`;
+}
+
+const chainOption = (text: string): TolOption => ({ text, key: text });
+
+function tolWrong(model: TolModel) {
+  const slips = MISREADS.map(({ error, read }): TolSlip => {
+    const text = chainOf(model, read);
+    return text === null ? null : { ...chainOption(text), error };
+  });
+  return tolWrongs(chainOption(chainOf(model, trueValue) ?? ""), slips);
+}
+
+/** Una frazione con valore assoluto tra low e high (in millesimi), da confrontare a mano. */
+function fractionBetween(rng: Rng_, low: number, high: number, negative: boolean): Item {
+  for (;;) {
+    const q = rng.int(3, 9);
+    const p = rng.int(Math.max(1, Math.floor((low * q) / 1000)), Math.ceil((high * q) / 1000));
+    if (gcd(p, q) !== 1 || p * 1000 <= low * q || p * 1000 >= high * q) continue;
+    return { k: "fraction", p, q, negative };
+  }
+}
+
+/** Un decimale tra low e high (in millesimi), senza zeri finali; con tre cifre solo se è minore di 1 (niente quadrati lunghi). */
+function decimalBetween(rng: Rng_, low: number, high: number, negative: boolean): Item {
+  for (;;) {
+    const places = rng.pick(high < 1000 ? [1, 2, 2, 3] : [1, 2, 2]);
+    const unit = 10 ** (3 - places);
+    const value = rng.int(Math.ceil(low / unit), Math.floor(high / unit));
+    if (value % 10 === 0 || value * unit <= low || value * unit >= high) continue;
+    return { k: "decimal", text: decimalText(value, places), negative };
+  }
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const direction = rng.pick(["crescente", "crescente", "decrescente"] as const);
+  for (;;) {
+    // I positivi stanno intorno a una radice, i negativi intorno a un altro valore (o alla stessa radice).
+    const n = rng.pick([2, 3, 5, 6, 7, 8, 10, 11] as const);
+    const center = Math.round(Math.sqrt(n) * 1000);
+    const root: Item = { k: "root", n, negative: false };
+    const around = 130;
+    const positives = [root, fractionBetween(rng, center - around, center + around, false), decimalBetween(rng, center - around, center + around, false)];
+    // I negativi: una radice con un decimale o una frazione, oppure un decimale e una frazione minori di 1.
+    const m = rng.pick([2, 3, 5, 6, 7] as const);
+    const other = Math.round(Math.sqrt(m) * 1000);
+    const near = rng.int(250, 900);
+    const negatives = rng.bool()
+      ? [{ k: "root", n: m, negative: true } as const, rng.bool() ? decimalBetween(rng, other - around, other + around, true) : fractionBetween(rng, other - around, other + around, true)]
+      : [decimalBetween(rng, near - 90, near + 90, true), fractionBetween(rng, near - 90, near + 90, true)];
+    const model: TolModel = { direction, items: rng.shuffle([...positives, ...negatives]) };
+    const sorted = [...model.items].sort(compare);
+    // Vicini, ma non al punto di richiedere tre cifre esatte in ogni quadrato.
+    if (sorted.some((item, i) => i > 0 && trueValue(item) - trueValue(sorted[i - 1] as Item) < 0.008)) continue;
+    if (tolWrong(model).length >= TOL_WRONG) return model;
+  }
+}
+
+/** Il confronto di due vicini nell'ordine giusto, in una frase. */
+function neighbours(small: Item, big: Item): string {
+  const shown = `$${latexOf(small)} < ${latexOf(big)}$`;
+  if (small.negative !== big.negative) return `${shown}: un negativo è sempre minore di un positivo`;
+  if (small.negative) return `${shown}: senza segno $${latexOf(absOf(small))}$ è più grande (${absReason(absOf(small), absOf(big))}), quindi con il meno viene prima`;
+  return `${shown}: ${absReason(big, small)}`;
+}
+
+const tolPrompt = (m: TolModel): string => {
+  const named = m.items.map((item, i) => `$${NAMES[i] ?? ""} = ${latexOf(item)}$`);
+  return `Siano ${named.slice(0, -1).join(", ")} e ${named[named.length - 1] ?? ""}. Quale ordine è corretto?`;
+};
+
+function tolDraft(m: TolModel): ExerciseDraft {
+  const sorted = [...m.items].sort(compare);
+  const names = (negative: boolean): string => m.items.map((item, i) => (item.negative === negative ? `$${NAMES[i] ?? ""}$` : "")).filter((text) => text !== "").join(", ").replace(/, ([^,]*)$/, " e $1");
+  const pairs = sorted.slice(1).map((big, i) => [sorted[i] as Item, big] as const).filter(([small, big]) => small.negative === big.negative);
+  return {
+    prompt: tolPrompt(m),
+    answer: { kind: "choice", correct: chainOf(m, trueValue) ?? "", wrong: tolWrong(m) },
+    steps: [
+      { text: `**Passo 1. Negativi e positivi.** I negativi sono ${names(true)}, i positivi ${names(false)}: tutti i negativi sono minori di tutti i positivi.` },
+      ...pairs.map(([small, big], i) => ({ text: `${small.negative ? "**Passo 2. I negativi.** " : i === 1 ? "**Passo 3. I positivi.** " : ""}${neighbours(small, big)}.` })),
+      { text: `**Passo 4. L'ordine ${m.direction}.** ${chainOf(m, trueValue) ?? ""}.` },
+    ],
+    hints: [
+      "Separa subito i negativi dai positivi: poi restano due confronti piccoli invece di uno grande.",
+      "Radici: confronta i quadrati. Frazioni e decimali: in croce. Tra i negativi viene prima quello più lontano dallo $0$.",
+    ],
+  };
+}
+
+/** L'ordine di ogni opzione si riprova coppia per coppia con il confronto esatto: solo la giusta deve reggere. */
+function checkTol(m: TolModel, exercise: Exercise): boolean {
+  const { answer } = exercise;
+  if (answer.kind !== "choice" || exercise.prompt !== tolPrompt(m)) return false;
+  const holds = (text: string): boolean => {
+    const names = text.replace(/\$/g, "").split(m.direction === "crescente" ? " < " : " > ");
+    const items = names.map((name) => m.items[NAMES.findIndex((other) => other === name)]);
+    return names.length === 5 && items.every((item, i) => {
+      const previous = items[i - 1];
+      return item !== undefined && (i === 0 || (previous !== undefined && compare(previous, item) * (m.direction === "crescente" ? 1 : -1) < 0));
+    });
+  };
+  return [answer.correct, ...answer.wrong.map((w) => w.value)].every((text, i) => holds(text) === (i === 0));
+}
+
 // ───────────────────────────── verifica ─────────────────────────────
 
 function verifyModel(model: Model, exercise: Exercise): boolean {
@@ -286,13 +442,14 @@ export default defineGenerator({
   skill: "V1.M02.A08",
   lesson: "V1.M02.L07",
   title: "Confrontare numeri reali",
-  levels: [1, 2, 3],
+  levels: [1, 2, 3, 4],
   errors: [COMPARE, SIGN],
   limits: { maxInteger: 1000, maxDenominator: 1000 },
   generate({ level, rng }) {
-    return draftOf(buildModel(level, rng));
+    return level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng));
   },
   verify(exercise: Exercise) {
+    if (exercise.level === 4) return checkTol(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
     return verifyModel(buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
   },
 });
