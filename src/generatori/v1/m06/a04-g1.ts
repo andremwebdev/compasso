@@ -389,9 +389,8 @@ function sameSet(a: SolutionSet, b: SolutionSet): boolean {
 const REL_LATEX: Readonly<Record<SignRelation, string>> = { ">": ">", ">=": "\\ge", "<": "<", "<=": "\\le" };
 const REL_WORDS: Readonly<Record<SignRelation, string>> = { ">": "positiva", ">=": "positiva o nulla", "<": "negativa", "<=": "negativa o nulla" };
 
-/** Tutto al primo membro. Al livello 4 senza parentesi inutili: x + 18/x + 9, non (x + 18/x) − (−9). */
+/** Livello 4: tutto al primo membro, senza parentesi inutili: x + 18/x + 9, non (x + 18/x) − (−9). */
 function movedLeft(model: Model): Expr {
-  if (!model.tol) return sub(model.left, model.right);
   const { left, right } = model;
   const moved = right.kind === "neg" ? right.arg : right.kind === "num" && right.value.sign() < 0 ? num(right.value.neg()) : neg(right);
   return { kind: "add", terms: [...(left.kind === "add" ? left.terms : [left]), moved] };
@@ -441,11 +440,15 @@ function solutionSteps(model: Model, correct: RealSet): SolutionStep[] {
   const steps: SolutionStep[] = [];
   const relationLatex = (r: Relation): string => toLatex(r);
 
-  if (model.combined) {
+  if (model.combined && model.tol) {
+    // Livello 4: una formula per riga, così restano tutte sullo schermo del telefono.
+    const lines = [movedLeft(model), ...(model.middle ? [model.middle] : []), model.combined].map((left) => `$$${relationLatex(relation(left, rel, 0))}$$`);
+    steps.push({ text: `Porta tutto al primo membro e scrivi un'unica frazione. **Non moltiplicare per il denominatore**: il suo segno dipende da $x$.\n\n${lines.join("\n\n")}` });
+  } else if (model.combined) {
     steps.push({
       text: stepText({
         text: "Porta tutto al primo membro e scrivi un'unica frazione. **Non moltiplicare per il denominatore**: il suo segno dipende da $x$.",
-        formula: [relation(movedLeft(model), rel, 0), ...(model.middle ? [relation(model.middle, rel, 0)] : []), relation(model.combined, rel, 0)]
+        formula: [relation(sub(model.left, model.right), rel, 0), ...(model.middle ? [relation(model.middle, rel, 0)] : []), relation(model.combined, rel, 0)]
           .map(relationLatex)
           .join(" \\quad\\Longrightarrow\\quad "),
       }),

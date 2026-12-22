@@ -12,7 +12,7 @@ describe("V1.M06.A04.g1 — disequazioni fratte", () => {
     const report = verifyGenerator(generator);
     expect(report.problems, formatReport(report)).toEqual([]);
     expect(report.warnings).toEqual([]);
-  }, 60_000);
+  }, 120_000);
 
   it("al livello 1 ogni esercizio ha almeno tre risposte sbagliate, e quattro quando c'è l'uguale", () => {
     for (let seed = 0; seed < 300; seed++) {

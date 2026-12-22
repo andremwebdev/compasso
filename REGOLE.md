@@ -17,6 +17,7 @@ La specifica completa è in `docs/SPECIFICA.md`: è la fonte di verità su cosa 
 | Compito | In questo file | Altro da leggere | File da tenere aperto |
 | --- | --- | --- | --- |
 | Generatore nuovo | «Il motore in breve», «Come aggiungere un generatore», «Come replicare un generatore» | specifica 4 («Generatori») e 7; `docs/ARCHITETTURA.md` solo per la parte del motore che usi | il generatore di riferimento della tabella |
+| Livello 4 di un generatore che c'è già | «Il motore in breve», «I livelli 4 e 5» (in «Come aggiungere un generatore»), «Come aggiungere il livello 4 a un generatore» | `docs/COMPOSTI.md`, sezioni 2, 3.0 e 3.5; specifica 4 e 7 | il generatore da estendere e il riferimento più vicino della tabella |
 | Lezione nuova | «Come scrivere una lezione» | specifica 3 («Teoria») e 4 | `src/contenuti/v1/m06/l04.md` |
 | Dimostrazione | «Come scrivere una dimostrazione» | specifica 4 («Dimostrazioni interattive»); `src/riserva/LEGGIMI.md` (teoremi già dimostrati) | la lezione che contiene il teorema |
 | Visualizzazione | «Come aggiungere una visualizzazione» | specifica 11; `docs/VISUALIZZAZIONI.md` | `src/visualizzazioni/disequazioni-grafico.tsx` e `-math.ts` |
@@ -234,7 +235,7 @@ export default defineGenerator({
 - **4 «TOL»**: l'app lo mostra **sempre** come scelta multipla a 5 opzioni (Esercizi, Practice, Oggi), qualunque sia `answer.kind`. Il testo quindi non dice «scrivi»; le opzioni sono la risposta giusta e le **prime quattro** `wrong`, nell'ordine del generatore.
 - **5 «sfida»**: si risponde **sempre** scrivendo. `choice`, `truefalse` e `ordering` non sono ammessi.
 - **Almeno quattro risposte sbagliate previste per ogni seme**, a tutti e due i livelli. Lo controllano `generateExercise` (l'esercizio non nasce) e la verifica automatica (controllo 1, con livello e seme). Si garantisce nella costruzione: si estrae di nuovo finché i quattro errori danno valori diversi, come nel generatore di prova `test/esercizi/fixtures/levels-generator.ts`. Con `truefalse` e `ordering` il livello 4 non si può fare: si cambia tipo di risposta solo in quel ramo (di solito `choice`).
-- Aggiungere il 4 a un generatore che esiste: il ramo nuovo viene **prima** degli altri (`if (level === 4) return buildLevel4(rng);`) e non tocca i livelli 1-3. `Rng.forExercise` dipende dal livello, quindi le loro estrazioni non si spostano: nei semi congelati si aggiungono due righe, non se ne cambia nessuna.
+- Aggiungere il 4 a un generatore che esiste: «Come aggiungere il livello 4 a un generatore», più sotto. In breve: il ramo nuovo viene **prima** degli altri (`if (level === 4) return buildLevel4(rng);`) e i livelli 1-3 non cambiano di una virgola.
 - `switch` e tabelle sui tre livelli di base usano `basicLevel(level)` e `Record<BasicLevel, …>` (`src/generatori/comuni/levels.ts`): così restano completi senza `default`.
 - Attenzione ai confronti già scritti: in molti generatori `level === 1 ? … : level === 2 ? … : …` manda il 4 nel ramo del 3. Dopo aver aggiunto il 4 a `levels` si rileggono tutti gli usi di `level`.
 - Le domande lampo delle lezioni restano ai livelli 1-3 (`parseLesson` rifiuta gli altri).
@@ -430,6 +431,61 @@ Per la scelta multipla scritta a mano il riferimento è `V2.M11.A01.g1`; per il 
 - Una forma che scarta spesso (somme di probabilità che superano $1$, denominatori fuori dai limiti) gonfia le forme che non scartano mai: in `A06` e `A07` la forma si sceglie una volta sola (`formOf`) e il ciclo estrae solo i numeri dentro la forma.
 - Probabilità con $p = \frac12$ (monete): «tutti» e «nessuno» hanno la stessa probabilità, quindi l'errore sul contrario coincide con la risposta giusta; per «almeno uno» si usano dadi e urne con $p \neq \frac12$.
 - Ricalcolo dal testo dei problemi a parole: i numeri si leggono con espressioni regolari forma per forma, e il conto si rifà contando gli esiti (`itertools`) o con sympy.
+
+## Come aggiungere il livello 4 a un generatore
+
+Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i nove generatori di V1.M09 e V1.M06 che ce l'hanno.
+
+| Se il livello 4 è… | Guarda | Che cosa mostra |
+| --- | --- | --- |
+| «quale delle seguenti è vera» (o falsa), un ordine tra numeri; oppure il generatore è vero o falso | `src/generatori/v1/m09/a01-g1.ts` | risposta `choice` solo in quel ramo; ogni opzione è un'affermazione dei livelli 1-3, le quattro sbagliate una per errore; la verità si ricalcola in `verify` per tutte e cinque |
+| la stessa domanda con una riscrittura nascosta | `src/generatori/v1/m09/a02-g1.ts` (esempio T1) | forme nuove nell'unione `Model`; un errore rifatto risolvendo l'equazione sbagliata; sbagliate con i logaritmi |
+| la stessa domanda con una condizione nascosta | `src/generatori/v1/m09/a06-g1.ts`, `a07-g1.ts` | la condizione dimenticata e la condizione sostituita da «$x > 0$» sono due sbagliate con lo stesso codice |
+| un'espressione al posto di un numero | `src/generatori/v1/m09/a04-g1.ts` | tipo di risposta diverso (`expression`) solo al livello 4 |
+| una disequazione che invita a dividere, semplificare, togliere il denominatore | `src/generatori/v1/m06/a03-g1.ts`, `a04-g1.ts`, `a06-g1.ts`, `a07-g1.ts` | la sbagliata principale è la scorciatoia, e viene per prima |
+
+**Prima di scrivere.** La domanda da farsi non è «come lo rendo più difficile» ma «**quale scorciatoia sbagliata** prende chi ha due minuti e mezzo?». Il livello 4 si costruisce intorno a quella: dividere per $x^3$, elevare senza guardare il segno, leggere $2^{x + 1}$ come $2^x + 2$. Poi:
+
+1. Scrivi su carta, per ogni forma, **almeno cinque errori** e rifai il conto su un esempio: per certi numeri due errori danno lo stesso valore, e ne servono sempre quattro diversi. Se una forma ne ha solo tre (per esempio $a^x + k\,a^{-x} = s$ con due valori di $t$ positivi), si limita ai numeri che ne danno quattro o si toglie: non si riempie con codici che parlano d'altro.
+2. Tutti i passaggi stanno nella lezione dell'abilità. Se serve quella di un'altra abilità è un composto (`docs/COMPOSTI.md`, 3.0) e non va qui.
+3. Due o tre forme bastano, con pesi diversi. Numeri puliti: la difficoltà è vedere la strada.
+
+**Il codice, in ordine**
+
+1. Prima di toccare il file, salva **per intero** (testo, opzioni, passaggi, indizi) qualche centinaio di semi dei livelli 1-3, con uno script fuori dal repository (vedi sotto). Alla fine il confronto deve dare zero differenze. I semi congelati non bastano: guardano due testi per livello, e una modifica a una funzione condivisa cambia di solito i passaggi, non il testo. È successo in `V1.M06.A04`: una nota pensata per $(x - 3)^2$ cambiava anche quella di $x^2$ al livello 3.
+2. Le forme nuove si aggiungono all'unione `Model` (o in un campo facoltativo `tol`): il compilatore indica ogni `switch` da completare. Un `buildLevel4(rng)` a parte, chiamato nella **prima riga** di `buildModel`. Dentro: la forma si sceglie **una volta**, poi si estraggono i numeri finché `wrongAnswers(model).length >= TOL_WRONG`.
+3. Un ciclo che non finisce mai è il difetto più facile da introdurre: se una combinazione estratta fuori dal ciclo non può dare quattro sbagliate, la pagina si blocca. Prova subito 2.000 semi contando le estrazioni; se una forma ne scarta più di nove su dieci, si costruisce meglio.
+4. Le funzioni dei livelli 1-3 non si riordinano: se al livello 4 le sbagliate vanno in un altro ordine, si fa un elenco a parte (`if (model.tol) return distinctWrongSets(…)`).
+5. `errors` cresce con i codici nuovi, `levels` diventa `[1, 2, 3, 4]`, il commento in cima descrive il livello 4 e i suoi errori. `limits` resta com'è: un candidato con numeri troppo grandi vale `null`.
+6. Quello che serve a due generatori va in `comuni/` (`mixed-exponentials.ts` per $4^x - 2^{x + 1} - 8$, usato da `V1.M09.A02` e `A07`).
+
+**Le cinque opzioni**
+
+- Le opzioni sono la giusta e le **prime quattro** sbagliate: prima la scorciatoia e la condizione dimenticata, poi verso e segni, per ultimi gli estremi inclusi o esclusi.
+- Con `choice` le sbagliate sono al massimo quattro (`.slice(0, TOL_WRONG)`).
+- Attenzione a quello che si impara a scartare: se $\varnothing$ o $\mathbb{R}$ compaiono sempre e non sono mai giuste, sono un'opzione regalata. Un trinomio sbagliato senza zeri reali vale `null`, non $\varnothing$; meglio ancora se ogni tanto la risposta giusta è proprio quella.
+- Le opzioni si leggono in fretta: niente radici con frazioni complicate ($\frac{4\sqrt{10}}{5}$) se si può evitare.
+
+**Testo, passaggi, indizi**
+
+- Il testo finisce con «è:» o con una domanda: «L'insieme delle soluzioni di $…$ è:», «Quale delle seguenti disuguaglianze è **vera**?». Mai «Risolvi», mai «scrivi».
+- Gli indizi dei livelli 1-3 spiegano come si scrive la risposta: al livello 4 non servono, se ne scrivono altri due.
+- I passaggi dicono perché la scorciatoia è sbagliata («Non dividere per $x^3$: può essere negativo»). Una formula per riga: due uguaglianze con la freccia in mezzo escono dallo schermo.
+
+**`verify`** ricostruisce il modello e prova la disequazione **com'è scritta nel testo** (con i membri scambiati, se il testo li scambia). Per i punti con una radice irrazionale `surdAt` dà `null`: lì si usa il valore numerico (`tolHolds` in `V1.M06.A06`).
+
+**Test**
+
+- `expectTolLevel(generator, semi)` (`test/generatori/livello4.ts`): cinque opzioni diverse per ogni seme, testo e indizi senza «scrivi», ogni opzione riconosciuta con il suo errore; restituisce i codici usciti. Il test che pretende tutti i codici dichiarati (`toEqual(generator.errors)`) li aggiunge ai suoi.
+- `tolOptions(generator, seme)`: testo e cinque opzioni con il loro errore, per fissare gli esempi di `docs/COMPOSTI.md`.
+- `verifyGenerator` prova da solo anche il livello 4: alza il tempo massimo del test se era sotto i 120 secondi.
+- Due righe nuove nei semi congelati, **nessuna cambiata**.
+
+**Ricalcolo con sympy dal testo** (300 semi per generatore, script fuori dal repository). Il modo che ha funzionato: un piccolo lettore scritto a mano per il LaTeX del testo e delle opzioni (`parse_latex` sbaglia $\ln^{2} x$, $\log_2 x^{2}$ e `x\left(…\right)`); poi i **punti critici** esatti (zeri di polinomi con `real_roots`, dopo la sostituzione $t = 2^x$ o $t = \ln x$) e il segno con 40 cifre in ogni punto e in ogni intervallo, senza `solveset`. Lo stesso script controlla che le cinque opzioni siano insiemi diversi e che nessuna sbagliata sia giusta. Provalo anche scambiando la giusta con una sbagliata: deve accorgersene ogni volta. Attenzione: sympy scrive `Abs(2*x)` come `2*Abs(x)`.
+
+**Uno script per leggere e confrontare gli esercizi** (senza Vitest, mille semi in un secondo): un file `.ts` che importa `generateExercise`, `choiceOptions` e il generatore, e stampa JSON, compilato con `npx esbuild file.ts --bundle --platform=node --format=esm --outfile=file.mjs`.
+
+**Tempi.** Il livello 4 aggiunge circa un terzo al tempo della verifica del suo generatore (misure in `STATO.md`, «Test»).
 
 ## Come scrivere un composto
 

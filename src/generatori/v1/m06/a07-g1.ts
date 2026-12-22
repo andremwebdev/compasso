@@ -422,7 +422,8 @@ function minusSides(model: Model, tol: Extract<Tol, { kind: "minus" }>): { reado
 function tolSteps(model: Model, tol: Tol, correct: RealSet): SolutionStep[] {
   const { inner, right, rel } = model;
   const [A, barsLatex, r] = [toLatex(innerExpr(inner)), toLatex(bars(model)), REL_LATEX[rel]];
-  const result = `${setToInequalityLatex(correct)} \\qquad S = ${setToLatex(correct)}`;
+  // Due formule, una sotto l'altra: in fila con i due intervalli uscirebbero dallo schermo del telefono.
+  const result = `${setToInequalityLatex(correct)}$$\n\n$$S = ${setToLatex(correct)}`;
   switch (tol.kind) {
     case "two": {
       const B = toLatex(innerExpr(right));
@@ -435,7 +436,7 @@ function tolSteps(model: Model, tol: Tol, correct: RealSet): SolutionStep[] {
       const factored = (p: UPoly): string => (p.length === 1 ? toLatex(show(p)) : `\\left(${toLatex(show(p))}\\right)`);
       return [
         step("**Passo 1.** I due membri non sono mai negativi: elevando al quadrato l'ordine si conserva, e i valori assoluti spariscono.", `${squared(A)} ${r} ${squared(B)}`),
-        step(`**Passo 2.** Porta tutto a sinistra: è una differenza di quadrati, $(A - B)(A + B)$, con $A - B = ${toLatex(show(difference))}$ e $A + B = ${toLatex(show(total))}$.`, `${factored(difference)}${difference.length === 1 ? " \\cdot " : ""}${factored(total)} ${r} 0 \\quad\\Longrightarrow\\quad ${normal}`),
+        { text: `${step(`**Passo 2.** Porta tutto a sinistra: è una differenza di quadrati, $(A - B)(A + B)$, con $A - B = ${toLatex(show(difference))}$ e $A + B = ${toLatex(show(total))}$.`, `${factored(difference)}${difference.length === 1 ? " \\cdot " : ""}${factored(total)} ${r} 0`).text}\n\n${step("Sviluppando:", normal).text}` },
         step(`**Passo 3.** ${zeros.length === 2 ? `Gli zeri sono $${toLatex(num(zeros[0] as Rational))}$ e $${toLatex(num(zeros[1] as Rational))}$: è il segno di un trinomio.` : `I termini con $x^2$ si cancellano: resta una disequazione di primo grado, con lo zero in $${toLatex(num(zeros[0] as Rational))}$.`}`, result),
       ];
     }

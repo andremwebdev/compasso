@@ -324,10 +324,10 @@ function powersText(model: Model, { m, k, c }: NonNullable<Model["powers"]>): So
   const common = m === 1 && u !== "x" ? `\\left(${u}\\right)` : toLatex(factorExpr(model.factors[0] as Factor));
   const inside = `${k === 1 ? u : u === "x" ? "x^{2}" : `\\left(${u}\\right)^{2}`} ${c > 0 ? "-" : "+"} ${Math.abs(c)}`;
   const parity = m % 2 === 0 ? "si annulla in un punto" : "può essere negativo";
-  return step(
-    `**Passo 1.** Non dividere per $${common}$: ${parity}. Porta tutto da una parte e raccogli $${common}$${k === 2 ? ", poi scomponi la differenza di quadrati" : ""}:`,
-    `${toLatex(left)} ${REL_LATEX[rel]} ${toLatex(right)} \\quad\\Longrightarrow\\quad ${common}\\left(${inside}\\right) ${REL_LATEX[model.rel]} 0`,
-  );
+  // Due formule, una sotto l'altra: in fila uscirebbero dallo schermo del telefono.
+  const moved = step(`**Passo 1.** Non dividere per $${common}$: ${parity}. Parti da`, `${toLatex(left)} ${REL_LATEX[rel]} ${toLatex(right)}`);
+  const collected = step(`Porta tutto da una parte e raccogli $${common}$${k === 2 ? ", poi scomponi la differenza di quadrati" : ""}:`, `${common}\\left(${inside}\\right) ${REL_LATEX[model.rel]} 0`);
+  return { text: `${moved.text}\n\n${collected.text}` };
 }
 
 /** I fattori dopo la scomposizione (il trinomio x² − k² diviso nei due fattori di primo grado). */
