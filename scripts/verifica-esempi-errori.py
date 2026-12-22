@@ -580,6 +580,7 @@ def _():
     assert expand_trig(cos(a + b)) == cos(a) * cos(b) - sin(a) * sin(b)
     assert sin(pi / 6 + pi / 3) == sin(pi / 2) == 1
     assert eq(sin(pi / 6) + sin(pi / 3), (1 + sqrt(3)) / 2) and ne((1 + sqrt(3)) / 2, 1)
+    assert abs(float(tan(pi / 3) - tan(pi / 4)) - float(tan(pi / 12))) > 0.4
 
 
 @check("TRIG.SENO_COSENO")
@@ -621,6 +622,9 @@ def _():
     assert eq(cone / cylinder, Rational(1, 3))
     assert cone.subs({r: 3, h: 4}) == 12 * pi and cylinder.subs({r: 3, h: 4}) == 36 * pi
     assert Rational(36, 12) == 3
+    # Triangolo con base 6 e altezza 4: metà del rettangolo.
+    assert Rational(6 * 4, 2) == 12 != 24
+    assert eq(diff(pi * r**2, r), 2 * pi * r)
 
 
 @check("GEO.COMPLEMENTARE_SUPPLEMENTARE")

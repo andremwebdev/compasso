@@ -457,7 +457,7 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 | 5 | Livello 4 di V1.M09 e V1.M06 (riferimento per il livello 4) | Claude Opus 5.6 | alto | 1 | **fatta** (22 dicembre 2026): tutti e nove i generatori |
 | 6 | `V1.M15.A03` Disequazioni composte con esponenziali e logaritmi | Claude Sonnet 5.6 | alto | 4 | **fatta** (22 dicembre 2026) |
 | 7 | `V1.M15.A04` Percentuali e `A05` Medie, lezione L03 | Claude Sonnet 5.6 | alto | 4 | **fatta** (22 dicembre 2026) |
-| 8 | `V1.M15.A08` Geometria con più figure e `A09` Trigonometria nei problemi, lezione L05 | Claude Opus 5.5 | alto | 4 | da fare |
+| 8 | `V1.M15.A08` Geometria con più figure e `A09` Trigonometria nei problemi, lezione L05 | Claude Opus 5.6 | alto | 4 | **fatta** (22 dicembre 2026) |
 | 9 | `V1.M15.A01` Deduzioni sui numeri, lezione L01 con l'abilità | Claude Opus 5.6 | alto | 4 | da fare |
 | 10 | Livello 4 di V1.M03 e V1.M02 | Claude Sonnet 5.6 | alto | 5 | **fatta** (22 dicembre 2026): tutti e sette i generatori |
 | 11 | Fase 7, parte 1: simulazione TOL | Claude Opus 5.6 | alto | 1-10 | da fare |

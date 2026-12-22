@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 60 320 130">
   <title>La cima T di un palo vista da A sotto 15 gradi e da B sotto 30 gradi: il triangolo ABT è isoscele, con AB uguale a BT</title>
   <path class="fig-area-2" d="M28 160 L168 160 L289 90 Z"/>
   <path class="fig-linea" d="M14 160 L306 160"/>
@@ -14,8 +14,8 @@
   <text class="fig-testo-corsivo" x="162" y="180">B</text>
   <text class="fig-testo-corsivo" x="284" y="180">H</text>
   <text class="fig-testo-corsivo" x="284" y="80">T</text>
-  <text class="fig-testo-corsivo" x="94" y="178">d</text>
+  <text class="fig-testo-corsivo" x="94" y="180">d</text>
   <text class="fig-testo-corsivo" x="296" y="130">h</text>
-  <text class="fig-testo" x="74" y="156">15°</text>
+  <text class="fig-testo" x="102" y="156">15°</text>
   <text class="fig-testo" x="200" y="156">30°</text>
 </svg>

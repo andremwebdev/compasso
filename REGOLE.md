@@ -530,6 +530,14 @@ Vale tutto quello che c'è in «Come aggiungere» e «Come replicare un generato
 - L'errore di lettura del testo (`CALC.RAPPORTO_PARTE_TUTTO`, `LOG.DATI_INSUFFICIENTI`) non ha `part`: porta alla lezione del composto.
 - `verify` rilegge il valore da quello che si vede (`shownValue`) e lo rimette in una popolazione vera. Il test usa `checkRecognition` (`test/generatori/v1/m15/problemi.ts`).
 
+**Problemi di geometria e trigonometria** (`V1.M15.A08.g1`, `V1.M15.A09.g1`). Gli strumenti sono in `src/generatori/comuni/figures.ts`: misure esatte $a + b\pi$ (`Measure`, con `solveMeasure`, `withUnit`), rapporti con una radice e $\pi$ (`Monomial`), seno e coseno dei multipli di 15° (`sinCos15`), numeri con i termini positivi davanti (`lengthExpr`), coordinate per la verifica (`polygonArea`, `angleAt`, `meet`, `sliceVolume`).
+
+- La verifica mette le figure nel piano e **misura**; quando basta un vertice sulla circonferenza lo trova per bisezione, così non rifà Pitagora come il modello. In trigonometria mette la risposta al suo posto e ricalcola gli angoli del testo con `atan2`.
+- «Quale affermazione è vera» (`claims` in A08): cinque rapporti fissi per scena, uno col valore giusto e quattro con quello di una svista. Non è una catena, quindi non passa da `compose`: `step` si ricava dal numero dell'affermazione, e la verifica misura tutti e cinque i rapporti.
+- Con quattro intervalli di angoli e un'opzione assurda servono **tre** errori che cadano in tre intervalli diversi da quello giusto: succede solo per pochi rapporti. Si conta su carta prima di scegliere i numeri.
+- Prima di togliere una forma, contare le sbagliate diverse per gli angoli simmetrici: con 30° e 60° scambiare le due tangenti lascia uguale la loro differenza; con 45° seno e coseno coincidono.
+- Numeri credibili: una scala a 30° scivola, un campanile di 2 metri non esiste. Si filtrano nel modello.
+
 **Disequazioni composte** (`V1.M15.A03.g1`). Lo stato contiene il segno di ogni fattore già studiato (zero e verso), e `fromSigns` ricava la soluzione dalla tabella dei segni ristretta al dominio: ogni svista è uno zero, un verso, un ruolo o un dominio cambiato. Con l'incognita ausiliaria la tabella si fa in $t$, e un pezzo a parte riporta gli intervalli alla $x$ (`backToX`).
 
 - Due fattori con il verso sbagliato danno la stessa risposta (il segno opposto del prodotto), qualunque sia il codice: `distinct` ne tiene uno solo, quindi quelle sviste valgono come una quando si contano le quattro sbagliate.
