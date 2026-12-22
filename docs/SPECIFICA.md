@@ -426,6 +426,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | CALC.POTENZA\_DI\_DIECI | Esponente di 10 sbagliato in notazione scientifica | Si contano i posti, non gli zeri: 345 000 = 3,45·10⁵; 15·10¹ = 1,5·10²; ordine di 7,3·10⁴ è 10⁵ | V1.M03.L07 |
 | CALC.ARROTONDAMENTO | Arrotondamento sbagliato | Si guarda la prima cifra tolta; le cifre significative partono dalla prima diversa da 0: 2,4651 → 2,5; 0,04567 → 0,046 | V1.M03.L07 |
 | CALC.PERCENTUALE | Percentuale applicata male | Il p% è p/100 della quantità giusta: da 50 a 40 è −20% (non −25%, non −10%); 80 scontato del 15% è 68 (non 65, non 12) | V1.M03.L08 |
+| CALC.RAPPORTO\_PARTE\_TUTTO | Rapporto tra le parti confuso con la frazione del totale | Parti in rapporto a : b: la prima è a/(a+b) del totale, non a/b | V1.M15.L03 |
 | ALG.QUADRATO\_BINOMIO | (a+b)² = a²+b² | Manca il doppio prodotto 2ab | V1.M04 |
 | ALG.RADICE\_SOMMA | √(a+b) = √a+√b | La radice non si distribuisce sulla somma | V1.M03 |
 | ALG.RADICE\_DEL\_QUADRATO | √(x²) = x anche per x negativo | √(x²) = \|x\|: con x = −3 vale 3, non −3 | V1.M03 |
@@ -478,6 +479,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | LOG.UNIONE\_INTERSEZIONE | Unione e intersezione di insiemi scambiate | A ∪ B: almeno uno dei due insiemi; A ∩ B: tutti e due | V1.M01 |
 | LOG.DIFFERENZA\_INSIEMI | Differenza tra insiemi calcolata male | A ∖ B: gli elementi di A che non stanno in B; non B ∖ A, non A ∩ B | V1.M01 |
 | LOG.COMPLEMENTARE | Complementare calcolato male | Ā = U ∖ A, e la lineetta vale per tutto quello che copre: complementare di A ∪ B ≠ Ā ∪ B | V1.M01 |
+| LOG.DATI\_INSUFFICIENTI | Dati creduti insufficienti | Un dato che manca non serve se nel conto si semplifica: +20% e poi −50% danno −40% da qualunque prezzo | V1.M15.L03 |
 | FUNZ.TRASLAZIONE\_ORIZZONTALE | Traslazione orizzontale al contrario | f(x+a) con a > 0 trasla verso sinistra | V1.M08 |
 | FUNZ.INVERSA\_RECIPROCO | Inversa confusa con il reciproco | f⁻¹ è la funzione inversa, non 1/f | V1.M08 |
 | FUNZ.ORDINE\_COMPOSIZIONE | Ordine della composizione scambiato | (f∘g)(x) = f(g(x)): prima g, poi f | V1.M08 |

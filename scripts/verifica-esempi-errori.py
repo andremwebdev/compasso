@@ -1567,6 +1567,23 @@ def _():
     assert diff(bad, x) == 2 * exp(2 * x) and expand(2 * bad) == 2 * exp(2 * x) + 4
 
 
+@check("CALC.RAPPORTO_PARTE_TUTTO")
+def _():
+    men, women = 3, 5
+    assert Fraction(men, men + women) == Fraction(3, 8) == Fraction(375, 1000)
+    assert Fraction(men, women) == Fraction(60, 100) != Fraction(3, 8)
+    # In generale: a = k·p, b = k·q, qualunque sia k.
+    assert simplify(a * c / (a * c + b * c) - a / (a + b)) == 0
+
+
+@check("LOG.DATI_INSUFFICIENTI")
+def _():
+    factor_ = Fraction(120, 100) * Fraction(50, 100)
+    assert factor_ == Fraction(6, 10) and factor_ - 1 == Fraction(-40, 100)
+    assert 100 * factor_ == 60 and 50 * factor_ == 30
+    assert Fraction(60 - 100, 100) == Fraction(30 - 50, 50) == Fraction(-40, 100)
+
+
 def catalog_codes():
     source = (Path(__file__).resolve().parent.parent / "src" / "errori" / "catalog.ts").read_text(encoding="utf-8")
     return re.findall(r'^\s+code: "([A-Z]+\.[A-Z0-9_]+)"', source, flags=re.MULTILINE)

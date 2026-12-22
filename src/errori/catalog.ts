@@ -214,6 +214,14 @@ export const errorCatalog = [
     example: tex`Da $50$ a $40$ euro la variazione è $\dfrac{40-50}{50} = -20\%$, non $\dfrac{-10}{40} = -25\%$ né $-10\%$. Un prezzo di $80$ euro scontato del $15\%$ diventa $80 \cdot 0{,}85 = 68$ euro, non $80 - 15 = 65$ euro né $12$ euro.`,
     reference: "V1.M03.L08",
   },
+  {
+    code: "CALC.RAPPORTO_PARTE_TUTTO",
+    name: "Rapporto tra le parti confuso con la frazione del totale",
+    category: "CALC",
+    explanation: tex`Se due parti sono in rapporto $a : b$, il totale è fatto di $a+b$ quote: la prima parte è $\dfrac{a}{a+b}$ del totale, non $\dfrac{a}{b}$. Il rapporto $\dfrac{a}{b}$ confronta le due parti tra loro; la frazione del totale confronta una parte con tutto.`,
+    example: tex`In un gruppo gli uomini e le donne sono in rapporto $3 : 5$. Gli uomini sono $\dfrac{3}{8}$ del totale, cioè il $37{,}5\%$, non $\dfrac{3}{5}$, cioè il $60\%$. Con $3$ uomini e $5$ donne le persone sono $8$.`,
+    reference: "V1.M15.L03",
+  },
 
   // ───────────────────────────── ALG: algebra ─────────────────────────────
   {
@@ -644,6 +652,14 @@ export const errorCatalog = [
     explanation: tex`Il complementare $\overline{A}$ contiene gli elementi dell'universo $U$ che non stanno in $A$: si parte da tutto $U$ e si toglie $A$. Il segno di complementare non si dimentica e vale per tutto quello che sta sotto la sua lineetta: $\overline{A\cup B}$ è il complementare dell'unione, non $\overline{A}\cup B$.`,
     example: tex`Con $U=\{1,2,3,4,5,6\}$, $A=\{1,2\}$ e $B=\{2,3\}$ si ha $\overline{A\cup B}=U\setminus\{1,2,3\}=\{4,5,6\}$, non $\overline{A}\cup B=\{2,3,4,5,6\}$.`,
     reference: "V1.M01",
+  },
+  {
+    code: "LOG.DATI_INSUFFICIENTI",
+    name: "Dati creduti insufficienti",
+    category: "LOG",
+    explanation: tex`Un dato che manca non sempre serve. Prima di rispondere «non si può dire» si dà un nome alla quantità che manca e si scrive la relazione: se nel conto finale quella quantità si semplifica, i dati bastano. Un controllo rapido è provare con due valori diversi: se il risultato è lo stesso, la quantità non conta.`,
+    example: tex`Un prezzo aumenta del $20\%$ e poi diminuisce del $50\%$: qual è la variazione in tutto? Il prezzo iniziale non è scritto, ma non serve: da $x$ si arriva a $x\cdot1{,}2\cdot0{,}5 = 0{,}6\,x$, cioè a $-40\%$. Con $100$ euro si arriva a $60$, con $50$ euro a $30$: la variazione è la stessa.`,
+    reference: "V1.M15.L03",
   },
 
   // ───────────────────────────── FUNZ: funzioni e grafici ─────────────────────────────
