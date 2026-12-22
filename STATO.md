@@ -163,7 +163,7 @@ Fasi 1, 2 e 3 della specifica (sezione 13) complete e riviste.
   - Comuni nuovi: `composti.ts` (catena di pezzi, svista in un pezzo portata fino in fondo, `part` e `step` ricavati) e `domains.ts` (funzioni spostate da `V1.M08.A02` e `V1.M09.A05`, più `definedAt`). I due generatori di partenza danno esercizi identici: 1.000 semi per livello confrontati per intero, passaggi compresi.
   - Lezione `V1.M15.L02` «Condizioni nascoste» (`abilita: [V1.M15.A02]`, `D02`, `F03`, `F04`): metodo in quattro passi, sei esempi, domande del generatore ai livelli 2 e 3 e due scritte a mano. Conti rifatti con sympy; percorsa in Chrome a 414 e 320 px, nessuno scorrimento orizzontale. **La chat 6 aggiunge `A03`**: una sezione sulle disequazioni composte e le sue due domande lampo (durata oggi 18, al più 20: può servire accorciare).
   - `REGOLE.md`: «Come scrivere un composto» e riga nella tabella dei riferimenti. «Lo so già» sistemato (decisione 309).
-- **Test**: 2.028, verdi su GitHub (circa 10-16 minuti; in locale più di 30). Il test che disegna passaggi e indizi di tutti i generatori (`test/app/moduli.test.ts`) ha ora un tempo massimo di 30 secondi: con i generatori di V1.M01 superava i 5 su GitHub.
+- **Test**: 2.043, verdi su GitHub (circa 10-16 minuti; in locale più di 30). Il test che disegna passaggi e indizi di tutti i generatori (`test/app/moduli.test.ts`) ha ora un tempo massimo di 30 secondi: con i generatori di V1.M01 superava i 5 su GitHub.
 
 ## In corso
 
