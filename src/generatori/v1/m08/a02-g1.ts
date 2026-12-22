@@ -25,12 +25,12 @@
 
 import { defineGenerator, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { upolyToExpr } from "../../../motore/algebra/expand";
-import { upMul, upoly, type UPoly } from "../../../motore/algebra/upoly";
+import { upoly, type UPoly } from "../../../motore/algebra/upoly";
 import { div, num, sqrt, toLatex, type Expr } from "../../../motore/expr";
-import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { allReals, points, setComplement, setIntersection, setToLatex, setUnion, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { allReals, points, setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { allBut, fractionSign, inter, linearPoly, polyExpr, quadPoly, unite, without } from "../../comuni/domains";
 import { step, surdAt } from "../../comuni/equations";
 import { inSet, polySet, probePoints, rayOf } from "../../comuni/inequalities";
 import { inside } from "../../comuni/writing";
@@ -119,12 +119,9 @@ function buildModel(level: number, rng: Rng_): Model {
 
 // ───────────────────────────── i pezzi della formula ─────────────────────────────
 
-const linearPoly = (p: number, z: number): UPoly => upoly(-p * z, p);
-const quadPoly = (s: number, r1: number, r2: number): UPoly => upMul(upoly(s), upMul(upoly(-r1, 1), upoly(-r2, 1)));
 const radicandPoly = (r: Radicand): UPoly => (r.kind === "linear" ? linearPoly(r.p, r.z) : quadPoly(r.s, r.r1, r.r2));
 /** Un polinomio di primo grado scritto come sul quaderno: 6 − 2x, non −2x + 6. */
 const linearExpr = (p: number, z: number): Expr => inside(p, -p * z);
-const polyExpr = (p: UPoly): Expr => (p.length === 2 ? inside(Number((p[1] as Rational).n), Number((p[0] as Rational).n)) : upolyToExpr(p));
 
 function functionOf(model: Model): Expr {
   switch (model.shape) {
@@ -146,19 +143,6 @@ function functionOf(model: Model): Expr {
 }
 
 // ───────────────────────────── dominio giusto e sbagliati ─────────────────────────────
-
-const real = (set: SolutionSet): RealSet => set as RealSet;
-const without = (set: RealSet, ...values: number[]): RealSet => real(setIntersection(set, setComplement(points(...values.map((v) => num(v))))));
-const allBut = (...values: number[]): RealSet => without(allReals, ...values);
-const inter = (a: RealSet, b: RealSet): RealSet => real(setIntersection(a, b));
-const unite = (a: RealSet, b: RealSet): RealSet => real(setUnion(a, b));
-
-/** (x − a)/(x − b) ⋛ 0 dalla tabella dei segni: a incluso se il verso ha l'uguale, b mai. */
-function fractionSign(a: number, b: number, withEqual: boolean): RealSet {
-  const numerator = polySet(upoly(-a, 1), withEqual ? ">=" : ">");
-  const numeratorNegative = polySet(upoly(-a, 1), withEqual ? "<=" : "<");
-  return unite(inter(numerator, polySet(upoly(-b, 1), ">")), inter(numeratorNegative, polySet(upoly(-b, 1), "<")));
-}
 
 function correctOf(model: Model): RealSet {
   switch (model.shape) {
@@ -234,7 +218,7 @@ function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
     }
     case "sqrtOfFrac":
       candidates = [
-        { error: "COND.DENOMINATORE", value: unite(fractionSign(model.a, model.b, true), real(points(num(model.b)))) },
+        { error: "COND.DENOMINATORE", value: unite(fractionSign(model.a, model.b, true), points(num(model.b))) },
         { error: "DISEQ.SEGNO_DENOMINATORE", value: rayOf(">=", model.a) },
         { error: "DISEQ.ESTREMI", value: fractionSign(model.a, model.b, false) },
         { error: "DISEQ.UNIONE_INTERSEZIONE", value: inter(rayOf(">=", model.a), rayOf(">", model.b)) },

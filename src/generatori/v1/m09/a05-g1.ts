@@ -29,11 +29,12 @@
 
 import type { ErrorCode } from "../../../errori";
 import { defineGenerator, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
-import { add, div, frac, ln, log, num, pow, sqrt, sub, sym, toLatex, type Expr } from "../../../motore/expr";
+import { add, div, num, pow, sqrt, sub, sym, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { allReals, atLeast, atMost, closed, greaterThan, interval, lessThan, open, realSet, setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { logOf, type Base } from "../../comuni/domains";
 import { step, surdAt } from "../../comuni/equations";
 import { inSet, probePoints } from "../../comuni/inequalities";
 import { distinctWrongSets } from "../../comuni/wrong";
@@ -44,9 +45,6 @@ type Rng_ = GeneratorContext["rng"];
 const x = sym("x");
 const R = (n: number, d = 1): Rational => Rational.of(n, d);
 
-/** La base del logaritmo: 2, 3, 1/2, 10 (log), e (ln). */
-type Base = 2 | 3 | "1/2" | 10 | "e";
-
 type Model =
   | { readonly form: "linear"; readonly base: Base; readonly m: number; readonly q: number; readonly c: number }
   | { readonly form: "squares"; readonly base: Base; readonly outside: boolean; readonly k: number }
@@ -56,17 +54,6 @@ type Model =
   | { readonly form: "trinomial"; readonly base: Base; readonly r1: number; readonly r2: number; readonly outside: boolean };
 
 // ───────────────────────────── scrittura ─────────────────────────────
-
-function logOf(base: Base, arg: Expr): Expr {
-  switch (base) {
-    case "e":
-      return ln(arg);
-    case "1/2":
-      return log(frac(1, 2), arg);
-    default:
-      return log(base, arg);
-  }
-}
 
 /** ±(x − r₁)(x − r₂) sviluppato e scritto a mano. */
 function trinomial(r1: number, r2: number, sign: 1 | -1): Expr {
