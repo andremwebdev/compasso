@@ -461,6 +461,15 @@ Vale tutto quello che c'è in «Come aggiungere» e «Come replicare un generato
 
 **Test, oltre ai soliti**: ogni sbagliata ha `step` su un passaggio il cui titolo corrisponde alla sua `part`; tutte le abilità di `parts` compaiono; gli esempi di `docs/COMPOSTI.md` escono con i loro codici.
 
+**Problemi con un testo** (`V1.M15.A04.g1` percentuali, `V1.M15.A05.g1` medie). Si copia A05 e si usa `src/generatori/comuni/word-problems.ts`:
+
+- `Solving`: lo stato contiene `answer`, `null` finché la risposta non c'è. Una svista che dà subito il risultato (la media semplice, le percentuali sommate) scrive `answer`, e i pezzi dopo, fatti con `piece`, non la toccano. `lastLook` è il pezzo che riguarda la risposta già trovata.
+- `insufficientSlip()` è l'opzione «non si può dire» (`LOG.DATI_INSUFFICIENTI`): sta in un pezzo con `skill: null`, solo al livello 4, al più una per esercizio.
+- `answerOf` sceglie il tipo di risposta: `choice` al livello 4, con le opzioni scritte a parole da `optionText`, `number` agli altri. Con `choice` la verifica confronta solo i testi: che i valori siano diversi lo garantisce `solveProblem`.
+- `il`, `del`, `delNumber` scrivono articolo e preposizione giusti davanti a un numero (l'$8\%$, dell'$80\%$, il $40\%$): mai «il $${p}…» a mano.
+- L'errore di lettura del testo (`CALC.RAPPORTO_PARTE_TUTTO`, `LOG.DATI_INSUFFICIENTI`) non ha `part`: porta alla lezione del composto.
+- `verify` rilegge il valore da quello che si vede (`shownValue`) e lo rimette in una popolazione vera. Il test usa `checkRecognition` (`test/generatori/v1/m15/problemi.ts`).
+
 **Trappole emerse con `V1.M15.A02`**
 
 - $\log_{\frac12} 2x + 2$ si legge male: un argomento senza parentesi seguito da una somma si evita scegliendo i numeri (con lo zero in $0$ la pendenza è $\pm1$).
