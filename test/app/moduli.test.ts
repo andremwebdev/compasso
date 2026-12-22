@@ -369,14 +369,14 @@ describe("mentre Andrea scrive, l'anteprima non dà per sbagliato un pezzo di ri
     expect(texts).toBeGreaterThan(1500);
   }, 60_000);
 
-  it("le risposte di esponenziali e logaritmi (V1.M09.A05-A07), un carattere alla volta: estremi e, e², 1/e, ln 2, e + 3", () => {
+  it("le risposte di esponenziali e logaritmi (V1.M09.A05-A07, V1.M15.A03), un carattere alla volta: estremi e, e², 1/e, ln 2, e + 3", () => {
     const set = { kind: "set", variable: "x" } as const;
     /** Come typed, con ln, potenze di e e frazioni con e: «ln 2», «e^2», «1/e^2», «e + 3». */
     const typedLog = (latex: string): string =>
       typed(latex.replace(/\\ln /g, "ln ").replace(/\\frac\{1\}\{e\^\{(\d+)\}\}/g, "1/e^$1").replace(/\\frac\{1\}\{e\}/g, "1/e").replace(/e\^\{(-?\d+)\}/g, "e^$1"));
     let texts = 0;
     let withE = 0;
-    for (const code of ["V1.M09.A05.g1", "V1.M09.A06.g1", "V1.M09.A07.g1"]) {
+    for (const code of ["V1.M09.A05.g1", "V1.M09.A06.g1", "V1.M09.A07.g1", "V1.M15.A03.g1"]) {
       const generator = generators.find((item) => item.code === code);
       if (!generator) throw new Error(`manca il generatore ${code}`);
       for (const level of generator.levels) {

@@ -189,7 +189,7 @@ describe("regola di idoneità", () => {
     completeLesson(LESSON);
     expect([...eligibleCodes()].sort()).toEqual([...simple, COMPOSED].sort());
     completeLesson("V1.M15.L02");
-    expect([...eligibleCodes()].sort()).toEqual([...simple, COMPOSED, "V1.M15.A02.g1"].sort());
+    expect([...eligibleCodes()].sort()).toEqual([...simple, COMPOSED, "V1.M15.A02.g1", "V1.M15.A03.g1"].sort());
     lessonProgress.value = {};
     checks.value = [{ id: "c", at: new Date().toISOString(), module: "V1.M09", passed: true, skills: [], failed: [] }];
     expect(eligibleCodes()).toContain(COMPOSED);
