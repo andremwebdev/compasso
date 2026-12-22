@@ -119,19 +119,17 @@ describe("serie di esercizi e «Lo so già»", () => {
     expect(failed).toMatchObject({ passed: false, skills: ["V1.M06.A04"], failed: ["V1.M06.A04"] });
   });
 
-  it("«Lo so già» si propone solo quando le prime cinque abilità hanno un generatore: non per V1.M15 in costruzione", () => {
-    const withGenerator = new Set((loadedModule("V1.M15")?.generators ?? []).map((g) => g.skill));
-    expect(withGenerator.size).toBeGreaterThan(0);
-    expect(canCheckModule("V1.M15")).toBe(skillsOfModule("V1.M15").slice(0, CHECK_LEVELS.length).every((skill) => withGenerator.has(skill)));
-    for (const module of (findVolume("V1")?.modules ?? []).filter((m) => m.code !== "V1.M15")) expect(canCheckModule(module.code as ModuleCode), module.code).toBe(true);
+  it("«Lo so già» si propone solo quando le prime cinque abilità hanno un generatore: in tutto il Volume 1, non nei moduli da scrivere", () => {
+    const modules = findVolume("V1")?.modules ?? [];
+    expect(modules).toHaveLength(15);
+    for (const module of modules) expect(canCheckModule(module.code as ModuleCode), module.code).toBe(true);
     // Un modulo di cui esiste un solo generatore (V2.M06.A03) e uno senza generatori.
     expect(canCheckModule("V2.M06")).toBe(false);
     expect(canCheckModule("V3.M01")).toBe(false);
   });
 
-  it("«Lo so già» di ogni modulo completo del Volume 1 usa i generatori del modulo, e i loro esercizi si generano", () => {
-    // V1.M15 entra qui quando è completo (test/contenuti/volume1.test.ts, `inProgress`).
-    for (const module of (findVolume("V1")?.modules ?? []).filter((m) => m.code !== "V1.M15")) {
+  it("«Lo so già» di ogni modulo del Volume 1 usa i generatori del modulo, e i loro esercizi si generano", () => {
+    for (const module of findVolume("V1")?.modules ?? []) {
       const code = module.code as ModuleCode;
       const plan = knownCheckPlan(code);
       const skills = skillsOfModule(code);

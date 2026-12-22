@@ -1921,10 +1921,12 @@ export const programme: readonly PlannedVolume[] = [
      {
       "code": "V1.M15.L06",
       "title": "Parametri",
-      "minutes": 15,
+      "minutes": 18,
       "prerequisites": [
        "V1.M05.L08",
-       "V1.M04.L05"
+       "V1.M04.L05",
+       "V1.M07.L02",
+       "V1.M12.L03"
       ],
       "skills": [
        {

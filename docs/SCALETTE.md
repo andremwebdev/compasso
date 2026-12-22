@@ -782,8 +782,8 @@ Prerequisiti: V1.M11.L05, V1.M11.L07, V1.M11.L11, V1.M10.L13
 - Abilità V1.M15.A08: geometria con più figure.
 - Abilità V1.M15.A09: trigonometria nei problemi.
 
-#### V1.M15.L06 · Parametri · 15 min
-Prerequisiti: V1.M05.L08, V1.M04.L05
+#### V1.M15.L06 · Parametri · 18 min
+Prerequisiti: V1.M05.L08, V1.M04.L05, V1.M07.L02, V1.M12.L03
 - Abilità V1.M15.A10: polinomi ed equazioni con un parametro.
 
 ---
