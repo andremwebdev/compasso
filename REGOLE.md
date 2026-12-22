@@ -531,6 +531,13 @@ Vale tutto quello che c'è in «Come aggiungere» e «Come replicare un generato
 - L'errore di lettura del testo (`CALC.RAPPORTO_PARTE_TUTTO`, `LOG.DATI_INSUFFICIENTI`) non ha `part`: porta alla lezione del composto.
 - `verify` rilegge il valore da quello che si vede (`shownValue`) e lo rimette in una popolazione vera. Il test usa `checkRecognition` (`test/generatori/v1/m15/problemi.ts`).
 
+**Problemi di probabilità e conteggi** (`V1.M15.A07.g1`). Si usa `word-problems.ts` come sopra.
+
+- La verifica **conta**: `population` costruisce 100 casi regione per regione, `countGrid` i 100 · 100 casi di un albero, `countRows` e `countSubsets` le file e i gruppi uno per uno (con memoria: gli stessi numeri tornano spesso).
+- Due errori nello stesso punto ma di abilità diverse vogliono due pezzi: il prodotto senza indipendenza sta in «La parte comune» (M13.A06), la parte comune tolta male in «Le regioni» (M01.A03), la somma semplice in «L'unione» (M13.A05).
+- L'indipendenza si scrive sempre nel testo, e dice **di che cosa**: con una persona scelta a caso che prova due volte, gli esiti sono indipendenti «per uno stesso giocatore», non in assoluto.
+- Numeri che fanno coincidere due errori: con $p + q = 100$ il minimo della parte comune è $0$; con due gruppi del $50\%$ «casi non equiprobabili» dà la risposta giusta; un gruppo di colore con un oggetto solo toglie un errore. Si scartano nel modello.
+
 **Problemi di geometria e trigonometria** (`V1.M15.A08.g1`, `V1.M15.A09.g1`). Gli strumenti sono in `src/generatori/comuni/figures.ts`: misure esatte $a + b\pi$ (`Measure`, con `solveMeasure`, `withUnit`), rapporti con una radice e $\pi$ (`Monomial`), seno e coseno dei multipli di 15° (`sinCos15`), numeri con i termini positivi davanti (`lengthExpr`), coordinate per la verifica (`polygonArea`, `angleAt`, `meet`, `sliceVolume`).
 
 - La verifica mette le figure nel piano e **misura**; quando basta un vertice sulla circonferenza lo trova per bisezione, così non rifà Pitagora come il modello. In trigonometria mette la risposta al suo posto e ricalcola gli angoli del testo con `atan2`.
