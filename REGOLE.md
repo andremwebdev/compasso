@@ -442,6 +442,8 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
 | la stessa domanda con una riscrittura nascosta | `src/generatori/v1/m09/a02-g1.ts` (esempio T1) | forme nuove nell'unione `Model`; un errore rifatto risolvendo l'equazione sbagliata; sbagliate con i logaritmi |
 | la stessa domanda con una condizione nascosta | `src/generatori/v1/m09/a06-g1.ts`, `a07-g1.ts` | la condizione dimenticata e la condizione sostituita da «$x > 0$» sono due sbagliate con lo stesso codice |
 | un'espressione al posto di un numero | `src/generatori/v1/m09/a04-g1.ts` | tipo di risposta diverso (`expression`) solo al livello 4 |
+| un numero, ma le opzioni si leggono meglio scritte (potenze, intervalli, «del $25\%$») | `src/generatori/v1/m03/a04-g1.ts`, `a09-g1.ts`, `a10-g1.ts` | risposta `choice` con `tolWrongs` (`src/generatori/comuni/tol.ts`): ogni opzione porta una chiave con il suo valore esatto, così $2^{30}$ e $4^{15}$ non finiscono tra le stesse cinque |
+| «quale deduzione è corretta», «quale numero è sicuramente…» | `src/generatori/v1/m02/a02-g1.ts`, `a07-g1.ts` | le affermazioni sono dati, la verità si decide provando i casi, e la soluzione dà un controesempio per ogni sbagliata |
 | una disequazione che invita a dividere, semplificare, togliere il denominatore | `src/generatori/v1/m06/a03-g1.ts`, `a04-g1.ts`, `a06-g1.ts`, `a07-g1.ts` | la sbagliata principale è la scorciatoia, e viene per prima |
 
 **Prima di scrivere.** La domanda da farsi non è «come lo rendo più difficile» ma «**quale scorciatoia sbagliata** prende chi ha due minuti e mezzo?». Il livello 4 si costruisce intorno a quella: dividere per $x^3$, elevare senza guardare il segno, leggere $2^{x + 1}$ come $2^x + 2$. Poi:
@@ -464,6 +466,7 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
 - Le opzioni sono la giusta e le **prime quattro** sbagliate: prima la scorciatoia e la condizione dimenticata, poi verso e segni, per ultimi gli estremi inclusi o esclusi.
 - Con `choice` le sbagliate sono al massimo quattro (`.slice(0, TOL_WRONG)`).
 - Attenzione a quello che si impara a scartare: se $\varnothing$ o $\mathbb{R}$ compaiono sempre e non sono mai giuste, sono un'opzione regalata. Un trinomio sbagliato senza zeri reali vale `null`, non $\varnothing$; meglio ancora se ogni tanto la risposta giusta è proprio quella.
+- Guarda anche **dove** sta la giusta tra le opzioni: se è sempre quella di mezzo (due intervalli vicini, uno sopra e uno sotto) o l'unica scritta con una certa base, si riconosce senza fare il conto. In `V1.M03.A09` un campo del modello decide quali vicini mostrare.
 - Le opzioni si leggono in fretta: niente radici con frazioni complicate ($\frac{4\sqrt{10}}{5}$) se si può evitare.
 
 **Testo, passaggi, indizi**

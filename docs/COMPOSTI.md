@@ -459,7 +459,7 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 | 7 | `V1.M15.A04` Percentuali e `A05` Medie, lezione L03 | Claude Sonnet 5.6 | alto | 4 | **fatta** (22 dicembre 2026) |
 | 8 | `V1.M15.A08` Geometria con più figure e `A09` Trigonometria nei problemi, lezione L05 | Claude Opus 5.5 | alto | 4 | da fare |
 | 9 | `V1.M15.A01` Deduzioni sui numeri, lezione L01 con l'abilità | Claude Opus 5.6 | alto | 4 | da fare |
-| 10 | Livello 4 di V1.M03 e V1.M02 | Claude Sonnet 5.6 | alto | 5 | da fare |
+| 10 | Livello 4 di V1.M03 e V1.M02 | Claude Sonnet 5.6 | alto | 5 | **fatta** (22 dicembre 2026): tutti e sette i generatori |
 | 11 | Fase 7, parte 1: simulazione TOL | Claude Opus 5.6 | alto | 1-10 | da fare |
 | 12 | `V1.M15.A07` Probabilità e conteggi da un testo, lezione L04 | Claude Sonnet 5.6 | alto | 4 | da fare |
 | 13 | `V1.M15.A06` Problemi → equazioni e `A10` Parametri, lezione L06; chiusura di V1.M15 | Claude Sonnet 5.6 | alto | 7 | da fare |
