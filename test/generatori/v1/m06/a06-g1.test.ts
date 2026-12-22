@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m06/a06-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { setText } from "../../scrivi";
 
 describe("V1.M06.A06.g1 — disequazioni irrazionali", () => {
@@ -46,6 +47,7 @@ describe("V1.M06.A06.g1 — disequazioni irrazionali", () => {
       }
     }
     expect([...kinds].sort()).toEqual(["da isolare", "maggiore", "minore", "trinomio"]);
+    for (const error of expectTolLevel(generator, 200)) errors.add(error);
     expect([...errors].sort()).toEqual([...generator.errors].sort());
   });
 
@@ -55,5 +57,32 @@ describe("V1.M06.A06.g1 — disequazioni irrazionali", () => {
     expect(evaluateResponse(exercise, { kind: "text", text: "[-6; 6)" }).outcome).toBe("correct");
     expect(evaluateResponse(exercise, { kind: "text", text: "x < 6" })).toMatchObject({ outcome: "wrong", error: "COND.RADICE_PARI" });
     expect(evaluateResponse(exercise, { kind: "text", text: "∅" })).toMatchObject({ outcome: "wrong", error: "DISEQ.UNIONE_INTERSEZIONE" });
+  });
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore", () => {
+    expect(expectTolLevel(generator, 300).size).toBeGreaterThanOrEqual(4);
+  }, 60_000);
+
+  it("gli esempi del TOL: la radice di una differenza di quadrati e il quadrato nascosto", () => {
+    expect(tolOptions(generator, 1022)).toEqual({
+      prompt: "L'insieme delle soluzioni di $\\sqrt{x^{2} - 4} \\le x + 2$ è:",
+      options: {
+        "\\left\\{-2\\right\\} \\cup \\left[2; +\\infty\\right)": "giusta",
+        "\\left(-\\infty; -2\\right] \\cup \\left[2; +\\infty\\right)": "ALG.RADICE_SOMMA",
+        "\\left[-2; +\\infty\\right)": "COND.RADICE_PARI",
+        "\\left[2; +\\infty\\right)": "DISEQ.ESTREMI",
+        "\\left(2; +\\infty\\right)": "DISEQ.ESTREMI",
+      },
+    });
+    expect(tolOptions(generator, 95)).toEqual({
+      prompt: "L'insieme delle soluzioni di $\\sqrt{x^{2} - 6x + 9} < -2x - 6$ è:",
+      options: {
+        "\\left(-\\infty; -9\\right)": "giusta",
+        "\\left(-\\infty; -1\\right)": "ALG.RADICE_DEL_QUADRATO",
+        "\\left(-\\infty; -9\\right) \\cup \\left(-1; +\\infty\\right)": "COND.SOLUZIONI_ESTRANEE",
+        "\\left(-\\infty; -3\\right)": "ALG.QUADRATO_BINOMIO",
+        "\\left(-9; -3\\right)": "DISEQ.SECONDO_GRADO",
+      },
+    });
   });
 });

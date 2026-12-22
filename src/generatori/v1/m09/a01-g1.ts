@@ -11,24 +11,30 @@
 //            esponenti frazionari ((1/4)^(2/3) e (1/4)³).
 // Livello 3: esponenti irrazionali (3^√2 e 3^1,5); stesso esponente e basi diverse, anche e
 //            (e⁻² e 2⁻²); radici con indici diversi (∛4 e √2, scritte come potenze di 2).
+// Livello 4 «TOL» (scelta multipla, risposta `choice`): «quale è vera» o «quale è falsa» tra cinque
+//            confronti, ognuno costruito come ai livelli 2 e 3 e ognuna delle quattro sbagliate con un
+//            errore diverso; oppure quattro potenze dello stesso numero (una radice, un esponente
+//            negativo, una potenza di potenza, una base tra 0 e 1) da mettere in ordine.
 //
 // Errori tipici (il codice va sulle affermazioni a cui risponde il contrario chi fa quell'errore):
 //   DISEQ.BASE_MINORE_DI_UNO   con la base tra 0 e 1 tiene l'ordine degli esponenti (anche «crescente»);
 //   CALC.ESPONENTE_NEGATIVO    crede negativa una potenza con l'esponente negativo;
 //   CALC.PROPRIETA_POTENZE     (a^k)^m scritta a^(k+m): solo se così il confronto si rovescia;
 //   CALC.ESPONENTE_FRAZIONARIO ⁿ√(a^m) scritta a^(n/m): solo se così il confronto si rovescia.
-// Le altre affermazioni false danno NON_CLASSIFICATO.
+// Le altre affermazioni false danno NON_CLASSIFICATO. Nell'ordine del livello 4 ogni errore rifà
+// l'elenco sbagliando le sole potenze a cui si applica.
 //
 // Verifica: le due potenze del testo si calcolano con `evaluate` (lontane tra loro, quindi il confronto
 // in virgola mobile è sicuro); per le altre affermazioni si controlla il segno e la monotonia su una
-// griglia di punti.
+// griglia di punti. Al livello 4 si ricalcola così ogni affermazione, e l'ordine dai valori numerici.
 
 import type { ErrorCode } from "../../../errori";
-import { defineGenerator, type Exercise, type ExerciseDraft, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type RichText, type SolutionStep } from "../../../esercizi";
 import { decimal, e, evaluate, num, pow, root, sym, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
+import { distinctWrong } from "../../comuni/wrong";
 
 const CODE = "V1.M09.A01.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -44,10 +50,27 @@ interface Power {
   readonly exponent?: Rational;
 }
 
-type Model =
+/** Un'affermazione vera o falsa: l'esercizio dei livelli 1-3, un'opzione del livello 4. */
+type Statement =
   | { readonly kind: "compare"; readonly truth: boolean; readonly form: "same" | "common" | "irrational" | "bases" | "roots"; readonly left: Power; readonly right: Power; readonly rel: "<" | ">"; readonly common: Base; readonly error?: ErrorCode; readonly detail: string }
   | { readonly kind: "sign"; readonly truth: boolean; readonly base: Base; readonly n: number }
   | { readonly kind: "monotone"; readonly truth: boolean; readonly base: Base; readonly word: "crescente" | "decrescente" };
+
+/** Il livello 4: quale tra cinque affermazioni, oppure quattro potenze da ordinare. */
+type TolModel =
+  | { readonly kind: "which"; readonly ask: "vera" | "falsa"; readonly right: Statement; readonly wrong: readonly Statement[] }
+  | { readonly kind: "order"; readonly p: number; readonly items: readonly OrderItem[] };
+
+/** Una potenza di p da ordinare: come è scritta, il suo esponente e il valore che le dà ogni errore. */
+interface OrderItem {
+  readonly letter: string;
+  readonly shown: Expr;
+  readonly exponent: Rational;
+  /** La riscrittura in base p, per la soluzione. */
+  readonly rewrite: string;
+  /** L'errore che si può fare su questa potenza e il valore (approssimato) che ne esce. */
+  readonly slip: { readonly error: ErrorCode; readonly value: number };
+}
 
 // ───────────────────────────── numeri ─────────────────────────────
 
@@ -70,7 +93,7 @@ const relOf = (order: number, truth: boolean): "<" | ">" => ((order > 0) === tru
 
 const LEVEL1_BASES: readonly Base[] = [rat(2), rat(3), rat(5), rat(10), rat(1, 2), rat(1, 3), rat(2, 3), rat(3, 4)];
 
-function sameForm(rng: Rng_, truth: boolean, level: number): Model {
+function sameForm(rng: Rng_, truth: boolean, level: number): Statement {
   const base = level === 1 ? rng.pick(LEVEL1_BASES) : rng.pick([rat(1, 4), rat(1, 5), rat(3, 2), rat(4, 5), rat(4, 3), rat(3, 5)]);
   let m: Rational;
   let n: Rational;
@@ -87,7 +110,7 @@ function sameForm(rng: Rng_, truth: boolean, level: number): Model {
   return { kind: "compare", form: "same", truth, left: { shown: powerOf(base, m), exponent: m }, right: { shown: powerOf(base, n), exponent: n }, rel: relOf(order, truth), common: base, error: isSmall(base) ? "DISEQ.BASE_MINORE_DI_UNO" : undefined, detail };
 }
 
-function commonForm(rng: Rng_, truth: boolean): Model {
+function commonForm(rng: Rng_, truth: boolean): Statement {
   for (;;) {
     const p = rng.pick([2, 2, 3]);
     // Le basi: potenze di p con esponente k (k negativo = frazione 1/p^|k|).
@@ -116,7 +139,7 @@ function commonForm(rng: Rng_, truth: boolean): Model {
 }
 
 /** √n e i decimali con un posto vicini, per il confronto con l'esponente irrazionale. */
-function irrationalForm(rng: Rng_, truth: boolean): Model {
+function irrationalForm(rng: Rng_, truth: boolean): Statement {
   const n = rng.pick([2, 3, 5, 7]);
   const below = Math.floor(Math.sqrt(n) * 10);
   const d = rng.pick([below - 1, below, below + 1, below + 2]);
@@ -142,7 +165,7 @@ function irrationalForm(rng: Rng_, truth: boolean): Model {
 }
 
 /** Stesso esponente, basi diverse (anche e): con esponente positivo vince la base più grande, con esponente negativo la più piccola. */
-function basesForm(rng: Rng_, truth: boolean): Model {
+function basesForm(rng: Rng_, truth: boolean): Statement {
   const [b1, b2] = rng.sample([rat(2), { kind: "e" } as const, rat(3), rat(5), rat(3, 2)] as readonly Base[], 2) as [Base, Base];
   const m = rng.pick([Rational.of(-3), Rational.of(-2), Rational.of(-1), Rational.of(-3, 2), Rational.of(1, 2), Rational.of(-1, 2)]);
   const order = Math.sign(baseValue(b1) - baseValue(b2)) * m.sign();
@@ -151,7 +174,7 @@ function basesForm(rng: Rng_, truth: boolean): Model {
 }
 
 /** Due radici di potenze di p: ⁿ√(p^a) = p^(a/n). */
-function rootsForm(rng: Rng_, truth: boolean): Model {
+function rootsForm(rng: Rng_, truth: boolean): Statement {
   for (;;) {
     const p = rng.pick([2, 3]);
     const pick = (): [number, number] => {
@@ -176,7 +199,7 @@ function rootsForm(rng: Rng_, truth: boolean): Model {
   }
 }
 
-function buildModel(level: number, rng: Rng_): Model {
+function buildModel(level: number, rng: Rng_): Statement {
   const truth = rng.bool();
   if (level === 1) {
     const kind = rng.pick(["same", "same", "sign", "monotone"] as const);
@@ -207,11 +230,177 @@ function buildModel(level: number, rng: Rng_): Model {
   }
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+/** I quattro errori delle opzioni sbagliate: uno per opzione. */
+const TOL_ERRORS = ["DISEQ.BASE_MINORE_DI_UNO", "CALC.PROPRIETA_POTENZE", "CALC.ESPONENTE_FRAZIONARIO", "CALC.ESPONENTE_NEGATIVO"] as const;
+
+/** Un'affermazione vera o falsa su cui chi fa quell'errore risponde il contrario. */
+function statementWithError(rng: Rng_, truth: boolean, error: (typeof TOL_ERRORS)[number]): Statement {
+  for (;;) {
+    let made: Statement;
+    switch (error) {
+      case "DISEQ.BASE_MINORE_DI_UNO":
+        made = rng.bool() ? sameForm(rng, truth, 2) : irrationalForm(rng, truth);
+        break;
+      case "CALC.PROPRIETA_POTENZE":
+        made = commonForm(rng, truth);
+        break;
+      case "CALC.ESPONENTE_FRAZIONARIO":
+        made = rootsForm(rng, truth);
+        break;
+      case "CALC.ESPONENTE_NEGATIVO":
+        return { kind: "sign", truth, base: rng.pick(LEVEL1_BASES), n: rng.int(2, 5) };
+    }
+    if (errorOf(made) === error) return made;
+  }
+}
+
+/** «Quale è vera» (o falsa): la giusta di una forma qualsiasi, le sbagliate una per errore. */
+function whichForm(rng: Rng_): TolModel {
+  const ask = rng.pick(["vera", "vera", "falsa"] as const);
+  const truth = ask === "vera";
+  const rightForm = rng.pick(["same", "irrational", "common", "roots", "bases"] as const);
+  const wrong = TOL_ERRORS.map((error) => statementWithError(rng, !truth, error));
+  for (;;) {
+    const right = rightForm === "same" ? sameForm(rng, truth, 2) : rightForm === "irrational" ? irrationalForm(rng, truth) : rightForm === "common" ? commonForm(rng, truth) : rightForm === "roots" ? rootsForm(rng, truth) : basesForm(rng, truth);
+    // Due opzioni non parlano mai delle stesse due potenze.
+    if (wrong.every((other) => samePowers(right, other) === false)) return { kind: "which", ask, right, wrong };
+  }
+}
+
+/** Vero se due confronti hanno le stesse due potenze (in qualunque ordine). */
+function samePowers(a: Statement, b: Statement): boolean {
+  if (a.kind !== "compare" || b.kind !== "compare") return false;
+  const pair = (s: typeof a): string => [toLatex(s.left.shown), toLatex(s.right.shown)].sort().join("|");
+  return pair(a) === pair(b);
+}
+
+const fractions = (...pairs: readonly (readonly [number, number])[]): readonly Rational[] => pairs.map(([n, d]) => Rational.of(n, d));
+/** Gli esponenti da ordinare: m in p^(−m), r in (p^k)^r, s in (1/p)^s. */
+const NEGATIVE_EXPONENTS = fractions([1, 1], [2, 1], [3, 1], [1, 2], [3, 2], [1, 3], [2, 3], [5, 2]);
+const OUTER_EXPONENTS = fractions([1, 3], [2, 3], [1, 4], [3, 4], [3, 5], [4, 3], [-1, 4], [-2, 3], [-3, 4], [-4, 3], [-2, 1]);
+const SMALL_BASE_EXPONENTS = fractions([1, 3], [1, 2], [2, 3], [4, 3], [3, 2], [5, 3], [2, 1], [5, 2], [3, 1], [7, 2], [-1, 2], [-2, 3], [-4, 3], [-3, 2], [-5, 3]);
+
+/** Quattro potenze di p, ognuna scritta in un modo che invita a un errore diverso. */
+function orderForm(rng: Rng_): TolModel {
+  for (;;) {
+    const p = rng.pick([2, 2, 3]);
+    const of = (exponent: Rational): number => p ** exponent.toNumber();
+    const item = (shown: Expr, exponent: Rational, rewrite: string, error: ErrorCode, value: number) => ({ shown, exponent, rewrite, slip: { error, value } });
+    // ⁿ√(p^a) = p^(a/n); l'errore scrive p^(n/a).
+    const [n, a] = [rng.pick([2, 3, 4, 5]), rng.int(1, p === 2 ? 5 : 3)];
+    if (a % n === 0) continue;
+    const radical = root(n, p ** a);
+    const indexed = `\\sqrt${n === 2 ? "" : `[${n}]`}{${a === 1 ? p : `${p}^{${a}}`}}`;
+    // p^(−m); l'errore la crede −p^m.
+    const m = rng.pick(NEGATIVE_EXPONENTS);
+    // (p^k)^r = p^(kr); l'errore scrive p^(k + r).
+    const [k, r] = [rng.pick(p === 2 ? [2, 3] : [2]), rng.pick(OUTER_EXPONENTS)];
+    // (1/p)^s = p^(−s); l'errore tiene l'ordine degli esponenti, come se la base fosse p.
+    const s = rng.pick(SMALL_BASE_EXPONENTS);
+    const drawn = [
+      item(radical, Rational.of(a, n), `${toLatex(radical)} = ${indexed === toLatex(radical) ? "" : `${indexed} = `}${p}^{${ratLatex(Rational.of(a, n))}}`, "CALC.ESPONENTE_FRAZIONARIO", of(Rational.of(n, a))),
+      item(powerOf(rat(p), m.neg()), m.neg(), `${toLatex(powerOf(rat(p), m.neg()))}`, "CALC.ESPONENTE_NEGATIVO", -of(m)),
+      item(powerOf(rat(p ** k), r), r.mul(k), `${toLatex(powerOf(rat(p ** k), r))} = \\left(${p}^{${k}}\\right)^{${ratLatex(r)}} = ${p}^{${ratLatex(r.mul(k))}}`, "CALC.PROPRIETA_POTENZE", of(r.add(k))),
+      item(powerOf(rat(1, p), s), s.neg(), `${toLatex(powerOf(rat(1, p), s))} = \\left(${p}^{-1}\\right)^{${ratLatex(s)}} = ${p}^{${ratLatex(s.neg())}}`, "DISEQ.BASE_MINORE_DI_UNO", of(s)),
+    ];
+    const items = rng.shuffle(drawn).map((entry, index): OrderItem => ({ ...entry, letter: ["a", "b", "c", "d"][index] as string }));
+    if (orderOf(items, p) === null) continue;
+    const model: TolModel = { kind: "order", p, items };
+    if (orderWrongs(model).length >= TOL_WRONG) return model;
+  }
+}
+
+/** L'elenco crescente «b < d < a < c»; con un errore, la potenza a cui si applica prende il valore sbagliato. Null se due valori coincidono. */
+function orderOf(items: readonly OrderItem[], p: number, error?: ErrorCode): string | null {
+  const valued = items.map((item) => ({ letter: item.letter, value: item.slip.error === error ? item.slip.value : p ** item.exponent.toNumber() })).sort((u, v) => u.value - v.value);
+  if (valued.some((entry, index) => index > 0 && entry.value - (valued[index - 1]?.value ?? 0) < 1e-6)) return null;
+  return `$${valued.map((entry) => entry.letter).join(" < ")}$`;
+}
+
+function orderWrongs(model: Extract<TolModel, { kind: "order" }>): ExpectedWrong<RichText>[] {
+  const correct = orderOf(model.items, model.p) ?? "";
+  const candidates: (ExpectedWrong<RichText> | null)[] = TOL_ERRORS.map((error) => {
+    const value = orderOf(model.items, model.p, error);
+    return value === null ? null : { error, value };
+  });
+  // Anche: scrive tutto in base 1/p e tiene l'ordine degli esponenti. Viene l'elenco rovesciato.
+  candidates.push({ error: "DISEQ.BASE_MINORE_DI_UNO", value: `$${correct.replace(/\$/g, "").split(" < ").reverse().join(" < ")}$` });
+  // Una scelta multipla ha al più quattro opzioni sbagliate.
+  return distinctWrong<RichText>(correct, candidates, (a, b) => a === b).slice(0, TOL_WRONG);
+}
+
+const buildLevel4 = (rng: Rng_): TolModel => (rng.bool(0.6) ? whichForm(rng) : orderForm(rng));
+
+/** La spiegazione di un'affermazione in un passaggio solo. */
+function explained(statementModel: Statement): SolutionStep {
+  const said = statement(statementModel);
+  const verdictWord = statementModel.truth ? "vera" : "falsa";
+  if (statementModel.kind !== "compare") return step(`${said} è **${verdictWord}**: una potenza con la base positiva è sempre positiva, anche con l'esponente negativo (è il reciproco, non l'opposto).`);
+  // Senza il titolo in grassetto, e senza «(3¹)⁻²» quando la potenza è già nella base comune.
+  const reason = statementModel.detail.replace(/^\*\*[^*]+\*\*\s*/, "").replace(/ = \\left\((\d+)\^\{1\}\\right\)\^\{(-?\d+)\} = \1\^\{\2\}/g, "");
+  const rule = statementModel.form === "bases" ? "" : ` La base $${baseLatex(statementModel.common)}$ è ${isSmall(statementModel.common) ? "tra $0$ e $1$: l'ordine si **rovescia**" : "maggiore di $1$: l'ordine si conserva"}.`;
+  return step(`${said} è **${verdictWord}**. ${reason}${rule}`);
+}
+
+function tolDraft(model: TolModel): ExerciseDraft {
+  switch (model.kind) {
+    case "which": {
+      const { ask, right, wrong } = model;
+      return {
+        prompt: `Quale delle seguenti disuguaglianze è **${ask}**?`,
+        answer: { kind: "choice", correct: statement(right), wrong: wrong.map((item) => ({ error: errorOf(item) as ErrorCode, value: statement(item) })) },
+        steps: [
+          ...wrong.map(explained),
+          explained(right),
+          step(`**Conclusione.** L'unica disuguaglianza ${ask} è ${statement(right)}.`),
+        ],
+        hints: [
+          "In ogni opzione le due potenze si possono confrontare senza calcolarle: hanno la stessa base, o una base in comune.",
+          "Scrivi le due potenze con la stessa base (una radice è una potenza con esponente frazionario), poi confronta gli esponenti. Attento alla base: tra $0$ e $1$ l'ordine si rovescia.",
+        ],
+      };
+    }
+    case "order": {
+      const { p, items } = model;
+      const sorted = [...items].sort((u, v) => u.exponent.cmp(v.exponent));
+      return {
+        prompt: `Siano ${items.map((item) => `$${item.letter} = ${toLatex(item.shown)}$`).join(", ").replace(/, ([^,]*)$/, " e $1")}. Quale ordine è corretto?`,
+        answer: { kind: "choice", correct: orderOf(items, p) ?? "", wrong: orderWrongs(model) },
+        steps: [
+          step(`**Stessa base.** Scrivi ogni numero come potenza di $${p}$: ${items.map((item) => `$${item.letter} = ${item.rewrite}$`).join("; ")}.`),
+          step("**Gli esponenti in ordine crescente:**", sorted.map((item) => ratLatex(item.exponent)).join(" < ")),
+          step(`**La base.** $${p}$ è maggiore di $1$: l'ordine degli esponenti si conserva. Quindi ${orderOf(items, p) ?? ""}.`),
+        ],
+        hints: [
+          `Non serve calcolare: i quattro numeri sono tutti potenze di $${p}$.`,
+          `Scrivi ogni numero come $${p}$ elevato a un esponente (radice: esponente frazionario; $\\frac{1}{${p}} = ${p}^{-1}$; potenza di potenza: gli esponenti si moltiplicano), poi metti in ordine gli esponenti.`,
+        ],
+      };
+    }
+  }
+}
+
+/** Il ricalcolo del livello 4: la verità di ogni opzione, o l'ordine dai valori numerici. */
+function checkTol(model: TolModel, exercise: Exercise): boolean {
+  const { answer } = exercise;
+  if (answer.kind !== "choice") return false;
+  if (model.kind === "which") {
+    const wanted = model.ask === "vera";
+    const texts = [answer.correct, ...answer.wrong.map((wrong) => wrong.value)];
+    return [model.right, ...model.wrong].every((item, index) => statement(item) === texts[index] && checkedTruth(item) === (index === 0 ? wanted : !wanted));
+  }
+  const values = new Map(model.items.map((item) => [item.letter, evaluate(item.shown)]));
+  const chain = answer.correct.replace(/\$/g, "").split(" < ").map((letter) => values.get(letter) ?? NaN);
+  return chain.length === 4 && chain.every((value, index) => index === 0 || value - (chain[index - 1] ?? NaN) > 1e-9);
+}
+
 // ───────────────────────────── testo, passaggi, indizi ─────────────────────────────
 
 const REL: Readonly<Record<"<" | ">", string>> = { "<": "<", ">": ">" };
 
-function statement(model: Model): string {
+function statement(model: Statement): string {
   switch (model.kind) {
     case "compare":
       return `$${toLatex(model.left.shown)} ${REL[model.rel]} ${toLatex(model.right.shown)}$`;
@@ -224,7 +413,7 @@ function statement(model: Model): string {
 
 const verdict = (truth: boolean): string => (truth ? "L'affermazione è **vera**." : "L'affermazione è **falsa**.");
 
-function stepsOf(model: Model): SolutionStep[] {
+function stepsOf(model: Statement): SolutionStep[] {
   switch (model.kind) {
     case "sign": {
       const p = toLatex(powerOf(model.base, Rational.of(model.n)));
@@ -252,7 +441,7 @@ function stepsOf(model: Model): SolutionStep[] {
   }
 }
 
-function hintsOf(model: Model): [string, string] {
+function hintsOf(model: Statement): [string, string] {
   switch (model.kind) {
     case "sign":
       return ["Che valori può avere una potenza $a^x$ con la base positiva? Pensa all'insieme immagine.", "Un esponente negativo indica il reciproco: $a^{-n} = \\dfrac{1}{a^n}$."];
@@ -273,7 +462,7 @@ function hintsOf(model: Model): [string, string] {
   }
 }
 
-function errorOf(model: Model): ErrorCode | undefined {
+function errorOf(model: Statement): ErrorCode | undefined {
   switch (model.kind) {
     case "compare":
       return model.error;
@@ -284,7 +473,7 @@ function errorOf(model: Model): ErrorCode | undefined {
   }
 }
 
-function draftOf(model: Model): ExerciseDraft {
+function draftOf(model: Statement): ExerciseDraft {
   const said = statement(model);
   const prompt = model.kind === "monotone" ? `Vero o falso? ${said.charAt(0).toUpperCase()}${said.slice(1)}.` : `Vero o falso? ${said}`;
   const error = errorOf(model);
@@ -299,7 +488,7 @@ function draftOf(model: Model): ExerciseDraft {
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 /** La verità ricalcolata dai numeri del testo. */
-function checkedTruth(model: Model): boolean | null {
+function checkedTruth(model: Statement): boolean | null {
   switch (model.kind) {
     case "compare": {
       const [l, r] = [evaluate(model.left.shown), evaluate(model.right.shown)];
@@ -325,12 +514,14 @@ export default defineGenerator({
   skill: "V1.M09.A01",
   lesson: "V1.M09.L01",
   title: "Funzione esponenziale e confronto tra potenze",
-  levels: [1, 2, 3],
+  levels: [1, 2, 3, 4],
   errors: ["DISEQ.BASE_MINORE_DI_UNO", "CALC.ESPONENTE_NEGATIVO", "CALC.PROPRIETA_POTENZE", "CALC.ESPONENTE_FRAZIONARIO"],
   limits: { maxInteger: 60, maxDenominator: 1 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify(exercise: Exercise) {
-    const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
+    const rng = Rng.forExercise(exercise.generator, exercise.level, exercise.seed);
+    if (exercise.level === 4) return checkTol(buildLevel4(rng), exercise);
+    const model = buildModel(exercise.level, rng);
     return exercise.answer.kind === "truefalse" && exercise.answer.correct === model.truth && checkedTruth(model) === model.truth;
   },
 });

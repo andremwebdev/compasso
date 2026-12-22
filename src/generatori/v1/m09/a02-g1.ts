@@ -13,6 +13,9 @@
 // Livello 2: due basi potenze dello stesso numero; sostituzione con t₁, t₂ > 0 (anche c·(a²)ˣ).
 // Livello 3: sostituzione con un valore di t (o tutti e due) negativo, anche con a^(2x+1);
 //            potenze con una radice a secondo membro (2√2 = 2^(3/2), ∛4 = 2^(2/3)).
+// Livello 4 «TOL»: le potenze da riscrivere prima della sostituzione. «mista» 4ˣ − 2ˣ⁺¹ − 8 = 0 (esempio
+//            T1 di docs/COMPOSTI.md; comuni/mixed-exponentials.ts); «reciproca» 2ˣ − 2³⁻ˣ = 2, da
+//            moltiplicare per 2ˣ. Qui le sbagliate possono contenere logaritmi (il TOL li ha tra le opzioni).
 //
 // Errori tipici, rifatti sui numeri:
 //   CALC.SEGNO_TRASPORTO        nell'equazione tra gli esponenti un termine cambia membro senza segno;
@@ -21,18 +24,22 @@
 //   CALC.PROPRIETA_POTENZE      (p^k)^(mx + q) con k che moltiplica solo il primo termine; (a²)ˣ letto a^(x+2);
 //   CALC.ESPONENTE_FRAZIONARIO  ⁿ√(pᵐ) letto p^(n/m);
 //   ALG.INCOGNITA_AUSILIARIA    i valori di t presi per soluzioni;
-//   ALG.FORMULA_RISOLUTIVA      i valori di t con il segno cambiato.
+//   ALG.FORMULA_RISOLUTIVA      i valori di t con il segno cambiato;
+//   ALG.ESPONENZIALE_SOMMA      (livello 4) a^(x + h) scritto aˣ + aʰ;
+//   ALG.TERMINE_SENZA_DENOMINATORE (livello 4) moltiplicando per aˣ il numero a destra resta com'è.
 //
 // Verifica: ogni soluzione rende uguali i due membri (calcolati con `evaluate`) e, su una griglia fitta
 // di [−10; 10], i due membri si incrociano esattamente tante volte quante sono le soluzioni.
 
 import type { ErrorCode } from "../../../errori";
-import { defineGenerator, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
-import { evaluate, frac, mul, num, pow, root, sym, toLatex, type Expr } from "../../../motore/expr";
+import { defineGenerator, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { evaluate, frac, log, mul, num, pow, root, sym, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { emptySet, points, setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { Surd } from "../../../motore/numbers/surd";
 import { step } from "../../comuni/equations";
+import { drawMixed, mixedBase, mixedLeft, mixedSteps, solveBase, splitExponentialZeros, squareAsProductZero, wholeExponent, type MixedPowers } from "../../comuni/mixed-exponentials";
 import { distinctWrongSets } from "../../comuni/wrong";
 import { inside, linear, sum, times } from "../../comuni/writing";
 
@@ -51,7 +58,11 @@ type Right = { readonly kind: "power"; readonly k: number; readonly lin: Lin } |
 
 type Model =
   | { readonly form: "powers"; readonly p: number; readonly k: number; readonly lin: Lin; readonly right: Right; readonly x0: Rational }
-  | { readonly form: "subst"; readonly a: number; readonly lead: 1 | "a"; readonly c: number; readonly t: readonly [Rational, Rational] };
+  | { readonly form: "subst"; readonly a: number; readonly lead: 1 | "a"; readonly c: number; readonly t: readonly [Rational, Rational] }
+  /** Livello 4: 4ˣ − 2ˣ⁺¹ − 8 = 0. */
+  | { readonly form: "mixed"; readonly powers: MixedPowers }
+  /** Livello 4: aˣ − a^(j₁+j₂)·a⁻ˣ = a^j₁ − a^j₂, cioè t = a^j₁ oppure t = −a^j₂; `joined` scrive a^(j₁+j₂−x). */
+  | { readonly form: "reciprocal"; readonly a: number; readonly j1: number; readonly j2: number; readonly joined: boolean };
 
 // ───────────────────────────── numeri ─────────────────────────────
 
@@ -154,7 +165,28 @@ function substModel(level: number, rng: Rng_): Model {
   }
 }
 
+/** aˣ − a^n·a⁻ˣ = s con n = j₁ + j₂. */
+function reciprocalModel(rng: Rng_): Model {
+  const a = rng.pick([2, 2, 3, 3, 5]);
+  const joined = rng.bool();
+  for (;;) {
+    const [j1, j2] = [rng.int(0, 4), rng.int(1, 4)];
+    if (j1 === j2 || a ** (j1 + j2) > 140) continue;
+    return { form: "reciprocal", a, j1, j2, joined };
+  }
+}
+
+/** Livello 4: la forma si sceglie una volta, poi si estraggono i numeri finché le sbagliate sono quattro. */
+function buildLevel4(rng: Rng_): Model {
+  const form = rng.pick(["mixed", "mixed", "mixed", "bothPositive", "reciprocal", "reciprocal"] as const);
+  for (;;) {
+    const model: Model = form === "reciprocal" ? reciprocalModel(rng) : { form: "mixed", powers: drawMixed(rng, [form === "mixed" ? -1 : 1]) };
+    if (wrongAnswers(model).length >= TOL_WRONG) return model;
+  }
+}
+
 function buildModel(level: number, rng: Rng_): Model {
+  if (level === 4) return buildLevel4(rng);
   for (;;) {
     let model: Model;
     if (level === 1) model = powersModel(1, rng);
@@ -186,6 +218,13 @@ function sides(model: Model): [Expr, Expr] {
       const c = t[0].mul(t[1]).mul(L);
       return [sum(square, times(b.toInteger(), pow(a, x)), num(c)), num(0)];
     }
+    case "mixed":
+      return [mixedLeft(model.powers), num(0)];
+    case "reciprocal": {
+      const { a, j1, j2, joined } = model;
+      const second = joined ? pow(a, sum(num(j1 + j2), times(-1, x))) : times(a ** (j1 + j2), pow(a, times(-1, x)));
+      return [sum(pow(a, x), times(-1, second)), num(a ** j1 - a ** j2)];
+    }
   }
 }
 
@@ -196,6 +235,10 @@ function solutionOf(model: Model): RealSet {
       return points(num(model.x0));
     case "subst":
       return pointsOf(model.t.map((t) => solveExp(model.a, t)));
+    case "mixed":
+      return pointsOf([model.powers.t1, model.powers.t2].map((value) => solveBase(model.powers, Surd.from(value))));
+    case "reciprocal":
+      return points(num(model.j1));
   }
 }
 
@@ -258,6 +301,38 @@ function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
       }
       break;
     }
+    case "mixed": {
+      const { powers } = model;
+      const { t1, t2 } = powers;
+      // bˣ = −aʲ letta come bˣ = a^(−j).
+      if (t2 < 0) add("CALC.ESPONENTE_NEGATIVO", pointsOf([solveBase(powers, Surd.from(t1)), solveBase(powers, Surd.from(R(1, -t2)))]));
+      add("ALG.INCOGNITA_AUSILIARIA", pointsOf([num(t1), num(t2)]));
+      add("ALG.FORMULA_RISOLUTIVA", pointsOf([t1, t2].map((value) => solveBase(powers, Surd.from(-value)))));
+      // b^(x + h) = bˣ + bʰ: gli zeri positivi del trinomio sbagliato (null se un numero viene troppo grande).
+      const split = splitExponentialZeros(powers).filter((zero) => zero.sign() > 0);
+      const splitSolutions = split.map((zero) => solveBase(powers, zero));
+      add("ALG.ESPONENZIALE_SOMMA", splitSolutions.includes(null) ? null : pointsOf(splitSolutions));
+      // (b²)ˣ letto b^(x + 2), cioè b²·t: resta un'equazione di primo grado in t.
+      const linearZero = squareAsProductZero(powers);
+      const linearSolution = linearZero && solveBase(powers, linearZero);
+      add("CALC.PROPRIETA_POTENZE", linearZero === null || (linearZero.sign() > 0 && linearSolution === null) ? null : pointsOf([linearSolution]));
+      break;
+    }
+    case "reciprocal": {
+      const { a, j1, j2, joined } = model;
+      const [s, k] = [a ** j1 - a ** j2, a ** (j1 + j2)];
+      const base = { a, inverse: false };
+      add("CALC.ESPONENTE_NEGATIVO", points(num(j1), num(-j2)));
+      add("ALG.INCOGNITA_AUSILIARIA", points(num(a ** j1), num(-(a ** j2))));
+      // a^(n − x) = aⁿ − aˣ: 2t − aⁿ = s.
+      if (joined) add("ALG.ESPONENZIALE_SOMMA", pointsOf([solveBase(base, Surd.from(R(s + k, 2)))]));
+      // t² − k = s: il secondo membro non è moltiplicato per t. t = √(s + k), x = ½·log_a(s + k).
+      const root2 = Surd.sqrt(R(s + k));
+      const whole = wholeExponent(a, R(s + k));
+      add("ALG.TERMINE_SENZA_DENOMINATORE", pointsOf([whole !== null ? num(R(whole, 2)) : root2.isRational() ? solveBase(base, root2) : mul(frac(1, 2), log(a, num(s + k)))]));
+      add("ALG.FORMULA_RISOLUTIVA", points(num(j2)));
+      break;
+    }
   }
   return distinctWrongSets(correct, candidates);
 }
@@ -298,7 +373,36 @@ function stepsOf(model: Model): SolutionStep[] {
         step(`**Torna alla $x$.** ${back}. Le soluzioni: ${S}.`),
       ];
     }
+    case "mixed": {
+      const { powers } = model;
+      const bx = toLatex(pow(mixedBase(powers), x));
+      return [...mixedSteps(powers, "= 0"), ...quadraticSteps([powers.t1, powers.t2], bx, (value) => solveBase(powers, Surd.from(value)), S)];
+    }
+    case "reciprocal": {
+      const { a, j1, j2, joined } = model;
+      const [s, k] = [a ** j1 - a ** j2, a ** (j1 + j2)];
+      const tt = sym("t");
+      const rewritten = joined ? `${a}^{${j1 + j2} - x} = \\dfrac{${a}^{${j1 + j2}}}{${a}^{x}} = \\dfrac{${k}}{${a}^{x}}` : `${a}^{-x} = \\dfrac{1}{${a}^{x}}`;
+      return [
+        step(`**Una sola potenza.** $${rewritten}$: con $t = ${a}^x$ ($t > 0$) l'equazione è`, `t - \\dfrac{${k}}{t} = ${s}`),
+        step(`**Togli il denominatore.** Moltiplica **ogni** termine per $t$, che è positivo (anche $${s}$), e porta tutto a sinistra:`, `${toLatex(sum(pow(tt, 2), times(-s, tt), num(-k)))} = 0`),
+        ...quadraticSteps([a ** j1, -(a ** j2)], `${a}^{x}`, (value) => solveExp(a, R(value)), S),
+      ];
+    }
   }
+}
+
+/** Gli ultimi due passaggi del livello 4: i valori di t e il ritorno alla x. */
+function quadraticSteps(values: readonly [number, number], bx: string, solve: (value: number) => Expr | null, S: string): SolutionStep[] {
+  const [t1, t2] = values;
+  const back = values.map((value) => {
+    const solution = solve(value);
+    return solution === null ? `$${bx} = ${value}$ è impossibile ($${bx}$ è sempre positiva)` : `$${bx} = ${value}$ dà $x = ${toLatex(solution)}$`;
+  });
+  return [
+    step(`**Risolvi in $t$.** $t = ${t1}$ oppure $t = ${t2}$ (somma $${t1 + t2}$, prodotto $${t1 * t2}$). ${t2 < 0 ? "Il valore negativo si scarta." : "Sono tutti e due positivi."}`),
+    step(`**Torna alla $x$.** ${back.join("; ")}. ${S}.`),
+  ];
 }
 
 function hintsOf(model: Model): [string, string] {
@@ -307,13 +411,19 @@ function hintsOf(model: Model): [string, string] {
       return ["Le basi che compaiono sono potenze dello stesso numero: quale?", "Scrivi i due membri come potenze di quel numero, poi uguaglia gli esponenti. Se le soluzioni sono più di una, scrivile così: $x = 1 \\lor x = 2$; se non ce ne sono, $\\varnothing$."];
     case "subst":
       return ["Una potenza è il quadrato dell'altra: quale sostituzione trasforma l'equazione in una di secondo grado?", "Poni $t = a^x$ (con $t > 0$), risolvi in $t$, scarta i valori non positivi e poi torna alla $x$. Più soluzioni si scrivono $x = 1 \\lor x = 2$; nessuna soluzione, $\\varnothing$."];
+    case "mixed":
+      return ["Le potenze sembrano diverse, ma vengono tutte dalla stessa: quale?", "Porta fuori dall'esponente il numero che si somma alla $x$ ($a^{x + h} = a^h \\cdot a^x$), poi poni $t = a^x$. Alla fine ricorda che $t$ deve essere positivo."];
+    case "reciprocal":
+      return ["Una delle due potenze ha la $x$ con il meno: come la ottieni dall'altra?", "$a^{n - x} = \\dfrac{a^n}{a^x}$. Poni $t = a^x$, con $t > 0$, e moltiplica tutti i termini per $t$."];
   }
 }
 
 function draftOf(model: Model): ExerciseDraft {
   const [left, right] = sides(model);
   return {
-    prompt: `Risolvi l'equazione $${toLatex(left)} = ${toLatex(right)}$.`,
+    prompt: model.form === "mixed" || model.form === "reciprocal"
+      ? `L'insieme delle soluzioni di $${toLatex(left)} = ${toLatex(right)}$ è:`
+      : `Risolvi l'equazione $${toLatex(left)} = ${toLatex(right)}$.`,
     answer: { kind: "set", variable: "x", correct: solutionOf(model), wrong: wrongAnswers(model) },
     steps: stepsOf(model),
     hints: hintsOf(model),
@@ -344,8 +454,8 @@ export default defineGenerator({
   skill: "V1.M09.A02",
   lesson: "V1.M09.L02",
   title: "Equazioni esponenziali",
-  levels: [1, 2, 3],
-  errors: ["CALC.SEGNO_TRASPORTO", "ALG.COEFFICIENTE_INVERTITO", "CALC.ESPONENTE_NEGATIVO", "CALC.PROPRIETA_POTENZE", "CALC.ESPONENTE_FRAZIONARIO", "ALG.INCOGNITA_AUSILIARIA", "ALG.FORMULA_RISOLUTIVA"],
+  levels: [1, 2, 3, 4],
+  errors: ["CALC.SEGNO_TRASPORTO", "ALG.COEFFICIENTE_INVERTITO", "CALC.ESPONENTE_NEGATIVO", "CALC.PROPRIETA_POTENZE", "CALC.ESPONENTE_FRAZIONARIO", "ALG.INCOGNITA_AUSILIARIA", "ALG.FORMULA_RISOLUTIVA", "ALG.ESPONENZIALE_SOMMA", "ALG.TERMINE_SENZA_DENOMINATORE"],
   limits: { maxInteger: 150, maxDenominator: 25 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   verify: (exercise: Exercise) => {

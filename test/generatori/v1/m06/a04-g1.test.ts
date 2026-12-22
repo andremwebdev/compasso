@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m06/a04-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { setToLatex } from "../../../../src/motore/sets";
 
 describe("V1.M06.A04.g1 — disequazioni fratte", () => {
@@ -82,5 +83,32 @@ describe("V1.M06.A04.g1 — disequazioni fratte", () => {
         }
       }
     }
+  });
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore", () => {
+    expect(expectTolLevel(generator, 300).size).toBeGreaterThanOrEqual(4);
+  }, 60_000);
+
+  it("gli esempi del TOL: x + 6/x ≥ 5 e 1/x < 2", () => {
+    expect(tolOptions(generator, 792)).toEqual({
+      prompt: "L'insieme delle soluzioni di $x + \\frac{6}{x} \\ge 5$ è:",
+      options: {
+        "\\left(0; 2\\right] \\cup \\left[3; +\\infty\\right)": "giusta",
+        "\\left(-\\infty; 2\\right] \\cup \\left[3; +\\infty\\right)": "DISEQ.SEGNO_DENOMINATORE",
+        "\\left[0; 2\\right] \\cup \\left[3; +\\infty\\right)": "COND.DENOMINATORE",
+        "\\left(-\\infty; -1\\right] \\cup \\left(0; +\\infty\\right)": "ALG.TERMINE_SENZA_DENOMINATORE",
+        "\\left(-\\infty; 0\\right) \\cup \\left[2; 3\\right]": "DISEQ.SECONDO_GRADO",
+      },
+    });
+    expect(tolOptions(generator, 2833)).toEqual({
+      prompt: "L'insieme delle soluzioni di $\\frac{1}{x} < 2$ è:",
+      options: {
+        "\\left(-\\infty; 0\\right) \\cup \\left(\\frac{1}{2}; +\\infty\\right)": "giusta",
+        "\\left(\\frac{1}{2}; +\\infty\\right)": "DISEQ.SEGNO_DENOMINATORE",
+        "\\left(0; \\frac{1}{2}\\right)": "DISEQ.VERSO_NON_INVERTITO",
+        "\\emptyset": "DISEQ.UNIONE_INTERSEZIONE",
+        "\\left(-\\infty; 0\\right) \\cup \\left[\\frac{1}{2}; +\\infty\\right)": "DISEQ.ESTREMI",
+      },
+    });
   });
 });

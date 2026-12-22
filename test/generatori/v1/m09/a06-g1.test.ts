@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m09/a06-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { solutionsText } from "../../scrivi";
 
 describe("V1.M09.A06.g1 — equazioni logaritmiche", () => {
@@ -30,6 +31,7 @@ describe("V1.M09.A06.g1 — equazioni logaritmiche", () => {
         }
       }
     }
+    for (const error of expectTolLevel(generator, 200)) errors.add(error);
     expect([...errors].sort()).toEqual([...generator.errors].sort());
   }, 30_000);
 
@@ -48,5 +50,32 @@ describe("V1.M09.A06.g1 — equazioni logaritmiche", () => {
       if (exercise.answer.kind !== "set") continue;
       expect(evaluateResponse(exercise, { kind: "text", text: solutionsText(exercise.answer.correct) }).outcome, exercise.prompt).toBe("correct");
     }
+  });
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore", () => {
+    expect(expectTolLevel(generator, 300).size).toBeGreaterThanOrEqual(4);
+  }, 60_000);
+
+  it("gli esempi del TOL: il doppio di un logaritmo, il quadrato e il logaritmo del quadrato", () => {
+    expect(tolOptions(generator, 304)).toEqual({
+      prompt: "L'insieme delle soluzioni di $2 \\log_{2}\\left(x + 1\\right) = \\log_{2}\\left(22 - 2x\\right)$ è:",
+      options: {
+        "\\left\\{3\\right\\}": "giusta",
+        "\\left\\{-7; 3\\right\\}": "COND.LOGARITMO",
+        "\\left\\{5\\right\\}": "ALG.LOG_POTENZA",
+        "\\left\\{-1 + \\sqrt{22}\\right\\}": "ALG.QUADRATO_BINOMIO",
+        "\\left\\{7\\right\\}": "ALG.FORMULA_RISOLUTIVA",
+      },
+    });
+    expect(tolOptions(generator, 53)).toEqual({
+      prompt: "L'insieme delle soluzioni di $\\ln^{2} x = \\ln x^{2}$ è:",
+      options: {
+        "\\left\\{1; e^{2}\\right\\}": "giusta",
+        "\\left\\{e^{2}\\right\\}": "ALG.DIVISIONE_PER_INCOGNITA",
+        "\\left\\{0; 2\\right\\}": "ALG.INCOGNITA_AUSILIARIA",
+        "\\left(0; +\\infty\\right)": "ALG.LOG_POTENZA",
+        "\\left\\{\\frac{1}{e^{2}}; 1\\right\\}": "ALG.FORMULA_RISOLUTIVA",
+      },
+    });
   });
 });

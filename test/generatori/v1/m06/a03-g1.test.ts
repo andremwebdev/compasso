@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m06/a03-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { setText } from "../../scrivi";
 
 describe("V1.M06.A03.g1 — disequazioni prodotto", () => {
@@ -47,6 +48,7 @@ describe("V1.M06.A03.g1 — disequazioni prodotto", () => {
       }
     }
     expect([...kinds].sort()).toEqual(["gruppi", "k − x", "quadrato", "senza zeri", "totale"]);
+    for (const error of expectTolLevel(generator, 200)) errors.add(error);
     expect([...errors].sort()).toEqual([...generator.errors].sort());
   });
 
@@ -55,5 +57,22 @@ describe("V1.M06.A03.g1 — disequazioni prodotto", () => {
     expect(exercise.prompt).toBe("Risolvi la disequazione $\\left(x - 4\\right)\\left(x + 2\\right)\\left(x + 5\\right) \\ge 0$.");
     expect(evaluateResponse(exercise, { kind: "text", text: "-5 ≤ x ≤ -2 ∨ x ≥ 4" }).outcome).toBe("correct");
     expect(evaluateResponse(exercise, { kind: "text", text: "x ≥ 4" })).toMatchObject({ outcome: "wrong", error: "DISEQ.UNIONE_INTERSEZIONE" });
+  });
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore", () => {
+    expect(expectTolLevel(generator, 300).size).toBeGreaterThanOrEqual(4);
+  }, 60_000);
+
+  it("l'esempio di docs/COMPOSTI.md: x³ ≤ x⁴", () => {
+    expect(tolOptions(generator, 169)).toEqual({
+      prompt: "L'insieme delle soluzioni di $x^{3} \\le x^{4}$ è:",
+      options: {
+        "\\left(-\\infty; 0\\right] \\cup \\left[1; +\\infty\\right)": "giusta",
+        "\\left[1; +\\infty\\right)": "ALG.DIVISIONE_PER_INCOGNITA",
+        "\\left\\{0\\right\\} \\cup \\left[1; +\\infty\\right)": "ALG.RADICE_DISPARI",
+        "\\left(-\\infty; 0\\right) \\cup \\left(1; +\\infty\\right)": "DISEQ.ESTREMI",
+        "\\left[0; 1\\right]": "CALC.REGOLA_SEGNI",
+      },
+    });
   });
 });

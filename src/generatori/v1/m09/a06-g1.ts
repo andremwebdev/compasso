@@ -13,6 +13,12 @@
 // Livello 2: «somma» con una soluzione da scartare; «numero» con c negativo o nullo.
 // Livello 3: «quadrato», anche in base e (x = e², x = 1/e); «somma» con tutte e due le soluzioni da
 //            scartare; «due» impossibile.
+// Livello 4 «TOL», tre forme con una condizione o una proprietà nascosta:
+//   «doppio»    2·log_a(x − p) = log_a(mx + q): log_a(x − p)² chiede x > p, non solo x ≠ p; si scelgono
+//               p e le due soluzioni di (x − p)² = mx + q, una da scartare;
+//   «prodotto»  log_a(x − p₁) + log_a(x − p₂) = log_a(mx + q), con una soluzione da scartare;
+//   «potenza»   (log_a x)² − log_a xᵏ + P = 0, con log_a xᵏ = k·log_a x: si scelgono t₁ + t₂ = k; se
+//               P = 0 si scrive (log_a x)² = log_a xᵏ, e chi divide per log_a x perde x = 1.
 //
 // Errori tipici, rifatti sui numeri:
 //   CALC.SEGNO_TRASPORTO        il termine noto passa all'altro membro senza cambiare segno;
@@ -21,19 +27,27 @@
 //   ALG.LOG_SOMMA               log_a A + log_a B riunito come log_a(A + B);
 //   ALG.FORMULA_RISOLUTIVA      soluzioni dell'equazione di secondo grado con i segni scambiati;
 //   ALG.INCOGNITA_AUSILIARIA    i valori di t = log_a x presi per soluzioni;
-//   CALC.ESPONENTE_NEGATIVO     a^(−n) scritto −aⁿ.
+//   CALC.ESPONENTE_NEGATIVO     a^(−n) scritto −aⁿ;
+//   ALG.LOG_POTENZA             (livello 4) 2·log_a(x − p) letto log_a(2(x − p)); (log_a x)² letto 2·log_a x;
+//   ALG.QUADRATO_BINOMIO        (livello 4) (x − p)² scritto x² + p²;
+//   ALG.DIVISIONE_PER_INCOGNITA (livello 4) diviso per log_a x: si perde x = 1.
+// Al livello 4 COND.LOGARITMO compare anche con le condizioni sostituite da «x > 0».
 //
 // Verifica: per un'altra strada. L'equazione senza logaritmi (o in t) si risolve con il motore
 // (`polynomialZeros`), i candidati si provano sull'equazione di partenza (argomenti positivi, membri
 // uguali): devono restare esattamente le soluzioni della risposta.
 
 import type { ErrorCode } from "../../../errori";
-import { defineGenerator, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
-import { div, e, evaluate, ln, log, num, pow, sub, sym, toLatex, type Expr } from "../../../motore/expr";
+import { defineGenerator, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { div, e, evaluate, ln, log, mul, num, pow, sub, sym, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
+import type { Surd } from "../../../motore/numbers/surd";
+import { upoly } from "../../../motore/algebra/upoly";
+import { surdToExpr } from "../../../motore/algebra/expand";
 import { Rng } from "../../../motore/random/rng";
-import { emptySet, points, setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
-import { polynomialZeros, step } from "../../comuni/equations";
+import { emptySet, greaterThan, points, setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { cleanSurds, polynomialZeros, step } from "../../comuni/equations";
+import { quadraticZeros } from "../../comuni/inequalities";
 import { distinctWrongSets } from "../../comuni/wrong";
 import { inside, linear, sum, times } from "../../comuni/writing";
 
@@ -49,7 +63,11 @@ type Model =
   | { readonly form: "number"; readonly base: Exclude<Base, "e">; readonly m: number; readonly q: Rational; readonly c: number }
   | { readonly form: "two"; readonly base: Base; readonly m1: number; readonly q1: number; readonly m2: number; readonly q2: number }
   | { readonly form: "sum"; readonly base: Exclude<Base, "e">; readonly p1: number; readonly p2: number; readonly K: number; readonly asLog: boolean }
-  | { readonly form: "square"; readonly base: Base; readonly t1: number; readonly t2: number };
+  | { readonly form: "square"; readonly base: Base; readonly t1: number; readonly t2: number }
+  // Livello 4.
+  | { readonly form: "double"; readonly base: Base; readonly p: number; readonly m: number; readonly q: number; readonly swapped: boolean }
+  | { readonly form: "product"; readonly base: Base; readonly p1: number; readonly p2: number; readonly m: number; readonly q: number }
+  | { readonly form: "power"; readonly base: Base; readonly t1: number; readonly t2: number };
 
 // ───────────────────────────── scrittura ─────────────────────────────
 
@@ -76,6 +94,17 @@ function sides(model: Model): [Expr, Expr] {
     case "square": {
       const L = logOf(model.base, x);
       return [sum(pow(L, 2), times(-(model.t1 + model.t2), L), num(model.t1 * model.t2)), num(0)];
+    }
+    case "double": {
+      const members: [Expr, Expr] = [times(2, logOf(model.base, linear(1, -model.p))), logOf(model.base, inside(model.m, model.q))];
+      return model.swapped ? [members[1], members[0]] : members;
+    }
+    case "product":
+      return [sum(logOf(model.base, linear(1, -model.p1)), logOf(model.base, linear(1, -model.p2))), logOf(model.base, inside(model.m, model.q))];
+    case "power": {
+      const { base, t1, t2 } = model;
+      const [square, ofPower] = [pow(logOf(base, x), 2), logOf(base, pow(x, t1 + t2))];
+      return t1 * t2 === 0 ? [square, ofPower] : [sum(square, times(-1, ofPower), num(t1 * t2)), num(0)];
     }
   }
 }
@@ -137,6 +166,47 @@ function squareForm(rng: Rng_): Model | null {
   return { form: "square", base, t1, t2 };
 }
 
+/** Due soluzioni intere del trinomio: la prima accettabile (> bound) e la seconda da scartare. */
+function acceptedAndRejected(rng: Rng_, bound: number): [number, number] {
+  return [bound + rng.int(1, 8), bound - rng.int(1, 8)];
+}
+
+/** 2·log(x − p) = log(mx + q): (x − p)² − mx − q ha per zeri r₁ > p e r₂ < p. */
+function doubleForm(rng: Rng_): Model | null {
+  const p = rng.intExcept(-5, 5, [0]);
+  const [r1, r2] = acceptedAndRejected(rng, p);
+  const [m, q] = [r1 + r2 - 2 * p, p * p - r1 * r2];
+  if (m === 0 || q === 0 || Math.abs(m) > 9 || Math.abs(q) > 40) return null;
+  return { form: "double", base: rng.pick([2, 3, 5, 10, "e"] as const), p, m, q, swapped: rng.bool(0.3) };
+}
+
+/** log(x − p₁) + log(x − p₂) = log(mx + q), con p₁ < p₂. */
+function productForm(rng: Rng_): Model | null {
+  const p1 = rng.int(-5, 4);
+  const p2 = p1 + rng.int(1, 5);
+  const [r1, r2] = acceptedAndRejected(rng, p2);
+  const [m, q] = [r1 + r2 - p1 - p2, p1 * p2 - r1 * r2];
+  if (m === 0 || q === 0 || Math.abs(m) > 9 || Math.abs(q) > 40) return null;
+  return { form: "product", base: rng.pick([2, 3, 5, 10, "e"] as const), p1, p2, m, q };
+}
+
+/** (log x)² − k·log x + P con k = t₁ + t₂ ≥ 2 e un valore di t negativo o nullo. */
+function powerForm(rng: Rng_): Model | null {
+  const base = rng.pick([2, 3, 5, 10, "e", "e"] as const);
+  const [t1, t2] = [rng.pick([0, 0, 0, -1, -1, -2, -3]), rng.int(2, 6)];
+  if (t1 + t2 < 2 || (base !== "e" && (base as number) ** Math.max(-t1, t2) > 1000)) return null;
+  return { form: "power", base, t1, t2 };
+}
+
+/** Livello 4: la forma si sceglie una volta, poi si estraggono i numeri finché le sbagliate sono quattro. */
+function buildLevel4(rng: Rng_): Model {
+  const form = rng.pick(["double", "double", "product", "product", "power"] as const);
+  for (;;) {
+    const model = form === "double" ? doubleForm(rng) : form === "product" ? productForm(rng) : powerForm(rng);
+    if (model && wrongAnswers(model).length >= TOL_WRONG) return model;
+  }
+}
+
 function draw(level: number, rng: Rng_): Model | null {
   if (level === 1) return rng.bool() ? numberForm(rng, 1) : twoForm(rng, false);
   if (level === 2) return rng.bool(0.6) ? sumForm(rng, false) : numberForm(rng, 2);
@@ -145,6 +215,7 @@ function draw(level: number, rng: Rng_): Model | null {
 }
 
 function buildModel(level: number, rng: Rng_): Model {
+  if (level === 4) return buildLevel4(rng);
   for (;;) {
     const model = draw(level, rng);
     if (model && wrongAnswers(model).length >= (level === 1 ? 2 : 3)) return model;
@@ -180,8 +251,48 @@ function solutionOf(model: Model): RealSet {
     case "sum":
       return pts(sumRoots(model).filter((value) => value > model.p2).map((value) => R(value)));
     case "square":
+    case "power":
       return pts([powerValue(model.base, model.t1), powerValue(model.base, model.t2)]);
+    case "double":
+    case "product":
+      return surdPoints(quadraticZeros(argumentsEquation(model)).filter((zero) => zero.toNumber() > boundOf(model)));
   }
+}
+
+const surdPoints = (values: readonly Surd[]): RealSet => pts(values.map(surdToExpr));
+
+/** Con «doppio» e «prodotto» le condizioni si riducono a x > bound: dove vale, anche mx + q è positivo. */
+const boundOf = (model: Extract<Model, { form: "double" | "product" }>): number => (model.form === "double" ? model.p : model.p2);
+
+/** Il trinomio dell'equazione tra gli argomenti: (x − p)(x − p′) − (mx + q). */
+function argumentsEquation(model: Extract<Model, { form: "double" | "product" }>): ReturnType<typeof upoly> {
+  const [p, other] = model.form === "double" ? [model.p, model.p] : [model.p1, model.p2];
+  return upoly(p * other - model.q, -(p + other + model.m), 1);
+}
+
+/** Le risposte sbagliate comuni a «doppio» e «prodotto». */
+function argumentWrongs(model: Extract<Model, { form: "double" | "product" }>): (ExpectedWrong<SolutionSet> | null)[] {
+  const { m, q } = model;
+  const bound = boundOf(model);
+  const [p, other] = model.form === "double" ? [model.p, model.p] : [model.p1, model.p2];
+  const zeros = quadraticZeros(argumentsEquation(model));
+  const accepted = (values: readonly Surd[]): RealSet => surdPoints(values.filter((value) => value.toNumber() > bound));
+  // Se il trinomio sbagliato non ha zeri reali non è un candidato: «∅» tra le opzioni viene solo dalle condizioni.
+  const ifClean = (error: ErrorCode, values: readonly Surd[]) => (values.length > 0 && cleanSurds(values, 40, 12) ? { error, value: accepted(values) } : null);
+  // La somma presa per il logaritmo della somma, il doppio per il logaritmo del doppio: 2x − p − p′ = mx + q.
+  const summed = m === 2 ? null : R(q + p + other, 2 - m);
+  const keepsSummed = summed !== null && summed.cmp(bound) > 0;
+  return [
+    { error: "COND.LOGARITMO", value: surdPoints(zeros) },
+    summed && summed.d <= 12n && summed.abs().cmp(40) <= 0 ? { error: model.form === "double" ? "ALG.LOG_POTENZA" : "ALG.LOG_SOMMA", value: keepsSummed ? pts([summed]) : emptySet } : null,
+    // Le condizioni sostituite da «x > 0»: scarta le soluzioni negative e tiene le positive.
+    { error: "COND.LOGARITMO", value: surdPoints(zeros.filter((zero) => zero.sign() > 0)) },
+    // (x − p)² = x² + p².
+    model.form === "double" ? ifClean("ALG.QUADRATO_BINOMIO", quadraticZeros(upoly(p * p - q, -m, 1))) : null,
+    ifClean("ALG.FORMULA_RISOLUTIVA", zeros.map((zero) => zero.neg())),
+    // Il termine noto mx + q portato a sinistra senza cambiare il segno di q.
+    ifClean("CALC.SEGNO_TRASPORTO", quadraticZeros(upoly(p * other + q, -(p + other + m), 1))),
+  ];
 }
 
 function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
@@ -226,6 +337,22 @@ function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
         const negative = (n: number): Expr => (n >= 0 ? powerValue(base, n) : times(-1, powerValue(base, -n)));
         add("CALC.ESPONENTE_NEGATIVO", pts([negative(t1), negative(t2)]));
       }
+      break;
+    }
+    case "double":
+    case "product":
+      candidates.push(...argumentWrongs(model));
+      break;
+    case "power": {
+      const { base, t1, t2 } = model;
+      const [k, P] = [t1 + t2, t1 * t2];
+      if (P === 0) add("ALG.DIVISIONE_PER_INCOGNITA", pts([powerValue(base, k)]));
+      add("ALG.INCOGNITA_AUSILIARIA", pts([R(t1), R(t2)]));
+      // (log x)² letto log x² = 2·log x: (2 − k)·t + P = 0.
+      if (k === 2) add("ALG.LOG_POTENZA", P === 0 ? greaterThan(num(0)) : emptySet);
+      else if (P % (k - 2) === 0 && (base === "e" || (base as number) ** Math.abs(P / (k - 2)) <= 1000)) add("ALG.LOG_POTENZA", pts([powerValue(base, P / (k - 2))]));
+      add("ALG.FORMULA_RISOLUTIVA", pts([powerValue(base, -t1), powerValue(base, -t2)]));
+      if (t1 < 0) add("CALC.ESPONENTE_NEGATIVO", pts([times(-1, powerValue(base, -t1)), powerValue(base, t2)]));
       break;
     }
   }
@@ -274,6 +401,34 @@ function stepsOf(model: Model): SolutionStep[] {
         step(`**Controlla.** Si tengono solo le soluzioni con $x > ${p2}$: ${[r, r2].map((value) => `$${value}$ ${value > p2 ? "va bene" : "si scarta"}`).join(", ")}. ${S}.`),
       ];
     }
+    case "double":
+    case "product": {
+      const { m, q } = model;
+      const bound = boundOf(model);
+      const [p, other] = model.form === "double" ? [model.p, model.p] : [model.p1, model.p2];
+      const [left, right] = [toLatex(linear(1, -p)), toLatex(linear(1, -other))];
+      const arg = toLatex(inside(m, q));
+      const squared = model.form === "double" ? `\\left(${left}\\right)^{2}` : p === 0 ? `x\\left(${right}\\right)` : other === 0 ? `x\\left(${left}\\right)` : `\\left(${left}\\right)\\left(${right}\\right)`;
+      const zeros = quadraticZeros(argumentsEquation(model)).map((zero) => zero.toRational()).reverse();
+      return [
+        step(`**Condizioni** sull'equazione di partenza: ${model.form === "double" ? `$${left} > 0$` : `$${left} > 0$, $${right} > 0$`} e $${arg} > 0$. Dalle prime: $x > ${bound}$. ${model.form === "double" ? `Attento: $\\left(${left}\\right)^{2}$ è positivo anche prima di $${bound}$, ma lì $\\log\\left(${left}\\right)$ non esiste.` : ""}`.trimEnd()),
+        step(`**Un logaritmo per membro.** ${model.form === "double" ? "Il coefficiente $2$ diventa l'esponente dell'argomento" : "La somma dei logaritmi è il logaritmo del **prodotto**"}, poi si tolgono i logaritmi:`, `${squared} = ${arg}`),
+        step(`**Risolvi.** $${toLatex(sum(pow(x, 2), times(-(p + other + m), x), num(p * other - q)))} = 0$: ${zeros.map((zero) => `$x = ${toLatex(num(zero))}$`).join(" oppure ")}. Dove vale $${squared} = ${arg}$ con $x > ${bound}$, anche $${arg}$ è positivo.`),
+        step(`**Controlla.** Si tengono solo le soluzioni con $x > ${bound}$: ${zeros.map((zero) => `$${toLatex(num(zero))}$ ${zero.cmp(bound) > 0 ? "va bene" : "si scarta"}`).join(", ")}. ${S}.`),
+      ];
+    }
+    case "power": {
+      const { base, t1, t2 } = model;
+      const L = toLatex(logOf(base, x));
+      const k = t1 + t2;
+      const values = `t = ${t1} \\ \\lor\\ t = ${t2}`;
+      return [
+        step(`**Condizioni.** $x > 0$.`),
+        step(`**Un solo logaritmo.** $${toLatex(logOf(base, pow(x, k)))} = ${toLatex(times(k, logOf(base, x)))}$ (l'esponente è dell'argomento), mentre $${toLatex(pow(logOf(base, x), 2))}$ è il quadrato di tutto il logaritmo: con $t = ${L}$,`, `${toLatex(sum(pow(t, 2), times(-k, t), num(t1 * t2)))} = 0 \\quad\\Longrightarrow\\quad ${values}`),
+        ...(t1 === 0 ? [step(`**Non dividere per $t$**: si perderebbe $t = 0$. Si raccoglie: $${toLatex(t)}\\left(t - ${k}\\right) = 0$.`)] : []),
+        step(`**Torna alla $x$.** ${[t1, t2].map((value) => `$${L} = ${value}$ dà $x = ${a}^{${value}} = ${toLatex(powerValue(base, value))}$`).join("; ")}. Tutte e due positive. ${S}.`),
+      ];
+    }
     case "square": {
       const { base, t1, t2 } = model;
       const L = toLatex(logOf(base, x));
@@ -286,8 +441,24 @@ function stepsOf(model: Model): SolutionStep[] {
   }
 }
 
+const isTol = (model: Model): boolean => model.form === "double" || model.form === "product" || model.form === "power";
+
+/** Gli indizi del livello 4: niente su come si scrive la risposta. */
+const tolHints = (model: Model): [string, string] =>
+  model.form === "power"
+    ? ["Ci sono un quadrato **del** logaritmo e il logaritmo di una potenza: non sono la stessa cosa. Come si riscrive il secondo?", "$\\log_a x^k = k \\log_a x$: poni $t = \\log_a x$, risolvi in $t$ (che può avere qualunque segno) e poi torna alla $x$ con $x = a^t$."]
+    : ["Prima delle trasformazioni: per quali $x$ esiste **ogni** logaritmo dell'equazione di partenza?", "Scrivi le condizioni, porta l'equazione a un solo logaritmo per membro (coefficiente all'esponente, somma in prodotto), uguaglia gli argomenti e scarta le soluzioni che non rispettano le condizioni."];
+
 function draftOf(model: Model): ExerciseDraft {
   const [left, right] = sides(model);
+  if (isTol(model)) {
+    return {
+      prompt: `L'insieme delle soluzioni di $${toLatex(left)} = ${toLatex(right)}$ è:`,
+      answer: { kind: "set", variable: "x", correct: solutionOf(model), wrong: wrongAnswers(model) },
+      steps: stepsOf(model),
+      hints: tolHints(model),
+    };
+  }
   return {
     prompt: `Risolvi l'equazione $${toLatex(left)} = ${toLatex(right)}$.`,
     answer: { kind: "set", variable: "x", correct: solutionOf(model), wrong: wrongAnswers(model) },
@@ -325,6 +496,15 @@ function independentSolutions(model: Model): number[] | null {
       candidates = (zeros ?? []).map((z) => z.toNumber());
       break;
     }
+    case "double":
+    case "product": {
+      // Il prodotto degli argomenti di sinistra meno quello di destra, sviluppato dal motore.
+      const [p, other] = model.form === "double" ? [model.p, model.p] : [model.p1, model.p2];
+      const zeros = polynomialZeros(sub(mul(linear(1, -p), linear(1, -other)), inside(model.m, model.q)));
+      candidates = (zeros ?? []).map((z) => z.toNumber());
+      break;
+    }
+    case "power":
     case "square": {
       const zeros = polynomialZeros(sum(pow(x, 2), times(-(model.t1 + model.t2), x), num(model.t1 * model.t2)));
       const base = model.base === "e" ? Math.E : model.base;
@@ -340,8 +520,8 @@ export default defineGenerator({
   skill: "V1.M09.A06",
   lesson: "V1.M09.L06",
   title: "Equazioni logaritmiche",
-  levels: [1, 2, 3],
-  errors: ["CALC.SEGNO_TRASPORTO", "ALG.COEFFICIENTE_INVERTITO", "COND.LOGARITMO", "ALG.LOG_SOMMA", "ALG.FORMULA_RISOLUTIVA", "ALG.INCOGNITA_AUSILIARIA", "CALC.ESPONENTE_NEGATIVO"],
+  levels: [1, 2, 3, 4],
+  errors: ["CALC.SEGNO_TRASPORTO", "ALG.COEFFICIENTE_INVERTITO", "COND.LOGARITMO", "ALG.LOG_SOMMA", "ALG.FORMULA_RISOLUTIVA", "ALG.INCOGNITA_AUSILIARIA", "CALC.ESPONENTE_NEGATIVO", "ALG.LOG_POTENZA", "ALG.QUADRATO_BINOMIO", "ALG.DIVISIONE_PER_INCOGNITA"],
   limits: { maxInteger: 1000, maxDenominator: 1000 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   verify: (exercise: Exercise) => {

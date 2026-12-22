@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m06/a07-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { setText } from "../../scrivi";
 
 describe("V1.M06.A07.g1 — disequazioni con valore assoluto", () => {
@@ -48,6 +49,7 @@ describe("V1.M06.A07.g1 — disequazioni con valore assoluto", () => {
       }
     }
     expect([...kinds].sort()).toEqual(["da isolare", "maggiore", "minore", "numero non positivo", "trinomio", "x fuori"]);
+    for (const error of expectTolLevel(generator, 200)) errors.add(error);
     expect([...errors].sort()).toEqual([...generator.errors].sort());
   });
 
@@ -57,5 +59,22 @@ describe("V1.M06.A07.g1 — disequazioni con valore assoluto", () => {
     expect(evaluateResponse(exercise, { kind: "text", text: "1 ≤ x ≤ 3" }).outcome).toBe("correct");
     expect(evaluateResponse(exercise, { kind: "text", text: "x ≤ 1 ∨ x ≥ 3" })).toMatchObject({ outcome: "wrong", error: "DISEQ.VALORE_ASSOLUTO" });
     expect(evaluateResponse(exercise, { kind: "text", text: "x ≤ 3" })).toMatchObject({ outcome: "wrong", error: "DISEQ.VALORE_ASSOLUTO" });
+  });
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore", () => {
+    expect(expectTolLevel(generator, 300).size).toBeGreaterThanOrEqual(4);
+  }, 60_000);
+
+  it("gli esempi del TOL: due valori assoluti", () => {
+    expect(tolOptions(generator, 23)).toEqual({
+      prompt: "L'insieme delle soluzioni di $\\left|2x - 1\\right| > \\left|x + 2\\right|$ è:",
+      options: {
+        "\\left(-\\infty; -\\frac{1}{3}\\right) \\cup \\left(3; +\\infty\\right)": "giusta",
+        "\\left(3; +\\infty\\right)": "ALG.VALORE_ASSOLUTO_CASO",
+        "\\left(-\\frac{1}{3}; +\\infty\\right)": "DISEQ.UNIONE_INTERSEZIONE",
+        "\\left(-\\frac{1}{3}; 3\\right)": "DISEQ.SECONDO_GRADO",
+        "\\left(-\\infty; -1\\right) \\cup \\left(1; +\\infty\\right)": "ALG.QUADRATO_BINOMIO",
+      },
+    });
   });
 });

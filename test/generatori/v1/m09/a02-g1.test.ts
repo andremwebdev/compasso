@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m09/a02-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { solutionsText } from "../../scrivi";
 
 describe("V1.M09.A02.g1 — equazioni esponenziali", () => {
@@ -30,6 +31,7 @@ describe("V1.M09.A02.g1 — equazioni esponenziali", () => {
         }
       }
     }
+    for (const error of expectTolLevel(generator, 200)) errors.add(error);
     expect([...errors].sort()).toEqual([...generator.errors].sort());
   }, 30_000);
 
@@ -51,5 +53,32 @@ describe("V1.M09.A02.g1 — equazioni esponenziali", () => {
     expect(evaluateResponse(exercise, { kind: "text", text: "x = 1 ∨ x = 2" }).outcome).toBe("correct");
     expect(evaluateResponse(exercise, { kind: "text", text: "x = 2 ∨ x = 4" })).toMatchObject({ outcome: "wrong", error: "ALG.INCOGNITA_AUSILIARIA" });
     expect(evaluateResponse(exercise, { kind: "text", text: "∅" })).toMatchObject({ outcome: "wrong", error: "ALG.FORMULA_RISOLUTIVA" });
+  });
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore", () => {
+    expect(expectTolLevel(generator, 300).size).toBeGreaterThanOrEqual(4);
+  }, 60_000);
+
+  it("gli esempi del TOL: T1 di docs/COMPOSTI.md e la potenza con il meno", () => {
+    expect(tolOptions(generator, 12)).toEqual({
+      prompt: "L'insieme delle soluzioni di $4^{x} - 2^{x + 1} - 8 = 0$ è:",
+      options: {
+        "\\left\\{2\\right\\}": "giusta",
+        "\\left\\{-1; 2\\right\\}": "CALC.ESPONENTE_NEGATIVO",
+        "\\left\\{-2; 4\\right\\}": "ALG.INCOGNITA_AUSILIARIA",
+        "\\left\\{1\\right\\}": "ALG.FORMULA_RISOLUTIVA",
+        "\\left\\{\\log_{2} \\frac{1 + \\sqrt{41}}{2}\\right\\}": "ALG.ESPONENZIALE_SOMMA",
+      },
+    });
+    expect(tolOptions(generator, 85)).toEqual({
+      prompt: "L'insieme delle soluzioni di $2^{x} - 2^{3 - x} = 2$ è:",
+      options: {
+        "\\left\\{2\\right\\}": "giusta",
+        "\\left\\{-1; 2\\right\\}": "CALC.ESPONENTE_NEGATIVO",
+        "\\left\\{-2; 4\\right\\}": "ALG.INCOGNITA_AUSILIARIA",
+        "\\left\\{\\log_{2} 5\\right\\}": "ALG.ESPONENZIALE_SOMMA",
+        "\\left\\{\\frac{1}{2} \\log_{2} 10\\right\\}": "ALG.TERMINE_SENZA_DENOMINATORE",
+      },
+    });
   });
 });

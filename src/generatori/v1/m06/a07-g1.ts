@@ -9,6 +9,10 @@
 // Livello 1: |px + q| ⋛ a con a > 0.
 // Livello 2: il valore assoluto da isolare (|A| + c ⋛ d), il coefficiente di x negativo, a ≤ 0.
 // Livello 3: un trinomio dentro le barre, la x anche fuori (|A| < B(x)), |A| ≤ 0 e |A| > 0.
+// Livello 4 «TOL», con due condizioni da tenere insieme:
+//   «due»      |A| ⋛ |B|, cioè (A − B)(A + B) ⋛ 0 (lezione V1.M06.L07, «due valori assoluti»);
+//   «fascia»   a < |A| ≤ b: due disequazioni a sistema, la soluzione sono due intervalli;
+//   «meno»     k − c·|A| ⋛ m: isolando |A| si divide per −c e il verso si inverte.
 //
 // Errori tipici, rifatti sui numeri:
 //   DISEQ.VALORE_ASSOLUTO           lo schema sbagliato (dentro al posto di fuori, o il contrario) o una sola delle due parti;
@@ -17,9 +21,11 @@
 //   DISEQ.VERSO_NON_INVERTITO       dividendo per un coefficiente negativo il verso resta;
 //   CALC.SEGNO_TRASPORTO            il numero portato dall'altra parte senza cambiare segno (isolando |A|, o nei tre membri);
 //   DISEQ.SECONDO_GRADO             il segno di un trinomio scambiato;
-//   DISEQ.ESTREMI                   gli estremi inclusi o esclusi al contrario.
+//   DISEQ.ESTREMI                   gli estremi inclusi o esclusi al contrario;
+//   ALG.VALORE_ASSOLUTO_CASO        (livello 4) le barre tolte e basta: A ⋛ B, oppure a < A ≤ b;
+//   ALG.QUADRATO_BINOMIO            (livello 4) elevando |A| ⋛ |B| al quadrato, (px + q)² scritto p²x² + q².
 
-import { defineGenerator, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { upolyToExpr } from "../../../motore/algebra/expand";
 import { upAdd, upMul, upoly, upScale, upSub, type UPoly } from "../../../motore/algebra/upoly";
 import { systemToLatex } from "../../../motore/display";
@@ -28,11 +34,12 @@ import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { setIntersection, setToInequalityLatex, setToLatex, setUnion, type RealSet, type SolutionSet } from "../../../motore/sets";
-import { cleanSurds, step, surdAt } from "../../comuni/equations";
+import { allReals, cleanSurds, emptySet, step, surdAt } from "../../comuni/equations";
 import {
-  agreesEverywhere, discriminant, flipRelation, otherStrictness, polySet, quadraticZeros, RELATIONS, REL_LATEX, type SignRelation,
+  agreesEverywhere, discriminant, flipRelation, inequalityHolds, inSet, otherStrictness, probePoints, polySet, quadraticZeros, RELATIONS, REL_LATEX, type SignRelation,
 } from "../../comuni/inequalities";
 import { distinctWrongSets, type WrongCandidate } from "../../comuni/wrong";
+import { times } from "../../comuni/writing";
 
 const CODE = "V1.M06.A07.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -45,7 +52,14 @@ interface Model {
   readonly rel: SignRelation;
   /** Il numero sommato a |A| nel testo: |A| + c ⋛ a + c (0 se è già isolato). */
   readonly c: number;
+  readonly tol?: Tol;
 }
+
+/** Le tre forme del livello 4. In «due» e «fascia» `right` è B oppure b; in «meno» `right` e `rel` sono già quelli di |A| isolato. */
+type Tol =
+  | { readonly kind: "two" }
+  | { readonly kind: "band"; readonly low: number; readonly lowRel: "<" | "<=" }
+  | { readonly kind: "minus"; readonly k: number; readonly factor: number };
 
 // ───────────────────────────── costruzione all'indietro ─────────────────────────────
 
@@ -118,6 +132,42 @@ function buildLevel3(rng: Rng_): Model {
   }
 }
 
+/** |px + q| ⋛ |rx + s|, con due punti in cui i due membri sono uguali (uno solo se |p| = |r|). */
+function twoBars(rng: Rng_): Model | null {
+  const [p, r] = [rng.pick([1, 1, 2, 3]), rng.pick([1, 1, 2, -1])];
+  const [q, s] = [rng.int(-7, 7), rng.int(-7, 7)];
+  // Un fattore comune a tutti e due i membri si semplificherebbe: |2x − 6| ⋛ |2x|.
+  if ([p, q, r, s].every((value) => value % 2 === 0) || [p, q, r, s].every((value) => value % 3 === 0)) return null;
+  if ((q === 0 && s === 0) || p * s === q * r || p * s === -q * r || (r < 0 && s <= 0)) return null;
+  return { inner: upoly(q, p), right: upoly(s, r), rel: rng.pick(RELATIONS), c: 0, tol: { kind: "two" } };
+}
+
+/** a ⋖ |px + q| ⋖ b con 0 < a < b. */
+function band(rng: Rng_): Model {
+  const low = rng.int(1, 5);
+  const p = rng.pick([1, 1, 2, -1]);
+  const q = rng.intExcept(-6, 6, [0]);
+  return { inner: upoly(p < 0 ? Math.abs(q) : q, p), right: upoly(low + rng.int(1, 5)), rel: rng.pick(["<", "<="] as const), c: 0, tol: { kind: "band", low, lowRel: rng.pick(["<", "<="] as const) } };
+}
+
+/** k − c·|px + q| ⋛ m: |A| ⋚ (k − m)/c. */
+function minusBars(rng: Rng_): Model {
+  const factor = rng.pick([1, 1, 2, 3]);
+  const m = rng.intExcept(-6, 6, [0]);
+  const a = rng.int(1, 6);
+  return { inner: upoly(rng.intExcept(-6, 6, [0]), rng.pick([1, 1, 2])), right: upoly(a), rel: rng.pick(RELATIONS), c: 0, tol: { kind: "minus", k: m + factor * a, factor } };
+}
+
+/** Livello 4: la forma si sceglie una volta, poi si estraggono i numeri finché le sbagliate sono quattro. */
+function buildLevel4(rng: Rng_): Model {
+  const form = rng.pick(["two", "two", "band", "minus"] as const);
+  for (;;) {
+    const model = form === "two" ? twoBars(rng) : form === "band" ? band(rng) : minusBars(rng);
+    if (!model || (model.tol?.kind === "minus" && Math.abs(model.tol.k) > 20) || (model.tol?.kind === "minus" && model.tol.k === 0)) continue;
+    if (acceptable(model, TOL_WRONG)) return model;
+  }
+}
+
 /** Numeri piccoli, soluzione pulita e abbastanza risposte sbagliate diverse. */
 function acceptable(model: Model, minimum: number): boolean {
   const correct = answerOf(model);
@@ -125,6 +175,7 @@ function acceptable(model: Model, minimum: number): boolean {
 }
 
 function buildModel(level: number, rng: Rng_): Model {
+  if (level === 4) return buildLevel4(rng);
   return level === 1 ? buildLevel1(rng) : level === 2 ? buildLevel2(rng) : buildLevel3(rng);
 }
 
@@ -144,7 +195,22 @@ function combine(rel: SignRelation, [lower, upper]: readonly [RealSet, RealSet])
   return (less(rel) ? setIntersection(lower, upper) : setUnion(lower, upper)) as RealSet;
 }
 
-const answerOf = (model: Model): RealSet => combine(model.rel, parts(model.inner, model.right, model.rel));
+/** A² − B², che con (A − B)(A + B) ha lo stesso segno di |A| − |B|. */
+const squareDifference = (a: UPoly, b: UPoly): UPoly => upSub(upMul(a, a), upMul(b, b));
+/** |A| ⋛ a con a numero positivo. */
+const barsAgainst = (inner: UPoly, a: number | Rational, rel: SignRelation): RealSet => combine(rel, parts(inner, upoly(a), rel));
+
+/** «fascia»: a ⋖ |A| ⋖ b, dai due sistemi. */
+function bandSet(model: Model, tol: Extract<Tol, { kind: "band" }>, inner = model.inner, flipStrict = false): RealSet {
+  const [lowRel, rel] = [flipRelation(tol.lowRel), model.rel].map((verse) => (flipStrict ? otherStrictness(verse) : verse)) as [SignRelation, SignRelation];
+  return setIntersection(barsAgainst(inner, tol.low, lowRel), barsAgainst(inner, model.right[0] as Rational, rel)) as RealSet;
+}
+
+function answerOf(model: Model): RealSet {
+  if (model.tol?.kind === "two") return polySet(squareDifference(model.inner, model.right), model.rel);
+  if (model.tol?.kind === "band") return bandSet(model, model.tol);
+  return combine(model.rel, parts(model.inner, model.right, model.rel));
+}
 
 /** Vero se gli estremi dell'insieme sono numeri piccoli. */
 function cleanSet(set: RealSet): boolean {
@@ -152,8 +218,65 @@ function cleanSet(set: RealSet): boolean {
   return cleanSurds(ends.map((end) => surdAt(end, "x", Surd.ZERO) ?? Surd.from(1000)), 40, 12);
 }
 
+/** Vero se gli zeri di ax² + c sono numeri razionali o radici senza frazioni (2√2, non 4√10/5): le opzioni restano leggibili. */
+const hasSimpleRoots = (p: UPoly): boolean => p.length < 3 || quadraticZeros(p).every((zero) => zero.isRational() || zero.terms.every(([, coefficient]) => coefficient.d === 1n));
+
+/** Le risposte sbagliate del livello 4: prima le barre tolte e il verso, poi gli altri errori. */
+function tolWrongs(model: Model, tol: Tol): WrongCandidate<SolutionSet>[] {
+  const { inner, right, rel } = model;
+  const both = (first: RealSet, second: RealSet, join: typeof setUnion): RealSet => join(first, second) as RealSet;
+  const swappedSign = upoly((inner[0] ?? Rational.ZERO).neg(), inner[1] as Rational);
+  switch (tol.kind) {
+    case "two": {
+      const difference = squareDifference(inner, right);
+      const [minus, plus] = [polySet(upSub(inner, right), rel), polySet(upAdd(inner, right), rel)];
+      const squareOnly = (p: UPoly): UPoly => upoly((p[0] ?? Rational.ZERO).mul(p[0] ?? Rational.ZERO), 0, (p[1] as Rational).mul(p[1] as Rational));
+      const sloppy = upSub(squareOnly(inner), squareOnly(right));
+      return [
+        { error: "ALG.VALORE_ASSOLUTO_CASO", value: minus },
+        // I due fattori messi a sistema (o uniti) invece della regola dei segni.
+        { error: "DISEQ.UNIONE_INTERSEZIONE", value: both(minus, plus, less(rel) ? setIntersection : setUnion) },
+        difference.length === 3 ? { error: "DISEQ.SECONDO_GRADO", value: polySet(upScale(difference, -1), rel) } : null,
+        hasSimpleRoots(sloppy) ? { error: "ALG.QUADRATO_BINOMIO", value: polySet(sloppy, rel) } : null,
+        { error: "DISEQ.ESTREMI", value: polySet(difference, otherStrictness(rel)) },
+      ];
+    }
+    case "band": {
+      const high = right[0] as Rational;
+      const above = polySet(upSub(inner, upoly(tol.low)), flipRelation(tol.lowRel));
+      const below = polySet(upSub(inner, upoly(high)), rel);
+      const falling = (inner[1] as Rational).sign() < 0;
+      return [
+        { error: "ALG.VALORE_ASSOLUTO_CASO", value: both(above, below, setIntersection) },
+        // a < |A| risolta come |A| < a.
+        { error: "DISEQ.VALORE_ASSOLUTO", value: barsAgainst(inner, tol.low, tol.lowRel) },
+        { error: "DISEQ.UNIONE_INTERSEZIONE", value: both(barsAgainst(inner, tol.low, flipRelation(tol.lowRel)), barsAgainst(inner, high, rel), setUnion) },
+        falling ? null : { error: "CALC.SEGNO_TRASPORTO", value: bandSet(model, tol, swappedSign) },
+        { error: "DISEQ.ESTREMI", value: bandSet(model, tol, inner, true) },
+      ];
+    }
+    case "minus": {
+      const a = right[0] as Rational;
+      const m = tol.k - tol.factor * a.toInteger();
+      // k passa a destra senza cambiare segno: −c|A| ⋛ m + k, quindi |A| ⋚ −(m + k)/c.
+      const moved = Rational.of(-(m + tol.k), tol.factor);
+      const [lower, upper] = parts(inner, right, rel);
+      return [
+        // Dividendo per −c il verso resta.
+        { error: "DISEQ.VERSO_NON_INVERTITO", value: barsAgainst(inner, a, flipRelation(rel)) },
+        { error: "CALC.SEGNO_TRASPORTO", value: moved.sign() > 0 ? barsAgainst(inner, moved, rel) : less(rel) ? emptySet : allReals },
+        { error: "ALG.VALORE_ASSOLUTO_CASO", value: upper },
+        { error: "DISEQ.UNIONE_INTERSEZIONE", value: both(lower, upper, less(rel) ? setUnion : setIntersection) },
+        { error: "CALC.SEGNO_TRASPORTO", value: barsAgainst(swappedSign, a, rel) },
+        { error: "DISEQ.ESTREMI", value: barsAgainst(inner, a, otherStrictness(rel)) },
+      ];
+    }
+  }
+}
+
 function wrongAnswers(model: Model, correct: RealSet): ExpectedWrong<SolutionSet>[] {
   const { inner, right, rel } = model;
+  if (model.tol) return distinctWrongSets(correct, tolWrongs(model, model.tol).map((candidate) => (candidate && cleanSet(candidate.value as RealSet) ? candidate : null)));
   const [lower, upper] = parts(inner, right, rel);
   const constant = right.length <= 1;
   const a = right[0] ?? Rational.ZERO;
@@ -275,8 +398,92 @@ function steps(model: Model, correct: RealSet): SolutionStep[] {
   return result;
 }
 
+/** Il testo del livello 4, senza i dollari. */
+function tolLatex(model: Model, tol: Tol): string {
+  const [A, rel] = [toLatex(bars(model)), REL_LATEX[model.rel]];
+  switch (tol.kind) {
+    case "two":
+      return `${A} ${rel} ${toLatex(abs(innerExpr(model.right)))}`;
+    case "band":
+      return `${tol.low} ${REL_LATEX[tol.lowRel]} ${A} ${rel} ${toLatex(show(model.right))}`;
+    case "minus": {
+      const { left, right, rel: verse } = minusSides(model, tol);
+      return `${toLatex(left)} ${REL_LATEX[verse]} ${toLatex(right)}`;
+    }
+  }
+}
+
+/** I due membri di k − c·|A| ⋛ m. */
+function minusSides(model: Model, tol: Extract<Tol, { kind: "minus" }>): { readonly left: Expr; readonly right: Expr; readonly rel: SignRelation } {
+  const m = tol.k - tol.factor * (model.right[0] as Rational).toInteger();
+  return { left: sub(num(tol.k), times(tol.factor, bars(model))), right: num(m), rel: flipRelation(model.rel) };
+}
+
+function tolSteps(model: Model, tol: Tol, correct: RealSet): SolutionStep[] {
+  const { inner, right, rel } = model;
+  const [A, barsLatex, r] = [toLatex(innerExpr(inner)), toLatex(bars(model)), REL_LATEX[rel]];
+  const result = `${setToInequalityLatex(correct)} \\qquad S = ${setToLatex(correct)}`;
+  switch (tol.kind) {
+    case "two": {
+      const B = toLatex(innerExpr(right));
+      const [difference, total, product] = [upSub(inner, right), upAdd(inner, right), squareDifference(inner, right)];
+      const zeros = quadraticOrLinearZeros(product);
+      // Con il coefficiente direttore negativo si cambia segno a tutto, e il verso si inverte.
+      const negative = (product[product.length - 1] as Rational).sign() < 0;
+      const normal = toLatex(relation(show(negative ? upScale(product, -1) : product), negative ? flipRelation(rel) : rel, 0));
+      const squared = (latex: string): string => (latex === "x" ? "x^{2}" : `\\left(${latex}\\right)^{2}`);
+      const factored = (p: UPoly): string => (p.length === 1 ? toLatex(show(p)) : `\\left(${toLatex(show(p))}\\right)`);
+      return [
+        step("**Passo 1.** I due membri non sono mai negativi: elevando al quadrato l'ordine si conserva, e i valori assoluti spariscono.", `${squared(A)} ${r} ${squared(B)}`),
+        step(`**Passo 2.** Porta tutto a sinistra: è una differenza di quadrati, $(A - B)(A + B)$, con $A - B = ${toLatex(show(difference))}$ e $A + B = ${toLatex(show(total))}$.`, `${factored(difference)}${difference.length === 1 ? " \\cdot " : ""}${factored(total)} ${r} 0 \\quad\\Longrightarrow\\quad ${normal}`),
+        step(`**Passo 3.** ${zeros.length === 2 ? `Gli zeri sono $${toLatex(num(zeros[0] as Rational))}$ e $${toLatex(num(zeros[1] as Rational))}$: è il segno di un trinomio.` : `I termini con $x^2$ si cancellano: resta una disequazione di primo grado, con lo zero in $${toLatex(num(zeros[0] as Rational))}$.`}`, result),
+      ];
+    }
+    case "band": {
+      const high = toLatex(show(right));
+      const [above, below] = [barsAgainst(inner, tol.low, flipRelation(tol.lowRel)), barsAgainst(inner, right[0] as Rational, rel)];
+      const aboveRel = REL_LATEX[flipRelation(tol.lowRel)];
+      return [
+        step("**Passo 1.** È una doppia disuguaglianza: due disequazioni che devono valere insieme.", systemToLatex([`${barsLatex} ${aboveRel} ${tol.low}`, `${barsLatex} ${r} ${high}`])),
+        step(`**Passo 2.** La prima è del tipo «maggiore», due semirette: $${A} ${REL_LATEX[tol.lowRel]} ${-tol.low} \\lor ${A} ${aboveRel} ${tol.low}$ dà ${words(above)}. La seconda è del tipo «minore», un intervallo: $-${high} ${r} ${A} ${r} ${high}$ dà ${words(below)}.`),
+        step("**Passo 3.** È un sistema: le soluzioni si **intersecano**.", result),
+      ];
+    }
+    case "minus": {
+      const { left, right: m, rel: verse } = minusSides(model, tol);
+      const a = toLatex(show(right));
+      const [lower, upper] = parts(inner, right, rel);
+      const moved = `${toLatex(times(-tol.factor, bars(model)))} ${REL_LATEX[verse]} ${toLatex(num(-tol.factor * (right[0] as Rational).toInteger()))}`;
+      return [
+        step(`**Passo 1.** Isola il valore assoluto in $${toLatex(left)} ${REL_LATEX[verse]} ${toLatex(m)}$: porta $${tol.k}$ a destra cambiando segno, poi dividi per $${-tol.factor}$, che è negativo: il verso **si inverte**.`, `${moved} \\quad\\Longrightarrow\\quad ${barsLatex} ${r} ${a}`),
+        less(rel)
+          ? step(`**Passo 2.** È del tipo «minore»: $-${a} ${r} ${A} ${r} ${a}$, un sistema. La prima dà ${words(lower)}, la seconda ${words(upper)}; si **intersecano**.`)
+          : step(`**Passo 2.** È del tipo «maggiore»: $${A} ${REL_LATEX[mirror(rel)]} -${a} \\lor ${A} ${r} ${a}$. La prima dà ${words(lower)}, la seconda ${words(upper)}; si **uniscono**.`),
+        step("**Passo 3.** Quindi:", result),
+      ];
+    }
+  }
+}
+
+/** Gli zeri razionali di un polinomio di primo o secondo grado. */
+const quadraticOrLinearZeros = (p: UPoly): Rational[] => (p.length === 2 ? [(p[0] as Rational).neg().div(p[1] as Rational)] : quadraticZeros(p).map((zero) => zero.toRational()));
+
+const TOL_HINTS: Readonly<Record<Tol["kind"], readonly [string, string]>> = {
+  two: ["Tutti e due i membri sono maggiori o uguali a zero: quale operazione toglie i valori assoluti senza cambiare l'ordine?", "Eleva al quadrato e porta tutto a sinistra: $A^2 - B^2 = (A - B)(A + B)$. Togliere le barre e basta fa perdere dei casi."],
+  band: ["Sono due disequazioni insieme: quali sono, prese una alla volta?", "Risolvi $|A| > a$ (due semirette) e $|A| < b$ (un intervallo), poi intersecale: la soluzione può essere fatta di due pezzi."],
+  minus: ["Il valore assoluto ha un segno meno davanti: che cosa succede al verso quando lo isoli?", "Porta il numero dall'altra parte, dividi per il coefficiente negativo invertendo il verso, e solo allora scegli lo schema: $|A| < a$ è un sistema, $|A| > a$ un'unione."],
+};
+
 function draftOf(model: Model): ExerciseDraft {
   const correct = answerOf(model);
+  if (model.tol) {
+    return {
+      prompt: `L'insieme delle soluzioni di $${tolLatex(model, model.tol)}$ è:`,
+      answer: { kind: "set", variable: "x", correct, wrong: wrongAnswers(model, correct) },
+      steps: tolSteps(model, model.tol, correct),
+      hints: TOL_HINTS[model.tol.kind],
+    };
+  }
   return {
     prompt: `Risolvi la disequazione $${toLatex(shownLeft(model))} ${REL_LATEX[model.rel]} ${toLatex(shownRight(model))}$.`,
     answer: { kind: "set", variable: "x", correct, wrong: wrongAnswers(model, correct) },
@@ -295,10 +502,10 @@ export default defineGenerator({
   skill: "V1.M06.A07",
   lesson: "V1.M06.L07",
   title: "Disequazioni con valore assoluto",
-  levels: [1, 2, 3],
+  levels: [1, 2, 3, 4],
   errors: [
     "DISEQ.VALORE_ASSOLUTO", "DISEQ.UNIONE_INTERSEZIONE", "ALG.VALORE_ASSOLUTO_NEGATIVO", "DISEQ.VERSO_NON_INVERTITO", "CALC.SEGNO_TRASPORTO",
-    "DISEQ.SECONDO_GRADO", "DISEQ.ESTREMI",
+    "DISEQ.SECONDO_GRADO", "DISEQ.ESTREMI", "ALG.VALORE_ASSOLUTO_CASO", "ALG.QUADRATO_BINOMIO",
   ],
   limits: { maxInteger: 40, maxDenominator: 12 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
@@ -309,6 +516,16 @@ export default defineGenerator({
     // Dal testo: la disequazione con il valore assoluto si prova in tanti punti, con conti esatti.
     const zerosOf = (p: UPoly): Surd[] => (p.length === 2 ? [Surd.from((p[0] as Rational).neg().div(p[1] as Rational))] : p.length === 3 ? quadraticZeros(p) : []);
     const extra = [...zerosOf(model.inner), ...zerosOf(upAdd(model.inner, model.right)), ...zerosOf(upSub(model.inner, model.right))];
-    return agreesEverywhere(shownLeft(model), shownRight(model), model.rel, answer.correct, extra);
+    const set = answer.correct;
+    if (model.tol?.kind === "two") return agreesEverywhere(bars(model), abs(innerExpr(model.right)), model.rel, set, extra);
+    if (model.tol?.kind === "minus") {
+      const { left, right, rel } = minusSides(model, model.tol);
+      return agreesEverywhere(left, right, rel, set, extra);
+    }
+    if (model.tol?.kind === "band") {
+      const { low, lowRel } = model.tol;
+      return probePoints(set, extra).every((value) => (inequalityHolds(num(low), bars(model), lowRel, value) && inequalityHolds(bars(model), show(model.right), model.rel, value)) === inSet(set, value));
+    }
+    return agreesEverywhere(shownLeft(model), shownRight(model), model.rel, set, extra);
   },
 });

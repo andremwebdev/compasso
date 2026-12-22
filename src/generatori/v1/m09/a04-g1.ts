@@ -9,22 +9,31 @@
 // Livello 2: n·log_a b − log_a c − log_a d, tre termini e due sottrazioni.
 // Livello 3: tre termini con un coefficiente 1/2 (la radice), 2 o 3, segni misti, anche in base 10
 //            (log senza base); risultato anche negativo.
+// Livello 4 «TOL»: una potenza con il logaritmo all'esponente, B^(n + m·log_a X) con B = a^k, dove X è la
+//            lettera x (risposta: un'espressione) oppure un numero. Serve a^(log_a X) = X (lezione
+//            V1.M09.L03) insieme alle proprietà delle potenze: il risultato è a^(kn)·X^(km). Si scelgono
+//            a, k, n, m perché gli errori diano quattro risposte diverse: con k = 1, n e m di segno opposto.
 //
 // Errori tipici, rifatti sui numeri:
 //   ALG.LOG_SOMMA        log_a(bⁿ ± c ± d): la somma dei logaritmi presa come logaritmo della somma;
 //   ALG.LOG_POTENZA      n·log_a b presa come log_a(n·b);
-//   CALC.MENO_PARENTESI  − log_a c − log_a d riunita come −(log_a c − log_a d): d finisce al numeratore.
+//   CALC.MENO_PARENTESI  − log_a c − log_a d riunita come −(log_a c − log_a d): d finisce al numeratore;
+//   ALG.ESPONENZIALE_SOMMA    (livello 4) B^(n + u) scritto Bⁿ + Bᵘ;
+//   CALC.PROPRIETA_POTENZE    (livello 4) gli esponenti moltiplicati invece che sommati, o il contrario;
+//   CALC.ESPONENTE_NEGATIVO   (livello 4) a^(−n) scritto −aⁿ.
 // Un risultato sbagliato che non è una potenza di a resta scritto come logaritmo (log₂ 12).
 //
-// Verifica: l'espressione del testo si calcola con `evaluate` e si confronta con la risposta.
+// Verifica: l'espressione del testo si calcola con `evaluate` e si confronta con la risposta (al livello
+// 4, se c'è la x, in tanti valori positivi).
 
 import type { ErrorCode } from "../../../errori";
-import { defineGenerator, exact, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
-import { add, evaluate, ln, log, mul, neg, num, toLatex, type Expr } from "../../../motore/expr";
+import { defineGenerator, exact, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { add, div, e, evaluate, ln, log, mul, neg, num, pow, sym, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
 import { distinctWrongExpressions } from "../../comuni/wrong";
+import { powerOf as raised, sum as plus, times } from "../../comuni/writing";
 
 const CODE = "V1.M09.A04.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -224,6 +233,154 @@ function draftOf(model: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL»: il logaritmo all'esponente ─────────────────────────────
+
+const LIMITS = { maxInteger: 2000, maxDenominator: 200 };
+
+/** Vero se tutti i numeri scritti nel risultato (una frazione, un monomio, una somma) stanno nei limiti. */
+function tidy(value: Expr): boolean {
+  switch (value.kind) {
+    case "num":
+      return value.value.abs().n <= BigInt(LIMITS.maxInteger) && value.value.d <= BigInt(LIMITS.maxDenominator);
+    case "neg":
+      return tidy(value.arg);
+    case "add":
+      return value.terms.every(tidy);
+    case "mul":
+      return value.factors.every(tidy);
+    case "div":
+      return tidy(value.num) && tidy(value.den);
+    default:
+      return true;
+  }
+}
+
+/** (a^k)^(n + m·log_a X): vale a^(kn)·X^(km). */
+interface PowerModel {
+  readonly a: number | "e";
+  readonly k: number;
+  readonly n: number;
+  readonly m: number;
+  /** L'argomento del logaritmo: un numero, oppure null per la lettera x. */
+  readonly b: number | null;
+}
+
+const x = sym("x");
+
+function drawPower(rng: Rng_): PowerModel {
+  const form = rng.pick(["minusLog", "minusNumber", "powerBase", "powerBase"] as const);
+  const letter = rng.bool(0.6);
+  for (;;) {
+    const a = form === "powerBase" ? rng.pick([2, 2, 3, 5]) : rng.pick([2, 3, 5, 7, 10, "e"] as const);
+    const k = form === "powerBase" ? (a === 2 ? rng.pick([2, 3]) : 2) : 1;
+    const small = rng.int(1, a === 2 ? 5 : a === 3 ? 3 : 2);
+    const factor = rng.pick(form === "powerBase" ? [1, 1, 2, -1] : [2, 2, 3]);
+    const model: PowerModel = {
+      a, k, b: letter ? null : rng.pick([2, 3, 5, 6, 7, 10]),
+      n: form === "minusNumber" ? -small : form === "powerBase" ? rng.pick([1, 1, 2, -1]) : small,
+      m: form === "minusLog" ? -factor : factor,
+    };
+    // log_a b deve restare un vero logaritmo, e a^(kn)·b^(km) un numero da fare a mente.
+    if (model.b !== null && (model.b === a || (a !== "e" && logValue(a, R(model.b))?.kind === "num"))) continue;
+    const size = (a === "e" ? 1 : a ** Math.abs(k * model.n)) * (model.b ?? 1) ** Math.abs(k * model.m);
+    if (size > 600 || Math.abs(k * model.m) > 6) continue;
+    if (tidy(powerCorrect(model)) && powerWrongs(model).length >= TOL_WRONG) return model;
+  }
+}
+
+/** c·a^p·X^q scritto a mano: 49x², x²/49, 1/x⁴. */
+function productValue(model: PowerModel, p: number, q: number, c: Rational = R(1)): Expr {
+  const { a, b } = model;
+  if (b !== null && a !== "e") return num(R(a).pow(p).mul(R(b).pow(q)).mul(c));
+  // Il numero (a^p·c, o b^q·c con la base e) e la parte che resta potenza.
+  const number = a === "e" ? R(b ?? 1).pow(b === null ? 0 : q).mul(c) : R(a).pow(p).mul(c);
+  const [symbol, exponent] = a === "e" && b !== null ? [e, p] : [x, q];
+  const more = a === "e" && b === null ? p : 0;
+  const top = [num(Rational.of(number.n)), ...(more > 0 ? [raised(e, more)] : []), ...(exponent > 0 ? [raised(symbol, exponent)] : [])];
+  const bottom = [num(Rational.of(number.d)), ...(more < 0 ? [raised(e, -more)] : []), ...(exponent < 0 ? [raised(symbol, -exponent)] : [])];
+  const join = (factors: readonly Expr[]): Expr => {
+    const kept = factors.filter((factor) => !(factor.kind === "num" && factor.value.eq(1)));
+    return kept.length === 0 ? num(1) : kept.length === 1 ? (kept[0] as Expr) : mul(...kept);
+  };
+  const [above, below] = [join(top), join(bottom)];
+  return below.kind === "num" && below.value.eq(1) ? above : div(above, below);
+}
+
+const powerCorrect = (model: PowerModel): Expr => productValue(model, model.k * model.n, model.k * model.m);
+
+function powerWrongs(model: PowerModel): ExpectedWrong<Expr>[] {
+  const { k, n, m, b } = model;
+  const candidates: (ExpectedWrong<Expr> | null)[] = [];
+  const addCandidate = (error: ErrorCode, value: Expr | null): void => {
+    candidates.push(value ? { error, value } : null);
+  };
+  // B^(n + u) = Bⁿ + Bᵘ; con un meno, la differenza (B^(n − u) = Bⁿ − Bᵘ).
+  const [numberPart, logPart] = [productValue(model, k * Math.abs(n), 0), productValue(model, 0, k * Math.abs(m))];
+  const [head, tail] = n > 0 ? [numberPart, logPart] : [logPart, numberPart];
+  const minus = n < 0 || m < 0;
+  addCandidate("ALG.ESPONENZIALE_SOMMA", n < 0 && m < 0 ? null : head.kind === "num" && tail.kind === "num" ? num(minus ? head.value.sub(tail.value) : head.value.add(tail.value)) : plus(head, minus ? neg(tail) : tail));
+  // B^(n + u) = (Bⁿ)ᵘ: gli esponenti si moltiplicano.
+  addCandidate("CALC.PROPRIETA_POTENZE", Math.abs(k * n * m) <= 6 ? productValue(model, 0, k * n * m) : null);
+  // m·log_a X = log_a(m·X); con m = ±1 e B = a^k il coefficiente che si sbaglia è k.
+  const coefficient = Math.abs(m) > 1 ? Math.abs(m) : k;
+  const left = Math.sign(m) * (Math.abs(m) > 1 ? k : 1);
+  addCandidate("ALG.LOG_POTENZA", coefficient > 1 ? productValue(model, k * n, left, R(coefficient).pow(left)) : null);
+  if (n < 0) addCandidate("CALC.ESPONENTE_NEGATIVO", neg(productValue(model, -k * n, k * m)));
+  if (m < 0) addCandidate("CALC.ESPONENTE_NEGATIVO", neg(productValue(model, k * n, -k * m)));
+  if (k > 1) {
+    // (a^k)^(n + u): k moltiplica solo il primo termine, oppure si somma all'esponente.
+    addCandidate("CALC.PROPRIETA_POTENZE", productValue(model, k * n, m));
+    addCandidate("CALC.PROPRIETA_POTENZE", productValue(model, k + n, m));
+  }
+  return distinctWrongExpressions(powerCorrect(model), candidates.map((candidate) => (candidate && tidy(candidate.value) ? candidate : null)));
+}
+
+/** q + m·log_a X com'è scritto all'esponente: 2 − 3·log₇ x, 3·log₇ x − 2. */
+function exponentExpr(model: PowerModel, q: number, m: number): Expr {
+  const u = logOf(model.a, model.b === null ? x : num(model.b));
+  return q > 0 ? plus(num(q), times(m, u)) : plus(times(m, u), num(q));
+}
+
+const powerExpr = (model: PowerModel): Expr => pow(model.a === "e" ? e : num(model.a ** model.k), exponentExpr(model, model.n, model.m));
+
+function powerDraft(model: PowerModel): ExerciseDraft {
+  const { a, k, n, m, b } = model;
+  const [p, q] = [k * n, k * m];
+  const base = a === "e" ? e : num(a);
+  const X = b === null ? x : num(b);
+  const u = logOf(a, X);
+  const shown = toLatex(powerExpr(model));
+  // La base scritta nel testo (con e è sempre k = 1).
+  const written = a === "e" ? "e" : String(a ** k);
+  const correct = powerCorrect(model);
+  const wrong = powerWrongs(model);
+  const split = `${toLatex(pow(base, num(p)))} \\cdot ${toLatex(pow(base, times(q, u)))}`;
+  const steps: SolutionStep[] = [
+    ...(k > 1 ? [step(`**Stessa base del logaritmo.** $${written} = ${a}^{${k}}$, e nella potenza di una potenza l'esponente si moltiplica **tutto**:`, `${shown} = ${toLatex(pow(base, exponentExpr(model, p, q)))}`)] : []),
+    step("**Somma all'esponente, prodotto di potenze** ($a^{r + s} = a^r \\cdot a^s$, non $a^r + a^s$):", `${toLatex(pow(base, exponentExpr(model, p, q)))} = ${split}`),
+    step(`**Potenza e logaritmo si annullano.** ${q === 1 ? "" : `Il coefficiente diventa l'esponente dell'argomento, $${toLatex(times(q, u))} = ${toLatex(logOf(a, pow(X, num(q))))}$. Poi `}${q === 1 ? "P" : "p"}er la definizione di logaritmo $a^{\\log_a c} = c$:`, `${toLatex(pow(base, times(q, u)))} = ${q === 1 ? toLatex(X) : toLatex(pow(X, num(q)))}`),
+    step("**Risultato.**", `${shown} = ${toLatex(pow(base, num(p)))}${q === 1 ? ` \\cdot ${toLatex(X)}` : ` \\cdot ${toLatex(pow(X, num(q)))}`} = ${toLatex(correct)}`),
+  ];
+  return {
+    prompt: b === null ? `Con $x > 0$, l'espressione $${shown}$ è uguale a:` : `Il numero $${shown}$ è uguale a:`,
+    answer: b === null ? { kind: "expression", correct, wrong } : { kind: "number", correct, wrong, mode: exact },
+    steps,
+    hints: [
+      "Il logaritmo sta all'esponente di una potenza: quando la base è la stessa, potenza e logaritmo si annullano ($a^{\\log_a c} = c$).",
+      `${k > 1 ? `Scrivi $${written}$ come potenza di $${a}$. ` : ""}Una somma all'esponente è un prodotto di potenze; il coefficiente davanti al logaritmo diventa l'esponente dell'argomento.`,
+    ],
+  };
+}
+
+/** Il testo e la risposta hanno lo stesso valore (con la x, in tanti punti positivi). */
+function checksPower(model: PowerModel, correct: Expr): boolean {
+  const shown = powerExpr(model);
+  return [0.3, 0.7, 1, 1.9, 2.6, 5.1].every((value) => {
+    const [l, r] = [evaluate(shown, { x: value }), evaluate(correct, { x: value })];
+    return Number.isFinite(l) && Math.abs(l - r) <= 1e-9 * Math.max(1, Math.abs(r));
+  });
+}
+
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 export default defineGenerator({
@@ -231,13 +388,16 @@ export default defineGenerator({
   skill: "V1.M09.A04",
   lesson: "V1.M09.L04",
   title: "Espressioni con i logaritmi",
-  levels: [1, 2, 3],
-  errors: ["ALG.LOG_SOMMA", "ALG.LOG_POTENZA", "CALC.MENO_PARENTESI"],
-  limits: { maxInteger: 2000, maxDenominator: 200 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  levels: [1, 2, 3, 4],
+  errors: ["ALG.LOG_SOMMA", "ALG.LOG_POTENZA", "CALC.MENO_PARENTESI", "ALG.ESPONENZIALE_SOMMA", "CALC.PROPRIETA_POTENZE", "CALC.ESPONENTE_NEGATIVO"],
+  limits: LIMITS,
+  generate: ({ level, rng }) => (level === 4 ? powerDraft(drawPower(rng)) : draftOf(buildModel(level, rng))),
   verify: (exercise: Exercise) => {
+    const { answer } = exercise;
+    const rng = Rng.forExercise(exercise.generator, exercise.level, exercise.seed);
+    if (exercise.level === 4) return (answer.kind === "number" || answer.kind === "expression") && checksPower(drawPower(rng), answer.correct);
     if (exercise.answer.kind !== "number") return false;
-    const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
+    const model = buildModel(exercise.level, rng);
     return Math.abs(evaluate(expressionOf(model)) - evaluate(exercise.answer.correct)) < 1e-9;
   },
 });

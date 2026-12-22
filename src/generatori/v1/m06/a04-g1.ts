@@ -10,8 +10,11 @@
 // Livello 1: (x − a)/(x − b) ⋛ 0.  Livello 2: un trinomio, un termine a secondo membro, coefficienti
 // negativi o zeri frazionari.  Livello 3: casi particolari (zero doppio, fattore senza zeri, fattore
 // comune a numeratore e denominatore, due frazioni, numeratore costante).
+// Livello 4 «TOL», dove viene voglia di togliere il denominatore: «x + k/(x − a) ⋛ s» (il numeratore
+// della frazione unica è un trinomio con gli zeri scelti prima); «k/(x − a) ⋛ m» (i reciproci si
+// confrontano solo se il segno è noto); un prodotto di potenze sopra e sotto, con uno zero doppio.
 
-import { defineGenerator, type ExerciseDraft, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type ExerciseDraft, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { exprToUPoly, upolyToExpr } from "../../../motore/algebra/expand";
 import { simplify } from "../../../motore/algebra/simplify";
 import { upMul, upoly, type UPoly } from "../../../motore/algebra/upoly";
@@ -52,6 +55,12 @@ interface Model {
   readonly cancelled?: readonly Row[];
   /** Il numeratore che si ottiene portando il secondo membro a sinistra senza cambiare il segno dentro la parentesi. */
   readonly sloppyTop?: UPoly;
+  /** Livello 4: il testo e le opzioni nella forma del TOL. */
+  readonly tol?: true;
+  /** Livello 4: il numeratore di chi mette tutto sullo stesso denominatore senza moltiplicare i termini interi. */
+  readonly loneTop?: UPoly;
+  /** Livello 4: le righe con lo zero doppio preso per semplice. */
+  readonly simpleRows?: readonly Row[];
 }
 
 // ───────────────────────────── costruzione all'indietro ─────────────────────────────
@@ -191,6 +200,84 @@ function buildLevel3(rng: Rng_): Model {
   }
 }
 
+/** c/(x − a), con il meno davanti alla frazione. */
+const fractionOf = (c: number, a: number): Expr => (c < 0 ? neg(div(-c, show(linear(a)))) : div(c, show(linear(a))));
+
+/** x + k/(x − a) ⋛ s: gli zeri r₁ e r₂ del numeratore si scelgono prima, k = (r₁ − a)(r₂ − a), s = r₁ + r₂ − a. */
+function sumWithReciprocal(rng: Rng_): Model | null {
+  const a = rng.pick([0, 0, 0, 1, 2, 3, -1, -2, -3]);
+  const [r1, r2] = distinctIntegers(rng, 2, 6) as [number, number];
+  const [k, s] = [(r1 - a) * (r2 - a), r1 + r2 - a];
+  if (k === 0 || Math.abs(k) > 20) return null;
+  const x = sym("x");
+  const denominator = linear(a);
+  const numerator = fromRoots(r1, r2);
+  const product: Expr = a === 0 ? pow(x, 2) : { kind: "mul", factors: [x, show(denominator)] };
+  const constant: Expr = k > 0 ? num(k) : neg(num(-k));
+  const bracket = s === 0 ? [] : [a === 0 ? (s > 0 ? neg(times(s, x)) : times(-s, x)) : s > 0 ? neg(times(s, show(denominator))) : times(-s, show(denominator))];
+  return {
+    // Con s = 0 la frazione va a destra: x ⋛ 4/x.
+    left: s === 0 ? x : k > 0 ? { kind: "add", terms: [x, fractionOf(k, a)] } : sub(x, fractionOf(-k, a)),
+    right: s === 0 ? fractionOf(-k, a) : num(s),
+    rel: rng.pick(RELATIONS),
+    rows: [top(numerator), bottom(denominator)],
+    combined: div(show(numerator), show(denominator)),
+    middle: div({ kind: "add", terms: [product, constant, ...bracket] }, show(denominator)),
+    // Sullo stesso denominatore, ma x e s restano com'erano: (x + k − s)/(x − a).
+    loneTop: upoly(k - s, 1),
+    tol: true,
+  };
+}
+
+/** k/(x − a) ⋛ m: il numeratore k − m(x − a) si annulla in z = a + k/m. */
+function reciprocalAgainstNumber(rng: Rng_): Model | null {
+  const a = rng.int(-5, 5);
+  const [k, m] = [rng.intExcept(-6, 6, [0]), rng.intExcept(-4, 4, [0])];
+  const z = Rational.of(k, m).add(a);
+  if (z.d > 3n || Math.abs(k * m) < 2) return null;
+  const denominator = linear(a);
+  const combinedTop = upoly(k + m * a, -m);
+  return {
+    left: fractionOf(k, a),
+    right: num(m),
+    rel: rng.pick(RELATIONS),
+    rows: [top(combinedTop), bottom(denominator)],
+    combined: div(show(combinedTop), show(denominator)),
+    middle: div(minusMultiple(num(k), m, show(denominator)), show(denominator)),
+    sloppyTop: upoly(k - m * a, -m),
+    tol: true,
+  };
+}
+
+/** (x − p)²(x − q)/(x − b) ⋛ 0, oppure con il quadrato sotto. */
+function squareInFraction(rng: Rng_): Model {
+  const [p, q, b] = distinctIntegers(rng, 3, 5) as [number, number, number];
+  const square: Row = { expr: pow(show(linear(p)), 2), role: rng.bool(0.6) ? "numerator" : "denominator" };
+  // A volte il fattore semplice sopra è q − x.
+  const falling = q > 0 && rng.bool(0.3);
+  const simpleTop: Row = { expr: falling ? sub(num(q), sym("x")) : show(linear(q)), role: "numerator" };
+  const product = (first: Expr, second: Expr): Expr => ({ kind: "mul", factors: second.kind === "sym" ? [second, first] : [first, second] });
+  const above = square.role === "numerator" ? product(square.expr, simpleTop.expr) : simpleTop.expr;
+  const below = square.role === "denominator" ? product(square.expr, show(linear(b))) : show(linear(b));
+  // Il fattore x si scrive per primo anche nelle righe della tabella.
+  const others = [simpleTop, bottom(linear(b))];
+  const xFirst = (square.role === "numerator" ? q : b) === 0;
+  const rowsWith = (first: Row): Row[] => (xFirst ? [...others, first] : [first, ...others]);
+  return {
+    left: div(above, below), right: num(0), rel: rng.pick(RELATIONS), rows: rowsWith(square),
+    simpleRows: rowsWith({ ...square, expr: show(linear(p)) }), tol: true,
+  };
+}
+
+/** Livello 4: la forma si sceglie una volta, poi si estraggono i numeri finché le sbagliate sono quattro. */
+function buildLevel4(rng: Rng_): Model {
+  const form = rng.pick(["sum", "sum", "reciprocal", "square"] as const);
+  for (;;) {
+    const model = form === "sum" ? sumWithReciprocal(rng) : form === "reciprocal" ? reciprocalAgainstNumber(rng) : squareInFraction(rng);
+    if (model && wrongAnswers(model, solve(model.rows, model.rel)).length >= TOL_WRONG) return model;
+  }
+}
+
 /** k·(espressione), scritto senza il fattore 1. */
 function times(k: number, expr: Expr): Expr {
   return k === 1 ? expr : k === -1 ? neg(expr) : { kind: "mul", factors: [num(k), expr] };
@@ -206,6 +293,7 @@ function gcd(a: number, b: number): number {
 }
 
 function buildModel(level: number, rng: Rng_): Model {
+  if (level === 4) return buildLevel4(rng);
   return level === 1 ? buildLevel1(rng) : level === 2 ? buildLevel2(rng) : buildLevel3(rng);
 }
 
@@ -256,6 +344,23 @@ function wrongAnswers(model: Model, correct: RealSet) {
   // Porta il secondo membro a sinistra sbagliando un segno nella parentesi (solo se il risultato ha numeri puliti).
   const sloppy = model.sloppyTop && hasCleanZero(model.sloppyTop) ? solve([top(model.sloppyTop), ...denominators], rel) : null;
 
+  if (model.tol) {
+    // Livello 4: prima gli errori di chi toglie il denominatore, poi gli altri (le prime quattro sono le opzioni).
+    const lone = model.loneTop && hasCleanZero(model.loneTop) ? solve([top(model.loneTop), ...denominators], rel) : null;
+    const simpleZero = model.simpleRows ? solve(model.simpleRows, rel) : null;
+    return distinctWrongSets(correct, [
+      { error: "DISEQ.SEGNO_DENOMINATORE", value: onlyNumerator },
+      forgottenCondition && { error: "COND.DENOMINATORE", value: forgottenCondition },
+      simpleZero && { error: "DISEQ.ZERO_DOPPIO", value: simpleZero },
+      notFlipped && { error: "DISEQ.VERSO_NON_INVERTITO", value: notFlipped },
+      lone && { error: "ALG.TERMINE_SENZA_DENOMINATORE", value: lone },
+      swappedQuadratic && { error: "DISEQ.SECONDO_GRADO", value: swappedQuadratic },
+      sloppy && { error: "CALC.MENO_PARENTESI", value: sloppy },
+      { error: "DISEQ.UNIONE_INTERSEZIONE", value: systemIsUsable ? asSystem : asUnion },
+      { error: "DISEQ.ESTREMI", value: wrongEndpoints },
+    ]);
+  }
+
   return distinctWrongSets(correct, [
     { error: "DISEQ.SEGNO_DENOMINATORE", value: onlyNumerator },
     notFlipped && { error: "DISEQ.VERSO_NON_INVERTITO", value: notFlipped },
@@ -284,6 +389,14 @@ function sameSet(a: SolutionSet, b: SolutionSet): boolean {
 const REL_LATEX: Readonly<Record<SignRelation, string>> = { ">": ">", ">=": "\\ge", "<": "<", "<=": "\\le" };
 const REL_WORDS: Readonly<Record<SignRelation, string>> = { ">": "positiva", ">=": "positiva o nulla", "<": "negativa", "<=": "negativa o nulla" };
 
+/** Tutto al primo membro. Al livello 4 senza parentesi inutili: x + 18/x + 9, non (x + 18/x) − (−9). */
+function movedLeft(model: Model): Expr {
+  if (!model.tol) return sub(model.left, model.right);
+  const { left, right } = model;
+  const moved = right.kind === "neg" ? right.arg : right.kind === "num" && right.value.sign() < 0 ? num(right.value.neg()) : neg(right);
+  return { kind: "add", terms: [...(left.kind === "add" ? left.terms : [left]), moved] };
+}
+
 /** «x = 1 e x = 3» */
 function listPoints(points: readonly Expr[]): string {
   return points.map((point) => `$x = ${toLatex(point)}$`).join(" e ");
@@ -306,6 +419,8 @@ function describeRow(row: Row, alone: boolean): string {
 
 /** Per un polinomio di secondo grado: perché ha quel segno (fuori dagli zeri, oppure un quadrato che non cambia segno). */
 function quadraticNote(row: Row, zeros: readonly Expr[]): string {
+  // Livello 4: il quadrato di un binomio è già scritto come tale.
+  if (row.expr.kind === "pow" && row.expr.base.kind !== "sym") return " È un quadrato: non cambia segno, ma il suo zero conta.";
   const polynomial = exprToUPoly(row.expr);
   if (polynomial === null || polynomial.length !== 3) return "";
   const opens = (polynomial[2] as Rational).sign() > 0;
@@ -330,7 +445,7 @@ function solutionSteps(model: Model, correct: RealSet): SolutionStep[] {
     steps.push({
       text: stepText({
         text: "Porta tutto al primo membro e scrivi un'unica frazione. **Non moltiplicare per il denominatore**: il suo segno dipende da $x$.",
-        formula: [relation(sub(model.left, model.right), rel, 0), ...(model.middle ? [relation(model.middle, rel, 0)] : []), relation(model.combined, rel, 0)]
+        formula: [relation(movedLeft(model), rel, 0), ...(model.middle ? [relation(model.middle, rel, 0)] : []), relation(model.combined, rel, 0)]
           .map(relationLatex)
           .join(" \\quad\\Longrightarrow\\quad "),
       }),
@@ -374,7 +489,9 @@ function solutionSteps(model: Model, correct: RealSet): SolutionStep[] {
 function draftOf(model: Model): ExerciseDraft {
   const correct = solve(model.rows, model.rel);
   return {
-    prompt: `Risolvi la disequazione $${toLatex(model.left)} ${REL_LATEX[model.rel]} ${toLatex(model.right)}$.`,
+    prompt: model.tol
+      ? `L'insieme delle soluzioni di $${toLatex(model.left)} ${REL_LATEX[model.rel]} ${toLatex(model.right)}$ è:`
+      : `Risolvi la disequazione $${toLatex(model.left)} ${REL_LATEX[model.rel]} ${toLatex(model.right)}$.`,
     answer: { kind: "set", variable: "x", correct, wrong: wrongAnswers(model, correct) },
     steps: solutionSteps(model, correct),
     hints: [
@@ -443,8 +560,8 @@ export default defineGenerator({
   skill: "V1.M06.A04",
   lesson: "V1.M06.L04",
   title: "Disequazioni fratte",
-  levels: [1, 2, 3],
-  errors: ["DISEQ.SEGNO_DENOMINATORE", "DISEQ.VERSO_NON_INVERTITO", "DISEQ.UNIONE_INTERSEZIONE", "DISEQ.ESTREMI", "COND.DENOMINATORE", "CALC.MENO_PARENTESI", "DISEQ.SECONDO_GRADO"],
+  levels: [1, 2, 3, 4],
+  errors: ["DISEQ.SEGNO_DENOMINATORE", "DISEQ.VERSO_NON_INVERTITO", "DISEQ.UNIONE_INTERSEZIONE", "DISEQ.ESTREMI", "COND.DENOMINATORE", "CALC.MENO_PARENTESI", "DISEQ.SECONDO_GRADO", "DISEQ.ZERO_DOPPIO", "ALG.TERMINE_SENZA_DENOMINATORE"],
   limits: { maxInteger: 20, maxDenominator: 6 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   verify: (exercise) => {

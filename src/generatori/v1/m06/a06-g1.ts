@@ -9,6 +9,9 @@
 // Livello 1: √A ⋛ k con A di primo grado (k anche negativo o nullo), a volte con la radice da isolare.
 // Livello 2: √A ⋛ x + m con A di primo grado: radice minore (un sistema) o maggiore (due sistemi).
 // Livello 3: radicando di secondo grado, radice da isolare, e ancora i casi con un numero.
+// Livello 4 «TOL», dove la radice invita a «semplificare»: √(x² + c) ⋛ x + m (non è x + √c); la radice di
+//            un quadrato non dichiarato, √(x² − 6x + 9) ⋛ B (è |x − 3|, non x − 3); la disequazione scritta
+//            alla rovescia, x − 1 > √(x + 5), da leggere «radice minore».
 //
 // Errori tipici, rifatti sui numeri:
 //   COND.RADICE_PARI            la condizione A ≥ 0 dimenticata;
@@ -17,9 +20,11 @@
 //   ALG.QUADRATO_BINOMIO        (x + m)² scritto x² + m²;
 //   DISEQ.SECONDO_GRADO         il segno del trinomio di A ⋛ B² scambiato tra dentro e fuori;
 //   DISEQ.ESTREMI               gli estremi sbagliati: l'uguale del verso, oppure A > 0 al posto di A ≥ 0;
-//   CALC.SEGNO_TRASPORTO        isolando la radice, il numero passa dall'altra parte senza cambiare segno.
+//   CALC.SEGNO_TRASPORTO        isolando la radice, il numero passa dall'altra parte senza cambiare segno;
+//   ALG.RADICE_SOMMA            (livello 4) √(x² + r²) scritta x + r;
+//   ALG.RADICE_DEL_QUADRATO     (livello 4) √((x − h)²) scritta x − h.
 
-import { defineGenerator, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { upolyToExpr } from "../../../motore/algebra/expand";
 import { upAdd, upMul, upoly, upSub, type UPoly } from "../../../motore/algebra/upoly";
 import { systemToLatex } from "../../../motore/display";
@@ -30,7 +35,7 @@ import { Rng } from "../../../motore/random/rng";
 import { setIntersection, setToInequalityLatex, setToLatex, setUnion, type RealSet, type SolutionSet } from "../../../motore/sets";
 import { cleanSurds, step, surdAt } from "../../comuni/equations";
 import {
-  agreesEverywhere, discriminant, flipRelation, isStrict, otherStrictness, polySet, quadraticZeros, RELATIONS, REL_LATEX, type SignRelation,
+  agreesEverywhere, discriminant, flipRelation, inequalityHolds, inSet, isStrict, otherStrictness, polySet, probePoints, quadraticZeros, RELATIONS, REL_LATEX, type SignRelation,
 } from "../../comuni/inequalities";
 import { distinctWrongSets, type WrongCandidate } from "../../comuni/wrong";
 
@@ -45,6 +50,8 @@ interface Model {
   readonly rel: SignRelation;
   /** Il numero sommato alla radice nel testo: √A + c ⋛ B + c (0 se la radice è già isolata). */
   readonly c: number;
+  /** Livello 4: come scrive la radice chi la «semplifica» (x + r, oppure x − h), e se il testo mette B a sinistra. */
+  readonly tol?: { readonly shortcut?: { readonly error: "ALG.RADICE_SOMMA" | "ALG.RADICE_DEL_QUADRATO"; readonly value: UPoly }; readonly reversed: boolean };
 }
 
 // ───────────────────────────── costruzione all'indietro ─────────────────────────────
@@ -135,6 +142,40 @@ function buildLevel3(rng: Rng_): Model {
   }
 }
 
+/** √(x² + c) ⋛ x + m: A − B² = c − m² − 2mx si annulla in z = (c − m²)/(2m). */
+function sumUnderRoot(rng: Rng_): Model {
+  const m = rng.intExcept(-5, 5, [0]);
+  // Metà delle volte |c| è un quadrato, quando invita alla scorciatoia; altrimenti si sceglie z e si ricava c.
+  const c = rng.bool() ? Rational.of(rng.pick([1, -1]) * rng.int(1, 6) ** 2) : Rational.of(rng.int(-9, 9), 2).mul(2 * m).add(m * m);
+  const r = Math.round(Math.sqrt(Math.abs(c.toNumber())));
+  // Se |c| = r² c'è la scorciatoia sbagliata √(x² ± r²) = x ± r.
+  const shortcut = c.abs().eq(r * r) && r > 0 ? { error: "ALG.RADICE_SOMMA" as const, value: upoly(c.sign() * r, 1) } : undefined;
+  return { a: upoly(c, 0, 1), b: upoly(m, 1), rel: rng.pick(RELATIONS), c: 0, tol: { shortcut, reversed: rng.bool(0.3) } };
+}
+
+/** √((x − h)²) ⋛ px + m, con il quadrato sviluppato. */
+function hiddenSquare(rng: Rng_): Model {
+  const h = rng.intExcept(-5, 5, [0]);
+  const p = rng.pick([1, 1, 2, -1, -2]);
+  const shortcut = { error: "ALG.RADICE_DEL_QUADRATO" as const, value: linear(h) };
+  return { a: square(linear(h)), b: upoly(rng.int(-6, 6), p), rel: rng.pick(RELATIONS), c: 0, tol: { shortcut, reversed: rng.bool(0.3) } };
+}
+
+/** Livello 4: la forma si sceglie una volta, poi si estraggono i numeri finché le sbagliate sono quattro. */
+function buildLevel4(rng: Rng_): Model {
+  const form = rng.pick(["sum", "sum", "square", "square", "reversed"] as const);
+  for (;;) {
+    let model: Model;
+    if (form === "reversed") {
+      const m = rng.int(-4, 4);
+      const a = linearRadicand(rng, m);
+      if (!a) continue;
+      model = { a, b: upoly(m, 1), rel: rng.pick(RELATIONS), c: 0, tol: { reversed: true } };
+    } else model = form === "sum" ? sumUnderRoot(rng) : hiddenSquare(rng);
+    if (model.a.length > 1 && !(model.a[0] ?? Rational.ZERO).isZero() && acceptable(model, TOL_WRONG)) return model;
+  }
+}
+
 /** Numeri piccoli nel testo e abbastanza risposte sbagliate diverse. */
 function acceptable(model: Model, minimum: number): boolean {
   if ([...model.a, ...model.b].some((value) => value.abs().cmp(40) > 0)) return false;
@@ -143,6 +184,7 @@ function acceptable(model: Model, minimum: number): boolean {
 }
 
 function buildModel(level: number, rng: Rng_): Model {
+  if (level === 4) return buildLevel4(rng);
   return level === 1 ? buildLevel1(rng) : level === 2 ? buildLevel2(rng) : buildLevel3(rng);
 }
 
@@ -202,7 +244,8 @@ function wrongAnswers(model: Model, correct: RealSet): ExpectedWrong<SolutionSet
   const intersected = lessScheme ? null : setIntersection(inter(pieces.negative, pieces.exists), inter(pieces.sign, pieces.squared)) as RealSet;
   // (x + m)² scritto x² + m².
   const m = model.b[0] ?? Rational.ZERO;
-  const sloppySquare = model.b.length === 2 && !m.isZero() ? upoly(m.mul(m), 0, 1) : null;
+  const slope = model.b[1] ?? Rational.ONE;
+  const sloppySquare = model.b.length === 2 && !m.isZero() ? upoly(m.mul(m), 0, slope.mul(slope)) : null;
   const binomial = sloppySquare && cleanZeros(upSub(model.a, sloppySquare)) ? fromPieces(rel, piecesOf(model, { bSquared: sloppySquare })) : null;
   // Il segno del trinomio A − B² scambiato.
   const difference = upSub(model.a, square(model.b));
@@ -217,7 +260,12 @@ function wrongAnswers(model: Model, correct: RealSet): ExpectedWrong<SolutionSet
   const moved = model.c !== 0 ? upAdd(model.b, upoly(2 * model.c)) : null;
   const transport = moved && cleanZeros(upSub(model.a, square(moved))) ? fromPieces(rel, piecesOf({ ...model, b: moved })) : null;
 
+  // Livello 4: la radice «semplificata» lascia una disequazione di primo grado (dove la radice esiste).
+  const shortcut = model.tol?.shortcut;
+  const simplified = shortcut ? inter(pieces.exists, polySet(upSub(shortcut.value, model.b), rel)) : null;
+
   const candidates: WrongCandidate<SolutionSet>[] = [
+    shortcut && simplified ? { error: shortcut.error, value: simplified } : null,
     noSign && { error: "COND.SOLUZIONI_ESTRANEE", value: noSign },
     { error: "COND.RADICE_PARI", value: noExistence },
     transport && { error: "CALC.SEGNO_TRASPORTO", value: transport },
@@ -240,10 +288,15 @@ function shownLeft(model: Model): Expr {
   if (model.c === 0) return root(model);
   return model.c > 0 ? add(root(model), num(model.c)) : sub(root(model), num(-model.c));
 }
-const shownRight = (model: Model): Expr => show(upAdd(model.b, upoly(model.c)));
+/** Il secondo membro isolato; al livello 4 con il coefficiente di x negativo si scrive 2 − 2x, non −2x + 2. */
+function showB(model: Model): Expr {
+  const [m, slope] = [model.b[0] ?? Rational.ZERO, model.b[1] ?? Rational.ZERO];
+  return model.tol && slope.sign() < 0 && m.sign() > 0 ? sub(num(m), show(upoly(0, slope.neg()))) : show(model.b);
+}
+const shownRight = (model: Model): Expr => (model.c === 0 ? showB(model) : show(upAdd(model.b, upoly(model.c))));
 
 /** B², scritto come quadrato se B ha la x. */
-const bSquaredLatex = (model: Model): string => (model.b.length === 2 ? toLatex(pow(show(model.b), 2)) : toLatex(num((model.b[0] ?? Rational.ZERO).mul(model.b[0] ?? Rational.ZERO))));
+const bSquaredLatex = (model: Model): string => (model.b.length === 2 ? toLatex(pow(showB(model), 2)) : toLatex(num((model.b[0] ?? Rational.ZERO).mul(model.b[0] ?? Rational.ZERO))));
 
 /** Un insieme a parole: «per ogni x», «nessun x», oppure la disuguaglianza. */
 const words = (set: RealSet): string =>
@@ -255,7 +308,7 @@ function steps(model: Model, correct: RealSet): SolutionStep[] {
   const result: SolutionStep[] = [];
   const pieces = piecesOf(model);
   const a = toLatex(show(model.a));
-  const b = toLatex(show(model.b));
+  const b = toLatex(showB(model));
   const rootLatex = toLatex(root(model));
 
   result.push(model.c === 0
@@ -283,8 +336,39 @@ function steps(model: Model, correct: RealSet): SolutionStep[] {
   return result;
 }
 
+/** I due membri nell'ordine del testo e il verso con cui si leggono. */
+function shownSides(model: Model): { readonly left: Expr; readonly right: Expr; readonly rel: SignRelation } {
+  const [left, right] = [shownLeft(model), shownRight(model)];
+  return model.tol?.reversed ? { left: right, right: left, rel: flipRelation(model.rel) } : { left, right, rel: model.rel };
+}
+
+/** Il passaggio in più del livello 4, prima degli schemi. */
+function tolStep(model: Model): SolutionStep[] {
+  const { left, right, rel } = shownSides(model);
+  const reading = model.tol?.reversed ? `Letta da destra, $${toLatex(left)} ${REL_LATEX[rel]} ${toLatex(right)}$ è $${toLatex(root(model))} ${REL_LATEX[model.rel]} ${toLatex(showB(model))}$. ` : "";
+  const shortcut = model.tol?.shortcut;
+  const warning = shortcut
+    ? shortcut.error === "ALG.RADICE_SOMMA"
+      ? `La radice di una somma **non** è la somma delle radici: $${toLatex(root(model))}$ non si semplifica in $${toLatex(show(shortcut.value))}$.`
+      : `Il radicando è il quadrato di $${toLatex(show(shortcut.value))}$, ma la radice di un quadrato è il valore assoluto, non $${toLatex(show(shortcut.value))}$: conviene usare lo schema.`
+    : "";
+  return reading || warning ? [step(`**Prima di cominciare.** ${reading}${warning}`.trimEnd())] : [];
+}
+
 function draftOf(model: Model): ExerciseDraft {
   const correct = answerOf(model);
+  if (model.tol) {
+    const { left, right, rel } = shownSides(model);
+    return {
+      prompt: `L'insieme delle soluzioni di $${toLatex(left)} ${REL_LATEX[rel]} ${toLatex(right)}$ è:`,
+      answer: { kind: "set", variable: "x", correct, wrong: wrongAnswers(model, correct) },
+      steps: [...tolStep(model), ...steps(model, correct)],
+      hints: [
+        "La radice è minore o maggiore dell'altro membro? Da questo dipende lo schema. E l'altro membro può essere negativo?",
+        "Radice minore di $B$ → un sistema ($A \\ge 0$, $B > 0$, $A < B^2$); radice maggiore di $B$ → l'unione di $\\{B < 0,\\ A \\ge 0\\}$ e $\\{B \\ge 0,\\ A > B^2\\}$. Non «semplificare» la radice.",
+      ],
+    };
+  }
   return {
     prompt: `Risolvi la disequazione $${toLatex(shownLeft(model))} ${REL_LATEX[model.rel]} ${toLatex(shownRight(model))}$.`,
     answer: { kind: "set", variable: "x", correct, wrong: wrongAnswers(model, correct) },
@@ -300,15 +384,29 @@ function draftOf(model: Model): ExerciseDraft {
 
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
+/**
+ * La disequazione del testo in un punto. Con un estremo irrazionale i punti vicini danno un radicando
+ * irrazionale, che `surdAt` non estrae: lì (mai sul bordo, sempre a 1/97) basta il valore numerico.
+ */
+function tolHolds(model: Model, value: Surd): boolean {
+  const { left, right, rel } = shownSides(model);
+  const radicand = surdAt(show(model.a), "x", value);
+  const other = surdAt(show(model.b), "x", value);
+  if (!radicand || !other || radicand.sign() < 0) return false;
+  if (radicand.isRational()) return inequalityHolds(left, right, rel, value);
+  const gap = Math.sqrt(radicand.toNumber()) - other.toNumber();
+  return Math.abs(gap) > 1e-9 && (less(model.rel) ? gap < 0 : gap > 0);
+}
+
 export default defineGenerator({
   code: CODE,
   skill: "V1.M06.A06",
   lesson: "V1.M06.L06",
   title: "Disequazioni irrazionali",
-  levels: [1, 2, 3],
+  levels: [1, 2, 3, 4],
   errors: [
     "COND.RADICE_PARI", "COND.SOLUZIONI_ESTRANEE", "DISEQ.UNIONE_INTERSEZIONE", "ALG.QUADRATO_BINOMIO", "DISEQ.SECONDO_GRADO", "DISEQ.ESTREMI",
-    "CALC.SEGNO_TRASPORTO",
+    "CALC.SEGNO_TRASPORTO", "ALG.RADICE_SOMMA", "ALG.RADICE_DEL_QUADRATO",
   ],
   limits: { maxInteger: 40, maxDenominator: 12 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
@@ -319,6 +417,9 @@ export default defineGenerator({
     // Dal testo: la disequazione con la radice si prova in tanti punti, con conti esatti (radici quadrate comprese).
     const zerosOf = (p: UPoly): Surd[] => (p.length === 2 ? [Surd.from((p[0] as Rational).neg().div(p[1] as Rational))] : p.length === 3 ? quadraticZeros(p) : []);
     const extra = [...zerosOf(model.a), ...zerosOf(model.b), ...zerosOf(upSub(model.a, square(model.b)))];
-    return agreesEverywhere(shownLeft(model), shownRight(model), model.rel, answer.correct, extra);
+    const { left, right, rel } = shownSides(model);
+    const set = answer.correct;
+    if (model.tol) return probePoints(set, extra).every((value) => tolHolds(model, value) === inSet(set, value));
+    return agreesEverywhere(left, right, rel, set, extra);
   },
 });
