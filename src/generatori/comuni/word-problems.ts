@@ -10,7 +10,7 @@ import { compose, type ChainPart, type Composite, type Slip } from "./composti";
 import { decimalDigits, statExpr, statLatex } from "./statistics";
 import { distinctWrong, type WrongCandidate } from "./wrong";
 
-/** La risposta di un problema: un numero, oppure «non si può dire» (sempre sbagliata: LOG.DATI_INSUFFICIENTI). */
+/** La risposta di un problema: un numero, oppure «non si può dire» (quasi sempre sbagliata, LOG.DATI_INSUFFICIENTI; a volte giusta in V1.M15.A06). */
 export type Value = Rational | "insufficient";
 
 /** Lo stato di un problema contiene la risposta, appena c'è. */

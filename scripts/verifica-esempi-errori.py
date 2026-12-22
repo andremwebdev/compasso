@@ -1613,6 +1613,13 @@ def _():
     assert abs(float(6 * sqrt(3)) - 10.4) < 0.05 and 6 * sqrt(3) > 6 > height
 
 
+@check("LOG.ALTRA_DOMANDA")
+def _():
+    luca = symbols("luca")
+    assert solve(Eq(4 * luca + 2, 3 * (luca + 2)), luca) == [4]
+    assert (4 * 4, 4 + 2, 4 * 4 + 2) == (16, 6, 18) and 18 == 3 * 6
+
+
 def catalog_codes():
     source = (Path(__file__).resolve().parent.parent / "src" / "errori" / "catalog.ts").read_text(encoding="utf-8")
     return re.findall(r'^\s+code: "([A-Z]+\.[A-Z0-9_]+)"', source, flags=re.MULTILINE)

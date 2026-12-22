@@ -482,6 +482,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | LOG.DATI\_INSUFFICIENTI | Dati creduti insufficienti | Un dato che manca non serve se nel conto si semplifica: +20% e poi −50% danno −40% da qualunque prezzo | V1.M15.L03 |
 | LOG.DA\_UN\_ESEMPIO | Conclusione generale tratta da un esempio | n divisibile per 4 e per 6: 12 non è divisibile per 8, ma 24 sì | V1.M15.L01 |
 | LOG.RISPOSTA\_IMPLAUSIBILE | Risposta che un controllo di plausibilità scarta | Un cateto più lungo dell'ipotenusa, una probabilità maggiore di 1: si scarta senza calcolare | V1.M15.L01 |
+| LOG.ALTRA\_DOMANDA | Risposto a una domanda diversa da quella del testo | Conto giusto, ma il numero è di un'altra persona o di un altro momento: si rilegge la domanda prima di rispondere | V1.M15.L03 |
 | FUNZ.TRASLAZIONE\_ORIZZONTALE | Traslazione orizzontale al contrario | f(x+a) con a > 0 trasla verso sinistra | V1.M08 |
 | FUNZ.INVERSA\_RECIPROCO | Inversa confusa con il reciproco | f⁻¹ è la funzione inversa, non 1/f | V1.M08 |
 | FUNZ.ORDINE\_COMPOSIZIONE | Ordine della composizione scambiato | (f∘g)(x) = f(g(x)): prima g, poi f | V1.M08 |

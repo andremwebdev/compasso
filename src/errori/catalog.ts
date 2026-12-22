@@ -451,7 +451,7 @@ export const errorCatalog = [
     code: "COND.SOLUZIONI_ESTRANEE",
     name: "Soluzioni estranee non controllate",
     category: "COND",
-    explanation: tex`Elevare al quadrato i due membri di un'equazione può aggiungere soluzioni che non risolvono quella di partenza. Dopo aver risolto, ogni soluzione si verifica nell'equazione originale.`,
+    explanation: tex`Elevare al quadrato i due membri di un'equazione può aggiungere soluzioni che non risolvono quella di partenza. Dopo aver risolto, ogni soluzione si verifica nell'equazione originale. Lo stesso in un problema: l'equazione può avere soluzioni che il testo vieta (un'età negativa, un lato più lungo del foglio da cui si taglia), e si scartano controllando sul testo.`,
     example: tex`$\sqrt{x+2} = x$: elevando al quadrato si ottiene $x+2 = x^2$, cioè $(x-2)(x+1) = 0$, con $x=2$ oppure $x=-1$. Per $x=2$ si ha $\sqrt4 = 2$, giusto; per $x=-1$ si ha $\sqrt1 = 1\neq-1$, quindi $x=-1$ è una soluzione estranea.`,
     reference: "V1.M05",
   },
@@ -676,6 +676,14 @@ export const errorCatalog = [
     explanation: tex`Prima dei conti ci si chiede tra quali valori deve stare il risultato: una lunghezza è positiva, una probabilità sta tra $0$ e $1$, un cateto è più corto dell'ipotenusa, un angolo acuto è minore di $90^\circ$. Una risposta fuori da quei limiti, o che contraddice il testo, si scarta senza calcolare niente.`,
     example: tex`Una scala lunga $6$ m è appoggiata a un muro e forma con il terreno un angolo di $60^\circ$. L'altezza a cui arriva è un cateto e la scala è l'ipotenusa: «$6\sqrt3$ m», cioè circa $10{,}4$ m, è impossibile. Il valore giusto è $6\sin60^\circ = 3\sqrt3$ m, circa $5{,}2$ m.`,
     reference: "V1.M15.L01",
+  },
+  {
+    code: "LOG.ALTRA_DOMANDA",
+    name: "Risposto a una domanda diversa da quella del testo",
+    category: "LOG",
+    explanation: tex`Il conto è giusto, ma il numero dato come risposta è un'altra quantità del problema: l'età dell'altra persona, l'età di un altro momento, la somma invece di uno dei due numeri. Succede quando l'incognita dell'equazione non è quello che il testo chiede. Prima di rispondere si rilegge l'ultima frase: di chi si parla, in quale momento, quale quantità.`,
+    example: tex`Oggi Marco ha il quadruplo degli anni di Luca; tra $2$ anni ne avrà il triplo. Quanti anni ha Luca oggi? Con $L$ anni oggi per Luca, $4L+2 = 3(L+2)$ dà $L = 4$. Le altre età del problema sono $16$ (Marco oggi), $6$ (Luca tra $2$ anni) e $18$ (Marco tra $2$ anni): sono giuste, ma nessuna risponde alla domanda.`,
+    reference: "V1.M15.L03",
   },
 
   // ───────────────────────────── FUNZ: funzioni e grafici ─────────────────────────────
