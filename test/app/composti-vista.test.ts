@@ -230,7 +230,10 @@ describe("regola di idoneità", () => {
     press(root.querySelector('[aria-label="Difficoltà del ripasso misto"]')!, "4 · TOL");
     expect(root.textContent).not.toContain(WAITING);
     press(root, "Inizia il ripasso misto");
-    expect(new Set(planItems().map((item) => item.generator))).toEqual(new Set([COMPOSED]));
+    // Tutti e soli i generatori dei due moduli scelti che hanno il livello 4, il composto compreso.
+    const withTol = generatorInfos.filter((generator) => /^V1\.M0[89]\./.test(generator.code) && generator.levels.includes(4)).map((generator) => generator.code);
+    expect(withTol).toContain(COMPOSED);
+    expect(new Set(planItems().map((item) => item.generator))).toEqual(new Set(withTol));
   });
 
   it("«Allenati su questo»: il composto solo dopo la lezione", () => {
