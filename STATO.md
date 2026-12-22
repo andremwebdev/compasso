@@ -167,7 +167,7 @@ Fasi 1, 2 e 3 della specifica (sezione 13) complete e riviste.
   - Comuni nuovi: `word-problems.ts` (problemi con testo: catena che si ferma quando la risposta c'è, «non si può dire», opzioni a parole, articoli davanti alle percentuali) e `percentages.ts` (conti spostati da `V1.M03.A10.g1`: 1.000 semi per livello confrontati per intero, esercizi identici).
   - Lezione `V1.M15.L03` «Dal testo alle equazioni» (`abilita: [V1.M15.A04, V1.M15.A05]`, `D03`, `F05`, `F06`): conti rifatti con Python; percorsa in Chrome a 414 e 320 px, nessuno scorrimento orizzontale. **La chat 13 aggiunge `A06`**, ma la durata è già 19 minuti su 20: vedi decisione 315.
   - Due errori nuovi nel catalogo, aggiunti anche alla specifica del Progetto. `REGOLE.md`: «Problemi con un testo».
-- **Test**: 2.043, verdi su GitHub (circa 10-16 minuti; in locale più di 30). Il test che disegna passaggi e indizi di tutti i generatori (`test/app/moduli.test.ts`) ha ora un tempo massimo di 30 secondi: con i generatori di V1.M01 superava i 5 su GitHub.
+- **Test**: 2.052 alla fine della chat 7, verdi su GitHub (circa 10-16 minuti; in locale più di 30). Il test che disegna passaggi e indizi di tutti i generatori (`test/app/moduli.test.ts`) ha ora un tempo massimo di 30 secondi: con i generatori di V1.M01 superava i 5 su GitHub.
 
 ## In corso
 
