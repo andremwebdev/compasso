@@ -1,6 +1,6 @@
 # Esercizi composti e livelli superiori
 
-Stato: **approvato** (21 dicembre 2026). Fatte le chat 1-3 (livelli 4 e 5, campi dei composti, modulo `V1.M15` con la lezione L01; ancora nessun generatore usa i livelli nuovi); il resto è da fare: vedi la sezione 7. Andrea ha risposto alle domande D1-D3 (sezione 8.1): modulo nuovo `V1.M15`, livello 4 a scelta multipla e livello 5 a risposta scritta, tutto prima dei Volumi 2 e 3. I codici della sezione 4.2 sono fissi.
+Stato: **approvato** (21 dicembre 2026). Fatte le chat 1-4 (livelli 4 e 5, campi dei composti, modulo `V1.M15` con le lezioni L01 e L02, generatore di riferimento `V1.M15.A02.g1`); il resto è da fare: vedi la sezione 7. Andrea ha risposto alle domande D1-D3 (sezione 8.1): modulo nuovo `V1.M15`, livello 4 a scelta multipla e livello 5 a risposta scritta, tutto prima dei Volumi 2 e 3. I codici della sezione 4.2 sono fissi.
 
 Fonti: specifica (sezioni 0, 3, 4, 5, 7, 8, 9), `REGOLE.md`, `STATO.md`, `docs/SCALETTE.md` (Volume 1), i commenti in testa ai generatori del Volume 1. Per lo stile del TOL: il Politest (M. Verri, M. Bramanti, *POLItest, Matematica*, Polipress 2008: circa 130 quesiti veri di logica, matematica e statistica, svolti e classificati per argomento) e i due Test di autovalutazione del Politecnico con le loro soluzioni. Il sito del Politecnico conferma la sezione: **25 quesiti in 65 minuti**, cioè 2′36″ a quesito; nei materiali ufficiali ogni quesito ha **5 opzioni** (A-E).
 
@@ -453,7 +453,7 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 | 1 | ⚙ Impalcatura dei livelli 4 e 5 (I1) | Claude Opus 5.6 | alto | — | **fatta** (21 dicembre 2026) |
 | 2 | ⚙ Campi dei composti e tabella dei segni su un dominio (I2, I3) | Claude Opus 5.6 | alto | 1 | **fatta** (22 dicembre 2026) |
 | 3 | Modulo V1.M15: scaletta, struttura, lezione L01 (I4) | Claude Sonnet 5.6 | alto | 2 | **fatta** (22 dicembre 2026) |
-| 4 | Generatore di riferimento dei composti: `V1.M15.A02` Domini composti, strumenti comuni, lezione L02 (I5) | Claude Fable 5.2 | alto | 3 | da fare |
+| 4 | Generatore di riferimento dei composti: `V1.M15.A02` Domini composti, strumenti comuni, lezione L02 (I5) | Claude Fable 5.2 | alto | 3 | **fatta** (22 dicembre 2026) |
 | 5 | Livello 4 di V1.M09 e V1.M06 (riferimento per il livello 4) | Claude Opus 5.6 | alto | 1 | da fare |
 | 6 | `V1.M15.A03` Disequazioni composte con esponenziali e logaritmi | Claude Sonnet 5.6 | alto | 4 | da fare |
 | 7 | `V1.M15.A04` Percentuali e `A05` Medie, lezione L03 | Claude Sonnet 5.6 | alto | 4 | da fare |

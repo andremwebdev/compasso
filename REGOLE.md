@@ -239,7 +239,7 @@ export default defineGenerator({
 - Attenzione ai confronti già scritti: in molti generatori `level === 1 ? … : level === 2 ? … : …` manda il 4 nel ramo del 3. Dopo aver aggiunto il 4 a `levels` si rileggono tutti gli usi di `level`.
 - Le domande lampo delle lezioni restano ai livelli 1-3 (`parseLesson` rifiuta gli altri).
 
-**I campi dei composti** (`docs/COMPOSTI.md`, sezione 3.0; specifica, sezioni 4 e 5). Un esercizio composto è un generatore che dichiara `parts`; il resto dello schema è lo stesso. Esempio completo e provato: `test/esercizi/fixtures/composed-generator.ts`.
+**I campi dei composti** (`docs/COMPOSTI.md`, sezione 3.0; specifica, sezioni 4 e 5). Un esercizio composto è un generatore che dichiara `parts`; il resto dello schema è lo stesso. Il riferimento è `V1.M15.A02.g1`; come si costruisce: «Come scrivere un composto», più sotto.
 
 ```ts
 skill: "V1.M15.A03",
@@ -303,7 +303,7 @@ Gli **avvisi** (`report.warnings`) non bocciano da soli, ma un generatore finito
 
 ## Come replicare un generatore
 
-I generatori di riferimento sono undici: cinque scritti nella sessione 3, quello dei limiti nella sessione E1, tre nella sessione E2 (primitive, equazioni differenziali, scelta multipla «verdetto: criterio»), quello vero o falso con i generatori di V1.M01, il riordino con quelli di V1.M11. Coprono i tipi di risposta più usati: ogni generatore nuovo parte da uno di loro.
+I generatori di riferimento sono dodici: cinque scritti nella sessione 3, quello dei limiti nella sessione E1, tre nella sessione E2 (primitive, equazioni differenziali, scelta multipla «verdetto: criterio»), quello vero o falso con i generatori di V1.M01, il riordino con quelli di V1.M11, il composto con V1.M15.A02. Coprono i tipi di risposta più usati: ogni generatore nuovo parte da uno di loro.
 
 | Se la risposta è… | Copia | Che cosa mostra |
 | --- | --- | --- |
@@ -318,6 +318,7 @@ I generatori di riferimento sono undici: cinque scritti nella sessione 3, quello
 | un verdetto con la sua giustificazione (convergenza, criteri) | `src/generatori/v2/m11/a01-g1.ts` — serie | `choice` «**Verdetto**: perché»; il modello dichiara il comportamento (esponente, rapporto) e `verify` lo controlla numericamente sulla funzione del testo |
 | un'affermazione vera o falsa (appartenenza, inclusione, logica) | `src/generatori/v1/m01/a01-g1.ts` — appartenenza e inclusione | si sceglie prima il valore di verità, poi l'affermazione che lo ha; `error` solo sulle affermazioni nate da un errore tipico (`{a} ∈ A`, `∅ ⊆ A`), le altre danno `NON_CLASSIFICATO`; verità ricalcolata dalla definizione dei simboli (`holds`, numero per numero, in `comuni/natural-sets.ts`); il test controlla che vere e false siano circa metà e metà |
 | un riordino (passi di una costruzione, di una procedura) | `src/generatori/v1/m11/a08-g1.ts` — costruzioni con riga e compasso | il modello è la costruzione, `draftOf` scrive i passi nell'ordine giusto (il primo, con i dati, fisso); ogni passo usa qualcosa creato dal passo subito prima, così l'ordine giusto è uno; `verify` rifà la costruzione con le coordinate (ogni passo dichiara che cosa usa e crea) e controlla il risultato; il test prova l'ordine giusto, l'ordine di partenza e ogni scambio di due passi vicini |
+| un esercizio composto (più abilità in catena), con qualunque tipo di risposta | `src/generatori/v1/m15/a02-g1.ts` — domini composti | la catena di pezzi (`ChainPart`) percorsa da `compose` (`comuni/composti.ts`): ogni errore è una svista in un pezzo, portata fino in fondo, con `part` e `step` scritti da soli; livelli 2-5; verifica sulla formula del testo letta nodo per nodo (`definedAt`, `comuni/domains.ts`). Vedi «Come scrivere un composto» |
 
 Per la scelta multipla scritta a mano il riferimento è `V2.M11.A01.g1`; per il riordino **`V1.M11.A08.g1`** (passi delle costruzioni con riga e compasso, nella tabella qui sopra). Indicazioni per quei tipi:
 
@@ -429,6 +430,44 @@ Per la scelta multipla scritta a mano il riferimento è `V2.M11.A01.g1`; per il 
 - Una forma che scarta spesso (somme di probabilità che superano $1$, denominatori fuori dai limiti) gonfia le forme che non scartano mai: in `A06` e `A07` la forma si sceglie una volta sola (`formOf`) e il ciclo estrae solo i numeri dentro la forma.
 - Probabilità con $p = \frac12$ (monete): «tutti» e «nessuno» hanno la stessa probabilità, quindi l'errore sul contrario coincide con la risposta giusta; per «almeno uno» si usano dadi e urne con $p \neq \frac12$.
 - Ricalcolo dal testo dei problemi a parole: i numeri si leggono con espressioni regolari forma per forma, e il conto si rifà contando gli esiti (`itertools`) o con sympy.
+
+## Come scrivere un composto
+
+Vale tutto quello che c'è in «Come aggiungere» e «Come replicare un generatore»; qui c'è solo quello che cambia. Si copia `src/generatori/v1/m15/a02-g1.ts` (domini composti). La famiglia, i livelli, gli errori e gli esempi di ogni composto sono in `docs/COMPOSTI.md`, sezione 3: gli esempi devono uscire dal generatore con le stesse risposte sbagliate, e il test lo controlla.
+
+**La catena.** Un composto è un elenco di pezzi, `ChainPart<S>` (`src/generatori/comuni/composti.ts`). `S` è lo **stato**, i dati che passano da un pezzo al successivo: per i domini le condizioni già risolte, i valori esclusi e il verso della condizione appena scritta; per un problema con le percentuali sarebbe il prezzo a quel punto. Ogni pezzo dichiara:
+
+| Campo | Che cosa contiene |
+| --- | --- |
+| `skill` | l'abilità di base, una di `parts`; `null` se il passaggio è la strategia del composto (mettere insieme le condizioni, leggere il testo) |
+| `apply(prima)` | il passaggio fatto bene: lo stato dopo |
+| `steps(prima, dopo)` | i passaggi scritti per Andrea, almeno uno, con il titolo in grassetto uguale per lo stesso pezzo |
+| `slips` | le sviste: `error` e `apply(prima)`, lo stato che lascia chi sbaglia (`null` se con quei numeri non si può) |
+
+`compose(inizio, pezzi, rispostaDa, distinct…)` percorre la catena giusta, poi la rifà una volta per ogni svista **proseguendo giusta**, e restituisce risposta, passaggi e sbagliate con `part` e `step` già scritti. Quei due campi non si scrivono mai a mano.
+
+**Regole**
+
+1. **Un pezzo, un'abilità.** Se un passaggio ne usa due (scrivere la condizione di una radice, poi studiare il segno del trinomio) sono due pezzi: l'errore deve portare alla lezione giusta. Il primo lascia nello stato quello che il secondo deve risolvere (`pending` nei domini).
+2. **I pezzi dopo leggono lo stato, non il modello.** Se la condizione è stata dimenticata il pezzo dopo non ha niente da risolvere, e la sua svista dà `null`. Un pezzo che riparte dal modello «aggiusta» l'errore, e la risposta sbagliata torna giusta.
+3. **`essential: true` sulla condizione dimenticata.** Se dimenticarla non cambia la risposta, con quei numeri la condizione è inutile: `compose` dà `null` e si estrae di nuovo. È quello che garantisce che ogni abilità dichiarata serva davvero.
+4. **L'ordine delle sbagliate lo fa `compose`**: prima le `COND.…`, poi le altre nell'ordine della catena, in fondo le `minor: true`. Al livello 4 si vedono le prime quattro: si segna `minor` l'errore meno interessante, non se ne toglie uno. Due sviste possono avere lo stesso codice se danno risposte diverse (argomento $> 0$ dimenticato, oppure scritto $\ge 0$).
+5. **Mai due errori insieme**, e mai una svista scritta come risultato finale: sempre come stato, così si propaga da sola.
+6. **La forma si sceglie una volta**, poi si estraggono i numeri finché `compose` non dà `null` e l'esercizio è buono (`isGood`: abbastanza sbagliate, numeri puliti, niente insiemi vuoti tra le opzioni del livello 4, niente punti isolati). Una forma scartata più di quattro volte su cinque va costruita meglio: il tempo di generazione è controllato.
+7. **`verify` non usa la catena**: legge la formula o i dati del testo. Per i domini `definedAt(formula, "x", punto)`, che capisce radici, un logaritmo e la somma di un logaritmo e di un intero.
+8. **Funzioni di altri generatori**: si spostano in `comuni/`, senza toccare le loro estrazioni. Prima e dopo si confrontano gli esercizi **interi** (testo, risposte, passaggi) di qualche centinaio di semi: i semi congelati vedono solo due testi per livello.
+
+**Livelli** (2-5): 2 = due pezzi e l'intersezione, 3 = tre condizioni, 4 = la forma del TOL (testo che finisce con «è:», cinque opzioni), 5 = estremi irrazionali o casi da distinguere, risposta scritta. Le domande lampo della lezione prendono i livelli 2 e 3.
+
+**Test, oltre ai soliti**: ogni sbagliata ha `step` su un passaggio il cui titolo corrisponde alla sua `part`; tutte le abilità di `parts` compaiono; gli esempi di `docs/COMPOSTI.md` escono con i loro codici.
+
+**Trappole emerse con `V1.M15.A02`**
+
+- $\log_{\frac12} 2x + 2$ si legge male: un argomento senza parentesi seguito da una somma si evita scegliendo i numeri (con lo zero in $0$ la pendenza è $\pm1$).
+- Una risposta lunga (quattro intervalli con le radici) a centro pagina esce dallo schermo: in riga, dentro la frase, va a capo ai segni $\cup$.
+- $4 - x^2$ e non $-x^2 + 4$: `polyExpr` ordina per grado, il generatore riscrive il caso.
+- I confronti tra numeri con radici costano: le sviste essenziali si provano per prime proprio per scartare presto.
+- Ricalcolo con sympy: le disequazioni con un logaritmo si risolvono a mano in $t = \ln A$ e poi in $A$ (`solveset` sulla disequazione intera è lento e non sempre risponde); il LaTeX `\ln 2x` ha l'argomento senza parentesi.
 
 ## Come scrivere una lezione
 

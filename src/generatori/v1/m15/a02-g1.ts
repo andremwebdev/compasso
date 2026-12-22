@@ -490,8 +490,9 @@ const togetherPiece: Piece = {
   apply: (s) => s,
   steps: (_, after) => {
     const lines = [...after.sets.map((set) => conditionOf(set)), ...(after.excluded.length === 0 ? [] : [after.excluded.map((value) => `x \\ne ${toLatex(value)}`).join(" \\land ")])];
+    // Il dominio in riga, non a centro pagina: con quattro intervalli va a capo invece di uscire dallo schermo.
     return text(
-      `**Tutte insieme.** Il dominio contiene gli $x$ che soddisfano **tutte** le condizioni: si fa l'intersezione.\n\n$$\\begin{cases} ${lines.join(" \\\\ ")} \\end{cases}$$\n\n$$D = ${setToLatex(domainOfState(after))}$$`,
+      `**Tutte insieme.** Il dominio contiene gli $x$ che soddisfano **tutte** le condizioni: si fa l'intersezione.\n\n$$\\begin{cases} ${lines.join(" \\\\ ")} \\end{cases}$$\n\nQuindi $D = ${setToLatex(domainOfState(after))}$.`,
     );
   },
   slips: [{ error: "DISEQ.UNIONE_INTERSEZIONE", apply: (s) => (s.sets.length < 2 ? null : { ...s, sets: [s.sets.reduce(unite)] }), minor: true }],
