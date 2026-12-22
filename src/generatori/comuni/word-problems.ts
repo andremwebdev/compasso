@@ -24,7 +24,7 @@ const sameValue = (a: Value, b: Value): boolean => (typeof a === "string" || typ
  * Un pezzo della catena. Se una svista ha già dato la risposta finale (`answer`), i pezzi dopo la lasciano
  * com'è: chi somma le percentuali per tornare al prezzo iniziale non fa più nessun altro passaggio.
  */
-export const piece = <S extends Solving>(skill: SkillCode | null, apply: (before: S) => S, steps: (before: S, after: S) => string, slips: readonly Slip<S>[] = []): ChainPart<S> => ({
+export const piece = <S extends { readonly answer: unknown }>(skill: SkillCode | null, apply: (before: S) => S, steps: (before: S, after: S) => string, slips: readonly Slip<S>[] = []): ChainPart<S> => ({
   skill,
   apply: (before) => (before.answer === null ? apply(before) : before),
   steps: (before, after): readonly SolutionStep[] => [{ text: steps(before, after) }],
