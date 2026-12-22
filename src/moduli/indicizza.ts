@@ -19,7 +19,8 @@ export function indexModule(content: ModuleContent): ModuleInfo {
     return [{ code: lesson.meta.code, title: lesson.meta.title, prerequisites: lesson.meta.prerequisites, terms, cards }];
   });
   lessons.sort((a, b) => a.code.localeCompare(b.code));
-  const generators = content.generators.map(({ code, skill, lesson, title, levels, errors }) => ({ code, skill, lesson, title, levels, errors }));
+  // `parts` c'è solo nei composti: così l'indice degli altri generatori non cresce.
+  const generators = content.generators.map(({ code, skill, lesson, title, levels, errors, parts }) => ({ code, skill, lesson, title, levels, errors, ...(parts ? { parts } : {}) }));
   return { code: content.code, lessons, generators };
 }
 

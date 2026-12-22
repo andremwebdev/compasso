@@ -1,11 +1,11 @@
 // Dalla definizione di un generatore all'esercizio: controllo della definizione e creazione.
 
-import { isGeneratorCode, isLessonCode, skillOf } from "../codici";
+import { isGeneratorCode, isLessonCode, isSkillCode, skillOf } from "../codici";
 import { isErrorCode } from "../errori";
 import { EngineError } from "../motore/errors";
 import { Rng } from "../motore/random/rng";
 import { checkErrorCodes } from "./checks";
-import { LEVELS, TOL_LEVEL, TOL_WRONG, type AnswerSpec, type Exercise, type ExerciseDraft, type GeneratorDefinition, type Level } from "./schema";
+import { LEVELS, TOL_LEVEL, TOL_WRONG, type AnswerSpec, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorDefinition, type Level } from "./schema";
 
 /**
  * Dichiara un generatore. Controlla subito quello che i tipi non possono garantire del tutto
@@ -29,7 +29,22 @@ export function defineGenerator(definition: GeneratorDefinition): GeneratorDefin
   }
   if (new Set(definition.errors).size !== definition.errors.length) problem("i codici di errore sono ripetuti.");
   if (!(definition.limits.maxInteger >= 1) || !(definition.limits.maxDenominator >= 1)) problem("i limiti di pulizia non sono validi.");
+  if (definition.parts) {
+    const { parts } = definition;
+    if (parts.length === 0) problem("un esercizio composto dichiara almeno un'abilità in parts.");
+    for (const part of parts) {
+      if (!isSkillCode(part)) problem(`l'abilità ${part} in parts non ha la forma V1.M06.A04.`);
+      if (part === definition.skill) problem("un esercizio composto non può avere se stesso in parts.");
+    }
+    if (new Set(parts).size !== parts.length) problem("le abilità in parts sono ripetute.");
+    if (definition.levels.includes(1)) problem("un esercizio composto ha i livelli da 2 a 5.");
+  }
   return Object.freeze({ ...definition });
+}
+
+/** Le risposte sbagliate previste di una risposta, nell'ordine del generatore: vero o falso e riordino non ne hanno. */
+export function expectedWrongs(answer: AnswerSpec): readonly ExpectedWrong<unknown>[] {
+  return answer.kind === "truefalse" || answer.kind === "ordering" ? [] : answer.wrong;
 }
 
 /** I codici di errore usati dalle risposte sbagliate previste di una risposta. */
@@ -54,12 +69,9 @@ export function errorCodesOf(answer: AnswerSpec): string[] {
 /** Una regola di base dello schema non rispettata da un esercizio. */
 export interface DraftProblem {
   /** Quale parte dell'esercizio riguarda: serve alla verifica automatica per sapere di quale controllo si tratta. */
-  readonly rule: "prompt" | "steps" | "hints" | "errors" | "choice" | "tolerance" | "ordering" | "level";
+  readonly rule: "prompt" | "steps" | "hints" | "errors" | "choice" | "tolerance" | "ordering" | "level" | "parts";
   readonly message: string;
 }
-
-/** Quante risposte sbagliate previste ha una risposta: vero o falso e riordino non ne hanno. */
-const wrongCount = (answer: AnswerSpec): number => (answer.kind === "truefalse" || answer.kind === "ordering" ? 0 : answer.wrong.length);
 
 /** Controlla le regole di base dello schema su quello che un generatore ha restituito per un livello. */
 export function draftProblems(definition: GeneratorDefinition, draft: ExerciseDraft, level: Level): DraftProblem[] {
@@ -81,9 +93,21 @@ export function draftProblems(definition: GeneratorDefinition, draft: ExerciseDr
     problems.push({ rule: "choice", message: "una scelta multipla ha 3 o 4 opzioni sbagliate." });
   }
   // Livelli 4 e 5 (docs/COMPOSTI.md, sezione 2): cinque opzioni al 4, risposta scritta al 5.
-  if (level >= TOL_LEVEL && wrongCount(answer) < TOL_WRONG) {
-    problems.push({ rule: "level", message: `al livello ${level} servono almeno ${TOL_WRONG} risposte sbagliate previste (qui sono ${wrongCount(answer)}).` });
+  const wrongs = expectedWrongs(answer);
+  if (level >= TOL_LEVEL && wrongs.length < TOL_WRONG) {
+    problems.push({ rule: "level", message: `al livello ${level} servono almeno ${TOL_WRONG} risposte sbagliate previste (qui sono ${wrongs.length}).` });
   }
+  // Campi dei composti (docs/COMPOSTI.md, sezione 3.0): l'abilità tra quelle dichiarate, il passaggio tra quelli della soluzione.
+  const lastStep = Array.isArray(draft.steps) ? draft.steps.length : 0;
+  wrongs.forEach(({ error, part, step }, index) => {
+    const which = `la risposta sbagliata prevista n. ${index + 1} (${error})`;
+    if (part !== undefined && !definition.parts?.includes(part)) {
+      problems.push({ rule: "parts", message: `${which} nasce nell'abilità ${part}, che non è tra le parts del generatore.` });
+    }
+    if (step !== undefined && !(Number.isInteger(step) && step >= 1 && step <= lastStep)) {
+      problems.push({ rule: "parts", message: `${which} nasce nel passaggio ${step}, ma i passaggi della soluzione vanno da 1 a ${lastStep}.` });
+    }
+  });
   if (level === 5 && answer.kind === "choice") {
     problems.push({ rule: "level", message: "al livello 5 si risponde scrivendo: la scelta multipla non è ammessa." });
   }

@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { moduleOf } from "../../src/codici";
+import { lessonOfSkill } from "../../src/contenuti/programma";
 import { findGenerator, findGeneratorInfo, generatorInfos, generatorLevels, loadedGenerators } from "../../src/generatori";
 import { loadedModules } from "../../src/moduli/caricamento";
 
@@ -45,6 +46,17 @@ describe("elenco dei generatori", () => {
   it("ogni generatore è nell'elenco del suo modulo", () => {
     for (const module of loadedModules()) {
       for (const generator of module.generators) expect(moduleOf(generator.code), `${generator.code} in src/moduli per ${module.code}`).toBe(module.code);
+    }
+  });
+
+  it("un composto combina abilità di base che esistono nel programma e hanno una lezione", () => {
+    const composed = new Set(generators.filter((generator) => generator.parts).map((generator) => generator.skill));
+    for (const generator of generators) {
+      expect(findGeneratorInfo(generator.code)?.parts).toEqual(generator.parts);
+      for (const part of generator.parts ?? []) {
+        expect(lessonOfSkill(part), `${generator.code}: ${part} non è nel programma`).toBeDefined();
+        expect(composed.has(part), `${generator.code}: ${part} è a sua volta un composto`).toBe(false);
+      }
     }
   });
 

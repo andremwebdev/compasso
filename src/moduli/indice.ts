@@ -9,7 +9,7 @@ import type { GlossaryTerm, LessonCode, ModuleCode } from "../codici";
 import type { GeneratorDefinition } from "../esercizi";
 
 /** Di un generatore, quello che serve senza caricarne il codice. */
-export type GeneratorInfo = Pick<GeneratorDefinition, "code" | "skill" | "lesson" | "title" | "levels" | "errors">;
+export type GeneratorInfo = Pick<GeneratorDefinition, "code" | "skill" | "lesson" | "title" | "levels" | "errors" | "parts">;
 
 /** Di una lezione scritta, quello che serve senza caricarne il testo. */
 export interface LessonInfo {

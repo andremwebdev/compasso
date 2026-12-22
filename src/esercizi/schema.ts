@@ -40,6 +40,13 @@ export interface ExpectedWrong<V> {
   /** L'errore tipico che produce questa risposta. Deve essere tra quelli dichiarati dal generatore. */
   readonly error: ErrorCode;
   readonly value: V;
+  /**
+   * In un esercizio composto, l'abilità del pezzo in cui nasce l'errore: una di quelle in `parts` del
+   * generatore. L'app rimanda alla sua lezione.
+   */
+  readonly part?: SkillCode;
+  /** Il passaggio della soluzione in cui nasce l'errore, contato da 1 come lo vede Andrea. */
+  readonly step?: number;
 }
 
 // ───────────────────────────── tipi di risposta ─────────────────────────────
@@ -260,6 +267,12 @@ export interface GeneratorDefinition {
   readonly title: string;
   /** Livelli supportati. */
   readonly levels: readonly Level[];
+  /**
+   * Solo per un esercizio composto (docs/COMPOSTI.md, sezione 3.0): le abilità di base che combina.
+   * Averle dichiarate è quello che rende «composto» un generatore: entra nelle scelte automatiche
+   * dell'app solo dopo la sua lezione.
+   */
+  readonly parts?: readonly SkillCode[];
   /** Codici di errore che il generatore può produrre nelle risposte sbagliate previste. */
   readonly errors: readonly ErrorCode[];
   readonly limits: CleanLimits;
@@ -310,6 +323,9 @@ export type Evaluation =
       /** Codice da salvare nel registro dei tentativi. */
       readonly error: ErrorCode | typeof UNCLASSIFIED;
       readonly cause: WrongCause;
+      /** L'abilità e il passaggio (da 1) in cui nasce l'errore, se la risposta sbagliata prevista li dice. Non si salvano: si ricavano rigenerando l'esercizio. */
+      readonly part?: SkillCode;
+      readonly step?: number;
       /** Messaggio specifico (quale forma serve, «valore giusto, ma serve la forma esatta»). */
       readonly message?: string;
     }

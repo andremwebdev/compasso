@@ -24,7 +24,7 @@ import { parseSolutionSet } from "../motore/parser/sets";
 import { isCanonicalSet, setHasDecimal, setsEqual, type SolutionSet } from "../motore/sets";
 import { checkVerdict, matchesWrong } from "./checks";
 import { choiceOptions } from "./choices";
-import { errorCodesOf } from "./generate";
+import { expectedWrongs } from "./generate";
 import type { Evaluation, ExpectedWrong, Exercise, ExpressionCheck, NumberAnswer, Response, SetAnswer } from "./schema";
 
 const CORRECT: Evaluation = { outcome: "correct" };
@@ -39,6 +39,15 @@ const INCOMPLETE: Evaluation = { outcome: "invalid", message: "La risposta non �
 
 const expected = (error: ErrorCode): Evaluation => ({ outcome: "wrong", error, cause: "expected" });
 
+/** Errore riconosciuto da una risposta sbagliata prevista: con l'abilità e il passaggio in cui nasce, se li dice (composti). */
+const recognized = ({ error, part, step }: Omit<ExpectedWrong<unknown>, "value">): Evaluation => ({
+  outcome: "wrong",
+  error,
+  cause: "expected",
+  ...(part !== undefined ? { part } : {}),
+  ...(step !== undefined ? { step } : {}),
+});
+
 /** Valuta la risposta di Andrea a un esercizio. */
 export function evaluateResponse(exercise: Exercise, response: Response): Evaluation {
   if (response.kind === "skip") return { outcome: "skipped" };
@@ -52,8 +61,8 @@ export function evaluateResponse(exercise: Exercise, response: Response): Evalua
     const options = choiceOptions(exercise);
     if (!options || !options.some((option) => option.index === response.index)) return mismatch();
     if (response.index === 0) return CORRECT;
-    const code = errorCodesOf(answer)[response.index - 1];
-    return code ? expected(code as ErrorCode) : UNCLASSIFIED_WRONG;
+    const chosen = expectedWrongs(answer)[response.index - 1];
+    return chosen ? recognized(chosen) : UNCLASSIFIED_WRONG;
   }
 
   switch (answer.kind) {
@@ -128,7 +137,7 @@ function judgeExpression(
     return CORRECT;
   }
   for (const candidate of wrong) {
-    if (equivalent(given, candidate.value)) return expected(candidate.error);
+    if (equivalent(given, candidate.value)) return recognized(candidate);
   }
   if (decimalNotAllowed && approximates(given, correct)) return DECIMAL_WRONG;
   return UNCLASSIFIED_WRONG;
@@ -144,7 +153,7 @@ function judgeChecked(given: Expr, correct: Expr, wrong: readonly ExpectedWrong<
   if (verdict.kind === "correct") return containsDecimal(given) && !containsDecimal(correct) ? DECIMAL_WRONG : CORRECT;
   if (verdict.kind === "error") return expected(verdict.error);
   for (const candidate of wrong) {
-    if (matchesWrong(given, candidate.value, check)) return expected(candidate.error);
+    if (matchesWrong(given, candidate.value, check)) return recognized(candidate);
   }
   return UNCLASSIFIED_WRONG;
 }
@@ -176,7 +185,7 @@ function judgeApproximation(given: Expr, answer: NumberAnswer, tolerance: number
   const near = (target: Expr): boolean => Math.abs(value - evaluate(target)) <= tolerance + 1e-12;
   if (near(answer.correct)) return CORRECT;
   for (const candidate of answer.wrong) {
-    if (near(candidate.value)) return expected(candidate.error);
+    if (near(candidate.value)) return recognized(candidate);
   }
   return UNCLASSIFIED_WRONG;
 }
@@ -184,13 +193,13 @@ function judgeApproximation(given: Expr, answer: NumberAnswer, tolerance: number
 function judgeLimit(given: LimitValue, correct: LimitValue, wrong: readonly ExpectedWrong<LimitValue>[]): Evaluation {
   if (given.kind === "finite" && correct.kind === "finite") {
     const finiteWrong = wrong.flatMap((candidate) =>
-      candidate.value.kind === "finite" ? [{ error: candidate.error, value: candidate.value.value }] : [],
+      candidate.value.kind === "finite" ? [{ ...candidate, value: candidate.value.value }] : [],
     );
     return judgeExpression(given.value, correct.value, finiteWrong, []);
   }
   if (given.kind === correct.kind) return CORRECT;
   for (const candidate of wrong) {
-    if (limitsEqual(given, candidate.value)) return expected(candidate.error);
+    if (limitsEqual(given, candidate.value)) return recognized(candidate);
   }
   return UNCLASSIFIED_WRONG;
 }
@@ -219,7 +228,7 @@ function judgeMatrix(cells: readonly (readonly string[])[], correct: Matrix, wro
     return decimal ? DECIMAL_WRONG : CORRECT;
   }
   for (const candidate of wrong) {
-    if (matricesEquivalent(given, candidate.value)) return expected(candidate.error);
+    if (matricesEquivalent(given, candidate.value)) return recognized(candidate);
   }
   // Stesse dimensioni e ogni elemento è il decimale approssimato di quello giusto: errore di forma.
   const size = matrixSize(given);
@@ -262,7 +271,7 @@ function judgeSet(given: SolutionSet, answer: SetAnswer): Evaluation {
     throw error;
   }
   for (const candidate of answer.wrong) {
-    if (equal(candidate.value)) return expected(candidate.error);
+    if (equal(candidate.value)) return recognized(candidate);
   }
   return UNCLASSIFIED_WRONG;
 }
