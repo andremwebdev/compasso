@@ -481,6 +481,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | LOG.COMPLEMENTARE | Complementare calcolato male | Ā = U ∖ A, e la lineetta vale per tutto quello che copre: complementare di A ∪ B ≠ Ā ∪ B | V1.M01 |
 | LOG.DATI\_INSUFFICIENTI | Dati creduti insufficienti | Un dato che manca non serve se nel conto si semplifica: +20% e poi −50% danno −40% da qualunque prezzo | V1.M15.L03 |
 | LOG.DA\_UN\_ESEMPIO | Conclusione generale tratta da un esempio | n divisibile per 4 e per 6: 12 non è divisibile per 8, ma 24 sì | V1.M15.L01 |
+| LOG.RISPOSTA\_IMPLAUSIBILE | Risposta che un controllo di plausibilità scarta | Un cateto più lungo dell'ipotenusa, una probabilità maggiore di 1: si scarta senza calcolare | V1.M15.L01 |
 | FUNZ.TRASLAZIONE\_ORIZZONTALE | Traslazione orizzontale al contrario | f(x+a) con a > 0 trasla verso sinistra | V1.M08 |
 | FUNZ.INVERSA\_RECIPROCO | Inversa confusa con il reciproco | f⁻¹ è la funzione inversa, non 1/f | V1.M08 |
 | FUNZ.ORDINE\_COMPOSIZIONE | Ordine della composizione scambiato | (f∘g)(x) = f(g(x)): prima g, poi f | V1.M08 |
@@ -497,6 +498,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | TRIG.INVERSA\_INTERVALLO | Funzione inversa fuori dal suo intervallo | arcsin e arctan in [−π/2, π/2], arccos in [0, π] | V1.M10 |
 | GEO.SIMILITUDINE | Aree e volumi scalati come le lunghezze | Con rapporto k: aree × k², volumi × k³ | V1.M11 |
 | GEO.FORMULA\_SOLIDO | Formule di area o volume confuse | Es. volume del cono = (1/3)πr²h, non πr²h | V1.M11 |
+| GEO.RAGGIO\_DIAMETRO | Raggio e diametro confusi | d = 2r: la diagonale di un quadrato inscritto è il diametro, non il raggio | V1.M11.L06 |
 | GEO.COMPLEMENTARE\_SUPPLEMENTARE | Complementari e supplementari scambiati | Complementari: somma 90°; supplementari: somma 180° | V1.M11.L01 |
 | GEO.ANGOLI\_PARALLELE | Angoli tra due parallele confusi | Alterni e corrispondenti congruenti, coniugati supplementari | V1.M11.L02 |
 | GEO.CRITERIO\_CONGRUENZA | Criterio di congruenza che non esiste | Tre angoli, o due lati e un angolo non compreso, non bastano | V1.M11.L03 |

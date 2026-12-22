@@ -1592,6 +1592,23 @@ def _():
     assert all(n % 12 == 0 for n in both)
 
 
+@check("GEO.RAGGIO_DIAMETRO")
+def _():
+    r_ = 5
+    # Quadrato con i vertici sulla circonferenza: (±r, 0), (0, ±r); l'area con la formula di Gauss.
+    square = [(r_, 0), (0, r_), (-r_, 0), (0, -r_)]
+    area = Fraction(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(square, square[1:] + square[:1])), 2)
+    assert area == 50 == Fraction((2 * r_) ** 2, 2)
+    assert Fraction(r_**2, 2) == Fraction(25, 2) == area / 4
+
+
+@check("LOG.RISPOSTA_IMPLAUSIBILE")
+def _():
+    height = 6 * sin(pi / 3)
+    assert simplify(height - 3 * sqrt(3)) == 0 and abs(float(height) - 5.2) < 0.05
+    assert abs(float(6 * sqrt(3)) - 10.4) < 0.05 and 6 * sqrt(3) > 6 > height
+
+
 def catalog_codes():
     source = (Path(__file__).resolve().parent.parent / "src" / "errori" / "catalog.ts").read_text(encoding="utf-8")
     return re.findall(r'^\s+code: "([A-Z]+\.[A-Z0-9_]+)"', source, flags=re.MULTILINE)

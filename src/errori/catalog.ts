@@ -669,6 +669,14 @@ export const errorCatalog = [
     example: tex`Se $n$ è divisibile per $4$ e per $6$, il primo esempio è $n = 12$, che non è divisibile per $8$. Non si può concludere «$n$ non è divisibile per $8$»: anche $24$ è divisibile per $4$ e per $6$, e $24 = 3\cdot8$. Di sicuro, invece, $n$ è divisibile per $12$.`,
     reference: "V1.M15.L01",
   },
+  {
+    code: "LOG.RISPOSTA_IMPLAUSIBILE",
+    name: "Risposta che un controllo di plausibilità scarta",
+    category: "LOG",
+    explanation: tex`Prima dei conti ci si chiede tra quali valori deve stare il risultato: una lunghezza è positiva, una probabilità sta tra $0$ e $1$, un cateto è più corto dell'ipotenusa, un angolo acuto è minore di $90^\circ$. Una risposta fuori da quei limiti, o che contraddice il testo, si scarta senza calcolare niente.`,
+    example: tex`Una scala lunga $6$ m è appoggiata a un muro e forma con il terreno un angolo di $60^\circ$. L'altezza a cui arriva è un cateto e la scala è l'ipotenusa: «$6\sqrt3$ m», cioè circa $10{,}4$ m, è impossibile. Il valore giusto è $6\sin60^\circ = 3\sqrt3$ m, circa $5{,}2$ m.`,
+    reference: "V1.M15.L01",
+  },
 
   // ───────────────────────────── FUNZ: funzioni e grafici ─────────────────────────────
   {
@@ -866,6 +874,14 @@ export const errorCatalog = [
     explanation: tex`Arco e settore sono tutti e due proporzionali all'angolo al centro, ma l'arco è una parte della circonferenza ($2\pi r$), il settore una parte del cerchio ($\pi r^2$): area $= \dfrac{\alpha}{360^\circ}\,\pi r^2$, arco $= \dfrac{\alpha}{360^\circ}\,2\pi r$.`,
     example: tex`Raggio $6$, angolo $60^\circ$: il settore ha area $\dfrac{60}{360}\cdot 36\pi = 6\pi$, l'arco è lungo $\dfrac{60}{360}\cdot 12\pi = 2\pi$. Rispondere $2\pi$ alla domanda sull'area è lo scambio.`,
     reference: "V1.M11.L07",
+  },
+  {
+    code: "GEO.RAGGIO_DIAMETRO",
+    name: "Raggio e diametro confusi",
+    category: "GEO",
+    explanation: tex`Il diametro è il doppio del raggio: $d = 2r$. Quando due figure sono una dentro l'altra, prima di scrivere un numero si guarda quale dei due è: la diagonale di un quadrato inscritto in una circonferenza è un **diametro**, la distanza del centro da un vertice è un **raggio**. Nelle aree lo scambio pesa per $4$, nei volumi per $8$.`,
+    example: tex`Quadrato inscritto in una circonferenza di raggio $5$: la diagonale è il diametro, $10$, quindi l'area è $\dfrac{10^2}{2} = 50$. Con la diagonale lunga $5$ si ottiene $\dfrac{5^2}{2} = \dfrac{25}{2}$, un quarto.`,
+    reference: "V1.M11.L06",
   },
   {
     code: "GEO.COSTRUZIONE_ORDINE",
