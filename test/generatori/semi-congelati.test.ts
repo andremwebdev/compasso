@@ -935,6 +935,14 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M15.A09.g1", 4, 2, "Il filo di un aquilone, ben teso, è lungo $14$ m e forma con il terreno orizzontale un angolo di $0{,}9$ radianti. L'altezza $h$ dell'aquilone, in metri, è tale che:"],
   ["V1.M15.A09.g1", 5, 1, "Un campo ha la forma di un quadrilatero $ABCD$. Sono noti $\\overline{AB} = 8$ m, $\\overline{AD} = 15$ m, $D\\hat AB = 60^{\\circ}$, $B\\hat CD = 90^{\\circ}$ e $C\\hat BD = 30^{\\circ}$. Quanto è lungo il lato $CD$, in metri? Scrivi il valore esatto, con le radici se servono."],
   ["V1.M15.A09.g1", 5, 2, "Un cortile $ABCD$ ha quattro lati. Si misurano $\\overline{AB} = 15$ m, $\\overline{AD} = 8$ m, $D\\hat AB = 60^{\\circ}$ e $C\\hat BD = 30^{\\circ}$; l'angolo in $C$ è retto. Quanto misura $\\overline{CD}$, in metri? Scrivi il valore esatto, con le radici se servono."],
+  ["V1.M15.A10.g1", 2, 1, "Il resto della divisione di $P(x) = -x^{3} + kx^{2} - 1$ per $x + 2$ è $-9$. Trova il valore di $k$."],
+  ["V1.M15.A10.g1", 2, 2, "Il polinomio $P(x) = -x^{3} + kx^{2} - 4x + 8$ è divisibile per $x + 2$. Trova il valore di $k$."],
+  ["V1.M15.A10.g1", 3, 1, "Per quali valori di $k$ l'equazione $x^{2} + \\left(k + 4\\right)x + k + 12 = 0$ ha due soluzioni reali distinte?"],
+  ["V1.M15.A10.g1", 3, 2, "Per quali valori di $k$ l'equazione $x^{2} + \\left(k - 6\\right)x + 6 - k = 0$ ha soluzioni reali?"],
+  ["V1.M15.A10.g1", 4, 1, "L'equazione $\\left(k + 2\\right)x^{2} + \\left(2k - 2\\right)x + k - 6 = 0$ ha due soluzioni reali distinte per:"],
+  ["V1.M15.A10.g1", 4, 2, "Il resto della divisione di $P(x) = x^{3} - x^{2} + kx - 6$ per $x + 2$ è $-12$. Allora $k$ vale:"],
+  ["V1.M15.A10.g1", 5, 1, "Il polinomio $P(x) = 2x^{3} + hx^{2} + kx - 18$ è divisibile sia per $x - 3$ sia per $x + 3$. Quanto vale $h$?"],
+  ["V1.M15.A10.g1", 5, 2, "Il polinomio $P(x) = x^{3} + hx^{2} + kx - 3$ è divisibile sia per $x + 3$ sia per $x - 1$. Quanto vale $k$?"],
 ];
 
 describe("semi congelati", () => {
