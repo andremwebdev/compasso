@@ -556,6 +556,19 @@ Vale tutto quello che c'è in «Come aggiungere» e «Come replicare un generato
 - Due affermazioni che dicono la stessa cosa, o l'una il contrario dell'altra, non stanno insieme; quelle quasi sempre false non si confrontano (con $b \le 0$, $|b| = b$ e $ab \ge 0$ valgono solo per $b = 0$, ma sono due errori diversi).
 - `verify` rilegge ipotesi e opzioni **dal testo** (`readClaim`, `readRealTest`): una frase nuova si aggiunge anche lì.
 
+**Problemi che diventano equazioni** (`V1.M15.A06.g1`). Si usa `word-problems.ts`; le frasi sulle età stanno in `src/generatori/comuni/ages.ts` (`AgeFact`: testo, equazione e verità di ogni frase).
+
+- L'ultimo pezzo è sempre «La domanda» (`questionPiece`): si elencano **tutte** le quantità del problema, una è quella chiesta e le altre diventano `LOG.ALTRA_DOMANDA` da sole. Cambiare la domanda moltiplica gli esercizi senza altre righe.
+- Quando «non si può dire» è giusta, la catena finisce con `undecided`: le sbagliate sono quattro valori possibili (`LOG.DA_UN_ESEMPIO`). Che i dati non bastino lo dimostra la verifica, provando tutti i casi.
+- Le scelte che decidono la risposta (forma, verdetto, dati sufficienti o no) si estraggono **una volta** (`Plan`): dentro il ciclo, quelle che scartano di più uscirebbero di meno.
+- Una frase non comincia con una cifra se quella prima finisce con un numero: «55. 8 anni fa» si legge 55,8.
+
+**Parametri** (`V1.M15.A10.g1`). Lo stato contiene la condizione in $k$ (`u·k + v`, oppure $\Delta$ come polinomio in $k$), e ogni forma ha il suo tipo di risposta: `compose` si chiama forma per forma.
+
+- Perché $k$ sparisca in $x = a$ si usa $k(x^2 - ax)$; con $k(x^2 + ax)$ sparisce in $-a$, e chi sbaglia il segno trova «per ogni $k$» o «per nessun $k$».
+- Insiemi vuoti e $\mathbb{R}$ non si tengono tra le sbagliate (`cleanSet`): non sarebbero mai giusti.
+- Il ricalcolo con sympy importa `re` dopo `from sympy import *`, che lo copre.
+
 **Disequazioni composte** (`V1.M15.A03.g1`). Lo stato contiene il segno di ogni fattore già studiato (zero e verso), e `fromSigns` ricava la soluzione dalla tabella dei segni ristretta al dominio: ogni svista è uno zero, un verso, un ruolo o un dominio cambiato. Con l'incognita ausiliaria la tabella si fa in $t$, e un pezzo a parte riporta gli intervalli alla $x$ (`backToX`).
 
 - Due fattori con il verso sbagliato danno la stessa risposta (il segno opposto del prodotto), qualunque sia il codice: `distinct` ne tiene uno solo, quindi quelle sviste valgono come una quando si contano le quattro sbagliate.
@@ -619,7 +632,7 @@ termini: [segno-di-una-frazione]
 ```
 
 - `obiettivo`: una frase, «cosa saprai fare alla fine»;
-- `durata`: minuti, da 10 a 20;
+- `durata`: minuti, da 10 a 20 (fino a 35 solo V1.M15.L03, per decisione di Andrea: `LONGER_LESSONS` in `src/contenuti/formato/parse.ts`);
 - `prerequisiti`, `abilita`, `termini`: elenchi tra quadre, anche vuoti (`[]`). Le abilità sono del modulo della lezione;
 - `termini`: i termini del glossario che **questa** lezione definisce. Ognuno deve avere, nella lezione, esattamente un blocco che lo definisce.
 

@@ -233,6 +233,8 @@ Esempio C8, livello 4. *In un gruppo l'età media è 25 anni; quella degli uomin
 
 Esempio C13, livello 3 (numeri trovati con la ricerca descritta qui sopra). *Oggi Marco ha il quadruplo degli anni di Luca; tra 2 anni ne avrà il triplo. Quanti anni ha Luca oggi?* Risposta 4 ($4L + 2 = 3(L + 2)$). Sbagliate: 8 `CALC.SEGNO_TRASPORTO` ($4L - 3L = 6 + 2$); 16, 6 e 18 `LOG.ALTRA_DOMANDA` (Marco oggi, Luca tra 2 anni, Marco tra 2 anni).
 
+*Deciso nella chat 13*: «non si può dire» c'è in ogni esercizio del livello 4 ed è giusta circa tre volte su dieci; al suo posto, tra le sbagliate, valori possibili con `LOG.DA_UN_ESEMPIO`. `V1.M01.A09` non è tra le abilità combinate.
+
 #### `V1.M15.A07` Probabilità e conteggi da un testo
 
 - **Abilità coinvolte**: `V1.M13.A01`-`A07`, `V1.M01.A03` (diagrammi di Venn), `V1.M03.A10` (percentuali).
@@ -358,10 +360,10 @@ Quindicesimo modulo del Volume 1, ultimo del binario. Sei lezioni brevi di strat
 | --- | --- | --- | --- |
 | `V1.M15.L01` | Strategie per i quesiti a risposta multipla · 15 min (punteggio +1, −0,25, 0 e quando conviene rispondere; eliminare le opzioni; controesempi; sostituire un'opzione; controllo di plausibilità) | `V1.M01.L08`, `V1.M02.L02` | `A01` Deduzioni sui numeri |
 | `V1.M15.L02` | Condizioni nascoste: domini e disequazioni composte · 20 min | `V1.M08.L02`, `V1.M06.L06`, `V1.M06.L07`, `V1.M09.L07` | `A02` Domini composti; `A03` Disequazioni composte con esponenziali e logaritmi |
-| `V1.M15.L03` | Dal testo alle equazioni: percentuali, medie, età · 20 min | `V1.M03.L08`, `V1.M14.L05`, `V1.M07.L06` | `A04` Percentuali e proporzioni nei problemi; `A05` Medie nei problemi; `A06` Problemi che diventano equazioni o sistemi |
+| `V1.M15.L03` | Dal testo alle equazioni: percentuali, medie, età · 32 min (l'unica oltre i 20, decisione di Andrea) | `V1.M03.L08`, `V1.M14.L05`, `V1.M07.L06` | `A04` Percentuali e proporzioni nei problemi; `A05` Medie nei problemi; `A06` Problemi che diventano equazioni o sistemi |
 | `V1.M15.L04` | Probabilità e conteggi nei problemi · 15 min | `V1.M13.L07`, `V1.M01.L03` | `A07` Probabilità e conteggi da un testo |
 | `V1.M15.L05` | Figure combinate e trigonometria · 20 min | `V1.M11.L05`, `V1.M11.L07`, `V1.M11.L11`, `V1.M10.L13` | `A08` Geometria con più figure; `A09` Trigonometria nei problemi |
-| `V1.M15.L06` | Parametri · 15 min | `V1.M05.L08`, `V1.M04.L05` | `A10` Polinomi ed equazioni con un parametro |
+| `V1.M15.L06` | Parametri · 18 min | `V1.M05.L08`, `V1.M04.L05`, `V1.M07.L02`, `V1.M12.L03` | `A10` Polinomi ed equazioni con un parametro |
 
 - Termini nuovi del glossario: nessuno (le lezioni usano i rimandi `[[…]]` ai termini dei moduli 1-14). Teoremi: nessuno.
 - Ogni generatore: `V1.M15.Ann.g1`, `lesson` = la lezione della tabella, `parts` = le abilità di base che combina (sezione 3), livelli 2-5.
@@ -462,7 +464,7 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 | 10 | Livello 4 di V1.M03 e V1.M02 | Claude Sonnet 5.6 | alto | 5 | **fatta** (22 dicembre 2026): tutti e sette i generatori |
 | 11 | Fase 7, parte 1: simulazione TOL | Claude Opus 5.6 | alto | 1-10 | **fatta** (22 dicembre 2026) |
 | 12 | `V1.M15.A07` Probabilità e conteggi da un testo, lezione L04 | Claude Sonnet 5.6 | alto | 4 | **fatta** (22 dicembre 2026) |
-| 13 | `V1.M15.A06` Problemi → equazioni e `A10` Parametri, lezione L06; chiusura di V1.M15 | Claude Sonnet 5.6 | alto | 7 | da fare |
+| 13 | `V1.M15.A06` Problemi → equazioni e `A10` Parametri, lezione L06; chiusura di V1.M15 | Claude Sonnet 5.6 | alto | 7 | **fatta** (22 dicembre 2026) |
 | 14 | Livello 4 di V1.M05 e V1.M04 | Claude Sonnet 5.6 | alto | 5 | da fare |
 | 15 | Livello 4 di V1.M10 | Claude Sonnet 5.6 | alto | 5 | da fare |
 | 16 | Livello 4 di V1.M11 e V1.M12 | Claude Opus 5.5 | alto | 5 | da fare |
