@@ -27,7 +27,7 @@ Fasi 1, 2 e 3 della specifica (sezione 13) complete e riviste.
   - **Oggi**: durata scelta ogni giorno (20/40/60, proposta quella delle impostazioni), cinque fasi nell'ordine con la taratura della specifica, binari alternati giorno per giorno, lezione che non sta nel tempo continua il giorno dopo, sessione salvata e riprendibile, chiusura con riepilogo, errori nuovi, serie e promemoria del backup.
   - **Teoria**: volume → modulo → lezione con lo stato; le 230 lezioni delle scalette compaiono, quelle non scritte «in arrivo» (programma generato da `docs/SCALETTE.md`); avviso sui prerequisiti mancanti con i link; glossario toccabile e come pagina; «Lo so già» per modulo.
   - **Esercizi**: schede Esercizi (argomento, difficoltà automatica o 1-3, quantità, ripasso misto, «Lo so già»), Flashcard (automatiche e manuali, autovalutazione), Dimostrazioni (riordina, trova lo sbagliato, completa; nessuna lezione scritta ne ha ancora).
-  - **Test**: schermata «in arrivo». **Tu**: serie con giorni liberi, padronanza in quattro livelli, diario degli errori, impostazioni (binari, tema, durata), backup (esporta, condividi, importa, unisci, promemoria).
+  - **Test**: simulazione del TOL (fase 7, parte 1); mini-test e storico «in arrivo». **Tu**: serie con giorni liberi, padronanza in quattro livelli, diario degli errori, impostazioni (binari, tema, durata), backup (esporta, condividi, importa, unisci, promemoria).
   - Dati alla versione 2 con migrazione; cronologia del browser; avviso «versione nuova disponibile»; il tentativo fatto prima dell'apertura dei dati ora si salva. Formule di padronanza e ripasso in `REGOLE.md`.
   - Provata in Chrome a 414×896 (iPhone XR): tutte le sezioni, tema scuro, niente scorrimento orizzontale, ricarica senza rete dopo il service worker.
 - **Involucro, parte 2** (aspetto e tastiera):
@@ -190,6 +190,8 @@ Fasi 1, 2 e 3 della specifica (sezione 13) complete e riviste.
 - **Probabilità e conteggi da un testo `V1.M15.A07.g1`** (chat 12 della fase 5b, 22 dicembre 2026), livelli 2-5, verifica automatica senza problemi né avvisi, fatta **contando**: 100 persone (o 10.000 casi) costruite regione per regione per le percentuali, tutte le file o tutti i gruppi uno per uno per i conteggi. 1.000 semi per livello ricalcolati con Python **dal testo mostrato**, sbagliate comprese (4.000 esercizi, nessuna differenza; script fuori dal repository, provato anche scambiando la giusta con una sbagliata). L'esempio C9 di `docs/COMPOSTI.md` esce con le stesse sbagliate (seme 6003). Nessun codice nuovo nel catalogo.
   - Forme: due agli estremi o vicini, uno obbligato e uno escluso (2); almeno una, una sola, nessuna di due cose, la parte comune da «nessuna», la condizionata (3); C9, due prove indipendenti, file di oggetti in parte uguali, la parte comune come minimo, gruppi con «almeno uno» (4); Bayes da tre percentuali di cui una detta al contrario, due prove della stessa persona scelta a caso, almeno uno di due a un estremo (5).
   - Lezione `V1.M15.L04` «Probabilità e conteggi nei problemi» (`abilita: [V1.M15.A07]`, `D04`, `F08`, `F09`): conti rifatti con Python; lezione ed esercizi dei quattro livelli guardati in Chrome a 414 e 320 px, nessuno scorrimento orizzontale. Durata 20 minuti, il massimo (scaletta aggiornata).
+- **Simulazione del TOL** (fase 7, parte 1; chat 11 del piano di `docs/COMPOSTI.md`, 22 dicembre 2026): 25 quesiti in 65 minuti con la composizione per aree della sezione 5.3 (ora anche nella specifica, sezione 8), cinque opzioni, segnalino «dubbio», avanti e indietro ed elenco delle domande, ripresa se l'app si chiude, consegna automatica a tempo finito, punteggio vero e × 2,6, analisi (aree, tempi, strategia della penalità), revisione di ogni domanda con errore e soluzione. Dati alla versione 5.
+  - Prove: 150 composizioni con i generatori veri; punteggio esatto per ogni combinazione di giuste e sbagliate; una prova intera in Chrome col dito e senza rete (414 px, tutte le domande anche a 320 px con il tema scuro), più una lasciata scadere.
 - **Test**: 2.093 alla fine della chat 8 (42 minuti in locale); 2.069 alla fine della chat 5, verdi su GitHub (circa 10-18 minuti; in locale più di 30). **Quanto pesa il livello 4** (misurato dai registri dei controlli): i sei giri prima avevano il passo dei test tra 9′38″ e 17′47″, il primo dopo 10′43″. La differenza tra un giro e l'altro è la macchina di GitHub, non i test: tenendone conto, i nove file di test con il livello 4 durano il 46% in più e il controllo intero il 4% in più (circa mezzo minuto). Con tutti i livelli 4 del piano ci si aspetta un +20-25%: per ora non serve dividere i test in gruppi. Il test che disegna passaggi e indizi di tutti i generatori (`test/app/moduli.test.ts`) ha ora un tempo massimo di 30 secondi: con i generatori di V1.M01 superava i 5 su GitHub.
 
 ## In corso
@@ -210,6 +212,7 @@ Versione su GitHub Pages: `https://andremwebdev.github.io/compasso/`, in Safari.
 5. **«Lo so già»**: su un modulo che conosci (per esempio V1.M01) superalo, e su un altro sbaglialo apposta. Superato: in Tu le abilità del modulo sono «consolidato» e Oggi salta le sue lezioni. Non superato: compaiono le abilità sbagliate con le loro lezioni.
 6. **Backup** (Tu → Backup): «Esporta» dall'app installata (dove finisce il file?) e «Condividi il backup» (foglio di condivisione, per esempio su File); poi «Importa» e «Unisci» lo stesso file: progressi e registro uguali a prima, nessun doppione.
 7. **Aggiornamento**: alla pubblicazione successiva, riaprendo l'app compare «Versione nuova disponibile»; «Aggiorna» ricarica, e i progressi restano.
+8. **Simulazione del TOL** (Test): cominciala, rispondi a qualche domanda, blocca il telefono per un minuto e riapri l'app. L'avviso deve riportarti alla stessa domanda, e il cronometro deve aver contato anche quel minuto. Poi consegna e rivedi una domanda sbagliata.
 
 ## Lavoro per i modelli successivi
 
@@ -248,7 +251,7 @@ In ordine. Ogni punto è il compito di una sessione (o di poche); «finita quand
 
 In parallelo, senza bloccare niente: la prova sull'iPhone della versione su Pages (la fa Andrea); i difetti trovati diventano sessioni sull'involucro.
 
-**Fase 5b — esercizi composti e livelli 4-5** (`docs/COMPOSTI.md`): 18 chat, piano e messaggi nella sezione 7 di quel file; Andrea ha deciso D1-D3 (vedi «Decisioni di Andrea», punti 7-9). Chat 1 (impalcatura dei livelli), 2 (campi dei composti, tabella dei segni su un dominio) 3 (modulo V1.M15, lezione L01), 4 (riferimento dei composti `V1.M15.A02`, lezione L02), 5 (livello 4 di V1.M09 e V1.M06), 6 (`V1.M15.A03`, in L02), 7 (`V1.M15.A04` e `A05`, lezione L03), 8 (`V1.M15.A08` e `A09`, lezione L05), 9 (`V1.M15.A01`, in L01), 10 (livello 4 di V1.M03 e V1.M02) e 12 (`V1.M15.A07`, lezione L04) fatte. **Prossima: chat 11, la simulazione TOL** (le chat 1-10 che le servono sono fatte). Si possono fare anche la 13 e i livelli 4: le 14-18.
+**Fase 5b — esercizi composti e livelli 4-5** (`docs/COMPOSTI.md`): 18 chat, piano e messaggi nella sezione 7 di quel file; Andrea ha deciso D1-D3 (vedi «Decisioni di Andrea», punti 7-9). Chat 1 (impalcatura dei livelli), 2 (campi dei composti, tabella dei segni su un dominio) 3 (modulo V1.M15, lezione L01), 4 (riferimento dei composti `V1.M15.A02`, lezione L02), 5 (livello 4 di V1.M09 e V1.M06), 6 (`V1.M15.A03`, in L02), 7 (`V1.M15.A04` e `A05`, lezione L03), 8 (`V1.M15.A08` e `A09`, lezione L05), 9 (`V1.M15.A01`, in L01), 10 (livello 4 di V1.M03 e V1.M02) e 12 (`V1.M15.A07`, lezione L04) fatte. Fatta anche la 11, la simulazione TOL. **Restano la 13 e i livelli 4: le 14-18**; la 17 (Logica) e la 16 (Geometria) sono quelle che danno più varietà alla simulazione.
 
 **Fase 6 — Volumi 2 e 3, in parallelo** — dopo tutta la fase 5b (decisione di Andrea, punto 9). Si comincia dal punto 1.
 
@@ -258,7 +261,7 @@ In parallelo, senza bloccare niente: la prova sull'iPhone della versione su Page
 4. **Scaletta, generatori, lezioni con dimostrazioni** (confrontate con un libro di testo; per V2.M05 e V2.M06 cinque sono già in `src/riserva/`: incollarle, cancellare il file di riserva, collegare con `[[…]]` i risultati usati), modulo per modulo, alternando i due binari; le sei visualizzazioni nei loro moduli (V2.M04, M06, M08, M09; V3.M05, M06).
    - Fase finita quando: come il Volume 1, più dimostrazioni interattive per i teoremi principali.
 
-**Fase 7 — sezione Test**: prima la composizione della simulazione TOL e il numero di opzioni (da tarare sulla Demo TOL, specifica sezione 14), poi simulazione a tempo, mini-test di modulo, storico, analisi della penalità.
+**Fase 7 — sezione Test**: parte 1 (simulazione del TOL) fatta. **Parte 2**: mini-test di modulo (10 quesiti, timer facoltativo, contesto `minitest`) e storico (grafico totale e per area, da `examResult`; elenco dei mini-test). Resta il confronto della composizione con la Demo TOL (specifica, sezione 14).
 
 **Fase 8 — strato adattivo**: formula della padronanza (oggi solo conteggi), ripasso a intervalli, test d'ingresso, Oggi composto da padronanza ed errori.
 
@@ -314,6 +317,12 @@ Grafici e figure (involucro parte 4):
 
 - Gli zeri esatti si trovano solo per le funzioni razionali con fattori di grado al più 2; per seno, logaritmo, radici vanno scritti in `punti`. Gli asintoti verticali non razionali (tangente) non si disegnano: la curva è solo interrotta. Nessun asintoto orizzontale od obliquo, nessun massimo o minimo segnato.
 - Il testo dentro le figure SVG non passa da KaTeX: solo lettere e numeri semplici (le formule nella didascalia).
+
+Simulazione del TOL:
+
+- Finché V1.M01 non ha il livello 4 (chat 17), in Logica escono sempre le stesse tre abilità: `V1.M01.A02`, `V1.M01.A07` e `V1.M15.A01` sono le uniche con cinque opzioni. In Geometria sono sette per sei posti (chat 16). Gli esercizi cambiano, le abilità quasi mai.
+- I quesiti di livello 3 nascono per la risposta scritta e a volte dicono «scrivi…»: nella prova una riga avvisa che si sceglie soltanto. Sparisce man mano che arrivano i livelli 4.
+- La stessa prova aperta in due schede insieme: vale l'ultima che salva.
 
 Generatori e lezioni (generale, Volumi 2 e 3, visualizzazioni):
 
@@ -870,3 +879,13 @@ Prese seguendo la sezione 0 della specifica, dove il testo non decide. Il numero
 353. Al livello 4 «non è possibile rispondere con i dati assegnati» c'è in tutte le forme con le percentuali e mai nei conteggi, dove non sarebbe credibile. In questo generatore è sempre sbagliata: il caso in cui è giusta è previsto in `V1.M15.A06` (chat 13).
 354. Al livello 5 le probabilità di Bayes e delle file si chiedono come valore esatto (frazione o decimale), quelle delle due prove in percentuale, perché vengono decimali finiti.
 355. Durata di `V1.M15.L04` portata da 15 a 20 minuti nella scaletta: le forme dei livelli 4 e 5 sono tutte spiegate.
+
+*Simulazione del TOL (22 dicembre 2026)*
+
+356. **I composti entrano nella simulazione anche senza la loro lezione**: è l'unica scelta dell'app che non segue la regola di idoneità, perché il TOL non guarda le lezioni fatte.
+357. **Il cronometro non si ferma mai**, nemmeno ad app chiusa, e a tempo finito la prova si consegna da sola con le risposte date. Non c'è la pausa; chi abbandona perde la prova e nel registro non resta niente.
+358. Una domanda aperta e lasciata in bianco conta per la padronanza come «Non lo so» (specifica, sezione 7); una mai aperta vale 0 punti ma non conta.
+359. Dentro un'area i posti girano tra i moduli, V1.M15 compreso; dentro un modulo passano prima i generatori con il livello 4. L'ordine delle domande mescola le aree.
+360. Codice del generatore, livello e seme non si vedono durante la prova (il codice direbbe l'argomento): compaiono nella revisione.
+361. Dati alla versione 5: il risultato di una prova non si salva a parte, si ricava dai tentativi. Così l'unione dei backup non ha niente di nuovo da fondere, e lo storico potrà usare anche le prove fatte da oggi.
+362. Nella pagina Test c'è già «Ultima simulazione», che riapre l'ultima analisi: senza, chiudendo l'app dopo la consegna l'analisi sarebbe irraggiungibile fino allo storico.

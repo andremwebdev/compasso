@@ -661,7 +661,7 @@ Lo standard è rigoroso: **forma esatta per default**, e ogni esercizio dichiara
 
 Al livello 4 l'esercizio si mostra sempre come scelta multipla a 5 opzioni, qualunque sia il suo tipo di risposta; al livello 5 si risponde sempre scrivendo.
 
-Nella simulazione TOL il numero di opzioni è quello del TOL vero, da verificare sulla Demo TOL del Politecnico.
+Nella simulazione TOL le opzioni sono sempre 5; che siano tante anche nel TOL vero è da verificare sulla Demo TOL del Politecnico.
 
 ### Forma esatta e approssimazione
 
@@ -700,7 +700,22 @@ La sezione Test contiene tre cose: la simulazione della sezione di logica, matem
 ### Simulazione TOL
 
 - **25 quesiti in 65 minuti**, a scelta multipla, con timer visibile.
-- Quesiti presi dai generatori del Volume 1, distribuiti sulle aree del programma ufficiale: logica, aritmetica, algebra, geometria, trigonometria, funzioni, statistica. La distribuzione precisa e il mix di difficoltà si decidono dopo, confrontandoli con il Politest e la Demo TOL (sezione 14). Fino ad allora: distribuzione circa uniforme sulle aree, con prevalenza di livello 2.
+- Quesiti presi dai generatori del Volume 1, distribuiti sulle aree del programma ufficiale in proporzione ai capitoli del Politest (da confrontare ancora con la Demo TOL, sezione 14):
+
+| Area | Quesiti | Da dove |
+| --- | --- | --- |
+| Logica | 3 | V1.M01, V1.M15.A01 |
+| Aritmetica | 3 | V1.M02, V1.M03, V1.M15.A04 |
+| Algebra | 4 | V1.M04-M07, V1.M15.A06, A10 |
+| Funzioni | 4 | V1.M08, V1.M09, V1.M15.A02, A03 |
+| Geometria | 6 | V1.M11, V1.M12, V1.M15.A08 |
+| Trigonometria | 3 | V1.M10, V1.M15.A09 |
+| Statistica e probabilità | 2 | V1.M13, V1.M14, V1.M15.A05, A07 |
+
+- **Difficoltà**: ogni quesito è al livello 4 del suo generatore. Un generatore senza livello 4 entra al livello 3, e solo con un esercizio che ha almeno quattro risposte sbagliate previste.
+- **Scelta dei quesiti**: in ogni area almeno un esercizio composto, quando c'è (circa un terzo della prova), anche se la sua lezione non è fatta; gli altri a turno tra i moduli dell'area. Mai due quesiti della stessa abilità nella stessa prova. L'ordine mescola le aree.
+- **Il cronometro non si ferma**, nemmeno ad app chiusa: la prova si riprende dov'era, e a tempo finito si consegna da sola.
+- **Durante la prova** niente indizi, esiti, soluzioni o codici dei generatori.
 - **Logica**: oltre ai generatori di V1.M01, è ammessa una banca di quesiti scritti a mano e verificati, perché la logica in linguaggio naturale si genera male.
 - Si può passare da una domanda all'altra e tornare indietro, come nella Demo TOL (comportamento da verificare sulla Demo).
 - **Segnalino "dubbio"** su ogni domanda: Andrea segna quelle a cui risponde senza essere sicuro.
@@ -711,7 +726,8 @@ La sezione Test contiene tre cose: la simulazione della sezione di logica, matem
 - Punteggio, risposte giuste, sbagliate e non date, area per area.
 - Tempo per domanda, con le domande su cui si è perso più tempo.
 - **Strategia della penalità**: punteggio reale confrontato con quello che avrebbe ottenuto lasciando in bianco le domande segnate "dubbio". Così Andrea impara quando gli conviene rispondere e quando no.
-- Gli errori della simulazione entrano nel diario come tutti gli altri.
+- **Revisione**: ogni domanda si riapre con la risposta data, l'errore riconosciuto e la soluzione. L'analisi si può riaprire anche dopo.
+- Gli errori della simulazione entrano nel diario come tutti gli altri. Una domanda mai aperta vale 0 punti, ma non conta per la padronanza.
 
 ### Mini-test di modulo
 
@@ -966,7 +982,7 @@ Alcune parti delle fasi 4, 5 e 9 possono partire appena la fase 3 è chiusa (ad 
 ### Rimandato a dopo le sessioni di Fable
 
 - **Elenco delle lezioni di ogni modulo** e **catalogo dei generatori** per lezione: si progettano modulo per modulo con gli altri modelli, prima di scrivere i contenuti.
-- **Composizione della simulazione TOL**: distribuzione dei quesiti per area e mix di difficoltà, da tarare sul Politest e sulla Demo TOL.
+- **Composizione della simulazione TOL**: decisa in proporzione al Politest (sezione 8); resta da confrontare con la Demo TOL.
 - **Specifica di ogni visualizzazione**: quando l'involucro esiste.
 - **Algoritmo del test d'ingresso**: quando ci sono contenuti.
 - **Valori esatti dell'aspetto**: colori, caratteri, spaziature, nella fase dell'involucro.
