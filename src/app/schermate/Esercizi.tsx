@@ -16,7 +16,7 @@ import { allProofs } from "../ripasso/cards";
 import { DRILL_MODES } from "../ripasso/drill";
 import { eligibleGenerators, generatorsOfModule, isWritten, knownModules, lessonCovered, lessonTitle } from "../programma";
 import { open, reviews, today, type PracticeItem, type PracticePlan } from "../state";
-import { knownCheckPlan } from "./checks";
+import { canCheckModule, knownCheckPlan } from "./checks";
 
 type ExerciseTab = "esercizi" | "flashcard" | "dimostrazioni";
 /** La scheda aperta resta quella anche tornando indietro da una serie. */
@@ -184,7 +184,7 @@ function ExerciseChooser() {
               >
                 Inizia
               </button>
-              {chosenModule && (
+              {chosenModule && canCheckModule(chosenModule) && (
                 <button type="button" class="button" onClick={() => open({ kind: "practice", plan: knownCheckPlan(chosenModule), key: `check-${Date.now()}` })}>
                   Lo so già
                 </button>

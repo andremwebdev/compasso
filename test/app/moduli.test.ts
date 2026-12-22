@@ -8,7 +8,7 @@ import { fieldKindOf, gridPreview, previewText } from "../../src/app/risposta/pr
 import { freshSeed } from "../../src/app/risposta/seeds";
 import { renderRichText } from "../../src/app/testo/render";
 import { loadLesson } from "../../src/contenuti";
-import { choiceOptions, exact, generateExercise } from "../../src/esercizi";
+import { choiceOptions, exact, generateExercise, type GeneratorDefinition, type Level } from "../../src/esercizi";
 import { loadedGenerators } from "../../src/generatori";
 import { parseLimitValue } from "../../src/motore/calculus/limit";
 import { degrees, factorial, toLatex } from "../../src/motore/expr";
@@ -18,6 +18,8 @@ import { setToInequalityLatex, setToLatex } from "../../src/motore/sets";
 
 // Tutti i generatori: test/setup.ts carica tutti i moduli prima di ogni file di test.
 const generators = loadedGenerators();
+/** Il livello più basso di un generatore: 1, oppure 2 per i composti. */
+const lowestLevel = (generator: GeneratorDefinition): Level => Math.min(...generator.levels) as Level; // è uno dei suoi livelli
 
 describe("testo ricco", () => {
   it("il Markdown diventa HTML e le formule passano da KaTeX senza essere toccate da Markdown", () => {
@@ -107,7 +109,7 @@ describe("anteprima della risposta", () => {
 
   it("ogni tipo di risposta scritta ha il suo campo, e ogni scelta multipla le sue opzioni", () => {
     for (const generator of generators) {
-      const exercise = generateExercise(generator, 1, 0);
+      const exercise = generateExercise(generator, lowestLevel(generator), 0);
       const { answer } = exercise;
       // Le risposte a scelta (scelta multipla, vero o falso, riordino) non si scrivono: niente campo.
       if (answer.kind === "choice") expect(choiceOptions(exercise), generator.code).not.toBeNull();
@@ -288,7 +290,7 @@ describe("tastiera matematica", () => {
     expect(opened("V3.M03.A01.g1")).toBe("base");
     // Ogni livello di apertura è tra quelli mostrati; «Matrici» solo con le caselle.
     for (const generator of generators) {
-      const answer = generateExercise(generator, 1, 0).answer;
+      const answer = generateExercise(generator, lowestLevel(generator), 0).answer;
       const setup = keyboardFor(answer);
       expect(setup.levels, generator.code).toContain(setup.initial);
       // Le caselle non sono più solo di V3.M02: anche i sistemi di V1.M07 rispondono con un vettore.
@@ -339,13 +341,13 @@ describe("mentre Andrea scrive, l'anteprima non dà per sbagliato un pezzo di ri
     expect(texts).toBeGreaterThan(1500);
   }, 30_000);
 
-  it("le risposte degli altri generatori di disequazioni (V1.M06), un carattere alla volta: intervalli, punti isolati, ℝ e ∅, radici", () => {
+  it("le risposte degli altri generatori di disequazioni (V1.M06) e dei domini composti (V1.M15.A02), un carattere alla volta: intervalli, punti isolati, ℝ e ∅, radici", () => {
     const set = { kind: "set", variable: "x" } as const;
     /** Come typed, con le radici scritte √: 1 - 2√5, (11 + 3√13)/2. */
     const typedRoots = (latex: string): string =>
       typed(latex.replace(/\\frac\{([^{}]*\\sqrt\{\d+\}[^{}]*)\}\{(\d+)\}/g, "($1)/$2")).replace(/\\sqrt\{(\d+)\}/g, "√$1");
     let texts = 0;
-    for (const generator of generators.filter((item) => item.code.startsWith("V1.M06.") && item.code !== "V1.M06.A04.g1")) {
+    for (const generator of generators.filter((item) => (item.code.startsWith("V1.M06.") && item.code !== "V1.M06.A04.g1") || item.code === "V1.M15.A02.g1")) {
       for (const level of generator.levels) {
         for (let seed = 0; seed < 15; seed++) {
           const { answer } = generateExercise(generator, level, seed);

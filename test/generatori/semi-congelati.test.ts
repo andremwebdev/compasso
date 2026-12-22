@@ -825,6 +825,14 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M14.A05.g1", 2, 2, "Un giocatore ha segnato in media $17$ punti nelle sue prime $4$ partite. Nella partita successiva segna $21$ punti. Qual è ora la sua media punti? Scrivi il risultato come numero decimale o come frazione."],
   ["V1.M14.A05.g1", 3, 1, "Un giocatore ha segnato in media $7$ punti nelle sue prime $9$ partite. Si scopre che una partita, in cui aveva segnato $4$ punti, non era valida e si toglie dal conto. Qual è ora la sua media punti? Scrivi il risultato come numero decimale o come frazione."],
   ["V1.M14.A05.g1", 3, 2, "Un giocatore ha segnato in media $7$ punti nelle sue prime $6$ partite. Si scopre che una partita, in cui aveva segnato $5$ punti, non era valida e si toglie dal conto. Qual è ora la sua media punti? Scrivi il risultato come numero decimale o come frazione."],
+  ["V1.M15.A02.g1", 2, 1, "Trova il dominio di $f(x) = \\sqrt{-2x} - \\ln\\left(x + 1\\right)$."],
+  ["V1.M15.A02.g1", 2, 2, "Trova il dominio di $f(x) = \\sqrt{3x + 9} - \\log\\left(-x - 2\\right)$."],
+  ["V1.M15.A02.g1", 3, 1, "Trova il dominio di $f(x) = \\sqrt{6 - x} + \\frac{1}{\\log\\left(x + 2\\right)}$."],
+  ["V1.M15.A02.g1", 3, 2, "Trova il dominio di $f(x) = \\frac{\\sqrt{-x^{2} + x + 6}}{\\ln\\left(3 - x\\right)}$."],
+  ["V1.M15.A02.g1", 4, 1, "Il dominio di $f(x) = \\frac{1}{\\sqrt{3 - \\log_{2}\\left(2 - x\\right)}}$ è:"],
+  ["V1.M15.A02.g1", 4, 2, "Il dominio di $f(x) = \\sqrt{2 - \\log_{2}\\left(-2x - 8\\right)}$ è:"],
+  ["V1.M15.A02.g1", 5, 1, "Trova il dominio di $f(x) = \\sqrt{\\log_{\\frac{1}{3}}\\left(12 - x^{2}\\right) + 1}$."],
+  ["V1.M15.A02.g1", 5, 2, "Trova il dominio di $f(x) = \\frac{\\sqrt{4 - x}}{\\log\\left(x^{2} - 2x\\right)}$."],
 ];
 
 describe("semi congelati", () => {

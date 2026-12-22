@@ -15,6 +15,17 @@ export const CHECK_LEVELS: readonly Level[] = [2, 2, 2, 3, 3];
 /** Risposte giuste che servono per superare il controllo. */
 export const CHECK_PASS = 4;
 
+/**
+ * Vero se il controllo si può proporre: ognuna delle prime abilità del modulo, quelle dei cinque esercizi, ha
+ * un generatore. In un modulo a metà il controllo proverebbe sempre la stessa abilità e segnerebbe
+ * «consolidato» tutte le altre.
+ */
+export function canCheckModule(module: ModuleCode): boolean {
+  const ready = new Set(generatorsOfModule(module).map((generator) => generator.skill));
+  const tested = skillsOfModule(module).slice(0, CHECK_LEVELS.length);
+  return tested.length > 0 && tested.every((skill) => ready.has(skill));
+}
+
 /** La serie del controllo: i generatori del modulo a turno, ai livelli di CHECK_LEVELS. */
 export function knownCheckPlan(module: ModuleCode): PracticePlan {
   const pool = generatorsOfModule(module);

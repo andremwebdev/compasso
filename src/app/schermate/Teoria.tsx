@@ -12,7 +12,7 @@ import { modulesWithLessons, WithModules } from "../caricamento";
 import { allGlossaryItems, glossaryTermCount, type GlossaryItem } from "../lezione/glossary";
 import { generatorsOfModule, groupLevel, isWritten, knownModules, lessonState, lessonTitle } from "../programma";
 import { checks, masteries, open } from "../state";
-import { knownCheckPlan } from "./checks";
+import { canCheckModule, knownCheckPlan } from "./checks";
 
 /** Quante lezioni di un gruppo sono scritte e quante completate. */
 function counts(lessons: readonly { code: string }[]): { total: number; written: number; done: number } {
@@ -86,7 +86,7 @@ export function ModuleView({ code }: { code: ModuleCode }) {
   if (!module) return null;
   const known = knownModules().has(code);
   const lastCheck = [...checks.value].reverse().find((check) => check.module === code);
-  const canCheck = generatorsOfModule(code).length > 0;
+  const canCheck = canCheckModule(code);
   return (
     <section class="section">
       <BackButton label={`Volume ${code.slice(1, 2)}`} fallback={{ kind: "volume", code: code.slice(0, 2) as TrackId }} />

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Gli esercizi composti nelle schermate (docs/COMPOSTI.md, sezioni 5 e 6, punto I2): dopo un errore
 // riconosciuto il passaggio e la lezione dell'abilità; nelle scelte automatiche (Oggi, ripasso misto,
-// «Allenati su questo») il composto entra solo dopo la sua lezione. Nessun composto vero esiste ancora:
+// «Allenati su questo») il composto entra solo dopo la sua lezione. Per non dipendere dai composti veri,
 // qui l'abilità V1.M09.A06 prende il generatore composto di prova, con la lezione V1.M09.L06.
 
 import { h, render, type ComponentChild } from "preact";
@@ -177,14 +177,19 @@ describe("regola di idoneità", () => {
   const eligibleCodes = (): string[] => eligibleGenerators(generatorInfos).map((generator) => generator.code);
 
   it("il composto è idoneo con la lezione completata o con «Lo so già»; gli altri sempre", () => {
-    expect(eligibleCodes()).toHaveLength(generatorInfos.length - 1);
-    expect(eligibleCodes()).not.toContain(COMPOSED);
+    // Fuori tutti i composti: quello di prova e quelli veri di V1.M15.
+    const simple = generatorInfos.filter((generator) => !generator.parts).map((generator) => generator.code);
+    expect(simple).not.toContain(COMPOSED);
+    expect(eligibleCodes()).toEqual(simple);
     // Le lezioni delle abilità che combina non bastano, e nemmeno una lezione cominciata.
     for (const code of ["V1.M09.L05", "V1.M09.L07", "V1.M06.L04"] as const) completeLesson(code);
     lessonProgress.value = { ...lessonProgress.value, [LESSON]: { ...lessonProgress.value["V1.M09.L05"]!, code: LESSON, completed: false, completedAt: null } };
     expect(eligibleCodes()).not.toContain(COMPOSED);
+    // La lezione di un composto apre quel composto, non gli altri.
     completeLesson(LESSON);
-    expect(eligibleCodes()).toEqual(generatorInfos.map((generator) => generator.code));
+    expect([...eligibleCodes()].sort()).toEqual([...simple, COMPOSED].sort());
+    completeLesson("V1.M15.L02");
+    expect([...eligibleCodes()].sort()).toEqual([...simple, COMPOSED, "V1.M15.A02.g1"].sort());
     lessonProgress.value = {};
     checks.value = [{ id: "c", at: new Date().toISOString(), module: "V1.M09", passed: true, skills: [], failed: [] }];
     expect(eligibleCodes()).toContain(COMPOSED);

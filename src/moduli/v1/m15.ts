@@ -4,10 +4,13 @@
 
 import { defineModule } from "../definizione";
 import l01 from "../../contenuti/v1/m15/l01.md";
+import l02 from "../../contenuti/v1/m15/l02.md";
+import a02g1 from "../../generatori/v1/m15/a02-g1";
 
 export default defineModule("V1.M15", {
   lessons: {
     "V1.M15.L01": l01,
+    "V1.M15.L02": l02,
   },
-  generators: [],
+  generators: [a02g1],
 });

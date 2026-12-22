@@ -12,7 +12,7 @@ import type { ModuleCode } from "../../src/codici";
 import { loadedModule } from "../../src/moduli/caricamento";
 import { cardsOfLesson, proofsOfLesson } from "../../src/app/ripasso/cards";
 import { completeTask, isInOrder, moveStep, proofAttempt, shuffledOrder, wrongTask } from "../../src/app/ripasso/drill";
-import { CHECK_LEVELS, CHECK_PASS, checkRecord, knownCheckPlan } from "../../src/app/schermate/checks";
+import { canCheckModule, CHECK_LEVELS, CHECK_PASS, checkRecord, knownCheckPlan } from "../../src/app/schermate/checks";
 import { seriesItems } from "../../src/app/schermate/Esercizi";
 import { findGenerator } from "../../src/generatori";
 import { generateExercise } from "../../src/esercizi";
@@ -119,11 +119,14 @@ describe("serie di esercizi e «Lo so già»", () => {
     expect(failed).toMatchObject({ passed: false, skills: ["V1.M06.A04"], failed: ["V1.M06.A04"] });
   });
 
-  it("«Lo so già» di V1.M15, in costruzione, usa solo i generatori che ci sono (nessuno: nessun esercizio)", () => {
-    const plan = knownCheckPlan("V1.M15");
-    const generators = loadedModule("V1.M15")?.generators.map((g) => g.code) ?? [];
-    expect(plan.items.length).toBe(generators.length === 0 ? 0 : CHECK_LEVELS.length);
-    for (const item of plan.items) expect(generators).toContain(item.generator);
+  it("«Lo so già» si propone solo quando le prime cinque abilità hanno un generatore: non per V1.M15 in costruzione", () => {
+    const withGenerator = new Set((loadedModule("V1.M15")?.generators ?? []).map((g) => g.skill));
+    expect(withGenerator.size).toBeGreaterThan(0);
+    expect(canCheckModule("V1.M15")).toBe(skillsOfModule("V1.M15").slice(0, CHECK_LEVELS.length).every((skill) => withGenerator.has(skill)));
+    for (const module of (findVolume("V1")?.modules ?? []).filter((m) => m.code !== "V1.M15")) expect(canCheckModule(module.code as ModuleCode), module.code).toBe(true);
+    // Un modulo di cui esiste un solo generatore (V2.M06.A03) e uno senza generatori.
+    expect(canCheckModule("V2.M06")).toBe(false);
+    expect(canCheckModule("V3.M01")).toBe(false);
   });
 
   it("«Lo so già» di ogni modulo completo del Volume 1 usa i generatori del modulo, e i loro esercizi si generano", () => {
