@@ -160,7 +160,7 @@ function remainderParts(terms: readonly Term[], a: number, condition: string, mi
       (s, after) => {
         const values = toLatex(linearCombination(terms.flatMap(({ deg, m, q }): (readonly [number, Expr | null])[] => [[m * s.a ** deg, k], [q * s.a ** deg, null]])));
         const total = toLatex(kl(after.u, after.v));
-        return `**Il conto.**${a < 0 ? " Le potenze pari di un numero negativo sono positive, quelle dispari negative." : ""}\n\n$$P(${a}) = ${substitution(terms, s.a)}$$\n\n$$P(${a}) = ${values}${values === total ? "" : ` = ${total}`}$$`;
+        return `**Il conto.**${a < 0 ? " Le potenze pari di un numero negativo sono positive, quelle dispari negative." : ""} $P(${a})$ vale\n\n$$${substitution(terms, s.a)}$$\n\ncioè\n\n$$${values}${values === total ? "" : ` = ${total}`}$$`;
       },
       a < 0
         ? [

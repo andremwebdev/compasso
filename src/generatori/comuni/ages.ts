@@ -124,6 +124,9 @@ export function knowledgeOf(pairs: readonly (readonly [number, number])[]): Know
 export const years = (n: number): string => `$${Math.abs(n)}$ anni`;
 /** «oggi», «tra $3$ anni», «$3$ anni fa». */
 export const moment = (when: number): string => (when === 0 ? "oggi" : when > 0 ? `tra ${years(when)}` : `${years(when)} fa`);
+const WORDS = ["", "un", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette", "diciotto", "diciannove", "venti"] as const;
+/** Il momento all'inizio di una frase: «Otto anni fa» in lettere, perché «la somma è 55. 8 anni fa…» si legge 55,8. */
+export const startMoment = (when: number): string => upper(when < 0 ? `${WORDS[-when]} anni fa` : moment(when));
 const has = (when: number): string => (when === 0 ? "ha" : when > 0 ? "avrà" : "aveva");
 const is = (when: number): string => (when === 0 ? "è" : when > 0 ? "sarà" : "era");
 export const upper = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -133,13 +136,13 @@ export function factText(fact: AgeFact, { A, B, C }: People): string {
   const name = { A, B, C };
   switch (fact.kind) {
     case "sum":
-      return `${upper(moment(fact.when))} la somma delle età di ${A} e di ${B} ${is(fact.when)} $${fact.total}$`;
+      return `${startMoment(fact.when)} la somma delle età di ${A} e di ${B} ${is(fact.when)} $${fact.total}$`;
     case "diff":
       if (fact.birth) return `Alla nascita di ${B}, ${A} aveva ${years(fact.d)}`;
       if (fact.until !== undefined) return `Quando ${A} avrà ${years(fact.until)}, ${B} ne avrà $${fact.until - fact.d}$`;
-      return fact.when === 0 ? `${A} ha ${years(fact.d)} più di ${B}` : fact.when > 0 ? `${upper(moment(fact.when))} ${B} avrà ${years(fact.d)} meno di ${A}` : `${upper(moment(fact.when))} ${A} aveva ${years(fact.d)} più di ${B}`;
+      return fact.when === 0 ? `${A} ha ${years(fact.d)} più di ${B}` : fact.when > 0 ? `${startMoment(fact.when)} ${B} avrà ${years(fact.d)} meno di ${A}` : `${startMoment(fact.when)} ${A} aveva ${years(fact.d)} più di ${B}`;
     case "ratio":
-      return `${upper(moment(fact.when))} ${A} ${has(fact.when)} ${multiple(fact.k)} degli anni di ${B}`;
+      return `${startMoment(fact.when)} ${A} ${has(fact.when)} ${multiple(fact.k)} degli anni di ${B}`;
     case "sumTimes":
       return `La somma delle due età è ${multiple(fact.k)} degli anni di ${B}`;
     case "sumWith":
@@ -162,7 +165,7 @@ export function factText(fact: AgeFact, { A, B, C }: People): string {
 /** Le due frasi una dopo l'altra: «Oggi Marco ha il quadruplo degli anni di Luca; tra 2 anni ne avrà il triplo.» */
 export function factsText([first, second]: readonly [AgeFact, AgeFact], people: People): string {
   if (first.kind === "ratio" && second.kind === "ratio") return `${factText(first, people)}; ${moment(second.when)} ne ${has(second.when)} ${multiple(second.k)}.`;
-  if (first.kind === "sum" && second.kind === "sum") return `${factText(first, people)}. ${upper(moment(second.when))} la somma ${is(second.when)} $${second.total}$.`;
+  if (first.kind === "sum" && second.kind === "sum") return `${factText(first, people)}. ${startMoment(second.when)} la somma ${is(second.when)} $${second.total}$.`;
   return `${factText(first, people)}. ${factText(second, people)}.`;
 }
 

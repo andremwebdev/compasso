@@ -25,7 +25,7 @@ import type { ErrorCode } from "../../../errori";
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import {
-  drawAgePair, drawFacts, drawPeople, factEquation, factHolds, factsText, knowledgeOf, lineLatex, moment, multiple, possibleAges, upper, usesThird,
+  drawAgePair, drawFacts, drawPeople, factEquation, factHolds, factsText, knowledgeOf, lineLatex, moment, multiple, possibleAges, startMoment, upper, usesThird,
   type AgeCombo, type AgeFact, type Deducible, type Knowledge, type People, type Who, years,
 } from "../../comuni/ages";
 import type { ChainPart, Composite, Slip } from "../../comuni/composti";
@@ -829,7 +829,7 @@ function buildModel(level: Level, rng: Rng_): { readonly model: Model; readonly 
 function ageQuestion({ who, when }: AgeAsk, people: People, level: Level): string {
   const name = people[who];
   const verb = when === 0 ? "ha" : when > 0 ? "avrà" : "aveva";
-  return level === 4 ? `${upper(moment(when))} ${name} ${verb}, in anni:` : `Quanti anni ${verb} ${name} ${moment(when)}? ${ONLY_NUMBER}`;
+  return level === 4 ? `${startMoment(when)} ${name} ${verb}, in anni:` : `Quanti anni ${verb} ${name} ${moment(when)}? ${ONLY_NUMBER}`;
 }
 
 function promptOf(level: Level, model: Exclude<Model, { form: "verdict" }>): string {
@@ -885,7 +885,7 @@ function promptOf(level: Level, model: Exclude<Model, { form: "verdict" }>): str
     }
     case "product": {
       const { people: { A, B }, b, d, t, ask } = model;
-      return `${A} ha ${years(d)} più di ${B}. ${upper(moment(t))} il prodotto delle loro età ${t === 0 ? "è" : t > 0 ? "sarà" : "era"} $${(b + t) * (b + d + t)}$. ${ageQuestion(ask, model.people, level)}`;
+      return `${A} ha ${years(d)} più di ${B}. ${startMoment(t)} il prodotto delle loro età ${t === 0 ? "è" : t > 0 ? "sarà" : "era"} $${(b + t) * (b + d + t)}$. ${ageQuestion(ask, model.people, level)}`;
     }
     case "path":
       return `Un prato rettangolare ha i lati di $${model.p}$ m e $${model.q}$ m. Tutto intorno c'è un vialetto di larghezza costante; prato e vialetto insieme occupano $${(model.p + 2 * model.x) * (model.q + 2 * model.x)}$ m². ${model.ask === 0 ? "Quanto è largo il vialetto, in metri?" : "Quanto misura il lato più lungo del rettangolo esterno, in metri?"} ${ONLY_NUMBER}`;
