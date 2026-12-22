@@ -8,6 +8,11 @@
 // Livello 2: |A| = |B|; |A| = B con una candidata da scartare; |A| + c = d da isolare.
 // Livello 3: |A| = k con A di secondo grado; |A| = B con A di secondo grado; |A| + c = d con d − c < 0
 //            (impossibile); |A| = B con tutte e due le candidate da scartare.
+// Livello 4 «TOL», tre forme in cui le soluzioni possono essere infinite o sparire:
+//   - |x − p| = c − |x − q|: con c uguale alla distanza tra p e q è vera in tutto l'intervallo, con c più
+//     grande ha due soluzioni, con c più piccolo nessuna;
+//   - |A| = A oppure |A| = −A (anche come √(A²) = A, o con un termine spostato): una semiretta;
+//   - (x − a)² + b|x − a| + c = 0: di secondo grado in t = |x − a|, con un valore di t negativo.
 //
 // Errori tipici, rifatti sui numeri:
 //   ALG.VALORE_ASSOLUTO_CASO      risolve solo A = R (dimentica A = −R);
@@ -17,16 +22,22 @@
 //   CALC.SEGNO_TRASPORTO          il numero di A (o quello accanto al valore assoluto) passa senza cambiare segno;
 //   ALG.RADICE_DEL_QUADRATO       in |x² − a| = k, da x² = t prende solo la soluzione positiva;
 //   ALG.FORMULA_RISOLUTIVA        con A di secondo grado, nelle due equazioni usa b al posto di −b.
+// Solo al livello 4:
+//   ALG.ZERO_PER_X                le x si cancellano, e scambia «vera per ogni x del caso» con «impossibile»;
+//   ALG.INCOGNITA_AUSILIARIA      dà i valori di t = |x − a| come soluzioni;
+//   DISEQ.VERSO_NON_INVERTITO     da 3 − x ≥ 0 scrive x ≥ 3;
+//   DISEQ.ESTREMI                 toglie dalla semiretta il punto in cui A = 0.
 
-import { defineGenerator, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { upolyToExpr } from "../../../motore/algebra/expand";
 import { upAdd, upMul, upoly, upScale, upSub, type UPoly } from "../../../motore/algebra/upoly";
-import { abs, add, mul, num, sub, toLatex, type Expr } from "../../../motore/expr";
+import { abs, add, mul, neg, num, pow, sqrt, sub, sym, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
-import { cleanSurds, pointSet, sameSet, satisfies, solutionsFromCandidates, step, surdLatex } from "../../comuni/equations";
+import { closed, setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { allReals, cleanSurds, emptySet, pointSet, sameSet, satisfies, solutionsFromCandidates, step, surdLatex, xMinus } from "../../comuni/equations";
+import { inSet, rayOf } from "../../comuni/inequalities";
 import { distinctWrongSets } from "../../comuni/wrong";
 
 const CODE = "V1.M05.A07.g1";
@@ -325,6 +336,284 @@ function draftOf(model: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type TolModel =
+  /** |x − p| + |x − q| = c; con `moved` il secondo valore assoluto sta a destra. */
+  | { readonly kind: "distances"; readonly p: number; readonly q: number; readonly c: number; readonly moved: boolean }
+  /** |A| = side·A con A = m(x − z). `look`: com'è scritta. */
+  | { readonly kind: "self"; readonly m: number; readonly z: number; readonly side: 1 | -1; readonly look: "plain" | "moved" | "root" }
+  /** |m(x − z)| = |m(z − x)|, a volte con il numero |m| fuori dalle barre: vera per ogni x. */
+  | { readonly kind: "same"; readonly m: number; readonly z: number; readonly outside: boolean }
+  /** t² − (t1 + t2)t + t1·t2 = 0 con t = |x − a|, t1 > 0 > t2. */
+  | { readonly kind: "square"; readonly a: number; readonly t1: number; readonly t2: number };
+
+type TolShape = "segment" | "farther" | "closer" | "self" | "same" | "square";
+
+function drawLevel4(rng: Rng_, shape: TolShape): TolModel {
+  switch (shape) {
+    case "segment":
+    case "farther":
+    case "closer": {
+      const p = rng.int(-6, 6);
+      const q = rng.pick([0, rng.int(-6, 6)]);
+      const distance = Math.abs(p - q);
+      const c = shape === "segment" ? distance : shape === "farther" ? distance + rng.int(1, 6) : distance - rng.int(1, 5);
+      return { kind: "distances", p, q, c, moved: rng.bool(0.6) };
+    }
+    case "self": {
+      const look = rng.pick(["plain", "plain", "moved", "root"] as const);
+      const m = look === "plain" ? rng.pick([1, 2, 3, -1, -1, -2]) : look === "moved" ? rng.pick([1, -1]) : 1;
+      return { kind: "self", m, z: rng.intExcept(-9, 9), side: rng.sign(), look };
+    }
+    case "same": {
+      const m = rng.pick([1, 2, 3, -1, -2]);
+      return { kind: "same", m, z: rng.intExcept(-9, 9), outside: Math.abs(m) > 1 && rng.bool() };
+    }
+    case "square":
+      return { kind: "square", a: rng.pick([0, 0, rng.int(-5, 5)]), t1: rng.int(1, 7), t2: -rng.int(1, 7) };
+  }
+}
+
+function tolClean(model: TolModel): boolean {
+  if (model.kind === "distances") return model.p !== model.q && model.c > 0;
+  return model.kind !== "square" || (model.t1 !== -model.t2 && model.t1 + model.t2 !== 0);
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const shape = rng.pick(["segment", "segment", "segment", "farther", "farther", "closer", "closer", "self", "self", "self", "same", "same", "square", "square", "square"] as const);
+  for (;;) {
+    const model = drawLevel4(rng, shape);
+    if (tolClean(model) && tolWrongs(model).length >= TOL_WRONG) return model;
+  }
+}
+
+const S = (n: number, d = 1): Surd => Surd.from(Rational.of(n, d));
+const inOrder = ({ p, q }: { readonly p: number; readonly q: number }): [number, number] => [Math.min(p, q), Math.max(p, q)];
+
+function tolCorrect(model: TolModel): RealSet {
+  switch (model.kind) {
+    case "distances": {
+      const { p, q, c } = model;
+      const [low, high] = inOrder(model);
+      if (c === high - low) return closed(low, high);
+      return c > high - low ? pointSet([S(p + q - c, 2), S(p + q + c, 2)]) : emptySet;
+    }
+    case "self":
+      // side·A ≥ 0, cioè side·m·(x − z) ≥ 0.
+      return rayOf(model.side * model.m > 0 ? ">=" : "<=", model.z);
+    case "same":
+      return allReals;
+    case "square":
+      return pointSet([S(model.a - model.t1), S(model.a + model.t1)]);
+  }
+}
+
+function tolWrongs(model: TolModel): ExpectedWrong<SolutionSet>[] {
+  const correct = tolCorrect(model);
+  const wrong = (error: ExpectedWrong<SolutionSet>["error"], value: SolutionSet): ExpectedWrong<SolutionSet> => ({ error, value });
+  switch (model.kind) {
+    case "distances": {
+      const { p, q, c } = model;
+      const [low, high] = inOrder(model);
+      const [left, right] = [S(p + q - c, 2), S(p + q + c, 2)];
+      if (c === high - low) {
+        return distinctWrongSets(correct, [
+          // Guardati solo i casi esterni, o solo quello con le barre tolte.
+          wrong("ALG.VALORE_ASSOLUTO_CASO", pointSet([left, right])),
+          wrong("ALG.ZERO_PER_X", emptySet),
+          // L'uguaglianza vera nel caso centrale presa per vera dappertutto.
+          wrong("COND.SOLUZIONI_ESTRANEE", allReals),
+          wrong("ALG.VALORE_ASSOLUTO_CASO", pointSet([right])),
+        ]);
+      }
+      const moved = wrong("CALC.SEGNO_TRASPORTO", pointSet([left.neg(), right.neg()]));
+      return c > high - low
+        ? distinctWrongSets(correct, [
+            wrong("ALG.VALORE_ASSOLUTO_CASO", pointSet([right])),
+            // Nel caso centrale le x si cancellano: letto come «sempre vera», oppure come «tutta l'equazione è impossibile».
+            wrong("ALG.ZERO_PER_X", closed(low, high)),
+            wrong("ALG.ZERO_PER_X", emptySet),
+            moved,
+            wrong("ALG.VALORE_ASSOLUTO_CASO", pointSet([left])),
+          ])
+        : distinctWrongSets(correct, [
+            wrong("COND.SOLUZIONI_ESTRANEE", pointSet([left, right])),
+            wrong("ALG.ZERO_PER_X", closed(low, high)),
+            wrong("ALG.VALORE_ASSOLUTO_CASO", pointSet([right])),
+            moved,
+            wrong("ALG.VALORE_ASSOLUTO_CASO", pointSet([left])),
+          ]);
+    }
+    case "self": {
+      const { m, z, side, look } = model;
+      const ray = side * m > 0 ? (">=" as const) : ("<=" as const);
+      return distinctWrongSets(correct, [
+        // Tolte le barre resta A = A, vera per ogni x (con la radice: √(A²) = A).
+        wrong(look === "root" ? "ALG.RADICE_DEL_QUADRATO" : "COND.SOLUZIONI_ESTRANEE", allReals),
+        m < 0 ? wrong("DISEQ.VERSO_NON_INVERTITO", rayOf(ray === ">=" ? "<=" : ">=", z)) : null,
+        wrong("ALG.VALORE_ASSOLUTO_CASO", pointSet([S(z)])),
+        // −A «è negativo», quindi impossibile; oppure 0·x = 0 letto come impossibile.
+        wrong(side < 0 && look !== "root" ? "ALG.VALORE_ASSOLUTO_NEGATIVO" : "ALG.ZERO_PER_X", emptySet),
+        wrong("DISEQ.ESTREMI", rayOf(ray === ">=" ? ">" : "<", z)),
+      ]);
+    }
+    case "same":
+      return distinctWrongSets(correct, [
+        // Risolta solo A = B; l'altra, A = −B, diventa 0·x = 0 e vale sempre.
+        wrong("ALG.VALORE_ASSOLUTO_CASO", pointSet([S(model.z)])),
+        wrong("ALG.ZERO_PER_X", emptySet),
+        // Le barre tolte solo dove l'espressione è positiva (o solo dove è negativa).
+        wrong("ALG.VALORE_ASSOLUTO_CASO", rayOf(">=", model.z)),
+        wrong("ALG.VALORE_ASSOLUTO_CASO", rayOf("<=", model.z)),
+      ]);
+    case "square": {
+      const { a, t1, t2 } = model;
+      return distinctWrongSets(correct, [
+        wrong("ALG.VALORE_ASSOLUTO_NEGATIVO", pointSet([S(a - t1), S(a + t1), S(a - t2), S(a + t2)])),
+        wrong("ALG.INCOGNITA_AUSILIARIA", pointSet([S(t1), S(t2)])),
+        wrong("ALG.VALORE_ASSOLUTO_CASO", pointSet([S(a + t1)])),
+        wrong("ALG.FORMULA_RISOLUTIVA", pointSet([S(a - t2), S(a + t2)])),
+      ]);
+    }
+  }
+}
+
+/** m(x − z) scritto a mano: 2x − 6, oppure 6 − 2x se il coefficiente è negativo e il numero positivo. */
+function linear(m: number, z: number): Expr {
+  const p = upoly(-m * z, m);
+  const written = poly(p);
+  return m < 0 && -m * z > 0 && written.kind === "add" ? add(...[...written.terms].reverse()) : written;
+}
+
+const x = sym("x");
+const distance = (r: number): Expr => abs(xMinus(r));
+
+function tolSides(model: TolModel): { readonly left: Expr; readonly right: Expr } {
+  switch (model.kind) {
+    case "distances": {
+      const { p, q, c, moved } = model;
+      return moved ? { left: distance(p), right: add(num(c), neg(distance(q))) } : { left: add(distance(p), distance(q)), right: num(c) };
+    }
+    case "self": {
+      const { m, z, side, look } = model;
+      if (look === "root") return { left: sqrt(poly(upMul(lin(z), lin(z)))), right: linear(side, z) };
+      // |A| = A con il numero portato a sinistra: |x − 3| + 3 = x.
+      if (look === "moved") return { left: add(abs(linear(m, z)), num(side * m * z)), right: side * m > 0 ? x : neg(x) };
+      return { left: abs(linear(m, z)), right: linear(side * m, z) };
+    }
+    case "same": {
+      const { m, z, outside } = model;
+      const right = outside ? mul(Math.abs(m), abs(linear(-Math.sign(m), z))) : abs(linear(-m, z));
+      return { left: abs(linear(m, z)), right };
+    }
+    case "square": {
+      const { a, t1, t2 } = model;
+      const b = -(t1 + t2);
+      const bars = Math.abs(b) === 1 ? distance(a) : mul(Math.abs(b), distance(a));
+      return { left: add(pow(xMinus(a), 2), b < 0 ? neg(bars) : bars, num(t1 * t2)), right: num(0) };
+    }
+  }
+}
+
+function tolSteps(model: TolModel): SolutionStep[] {
+  const final = `S = ${setToLatex(tolCorrect(model))}`;
+  switch (model.kind) {
+    case "distances": {
+      const { p, q, c, moved } = model;
+      const [low, high] = inOrder(model);
+      const d = high - low;
+      const [left, right] = [S(p + q - c, 2), S(p + q + c, 2)];
+      const verdict = (good: boolean): string => (good ? "va bene" : "non sta in questo caso, si scarta");
+      const start = moved ? `Porta i valori assoluti dalla stessa parte: $${toLatex(add(distance(p), distance(q)))} = ${c}$. ` : "";
+      const middle =
+        c === d
+          ? `le $x$ si cancellano e resta $${d} = ${c}$, vera: vanno bene **tutti** i numeri di questo caso.`
+          : `le $x$ si cancellano e resta $${d} = ${c}$, falsa: nessuna soluzione in questo caso.`;
+      const twice = (r: Surd, sign: string): string => `${sign}2x ${p + q === 0 ? "" : `${(sign === "-" ? p + q : -(p + q)) < 0 ? "-" : "+"} ${Math.abs(p + q)} `}= ${c} \\quad\\Longrightarrow\\quad x = ${surdLatex(r)}`;
+      return [
+        step(`**Passo 1.** ${start}Le espressioni dentro le barre cambiano segno in $${low}$ e in $${high}$: i casi sono tre.`),
+        step(`**Passo 2.** Per $x \\le ${low}$ sono tutte e due negative o nulle, e cambiano segno. $x = ${surdLatex(left)}$ ${verdict(left.cmp(S(low)) <= 0)}.`, twice(left, "-")),
+        step(`**Passo 3.** Per $${low} \\le x \\le ${high}$ hanno segno diverso: ${middle}`, `${low === 0 ? "x" : `\\left(${toLatex(xMinus(low))}\\right)`} - ${high === 0 ? "x" : `\\left(${toLatex(xMinus(high))}\\right)`} = ${c}`),
+        step(`**Passo 4.** Per $x \\ge ${high}$ le barre si tolgono e basta. $x = ${surdLatex(right)}$ ${verdict(right.cmp(S(high)) >= 0)}.`, twice(right, "")),
+        step(
+          `**Passo 5.** Si uniscono i tre casi. Si vede anche sulla retta: $${toLatex(distance(low))}$ è la distanza tra $x$ e $${low}$, e la somma delle distanze da $${low}$ e da $${high}$ vale $${d}$ per i numeri in mezzo e di più per quelli fuori.`,
+          final,
+        ),
+      ];
+    }
+    case "self": {
+      const { m, z, side, look } = model;
+      const A = toLatex(linear(m, z));
+      const minus = toLatex(linear(-m, z));
+      const first =
+        look === "root"
+          ? `**Passo 1.** Sotto la radice c'è un quadrato, e $\\sqrt{A^2} = |A|$: è $|${A}| = ${side > 0 ? A : minus}$.`
+          : look === "moved"
+            ? `**Passo 1.** Isola il valore assoluto: $|${A}| = ${side > 0 ? A : minus}$.`
+            : `**Passo 1.** Il secondo membro è $${side > 0 ? "A" : "-A"}$, con $A = ${A}$ l'espressione dentro le barre.`;
+      const needed = side > 0 ? "\\ge" : "\\le";
+      return [
+        step(first),
+        step(`**Passo 2.** Per definizione $|A| = A$ quando $A \\ge 0$ e $|A| = -A$ quando $A \\le 0$. Quindi l'uguaglianza vale per **tutti** i numeri con $${A} ${needed} 0$, e solo per quelli.`),
+        step(
+          `**Passo 3.** Risolvi $${A} ${needed} 0$${m < 0 ? ": dividendo per un numero negativo il verso si inverte" : ""}. In $x = ${z}$ i due membri valgono zero: va compreso.`,
+          `x ${side * m > 0 ? "\\ge" : "\\le"} ${z} \\qquad ${final}`,
+        ),
+      ];
+    }
+    case "same": {
+      const { m, z, outside } = model;
+      const [A, B] = [toLatex(linear(m, z)), toLatex(linear(-m, z))];
+      return [
+        step(
+          outside
+            ? `**Passo 1.** Porta il numero $${Math.abs(m)}$ dentro le barre: è positivo, quindi $${toLatex(tolSides(model).right)} = |${B}|$. L'equazione è $|${A}| = |${B}|$, del tipo $|A| = |B|$: $A = B$ oppure $A = -B$.`
+            : "**Passo 1.** È del tipo $|A| = |B|$: $A = B$ oppure $A = -B$.",
+        ),
+        step(`**Passo 2.** $${A} = ${B}$ dà solo $x = ${z}$. Ma $${B}$ è proprio l'opposto di $${A}$, quindi la seconda equazione è sempre vera.`, `${A} = -\\left(${B}\\right) \\quad\\Longrightarrow\\quad 0 \\cdot x = 0`),
+        step("**Passo 3.** Due espressioni opposte hanno lo stesso valore assoluto per ogni $x$: ogni numero reale è una soluzione.", final),
+      ];
+    }
+    case "square": {
+      const { a, t1, t2 } = model;
+      const inside = toLatex(xMinus(a));
+      return [
+        step(`**Passo 1.** $${a === 0 ? "x^2" : `\\left(${inside}\\right)^2`} = |${inside}|^2$: con $t = |${inside}|$ l'equazione è di secondo grado in $t$.`, `${toLatex(upolyToExpr(upoly(t1 * t2, -(t1 + t2), 1), "t"))} = 0`),
+        step(`**Passo 2.** Le soluzioni in $t$ hanno somma $${t1 + t2}$ e prodotto $${t1 * t2}$: $t = ${t1}$ e $t = ${t2}$. Un valore assoluto non è mai negativo: $|${inside}| = ${t2}$ è impossibile.`),
+        step(`**Passo 3.** Resta $|${inside}| = ${t1}$, cioè $${inside} = ${t1}$ oppure $${inside} = ${-t1}$.`, final),
+      ];
+    }
+  }
+}
+
+const TOL_HINTS: Readonly<Record<TolModel["kind"], readonly [string, string]>> = {
+  distances: ["In quali numeri le due espressioni dentro le barre cambiano segno? Quanti casi ci sono?", "Studia i casi uno alla volta. Se le $x$ si cancellano, guarda se l'uguaglianza che resta è vera o falsa: vale solo dentro quel caso."],
+  self: ["Confronta il secondo membro con l'espressione dentro le barre: è uguale o opposta?", "Quando vale $|A| = A$? E quando $|A| = -A$? Usa la definizione di valore assoluto."],
+  same: ["Confronta le espressioni dentro le due barre: che cosa cambia dall'una all'altra?", "Due numeri uguali oppure opposti hanno lo stesso valore assoluto. Risolvi tutti e due i casi e guarda che cosa resta quando le $x$ si cancellano."],
+  square: ["Il quadrato di un numero è uguale al quadrato del suo valore assoluto: quale sostituzione conviene?", "Chiama $t$ il valore assoluto e risolvi in $t$. Poi torna alla $x$: tutti i valori di $t$ sono possibili?"],
+};
+
+function tolDraft(model: TolModel): ExerciseDraft {
+  const { left, right } = tolSides(model);
+  return {
+    prompt: `L'insieme delle soluzioni di $${toLatex(left)} = ${toLatex(right)}$ è:`,
+    answer: { kind: "set", variable: "x", correct: tolCorrect(model), wrong: tolWrongs(model) },
+    steps: tolSteps(model),
+    hints: TOL_HINTS[model.kind],
+  };
+}
+
+/** L'equazione del testo provata a passi di un quarto tra −30 e 30: tra due punti in cui cambia andamento è lineare (o di secondo grado con zeri interi). */
+function verifyTol(exercise: Exercise, model: TolModel): boolean {
+  const { answer } = exercise;
+  if (answer.kind !== "set" || answer.correct.kind !== "realset") return false;
+  const set = answer.correct;
+  const { left, right } = tolSides(model);
+  for (let i = -120; i <= 120; i++) if (satisfies(left, right, S(i, 4)) !== inSet(set, S(i, 4))) return false;
+  return true;
+}
+
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 export default defineGenerator({
@@ -332,11 +621,12 @@ export default defineGenerator({
   skill: "V1.M05.A07",
   lesson: "V1.M05.L07",
   title: "Equazioni con il valore assoluto",
-  levels: [1, 2, 3],
-  errors: ["ALG.VALORE_ASSOLUTO_CASO", "ALG.VALORE_ASSOLUTO_NEGATIVO", "COND.SOLUZIONI_ESTRANEE", "CALC.MENO_PARENTESI", "CALC.SEGNO_TRASPORTO", "ALG.RADICE_DEL_QUADRATO", "ALG.FORMULA_RISOLUTIVA"],
+  levels: [1, 2, 3, 4],
+  errors: ["ALG.VALORE_ASSOLUTO_CASO", "ALG.VALORE_ASSOLUTO_NEGATIVO", "COND.SOLUZIONI_ESTRANEE", "CALC.MENO_PARENTESI", "CALC.SEGNO_TRASPORTO", "ALG.RADICE_DEL_QUADRATO", "ALG.FORMULA_RISOLUTIVA", "ALG.ZERO_PER_X", "ALG.INCOGNITA_AUSILIARIA", "DISEQ.VERSO_NON_INVERTITO", "DISEQ.ESTREMI"],
   limits: { maxInteger: 40, maxDenominator: 12 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify: (exercise) => {
+    if (exercise.level === 4) return verifyTol(exercise, buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)));
     const { answer } = exercise;
     if (answer.kind !== "set" || answer.correct.kind !== "realset") return false;
     const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));

@@ -8,6 +8,11 @@
 // Livello 2: una differenza di frazioni con denominatori x − p e m(x − p), oppure
 //            x/(x − p) + B/(x − q) = C/((x − p)(x − q)) con una soluzione da scartare.
 // Livello 3: la stessa forma con tutte e due le soluzioni da scartare (impossibile) o tutte e due buone.
+// Livello 4 «TOL», tre forme in cui la condizione di esistenza decide la risposta:
+//   - (x + a)/(x − p) = m + b/(x − p): tolto il denominatore può restare 0·x = 0 (vale per ogni x ≠ p), 0·x = e
+//     (impossibile), proprio x = p (impossibile) oppure una soluzione buona;
+//   - N/D = 0: gli zeri di N che annullano anche D si scartano, uno solo oppure tutti;
+//   - (x² + ux + v)/(x − p) = mx + n: la frazione si semplifica, ma x = p resta escluso.
 //
 // Errori tipici, rifatti sui numeri:
 //   COND.DENOMINATORE               tiene le soluzioni che annullano un denominatore (tutte, o una sola delle escluse);
@@ -16,17 +21,21 @@
 //   CALC.SEGNO_TRASPORTO            un termine passa all'altro membro senza cambiare segno;
 //   ALG.COEFFICIENTE_INVERTITO      da ax = b scrive x = a/b;
 //   ALG.FORMULA_RISOLUTIVA          nell'equazione intera di secondo grado usa b al posto di −b.
+// Solo al livello 4:
+//   ALG.ZERO_PER_X                  da 0·x = e scrive x = e, oppure scambia «impossibile» e «ogni x»;
+//   ALG.SEGNI_FATTORI               il fattore x − q della scomposizione scritto x + q.
 
-import { defineGenerator, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { upolyToExpr } from "../../../motore/algebra/expand";
 import { upAdd, upMul, upoly, upScale, upSub, type UPoly } from "../../../motore/algebra/upoly";
 import { add, div, mul, neg, num, sym, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
-import { cleanSurds, pointSet, sameSet, satisfies, solutionsFromCandidates, step, surdLatex } from "../../comuni/equations";
-import { distinctWrongSets } from "../../comuni/wrong";
+import { realSet, greaterThan, lessThan, setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { allReals, cleanSurds, emptySet, pointSet, sameSet, satisfies, solutionsFromCandidates, step, surdLatex, monomial } from "../../comuni/equations";
+import { inSet } from "../../comuni/inequalities";
+import { distinctWrongSets, type WrongCandidate } from "../../comuni/wrong";
 
 const CODE = "V1.M05.A05.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -354,6 +363,267 @@ function draftOf(model: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+/** `none`: tra le sbagliate c'è ∅ (così «impossibile» non è giusta ogni volta che compare). */
+type TolModel =
+  /** (x + a)/(x − p) = m + b/(x − p). */
+  | { readonly kind: "collapse"; readonly a: number; readonly p: number; readonly m: number; readonly b: number }
+  /** (x − r1)(x − r2)/D = 0, dove D si annulla negli zeri `den` (tra cui r1, o tutti e due). */
+  | { readonly kind: "zero"; readonly r1: number; readonly r2: number; readonly den: readonly number[]; readonly none?: boolean }
+  /** (x − p)(x − q)/(x − p) = mx + n. */
+  | { readonly kind: "cancel"; readonly p: number; readonly q: number; readonly m: number; readonly n: number; readonly none?: boolean };
+
+type TolShape = "identity" | "impossible" | "excluded" | "regular" | "oneZero" | "bothZeros" | "cancelGood" | "cancelExcluded";
+
+function drawLevel4(rng: Rng_, shape: TolShape): TolModel | null {
+  switch (shape) {
+    case "identity":
+    case "impossible": {
+      const p = rng.pick(RANGE);
+      const b = rng.intExcept(-12, 12);
+      return { kind: "collapse", a: shape === "identity" ? b - p : rng.intExcept(-9, 9, [0, b - p]), p, m: 1, b };
+    }
+    case "excluded": {
+      const p = rng.pick(RANGE);
+      const b = rng.intExcept(-9, 9);
+      return { kind: "collapse", a: b - p, p, m: rng.pick([2, 3, 4, -1, -2]), b };
+    }
+    case "regular": {
+      const [p, solution] = rng.sample(RANGE, 2) as [number, number];
+      const [m, b] = [rng.pick([2, 3, 4, -1, -2]), rng.intExcept(-9, 9)];
+      return { kind: "collapse", a: m * (solution - p) + b - solution, p, m, b };
+    }
+    case "oneZero": {
+      const [r1, r2] = rng.sample(RANGE, 2) as [number, number];
+      return { kind: "zero", r1, r2, den: [r1, rng.pick([0, -r1, rng.pick(RANGE)])], none: rng.bool() };
+    }
+    case "bothZeros": {
+      const [r1, r2] = rng.sample(RANGE, 2) as [number, number];
+      return { kind: "zero", r1, r2, den: [0, r1, r2] };
+    }
+    case "cancelGood":
+    case "cancelExcluded": {
+      const [p, q, other] = rng.sample(RANGE, 3) as [number, number, number];
+      const solution = shape === "cancelGood" ? other : p;
+      const m = rng.pick([0, 2, 3, -1, -2]);
+      return { kind: "cancel", p, q, m, n: solution - q - m * solution, none: shape === "cancelGood" && rng.bool() };
+    }
+  }
+}
+
+/** I conti del testo restano piccoli e le condizioni non si confondono tra loro. */
+function tolClean(model: TolModel): boolean {
+  switch (model.kind) {
+    case "collapse":
+      return model.a !== 0 && Math.abs(model.a) <= 15;
+    case "zero":
+      return model.r1 !== -model.r2 && new Set(model.den).size === model.den.length && (model.den.length === 3 || !model.den.includes(model.r2));
+    case "cancel":
+      return Math.abs(model.n) <= 20 && (model.m !== 0 || model.n !== 0);
+  }
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const shape = rng.pick(["identity", "identity", "impossible", "impossible", "excluded", "regular", "oneZero", "oneZero", "oneZero", "bothZeros", "cancelGood", "cancelGood", "cancelGood", "cancelExcluded"] as const);
+  for (;;) {
+    const model = drawLevel4(rng, shape);
+    if (model && tolClean(model) && tolWrongs(model).length >= TOL_WRONG) return model;
+  }
+}
+
+const S = (value: number | Rational): Surd => Surd.from(value);
+const allBut = (value: number): RealSet => realSet(lessThan(value), greaterThan(value));
+const tolExcluded = (model: TolModel): readonly number[] => (model.kind === "zero" ? model.den : [model.p]);
+
+/** La soluzione di ux = v (u ≠ 0). */
+const ratio = (u: number, v: number): Surd | null => (u === 0 ? null : S(Rational.of(v, u)));
+
+/** «collapse» senza denominatori: (1 − m)x = b − mp − a. */
+const collapsed = ({ a, p, m, b }: Extract<TolModel, { kind: "collapse" }>): { u: number; v: number } => ({ u: 1 - m, v: b - m * p - a });
+/** «cancel» semplificata: x − q = mx + n ha questa soluzione. */
+const cancelled = ({ q, m, n }: Extract<TolModel, { kind: "cancel" }>): Surd => ratio(1 - m, n + q) as Surd;
+
+function tolCorrect(model: TolModel): RealSet {
+  switch (model.kind) {
+    case "collapse": {
+      const { u, v } = collapsed(model);
+      if (u === 0) return v === 0 ? allBut(model.p) : emptySet;
+      return v === u * model.p ? emptySet : pointSet([ratio(u, v) as Surd]);
+    }
+    case "zero":
+      return pointSet([model.r1, model.r2].filter((r) => !model.den.includes(r)).map(S));
+    case "cancel":
+      return pointSet([cancelled(model)].filter((v) => !v.eq(model.p)));
+  }
+}
+
+function tolWrongs(model: TolModel): ExpectedWrong<SolutionSet>[] {
+  const candidates: WrongCandidate<SolutionSet>[] = [];
+  const set = (error: ExpectedWrong<SolutionSet>["error"], value: SolutionSet): void => void candidates.push({ error, value });
+  const push = (error: ExpectedWrong<SolutionSet>["error"], values: readonly (Surd | null)[]): void => {
+    const known = values.flatMap((v) => (v ? [v] : []));
+    candidates.push(known.length === values.length && cleanSurds(known, 40, 12) ? { error, value: pointSet(known) } : null);
+  };
+  // Un errore nei conti, poi il confronto con le condizioni di esistenza fatto bene: se il valore è escluso, niente opzione.
+  const kept = (error: ExpectedWrong<SolutionSet>["error"], values: readonly (Surd | null)[]): void => {
+    if (values.every((v) => v !== null && !tolExcluded(model).some((e) => v.eq(e)))) push(error, values);
+  };
+  switch (model.kind) {
+    case "collapse": {
+      const { a, p, m, b } = model;
+      const { u, v } = collapsed(model);
+      if (u === 0) {
+        if (v === 0) {
+          set("COND.DENOMINATORE", allReals);
+          set("ALG.ZERO_PER_X", emptySet);
+        } else set("ALG.ZERO_PER_X", allBut(p));
+        kept("ALG.ZERO_PER_X", [S(v)]);
+        if (v !== 0) kept("ALG.ZERO_PER_X", [Surd.ZERO]);
+      } else if (v === u * p) push("COND.DENOMINATORE", [S(p)]);
+      // m non moltiplicato per x − p: x + a = m + b.
+      kept("ALG.TERMINE_SENZA_DENOMINATORE", [S(m + b - a)]);
+      // mx passa a sinistra senza cambiare segno; oppure a passa a destra senza cambiare segno.
+      kept("CALC.SEGNO_TRASPORTO", [ratio(1 + m, v)]);
+      kept("CALC.SEGNO_TRASPORTO", [ratio(u, v + 2 * a)]);
+      if (u !== 0 && v !== 0) kept("ALG.COEFFICIENTE_INVERTITO", [ratio(v, u)]);
+      break;
+    }
+    case "zero": {
+      const { r1, r2 } = model;
+      push("COND.DENOMINATORE", [S(r1), S(r2)]);
+      // Una soluzione è esclusa, e si conclude che l'equazione è impossibile.
+      if (model.none) set("COND.DENOMINATORE", emptySet);
+      kept("ALG.FORMULA_RISOLUTIVA", [S(-r1), S(-r2)]);
+      // Scartata una soluzione sola, o quella sbagliata.
+      push("COND.DENOMINATORE", [S(r1)]);
+      push("COND.DENOMINATORE", [S(r2)]);
+      kept("ALG.SEGNI_FATTORI", [S(-r2)]);
+      break;
+    }
+    case "cancel": {
+      const { p, q, m, n } = model;
+      const solution = cancelled(model);
+      push("COND.DENOMINATORE", [S(p), solution]);
+      if (model.none) set("COND.DENOMINATORE", emptySet);
+      kept("ALG.SEGNI_FATTORI", [ratio(1 - m, n - q)]);
+      kept("ALG.FORMULA_RISOLUTIVA", [S(-p), solution.neg()]);
+      kept("CALC.SEGNO_TRASPORTO", [ratio(1 + m, n + q)]);
+      push("COND.DENOMINATORE", [S(p)]);
+      break;
+    }
+  }
+  return distinctWrongSets(tolCorrect(model), candidates);
+}
+
+const product = (roots: readonly number[]): UPoly => roots.reduce<UPoly>((acc, r) => upMul(acc, lin(r)), upoly(1));
+
+function tolSides(model: TolModel): { readonly left: Expr; readonly right: Expr } {
+  switch (model.kind) {
+    case "collapse": {
+      const { a, p, m, b } = model;
+      const fraction = signedFraction(b, xm(p));
+      return { left: div(poly(upoly(a, 1)), xm(p)), right: add(num(m), fraction) };
+    }
+    case "zero":
+      return { left: div(poly(product([model.r1, model.r2])), poly(product(model.den))), right: num(0) };
+    case "cancel":
+      return { left: div(poly(product([model.p, model.q])), xm(model.p)), right: poly(upoly(model.n, model.m)) };
+  }
+}
+
+const factorsLatex = (roots: readonly number[]): string => [...roots].sort((u, v) => Math.abs(u) - Math.abs(v)).map((r) => (r === 0 ? "x" : `\\left(${toLatex(xm(r))}\\right)`)).join("");
+
+function tolSteps(model: TolModel): SolutionStep[] {
+  const final = `S = ${setToLatex(tolCorrect(model))}`;
+  const ce = [...tolExcluded(model)].sort((u, v) => u - v).map((e) => `x \\ne ${e}`).join(", \\ ");
+  switch (model.kind) {
+    case "collapse": {
+      const { a, p, m, b } = model;
+      const { u, v } = collapsed(model);
+      const d = toLatex(xm(p));
+      const left = toLatex(poly(upoly(a, 1)));
+      const times = m === 1 ? d : m === -1 ? `-\\left(${d}\\right)` : `${m}\\left(${d}\\right)`;
+      const result =
+        u !== 0
+          ? v === u * p
+            ? `L'unica soluzione dell'equazione intera è $x = ${p}$, proprio il valore escluso: si scarta, e l'equazione è impossibile.`
+            : `La soluzione $x = ${surdLatex(ratio(u, v) as Surd)}$ non è esclusa: va bene.`
+          : v === 0
+            ? `Le $x$ si cancellano e l'uguaglianza è vera per ogni numero **in cui l'equazione esiste**: tutti i reali tranne $${p}$.`
+            : "Le $x$ si cancellano e resta un'uguaglianza falsa: nessun numero va bene, l'equazione è impossibile.";
+      return [
+        step("**Passo 1.** Condizione di esistenza: il denominatore non può valere zero.", ce),
+        step(`**Passo 2.** Moltiplica **ogni** termine per $${d}$, anche il numero $${m}$.`, `${left} = ${times} ${b < 0 ? "-" : "+"} ${Math.abs(b)}`),
+        step("**Passo 3.** Porta le $x$ a sinistra e i numeri a destra.", `${u === 0 ? "0 \\cdot x" : toLatex(monomial(u, 1))} = ${v}`),
+        step(`**Passo 4.** ${result}`, final),
+      ];
+    }
+    case "zero": {
+      const { r1, r2, den } = model;
+      const bad = [r1, r2].filter((r) => den.includes(r)).sort((u, v) => u - v);
+      return [
+        step("**Passo 1.** Scomponi il denominatore e scrivi le condizioni di esistenza.", `${toLatex(poly(product(den)))} = ${factorsLatex(den)} \\quad\\Longrightarrow\\quad ${ce}`),
+        step(`**Passo 2.** Una frazione vale zero quando il **numeratore** vale zero e il denominatore no. Il numeratore ha zeri con somma $${r1 + r2}$ e prodotto $${r1 * r2}$: $${Math.min(r1, r2)}$ e $${Math.max(r1, r2)}$.`, `${toLatex(poly(product([r1, r2])))} = ${factorsLatex([r1, r2])} = 0`),
+        step(
+          bad.length === 2
+            ? `**Passo 3.** Tutti e due annullano anche il denominatore: si scartano, e l'equazione è impossibile.`
+            : `**Passo 3.** $x = ${bad[0]}$ annulla anche il denominatore: lì la frazione non esiste, e si scarta. Resta $x = ${r2}$.`,
+          final,
+        ),
+      ];
+    }
+    case "cancel": {
+      const { p, q, m, n } = model;
+      const solution = cancelled(model);
+      return [
+        step("**Passo 1.** Condizione di esistenza, prima di semplificare.", ce),
+        step(`**Passo 2.** Scomponi il numeratore: il fattore $${toLatex(xm(p))}$ si semplifica, perché per $x \\ne ${p}$ non vale zero.`, `\\frac{${factorsLatex([p, q])}}{${toLatex(xm(p))}} = ${toLatex(xm(q))}`),
+        step("**Passo 3.** Risolvi l'equazione di primo grado che resta.", `${toLatex(xm(q))} = ${toLatex(poly(upoly(n, m)))} \\quad\\Longrightarrow\\quad x = ${surdLatex(solution)}`),
+        step(
+          solution.eq(p)
+            ? `**Passo 4.** $x = ${p}$ è proprio il valore escluso: si scarta, e l'equazione è impossibile. La condizione resta anche se il fattore è sparito.`
+            : `**Passo 4.** $${surdLatex(solution)} \\ne ${p}$: la soluzione va bene. Invece $x = ${p}$, che si troverebbe moltiplicando per il denominatore, è escluso.`,
+          final,
+        ),
+      ];
+    }
+  }
+}
+
+const TOL_HINTS: Readonly<Record<TolModel["kind"], readonly [string, string]>> = {
+  collapse: ["Per quale valore di $x$ i due membri non esistono?", "Togli il denominatore moltiplicando ogni termine, anche il numero da solo. Guarda che cosa resta delle $x$, poi confronta con la condizione di esistenza."],
+  zero: ["Quando vale zero una frazione? E quando non esiste?", "Trova gli zeri del numeratore e quelli del denominatore: un numero che sta in tutti e due gli elenchi non è una soluzione."],
+  cancel: ["Il numeratore si scompone. Che cosa va scritto prima di semplificare?", "Dopo aver semplificato resta un'equazione di primo grado: confronta la sua soluzione con il valore escluso all'inizio."],
+};
+
+function tolDraft(model: TolModel): ExerciseDraft {
+  const { left, right } = tolSides(model);
+  return {
+    prompt: `L'insieme delle soluzioni di $${display(left)} = ${display(right)}$ è:`,
+    answer: { kind: "set", variable: "x", correct: tolCorrect(model), wrong: tolWrongs(model) },
+    steps: tolSteps(model),
+    hints: TOL_HINTS[model.kind],
+  };
+}
+
+/**
+ * L'equazione del testo provata numero per numero: tutti i mezzi interi tra −30 e 30, i valori esclusi e i punti
+ * della risposta. Le soluzioni isolate si cercano anche tra gli zeri dell'equazione intera, trovati dal motore.
+ */
+function verifyTol(exercise: Exercise, model: TolModel): boolean {
+  const { answer } = exercise;
+  if (answer.kind !== "set" || answer.correct.kind !== "realset") return false;
+  const set = answer.correct;
+  const { left, right } = tolSides(model);
+  const probes = Array.from({ length: 121 }, (_, i) => S(Rational.of(i - 60, 2)));
+  if (!probes.every((v) => satisfies(left, right, v) === inSet(set, v))) return false;
+  if (model.kind === "collapse" && model.m === 1) return true;
+  const cleared = mul(poly(product(tolExcluded(model))), add(left, neg(right)));
+  const found = solutionsFromCandidates([cleared], (value) => satisfies(left, right, value));
+  return found !== null && sameSet(found, set);
+}
+
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 /** Il prodotto dei denominatori del testo (non il minimo comune multiplo: va bene lo stesso). */
@@ -374,11 +644,12 @@ export default defineGenerator({
   skill: "V1.M05.A05",
   lesson: "V1.M05.L05",
   title: "Equazioni fratte",
-  levels: [1, 2, 3],
-  errors: ["COND.DENOMINATORE", "CALC.MENO_PARENTESI", "ALG.TERMINE_SENZA_DENOMINATORE", "CALC.SEGNO_TRASPORTO", "ALG.COEFFICIENTE_INVERTITO", "ALG.FORMULA_RISOLUTIVA"],
+  levels: [1, 2, 3, 4],
+  errors: ["COND.DENOMINATORE", "CALC.MENO_PARENTESI", "ALG.TERMINE_SENZA_DENOMINATORE", "CALC.SEGNO_TRASPORTO", "ALG.COEFFICIENTE_INVERTITO", "ALG.FORMULA_RISOLUTIVA", "ALG.ZERO_PER_X", "ALG.SEGNI_FATTORI"],
   limits: { maxInteger: 40, maxDenominator: 12 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify: (exercise) => {
+    if (exercise.level === 4) return verifyTol(exercise, buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)));
     const { answer } = exercise;
     if (answer.kind !== "set" || answer.correct.kind !== "realset") return false;
     const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));

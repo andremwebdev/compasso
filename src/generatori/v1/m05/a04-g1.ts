@@ -8,6 +8,11 @@
 // Livello 2: raccoglimento ax³ + bx² + cx = 0; binomia pari x⁴ − k = 0; biquadratica con quattro soluzioni.
 // Livello 3: biquadratica con un valore di t negativo; binomia o trinomia con esponente dispari
 //            (x³ + k = 0, x⁶ + bx³ + c = 0); terzo grado da scomporre con Ruffini.
+// Livello 4 «TOL», due domande:
+//   - quante soluzioni reali e di che segno (risposta `choice`): ax⁴ + bx² + c = 0 e ax⁶ + bx³ + c = 0 con
+//     valori di t irrazionali, da decidere con Δ, somma e prodotto senza risolvere; ax⁴ = bx² e ax⁶ + bx³ = 0;
+//   - un fattore comune ai due membri, che invita a dividere: (x − a)(x² + bx + c) = m(x − a) e
+//     x³(x + a) = k²x(x + a) (risposta: insieme).
 //
 // Errori tipici, rifatti sui numeri:
 //   ALG.SEGNI_FATTORI           da x − a = 0 scrive x = −a (tutti i fattori, o solo quello con il coefficiente);
@@ -19,17 +24,22 @@
 //   COND.RADICE_PARI            da x² = t con t < 0 scrive x = ±√(−t);
 //   ALG.RADICE_DISPARI          con esponente dispari mette il ± o scarta i valori negativi;
 //   CALC.SEGNO_TRASPORTO        da xⁿ + c = 0 scrive xⁿ = c.
+// Solo al livello 4:
+//   ALG.SOMMA_PRODOTTO          legge il segno del prodotto dei due valori di t al contrario;
+//   CALC.REGOLA_SEGNI           nel discriminante −4ac con il segno sbagliato: Δ < 0, nessuna soluzione;
+//   LOG.RISPOSTA_IMPLAUSIBILE   un numero diverso di soluzioni positive e negative con sole potenze pari.
 
-import { defineGenerator, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { upolyToExpr } from "../../../motore/algebra/expand";
 import { upMul, upoly, type UPoly } from "../../../motore/algebra/upoly";
-import { add, num, sym, toLatex, type Expr } from "../../../motore/expr";
+import { add, mul, neg, num, sub, sym, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
 import { ruffini, ruffiniTableToLatex } from "../../../motore/steps";
 import { cleanSurds, monomial, pointSet, sameSet, satisfies, solutionsFromCandidates, step, surdLatex } from "../../comuni/equations";
+import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
 import { distinctWrongSets } from "../../comuni/wrong";
 
 const CODE = "V1.M05.A04.g1";
@@ -50,6 +60,22 @@ type Model =
   | { readonly kind: "oddBinomial"; readonly k: number }
   | { readonly kind: "trinomial"; readonly k1: number; readonly k2: number }
   | { readonly kind: "ruffini"; readonly roots: readonly [number, number, number] };
+
+/** Quante soluzioni positive, negative e nulle. */
+interface Count {
+  readonly pos: number;
+  readonly neg: number;
+  readonly zero: number;
+}
+
+/** Il livello 4. */
+type TolModel =
+  /** a·x²ⁿ + b·xⁿ + c = 0: quante soluzioni e di che segno. `odd` è l'opzione che la simmetria scarta (n = 2). */
+  | { readonly kind: "count"; readonly n: 2 | 3; readonly a: number; readonly b: number; readonly c: number; readonly odd: Count }
+  /** (x − a)(x² + bx + c) = m(x − a), con soluzioni a, r1, r2. */
+  | { readonly kind: "shared"; readonly a: number; readonly r1: number; readonly r2: number; readonly m: number }
+  /** x³(x + a) = k²x(x + a). */
+  | { readonly kind: "powers"; readonly a: number; readonly k: number };
 
 // ───────────────────────────── costruzione all'indietro ─────────────────────────────
 
@@ -126,6 +152,64 @@ function buildLevel3(rng: Rng_): Model {
     if (acceptable(model, 3)) return model;
   }
 }
+
+const RANGE = [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6];
+const ODD_COUNTS: readonly Count[] = [
+  { pos: 1, neg: 3, zero: 0 }, { pos: 3, neg: 1, zero: 0 }, { pos: 2, neg: 1, zero: 0 }, { pos: 1, neg: 2, zero: 0 },
+];
+
+/** Le domande sul numero di soluzioni: esponente e segni di b e c (nessun segno per b dove non conta). */
+const COUNT_SHAPES = {
+  evenBoth: { n: 2, b: -1, c: 1 },
+  evenOne: { n: 2, b: 0, c: -1 },
+  evenNone: { n: 2, b: 1, c: 1 },
+  oddOne: { n: 3, b: 0, c: -1 },
+  oddNegative: { n: 3, b: 1, c: 1 },
+} as const;
+
+type TolShape = keyof typeof COUNT_SHAPES | "zero" | "shared" | "powers";
+
+function drawLevel4(rng: Rng_, shape: TolShape): TolModel | null {
+  switch (shape) {
+    case "evenBoth":
+    case "evenOne":
+    case "evenNone":
+    case "oddOne":
+    case "oddNegative": {
+      const signs = COUNT_SHAPES[shape];
+      const [a, b, c] = [rng.pick([1, 1, 2, 3]), rng.int(1, 9) * (signs.b || rng.sign()), rng.int(1, 9) * signs.c];
+      const delta = b * b - 4 * a * c;
+      // Valori di t irrazionali: si ragiona sui segni, non si risolve.
+      if (delta <= 0 || Number.isInteger(Math.sqrt(delta)) || gcd(gcd(a, b), c) !== 1) return null;
+      return { kind: "count", n: signs.n, a, b, c, odd: rng.pick(ODD_COUNTS) };
+    }
+    case "zero": {
+      const [a, b] = [rng.int(1, 5), rng.int(1, 9)];
+      if (gcd(a, b) !== 1) return null;
+      // ax⁴ = bx², oppure ax⁶ + bx³ = 0 (t negativo: con l'esponente dispari dà comunque una soluzione).
+      return rng.bool(0.75) ? { kind: "count", n: 2, a, b: -b, c: 0, odd: rng.pick(ODD_COUNTS.slice(2)) } : { kind: "count", n: 3, a, b, c: 0, odd: ODD_COUNTS[2] as Count };
+    }
+    case "shared": {
+      const [a, r1, r2] = rng.sample(RANGE, 3) as [number, number, number];
+      const m = rng.intExcept(-9, 9);
+      return r1 * r2 + m === 0 || Math.abs(r1 * r2 + m) > 30 ? null : { kind: "shared", a, r1, r2, m };
+    }
+    case "powers": {
+      const [a, k] = [rng.pick(RANGE), rng.int(1, 7)];
+      return Math.abs(a) === k ? null : { kind: "powers", a, k };
+    }
+  }
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const shape = rng.pick(["evenBoth", "evenBoth", "evenBoth", "evenOne", "evenNone", "evenNone", "oddOne", "oddNegative", "zero", "shared", "shared", "shared", "shared", "powers"] as const);
+  for (;;) {
+    const model = drawLevel4(rng, shape);
+    if (model && tolWrongCount(model) >= TOL_WRONG) return model;
+  }
+}
+
+const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
 
 function acceptable(model: Model, minimumWrong: number): boolean {
   const p = polynomialOf(model);
@@ -394,6 +478,259 @@ function draftOf(model: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+/** Quanti valori di t positivi e negativi ha at² + bt + c = 0, da Δ, somma e prodotto (c ≠ 0). */
+function tSigns(a: number, b: number, c: number): { readonly pos: number; readonly neg: number } {
+  if (c * a < 0) return { pos: 1, neg: 1 };
+  return -b * a > 0 ? { pos: 2, neg: 0 } : { pos: 0, neg: 2 };
+}
+
+/** Dai segni di t a quelli di x: xⁿ = t. */
+const backToX = (n: 2 | 3, t: { readonly pos: number; readonly neg: number }): Count => (n === 2 ? { pos: t.pos, neg: t.pos, zero: 0 } : { ...t, zero: 0 });
+
+type CountModel = Extract<TolModel, { kind: "count" }>;
+
+function rightCount(model: CountModel): Count {
+  const { n, a, b, c } = model;
+  if (c !== 0) return backToX(n, tSigns(a, b, c));
+  // xⁿ(axⁿ + b) = 0: lo zero, e xⁿ = −b/a.
+  return { ...backToX(n, b < 0 ? { pos: 1, neg: 0 } : { pos: 0, neg: 1 }), zero: 1 };
+}
+
+function wrongCounts(model: CountModel): (Count & { readonly error: ExpectedWrong<string>["error"] } | null)[] {
+  const { n, a, b, c, odd } = model;
+  if (c === 0) {
+    const right = rightCount(model);
+    const only = (pos: number, neg: number, zero: number): Count => ({ pos, neg, zero });
+    return n === 2
+      ? [
+          { error: "ALG.DIVISIONE_PER_INCOGNITA", ...right, zero: 0 },
+          { error: "ALG.INCOGNITA_AUSILIARIA", ...only(1, 0, 1) },
+          { error: "CALC.SEGNO_TRASPORTO", ...only(0, 0, 1) },
+          { error: "LOG.RISPOSTA_IMPLAUSIBILE", ...odd },
+        ]
+      : [
+          { error: "ALG.DIVISIONE_PER_INCOGNITA", ...right, zero: 0 },
+          { error: "ALG.RADICE_DISPARI", ...only(0, 0, 1) },
+          { error: "ALG.RADICE_DISPARI", ...only(1, 1, 1) },
+          { error: "CALC.SEGNO_TRASPORTO", ...only(1, 0, 1) },
+        ];
+  }
+  const t = tSigns(a, b, c);
+  const wrongDelta = b * b + 4 * a * c < 0 ? ({ error: "CALC.REGOLA_SEGNI", pos: 0, neg: 0, zero: 0 } as const) : null;
+  const product = { error: "ALG.SOMMA_PRODOTTO", ...backToX(n, tSigns(a, b, -c)) } as const;
+  const formula = { error: "ALG.FORMULA_RISOLUTIVA", ...backToX(n, tSigns(a, -b, c)) } as const;
+  if (n === 2) {
+    return [
+      { error: "ALG.INCOGNITA_AUSILIARIA", ...t, zero: 0 },
+      t.neg > 0 ? { error: "COND.RADICE_PARI", pos: 2, neg: 2, zero: 0 } : null,
+      { error: "ALG.RADICE_DEL_QUADRATO", pos: t.pos, neg: 0, zero: 0 },
+      product,
+      formula,
+      wrongDelta,
+      { error: "LOG.RISPOSTA_IMPLAUSIBILE", ...odd },
+    ];
+  }
+  return [
+    // Come se l'esponente fosse pari: i t negativi non danno niente, oppure ogni t dà due soluzioni.
+    { error: "ALG.RADICE_DISPARI", pos: t.pos, neg: 0, zero: 0 },
+    { error: "ALG.RADICE_DISPARI", pos: 2, neg: 2, zero: 0 },
+    product,
+    formula,
+    wrongDelta,
+  ];
+}
+
+const NUMBER_WORDS = ["nessuna", "una", "due", "tre", "quattro"];
+
+/** «due soluzioni reali, una positiva e una negativa». */
+function countText({ pos, neg, zero }: Count): string {
+  const total = pos + neg + zero;
+  if (total === 0) return "nessuna soluzione reale";
+  if (total === 1) return `una sola soluzione reale, ${zero ? "lo zero" : pos ? "positiva" : "negativa"}`;
+  const some = (count: number, one: string, many: string): string[] => (count === 0 ? [] : [`${NUMBER_WORDS[count]} ${count === 1 ? one : many}`]);
+  const parts = [...(zero ? ["lo zero"] : []), ...some(pos, "positiva", "positive"), ...some(neg, "negativa", "negative")];
+  const head = `${NUMBER_WORDS[total]} soluzioni reali`;
+  if (parts.length === 1) return `${head}, tutte e ${NUMBER_WORDS[total]} ${pos ? "positive" : "negative"}`;
+  return `${head}, ${parts.slice(0, -1).join(", ")} e ${parts[parts.length - 1]}`;
+}
+
+const countOption = (count: Count): TolOption => ({ text: countText(count), key: `${count.pos}/${count.neg}/${count.zero}` });
+const countSlips = (model: CountModel): TolSlip[] => wrongCounts(model).map((slip) => slip && { ...countOption(slip), error: slip.error });
+
+/** I due membri del testo. */
+function tolSides(model: TolModel): { readonly left: Expr; readonly right: Expr } {
+  switch (model.kind) {
+    case "count": {
+      const { n, a, b, c } = model;
+      if (c === 0 && n === 2) return { left: monomial(a, 4), right: monomial(-b, 2) };
+      const p = Array.from({ length: 2 * n + 1 }, (_, e) => (e === 0 ? c : e === n ? b : e === 2 * n ? a : 0));
+      return { left: upolyToExpr(upoly(...p)), right: num(0) };
+    }
+    case "shared": {
+      const { a, r1, r2, m } = model;
+      const factor = xMinus(a);
+      return { left: mul(factor, upolyToExpr(upoly(r1 * r2 + m, -(r1 + r2), 1))), right: Math.abs(m) === 1 ? (m === 1 ? factor : neg(factor)) : mul(m, factor) };
+    }
+    case "powers": {
+      const { a, k } = model;
+      const factor = xMinus(-a);
+      return { left: mul(monomial(1, 3), factor), right: mul(...(k === 1 ? [] : [num(k * k)]), x, factor) };
+    }
+  }
+}
+
+type SetModel = Exclude<TolModel, { kind: "count" }>;
+const tolSet = (model: SetModel): RealSet => pointSet((model.kind === "shared" ? [model.a, model.r1, model.r2] : [0, -model.a, model.k, -model.k]).map(s));
+
+function tolWrongSets(model: SetModel): ExpectedWrong<SolutionSet>[] {
+  const candidates: (ExpectedWrong<SolutionSet> | null)[] = [];
+  const push = (error: ExpectedWrong<SolutionSet>["error"], values: readonly number[] | null): void => {
+    candidates.push(values && { error, value: pointSet(values.map(s)) });
+  };
+  if (model.kind === "shared") {
+    const { a, r1, r2, m } = model;
+    push("ALG.DIVISIONE_PER_INCOGNITA", [r1, r2]);
+    if (r1 === -r2) push("ALG.RADICE_DEL_QUADRATO", [a, Math.abs(r1)]);
+    push("ALG.SEGNI_FATTORI", [-a, r1, r2]);
+    // m passa a sinistra senza cambiare segno: x² + bx + c + m = 0.
+    push("CALC.SEGNO_TRASPORTO", integerZeros(-(r1 + r2), r1 * r2 + 2 * m, a));
+    push("ALG.FORMULA_RISOLUTIVA", [a, -r1, -r2]);
+  } else {
+    const { a, k } = model;
+    push("ALG.DIVISIONE_PER_INCOGNITA", [k, -k]);
+    push("ALG.DIVISIONE_PER_INCOGNITA", [-a, k, -k]);
+    push("ALG.RADICE_DEL_QUADRATO", [0, -a, k]);
+    push("ALG.SEGNI_FATTORI", [0, a, k, -k]);
+  }
+  return distinctWrongSets(tolSet(model), candidates);
+}
+
+/** a e gli zeri di x² + bx + c, se sono interi (solo a se non ce ne sono); null se sono irrazionali. */
+function integerZeros(b: number, c: number, a: number): number[] | null {
+  const delta = b * b - 4 * c;
+  if (delta < 0) return [a];
+  const root = Math.sqrt(delta);
+  return Number.isInteger(root) ? [a, (-b - root) / 2, (-b + root) / 2] : null;
+}
+
+const tolWrongCount = (model: TolModel): number => (model.kind === "count" ? tolWrongs(countOption(rightCount(model)), countSlips(model)).length : tolWrongSets(model).length);
+
+function countSteps(model: CountModel): SolutionStep[] {
+  const { n, a, b, c } = model;
+  const right = rightCount(model);
+  const end = `Quindi l'equazione ha ${countText(right)}.`;
+  if (c === 0) {
+    const t = Rational.of(-b, a);
+    const inside = toLatex(upolyToExpr(n === 2 ? upoly(b, 0, a) : upoly(b, 0, 0, a)));
+    return [
+      step(`**Passo 1.** Non dividere per $x^{${n}}$: può valere zero, e si perderebbe una soluzione. ${n === 2 ? "Porta tutto a sinistra e raccogli" : "Raccogli"}.`, `x^{${n}}\\left(${inside}\\right) = 0`),
+      step(`**Passo 2.** Legge di annullamento del prodotto: $x = 0$ oppure $x^{${n}} = ${toLatex(num(t))}$.`),
+      step(
+        n === 2
+          ? `**Passo 3.** Il secondo membro è positivo e l'esponente è pari: due soluzioni opposte. ${end}`
+          : `**Passo 3.** L'esponente è dispari: c'è una sola soluzione, con lo stesso segno del secondo membro: è negativa. ${end}`,
+      ),
+    ];
+  }
+  const t = tSigns(a, b, c);
+  const sum = Rational.of(-b, a);
+  const product = Rational.of(c, a);
+  const signs = product.sign() < 0 ? "hanno segno opposto, uno positivo e uno negativo" : `hanno lo stesso segno, e sono ${sum.sign() > 0 ? "positivi" : "negativi"}`;
+  const meaning =
+    n === 2
+      ? t.neg === 0
+        ? "Ogni valore positivo di $t$ dà due soluzioni opposte."
+        : t.pos === 0
+          ? "Un quadrato non è mai negativo: nessuno dei due valori di $t$ dà soluzioni."
+          : "Il valore positivo di $t$ dà due soluzioni opposte, quello negativo nessuna."
+      : "L'esponente è dispari: ogni valore di $t$, anche negativo, dà una sola $x$, con lo stesso segno di $t$.";
+  const deltaLatex = `\\Delta = ${b < 0 ? `(${b})` : b}^2 - 4 \\cdot ${a} \\cdot ${c < 0 ? `(${c})` : c} = ${b * b - 4 * a * c}`;
+  const steps = [
+    step(`**Passo 1.** Compaiono solo $x^{${2 * n}}$, $x^{${n}}$ e un numero: poni $t = x^{${n}}$.`, `${toLatex(upolyToExpr(upoly(c, b, a), "t"))} = 0`),
+    step(`**Passo 2.** Per contare le soluzioni non serve trovarle. Il discriminante è positivo, quindi i valori di $t$ sono due; il loro prodotto è $${toLatex(num(product))}$ e la loro somma $${toLatex(num(sum))}$: ${signs}.`, deltaLatex),
+    step(`**Passo 3.** Si torna alla $x$ con $x^{${n}} = t$. ${meaning} ${end}`),
+  ];
+  if (n === 2) steps.push(step("**Controllo.** Con sole potenze pari, se un numero è soluzione lo è anche il suo opposto: le positive sono tante quante le negative. Le opzioni che non lo rispettano si scartano senza fare conti."));
+  return steps;
+}
+
+function setSteps(model: SetModel): SolutionStep[] {
+  const final = `S = ${setToLatex(tolSet(model))}`;
+  if (model.kind === "powers") {
+    const { a, k } = model;
+    const factor = toLatex(xMinus(-a));
+    return [
+      step(`**Passo 1.** Ai due membri ci sono i fattori $x$ e $${factor}$. Non dividere: possono valere zero, e si perderebbero $x = 0$ e $x = ${-a}$. Porta tutto a sinistra e raccogli.`, `x\\left(${factor}\\right)\\left(x^{2} - ${k * k}\\right) = 0`),
+      step(`**Passo 2.** Un fattore alla volta: $x = 0$; $${factor} = 0$ dà $x = ${-a}$; $x^{2} = ${k * k}$ dà $x = \\pm ${k}$.`, final),
+    ];
+  }
+  const { a, r1, r2, m } = model;
+  const factor = toLatex(xMinus(a));
+  const trinomial = toLatex(upolyToExpr(upoly(r1 * r2, -(r1 + r2), 1)));
+  return [
+    step(`**Passo 1.** Il fattore $${factor}$ compare ai due membri. Non dividere: può valere zero, e si perderebbe $x = ${a}$. Porta tutto a sinistra e raccogli.`, `\\left(${factor}\\right)\\left(${toLatex(upolyToExpr(upoly(r1 * r2 + m, -(r1 + r2), 1)))} ${m < 0 ? "+" : "-"} ${Math.abs(m)}\\right) = 0`),
+    step(
+      `**Passo 2.** Legge di annullamento del prodotto: $${factor} = 0$ dà $x = ${a}$; $${trinomial} = 0$ ${r1 === -r2 ? `dà $x = \\pm ${Math.abs(r1)}$` : `ha soluzioni con somma $${r1 + r2}$ e prodotto $${r1 * r2}$: $${Math.min(r1, r2)}$ e $${Math.max(r1, r2)}$`}.`,
+      final,
+    ),
+  ];
+}
+
+function tolDraft(model: TolModel): ExerciseDraft {
+  const { left, right } = tolSides(model);
+  const equation = `$${display(left)} = ${display(right)}$`;
+  if (model.kind === "count") {
+    const correct = countOption(rightCount(model));
+    return {
+      prompt: `L'equazione ${equation} ha:`,
+      answer: { kind: "choice", correct: correct.text, wrong: tolWrongs(correct, countSlips(model)) },
+      steps: countSteps(model),
+      hints:
+        model.c === 0
+          ? [`Puoi dividere per $x^{${model.n}}$? Che cosa succede se $x$ vale zero?`, `Raccogli $x^{${model.n}}$ e usa la legge di annullamento del prodotto; poi guarda se l'esponente è pari o dispari.`]
+          : [`Quale sostituzione porta l'equazione al secondo grado? Serve sapere quanto valgono le soluzioni, o basta il loro segno?`, `Con $t = x^{${model.n}}$ usa il discriminante, la somma e il prodotto per sapere quanti valori di $t$ sono positivi e quanti negativi. Poi torna alla $x$.`],
+    };
+  }
+  return {
+    prompt: `L'insieme delle soluzioni di ${equation} è:`,
+    answer: { kind: "set", variable: "x", correct: tolSet(model), wrong: tolWrongSets(model) },
+    steps: setSteps(model),
+    hints: ["Ai due membri c'è un fattore uguale. Puoi dividere per quel fattore?", "Porta tutto al primo membro, raccogli i fattori comuni e usa la legge di annullamento del prodotto."],
+  };
+}
+
+/**
+ * Conta gli zeri di ax²ⁿ + bxⁿ + c senza passare da t: tra un punto e l'altro di quelli in cui la
+ * funzione cambia andamento (0 e ±ⁿ√(−b/2a)) lo zero c'è solo se i valori agli estremi hanno segno diverso.
+ */
+function recount({ n, a, b, c }: CountModel): Count {
+  const f = (v: number): number => a * v ** (2 * n) + b * v ** n + c;
+  const turn = n === 3 ? Math.cbrt(-b / (2 * a)) : Math.sqrt(Math.max(0, -b / (2 * a)));
+  const changes = (points: readonly number[]): number => points.slice(1).filter((v, i) => f(v) * f(points[i] as number) < 0).length;
+  const zero = c === 0 ? 1 : 0;
+  // Con c = 0 si parte da un punto vicinissimo allo zero, da una parte e dall'altra.
+  const start = c === 0 ? 1e-3 : 0;
+  const half = (sign: 1 | -1): number => {
+    const inner = turn * sign > start ? [turn] : n === 2 && turn > start ? [turn * sign] : [];
+    return changes([start * sign, ...inner, 100 * sign]);
+  };
+  return { pos: half(1), neg: half(-1), zero };
+}
+
+function verifyTol(exercise: Exercise, model: TolModel): boolean {
+  const { answer } = exercise;
+  if (model.kind === "count") {
+    const truth = countText(recount(model));
+    return answer.kind === "choice" && answer.correct === truth && answer.wrong.every((wrong) => wrong.value !== truth);
+  }
+  if (answer.kind !== "set" || answer.correct.kind !== "realset") return false;
+  const { left, right } = tolSides(model);
+  const found = solutionsFromCandidates([sub(left, right)], (value) => satisfies(left, right, value));
+  return found !== null && sameSet(found, answer.correct);
+}
+
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 export default defineGenerator({
@@ -401,14 +738,16 @@ export default defineGenerator({
   skill: "V1.M05.A04",
   lesson: "V1.M05.L04",
   title: "Equazioni di grado superiore",
-  levels: [1, 2, 3],
+  levels: [1, 2, 3, 4],
   errors: [
     "ALG.SEGNI_FATTORI", "ALG.COEFFICIENTE_INVERTITO", "ALG.DIVISIONE_PER_INCOGNITA", "ALG.FORMULA_RISOLUTIVA", "ALG.INCOGNITA_AUSILIARIA",
     "ALG.RADICE_DEL_QUADRATO", "COND.RADICE_PARI", "ALG.RADICE_DISPARI", "CALC.SEGNO_TRASPORTO",
+    "ALG.SOMMA_PRODOTTO", "CALC.REGOLA_SEGNI", "LOG.RISPOSTA_IMPLAUSIBILE",
   ],
   limits: { maxInteger: 60, maxDenominator: 12 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify: (exercise) => {
+    if (exercise.level === 4) return verifyTol(exercise, buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)));
     const { answer } = exercise;
     if (answer.kind !== "set" || answer.correct.kind !== "realset") return false;
     const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
