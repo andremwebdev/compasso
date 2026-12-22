@@ -7,7 +7,7 @@
 // dei contenuti siano file separati, letti solo quando servono.
 
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -16,7 +16,9 @@ import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { moduleCodes } from "../src/moduli/index";
-import { DATA_VERSION } from "../src/dati";
+import { DATA_VERSION, type AttemptRecord, type ExamSession } from "../src/dati";
+import { choiceOptions, generateExercise } from "../src/esercizi";
+import { findGenerator } from "../src/generatori";
 import { Chrome, findChrome, type ChromePage } from "./chrome";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -180,9 +182,10 @@ async function expectAppWorks(ui: Ui) {
   expect((await ui.text(".lesson-header h1"))).toBe("Diario degli errori");
   await ui.click("main button.back", "Tu");
   expect((await ui.text("main h1"))).toBe("Tu");
-  // Test: per ora «in arrivo».
+  // Test: la simulazione si può cominciare (la prova intera è più sotto, in Chrome).
   await ui.click("nav.tab-bar button", "Test");
   expect((await ui.text("main"))).toContain("Simulazione del TOL");
+  expect(await ui.disabled("main button", "Comincia la simulazione")).toBe(false);
 }
 
 describe("versione PC (file unico)", () => {
@@ -475,6 +478,211 @@ describe("versione telefono (PWA)", () => {
         }
       },
       120_000,
+    );
+
+    maybe(
+      "una simulazione del TOL intera, col dito e senza rete: risposte, dubbi, ripresa, consegna, analisi, tempo finito",
+      async () => {
+        const site = createServer((request, response) => {
+          const url = new URL(request.url ?? "/", "http://localhost");
+          const file = path.join(telefonoDir, url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname));
+          if (!file.startsWith(telefonoDir) || !existsSync(file)) {
+            response.writeHead(404).end();
+            return;
+          }
+          const types: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webmanifest": "application/manifest+json", ".png": "image/png", ".woff2": "font/woff2" };
+          response.writeHead(200, { "content-type": types[path.extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+        });
+        await new Promise<void>((resolve) => site.listen(0, "127.0.0.1", () => resolve()));
+        const siteBase = `http://127.0.0.1:${(site.address() as AddressInfo).port}/`;
+        const photos = process.env.COMPASSO_FOTO;
+        const photo = async (page: ChromePage, name: string): Promise<void> => {
+          if (!photos) return;
+          mkdirSync(photos, { recursive: true });
+          writeFileSync(path.join(photos, `simulazione-${name}.png`), await page.screenshot());
+        };
+
+        /** Un tocco vero sull'elemento numero `index` del selettore (o sul primo che contiene `text`). */
+        const tap = async (page: ChromePage, selector: string, which: number | string): Promise<void> => {
+          const point = await page.evaluate<{ x: number; y: number } | null>(`(() => {
+            const all = [...document.querySelectorAll(${JSON.stringify(selector)})];
+            const which = ${JSON.stringify(which)};
+            const node = typeof which === "number" ? all[which] : all.find((element) => element.textContent.includes(which));
+            if (!node) return null;
+            node.scrollIntoView({ block: "center", behavior: "instant" });
+            const r = node.getBoundingClientRect();
+            return { x: r.x + Math.min(r.width / 2, 40), y: r.y + r.height / 2 };
+          })()`);
+          if (!point) throw new Error(`niente da toccare: ${selector} «${which}»`);
+          await page.touch("start", point.x, point.y);
+          await page.touch("end", point.x, point.y);
+          await chromeUi(page).settle();
+        };
+        /** Sposta avanti l'orologio della pagina, come se fosse passato quel tempo. */
+        const skipTime = (page: ChromePage, minutes: number) =>
+          page.evaluate(`(() => { const real = Date.now.bind(Date); Date.now = () => real() + ${minutes * 60_000}; return true; })()`);
+        /** I valori salvati in IndexedDB: la prova in corso e il registro. */
+        const saved = (page: ChromePage) =>
+          page.evaluate<{ exam: ExamSession | null; attempts: AttemptRecord[] }>(`new Promise((resolve, reject) => {
+            const request = indexedDB.open("compasso");
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+              const db = request.result;
+              const tx = db.transaction(["meta", "attempts"]);
+              const exam = tx.objectStore("meta").get("exam");
+              const attempts = tx.objectStore("attempts").getAll();
+              tx.oncomplete = () => { db.close(); resolve({ exam: exam.result ? exam.result.value : null, attempts: attempts.result }); };
+            };
+          })`);
+        /** La posizione sullo schermo dell'opzione giusta (0) o di una sbagliata (1-4). */
+        const placeOf = (question: ExamSession["questions"][number], index: number): number =>
+          choiceOptions(generateExercise(findGenerator(question.generator)!, question.level, question.seed))!.findIndex((option) => option.index === index);
+        const expectLayout = async (page: ChromePage, width: number, where: string) => {
+          expect(await page.evaluate<number>("document.documentElement.scrollWidth"), `${where}: scorre di lato`).toBeLessThanOrEqual(width);
+          expect(await page.evaluate<number>('document.querySelectorAll(".katex-error").length'), `${where}: formula rotta`).toBe(0);
+        };
+
+        try {
+          const page = await chrome!.newPage();
+          const ui = chromeUi(page);
+          await page.goto(siteBase);
+          await ui.settle();
+          await page.evaluate("navigator.serviceWorker.ready.then(() => true)");
+          await page.reload();
+          await ui.settle();
+          await page.goOffline();
+
+          await tap(page, "nav.tab-bar button", "Test");
+          await photo(page, "inizio");
+          await tap(page, "main button", "Comincia la simulazione");
+          expect(await ui.text(".exam-bar h1")).toBe("Domanda 1 di 25");
+          expect(await ui.text(".exam-clock")).toMatch(/^(65:00|64:5\d)$/);
+          expect(await ui.count("nav.tab-bar")).toBe(0);
+          expect(await ui.count(".exam-cell")).toBe(25);
+          // Durante la prova niente che aiuti: indizi, esiti, codice del generatore.
+          expect(await ui.count(".exercise-code, .hints, .verdict")).toBe(0);
+          const { exam } = await saved(page);
+          expect(exam!.questions).toHaveLength(25);
+
+          // 13 giuste (la 3 e la 5 dubbie), 6 sbagliate (la 14 dubbia), 6 non date (la 20 dubbia).
+          const DOUBTS = [3, 5, 14, 20];
+          for (let n = 1; n <= 25; n += 1) {
+            expect(await ui.text(".exam-bar h1")).toBe(`Domanda ${n} di 25`);
+            expect(await ui.count(".exam .option"), `domanda ${n}`).toBe(5);
+            await expectLayout(page, 414, `domanda ${n}`);
+            const question = exam!.questions[n - 1]!;
+            if (n <= 13) await tap(page, ".exam .option", placeOf(question, 0));
+            else if (n <= 19) await tap(page, ".exam .option", placeOf(question, 1 + (n % 4)));
+            if (DOUBTS.includes(n)) await tap(page, ".exam-doubt", 0);
+            if (n === 3) await photo(page, "domanda");
+            if (n < 25) await tap(page, ".exam-steps button", "Avanti");
+
+            // A metà si chiude l'app: riaprendola, l'avviso riporta alla stessa domanda, con le stesse risposte.
+            if (n === 12) {
+              await page.reload();
+              await ui.settle();
+              expect(await ui.text('nav.tab-bar button[aria-current="page"]')).toBe("Oggi");
+              expect(await ui.text(".update-banner")).toContain("Simulazione in corso");
+              await tap(page, ".update-banner button", "Riprendi");
+              expect(await ui.count(".exam-cell-answered")).toBe(12);
+              expect(await ui.count(".exam-cell-doubt")).toBe(2);
+            }
+          }
+          expect(await ui.disabled(".exam-steps button", "Avanti")).toBe(true);
+
+          // Avanti e indietro: dall'elenco alla 2, si cambia risposta, si toglie, si rimette quella giusta.
+          await tap(page, ".exam-cell", 1);
+          expect(await ui.text(".exam-bar h1")).toBe("Domanda 2 di 25");
+          const second = exam!.questions[1]!;
+          expect(await page.evaluate<number>('[...document.querySelectorAll(".exam .option")].findIndex((o) => o.getAttribute("aria-checked") === "true")')).toBe(placeOf(second, 0));
+          await tap(page, ".exam .option", placeOf(second, 3));
+          await tap(page, ".exam .exercise-actions button", "Togli la risposta");
+          expect(await ui.count(".exam-cell-answered")).toBe(18);
+          await tap(page, ".exam .option", placeOf(second, 0));
+          await tap(page, ".exam-steps button", "Indietro");
+          expect(await ui.text(".exam-bar h1")).toBe("Domanda 1 di 25");
+
+          // Un telefono più stretto e il tema scuro: stessa prova, ripresa da un'altra scheda.
+          const narrow = await chrome!.newPage(320, 700);
+          await narrow.goto(siteBase);
+          const narrowUi = chromeUi(narrow);
+          await narrowUi.settle();
+          await narrow.evaluate('document.documentElement.dataset.theme = "dark", true');
+          await tap(narrow, ".update-banner button", "Riprendi");
+          for (let n = 1; n <= 25; n += 1) {
+            await expectLayout(narrow, 320, `domanda ${n} a 320 px`);
+            if (n === 14) await photo(narrow, "domanda-stretta");
+            if (n < 25) await tap(narrow, ".exam-steps button", "Avanti");
+          }
+          const cells = await narrow.evaluate<number[]>('[...document.querySelectorAll(".exam-cell, .exam-steps button, .exam-doubt, .exam-hand-in")].flatMap((node) => { const r = node.getBoundingClientRect(); return [r.width, r.height]; })');
+          for (const size of cells) expect(size).toBeGreaterThanOrEqual(44);
+          await narrow.goto("about:blank");
+          await page.bringToFront();
+
+          // Verso la fine il cronometro avvisa; poi si consegna, con la conferma che conta le domande vuote.
+          await skipTime(page, 61);
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+          expect(await ui.text(".exam-last")).toContain("Ultimi 5 minuti");
+          await tap(page, ".exam-hand-in", 0);
+          expect(await ui.text(".exam-confirm")).toContain("6 domande sono senza risposta");
+          await tap(page, ".exam-confirm button", "Sì, consegna");
+
+          // 13 − 6 · 0,25 = 11,5; × 2,6 = 29,9. Dubbi con risposta: due giuste e una sbagliata, +1,75.
+          expect(await ui.text(".lesson-header h1")).toBe("Esito della simulazione");
+          expect(await ui.text(".exam-points")).toBe("11,5");
+          expect(await ui.text(".exam-tol")).toBe("29,9");
+          expect(await ui.text(".exam-counts")).toBe("✓ 13 giuste · ✗ 6 sbagliate · – 6 non date");
+          expect(await ui.text(".exam-without")).toBe("9,75");
+          expect(await ui.text(".exam-verdict")).toBe("Rispondere ti è convenuto: +1,75 punti.");
+          expect(await ui.count(".exam-table tbody tr")).toBe(7);
+          expect(await ui.count(".exam-slow li")).toBe(5);
+          await expectLayout(page, 414, "esito");
+          await photo(page, "esito");
+
+          // Nel registro: 25 tentativi della stessa prova, e nessuna prova in corso.
+          const after = await saved(page);
+          expect(after.exam).toBeNull();
+          expect(after.attempts).toHaveLength(25);
+          expect(after.attempts.every((attempt) => attempt.context === "simulazione" && attempt.exam?.id === exam!.id && attempt.millis > 0)).toBe(true);
+          expect(after.attempts.filter((attempt) => attempt.exam?.doubt).map((attempt) => attempt.exam?.question).sort((a, b) => a! - b!)).toEqual(DOUBTS);
+          expect(after.attempts.filter((attempt) => attempt.outcome === "wrong").every((attempt) => attempt.error !== null)).toBe(true);
+
+          // Si rivede una sbagliata: esito, soluzione, distrazione. Il registro non cresce.
+          await tap(page, ".exam-review-item .list-row", 13);
+          expect(await ui.text(".exam-review-body .verdict-title")).toContain("Sbagliata");
+          expect(await ui.count(".exam-review-body .exercise-code")).toBe(1);
+          if ((await ui.count(".exam-review-body .steps")) === 0) await tap(page, ".exam-review-body button", "Soluzione passo passo");
+          expect(await ui.count(".exam-review-body .steps li")).toBeGreaterThan(0);
+          await tap(page, ".exam-review-body .distraction input", 0);
+          await expectLayout(page, 414, "revisione");
+          await photo(page, "revisione");
+          const reviewed = await saved(page);
+          expect(reviewed.attempts).toHaveLength(25);
+          expect(reviewed.attempts.filter((attempt) => attempt.distraction).map((attempt) => attempt.exam?.question)).toEqual([14]);
+
+          // Indietro si torna a Test, non dentro la prova consegnata; l'ultimo esito resta lì.
+          await tap(page, "main button.back", 0);
+          expect(await ui.text("main h1")).toBe("Test");
+          expect(await ui.text(".card-link")).toContain("11,5 su 25");
+
+          // Un'altra prova, lasciata scadere: si consegna da sola con quello che c'è.
+          await tap(page, "main button", "Comincia la simulazione");
+          const again = (await saved(page)).exam!;
+          expect(again.id).not.toBe(exam!.id);
+          await tap(page, ".exam .option", placeOf(again.questions[0]!, 0));
+          await skipTime(page, 66);
+          await new Promise((resolve) => setTimeout(resolve, 1300));
+          await ui.settle();
+          expect(await ui.text(".exam-points")).toBe("1");
+          expect(await ui.text(".exam-counts")).toBe("✓ 1 giusta · ✗ 0 sbagliate · – 24 non date");
+          expect(await ui.text("main")).toContain("24 domande non sono mai state aperte");
+          expect((await saved(page)).attempts).toHaveLength(50);
+        } finally {
+          site.closeAllConnections();
+          await new Promise((resolve) => site.close(resolve));
+        }
+      },
+      180_000,
     );
   });
 

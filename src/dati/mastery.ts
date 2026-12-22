@@ -53,8 +53,11 @@ interface Result {
   readonly known?: boolean;
 }
 
-/** I tentativi che contano per la padronanza: tutti tranne le domande lampo. */
-export const countsForMastery = (attempt: AttemptRecord): boolean => attempt.context !== "lampo" && attempt.skill !== null;
+/** Una domanda della simulazione che Andrea non ha mai aperto (tempo finito, consegna anticipata): vale 0 punti, ma non dice niente sull'abilità. */
+export const neverOpened = (attempt: AttemptRecord): boolean => attempt.exam !== undefined && attempt.millis === 0;
+
+/** I tentativi che contano per la padronanza: tutti tranne le domande lampo e quelle mai aperte di una simulazione. */
+export const countsForMastery = (attempt: AttemptRecord): boolean => attempt.context !== "lampo" && attempt.skill !== null && !neverOpened(attempt);
 
 function resultsBySkill(attempts: readonly AttemptRecord[], checks: readonly KnownCheck[]): Map<SkillCode, Result[]> {
   const map = new Map<SkillCode, Result[]>();

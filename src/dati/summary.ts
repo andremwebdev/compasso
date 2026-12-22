@@ -2,11 +2,12 @@
 // della padronanza (specifica, sezione 7) arriva con il motore dei progressi, e partirà da qui.
 
 import type { SkillCode } from "../codici";
+import { countsForMastery } from "./mastery";
 import type { AttemptRecord } from "./types";
 
 export interface SkillSummary {
   readonly skill: SkillCode;
-  /** Tentativi che contano: tutti tranne le domande lampo. Una distrazione resta un errore (specifica, sezioni 5 e 9). */
+  /** Tentativi che contano: tutti tranne le domande lampo (e quelle mai aperte di una simulazione). Una distrazione resta un errore (specifica, sezioni 5 e 9). */
   readonly attempts: number;
   readonly correct: number;
   /** Quanti degli errori sono segnati come distrazione: il diario li terrà separati da quelli di concetto. */
@@ -21,7 +22,7 @@ export interface SkillSummary {
 export function skillSummaries(attempts: readonly AttemptRecord[]): SkillSummary[] {
   const bySkill = new Map<SkillCode, SkillSummary>();
   for (const attempt of attempts) {
-    if (!attempt.skill || attempt.context === "lampo") continue;
+    if (!attempt.skill || !countsForMastery(attempt)) continue;
     const before = bySkill.get(attempt.skill) ?? { skill: attempt.skill, attempts: 0, correct: 0, distractions: 0, bestLevel: 0, lastAt: attempt.at };
     const right = attempt.outcome === "correct";
     bySkill.set(attempt.skill, {

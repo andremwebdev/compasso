@@ -3,7 +3,7 @@
 
 export {
   DATA_VERSION, defaultSettings, emptyBackup, emptyData, SESSION_MINUTES, TRACKS,
-  type AttemptContext, type AttemptRecord, type ProofAttempt, type ProofMode, type BackupInfo, type DayRecord, type FlashcardReview, type KnownCheck, type LessonProgress,
+  type AttemptContext, type AttemptRecord, type ProofAttempt, type ProofMode, type BackupInfo, type DayRecord, type ExamAnswer, type ExamQuestion, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress,
   type SessionMinutes, type Settings, type StoredData, type ThemeChoice, type TodaySession, type TrackId,
 } from "./types";
 export { DataVersionError, migrateData, readSettings } from "./migrate";
@@ -11,7 +11,7 @@ export { openIndexedDbStore, openJsonStore, openStore, type DataStore, type Text
 export { skillSummaries, type SkillSummary } from "./summary";
 export { addDays, dateOf, dayNumber, daysBetween, localDate, weekStart } from "./dates";
 export {
-  aggregateLevel, closestLevel, countsForMastery, dueSkills, MASTERY_LABELS, MASTERY_LEVELS, masteryOf, nextAutoLevel, REVIEW_STEPS, skillMasteries, startingLevel,
+  aggregateLevel, closestLevel, countsForMastery, dueSkills, MASTERY_LABELS, MASTERY_LEVELS, masteryOf, neverOpened, nextAutoLevel, REVIEW_STEPS, skillMasteries, startingLevel,
   type MasteryLevel, type SkillMastery,
 } from "./mastery";
 export { cardSchedules, dueCards, GRADE_LABELS, type CardSchedule } from "./flashcards";

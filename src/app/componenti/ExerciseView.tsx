@@ -3,7 +3,7 @@ import { skillOf, type SkillCode } from "../../codici";
 import { lessonOfSkill, skillText } from "../../contenuti/programma";
 import type { AttemptContext } from "../../dati";
 import { findError, UNCLASSIFIED } from "../../errori";
-import { choiceOptions, evaluateResponse, orderingStart, shownAsChoice, type Evaluation, type Exercise, type Response } from "../../esercizi";
+import { choiceOptions, evaluateResponse, orderingStart, shownAsChoice, type ChoiceOption, type Evaluation, type Exercise, type Response } from "../../esercizi";
 import { limitToLatex } from "../../motore/calculus/limit";
 import { EngineError } from "../../motore/errors";
 import { toLatex } from "../../motore/expr";
@@ -15,6 +15,7 @@ import { fieldKindOf, previewText } from "../risposta/preview";
 import { generatorOfSkill, isWritten, lessonTitle } from "../programma";
 import { markDistraction, newId, open, recordAttempt } from "../state";
 import { AnswerEditor } from "./AnswerEditor";
+import { OptionList } from "./OptionList";
 import { ReorderList } from "./ReorderList";
 import { RichText } from "./RichText";
 
@@ -33,6 +34,19 @@ interface ExerciseViewProps {
   nextLabel?: string | undefined;
   /** Chiamata una volta, quando la risposta è stata data (giusta, sbagliata o «Non lo so»). */
   onAnswered?: ((evaluation: Evaluation) => void) | undefined;
+  /**
+   * Rivedere una risposta già data (simulazione del TOL): si parte dall'esito, e il registro non cambia
+   * (tranne la «distrazione», che si può ancora segnare). Va insieme a `preferChoice`.
+   */
+  review?: ReviewedAnswer | undefined;
+}
+
+/** Una risposta già nel registro, da rivedere. */
+export interface ReviewedAnswer {
+  readonly attemptId: string;
+  /** L'opzione scelta; null se la risposta non è stata data. */
+  readonly choice: number | null;
+  readonly distraction: boolean;
 }
 
 type Done = { readonly evaluation: Evaluation; readonly attemptId: string; readonly given: string | null };
@@ -66,11 +80,23 @@ function correctAnswerText(exercise: Exercise): string {
 }
 
 /**
+ * Chi non sapeva rispondere vede subito la soluzione. Lo stesso per una risposta sbagliata in cui non si
+ * riconosce un errore tipico: non c'è una spiegazione da dare, resta la soluzione (specifica, sezione 3).
+ */
+const needsSolution = (evaluation: Evaluation): boolean => evaluation.outcome === "skipped" || (evaluation.outcome === "wrong" && evaluation.error === UNCLASSIFIED);
+
+/** L'esito di una risposta già data, rivalutata sullo stesso esercizio. */
+function reviewedAnswer(exercise: Exercise, review: ReviewedAnswer, options: readonly ChoiceOption[] | null): Done {
+  const evaluation = evaluateResponse(exercise, review.choice === null ? { kind: "skip" } : { kind: "choice", index: review.choice });
+  return { evaluation, attemptId: review.attemptId, given: options?.find((option) => option.index === review.choice)?.content ?? null };
+}
+
+/**
  * La schermata di un esercizio (specifica, sezione 3): testo, risposta con anteprima, «Non lo so»,
  * indizi, esito con l'errore riconosciuto, soluzione passo passo, esercizio simile, ritorno alla
  * lezione, «segna come distrazione». Ogni risposta data finisce nel registro dei tentativi.
  */
-export function ExerciseView({ exercise, context, preferChoice = false, onSimilar, onLesson, onNext, nextLabel, onAnswered }: ExerciseViewProps) {
+export function ExerciseView({ exercise, context, preferChoice = false, onSimilar, onLesson, onNext, nextLabel, onAnswered, review }: ExerciseViewProps) {
   const { answer } = exercise;
   const options = useMemo(() => (shownAsChoice(exercise, preferChoice) ? choiceOptions(exercise) : null), [exercise, preferChoice]);
   const field = fieldKindOf(answer);
@@ -83,9 +109,9 @@ export function ExerciseView({ exercise, context, preferChoice = false, onSimila
   const [order, setOrder] = useState<number[]>(() => orderingStart(exercise));
   const [hints, setHints] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
-  const [done, setDone] = useState<Done | null>(null);
-  const [distraction, setDistraction] = useState(false);
-  const [showSteps, setShowSteps] = useState(false);
+  const [done, setDone] = useState<Done | null>(() => (review ? reviewedAnswer(exercise, review, options) : null));
+  const [distraction, setDistraction] = useState(review?.distraction ?? false);
+  const [showSteps, setShowSteps] = useState(done !== null && needsSolution(done.evaluation));
   const startedAt = useRef(performance.now());
 
   /** Quello che Andrea ha preparato, come risposta da valutare; null se non c'è ancora niente. */
@@ -162,9 +188,7 @@ export function ExerciseView({ exercise, context, preferChoice = false, onSimila
     });
     setProblem(null);
     setDone({ evaluation, attemptId, given: givenText(response) });
-    // Chi non sapeva rispondere vede subito la soluzione. Lo stesso per una risposta sbagliata in cui non
-    // si riconosce un errore tipico: non c'è una spiegazione da dare, resta la soluzione (specifica, sezione 3).
-    if (evaluation.outcome === "skipped" || (evaluation.outcome === "wrong" && evaluation.error === "NON_CLASSIFICATO")) setShowSteps(true);
+    if (needsSolution(evaluation)) setShowSteps(true);
     onAnswered?.(evaluation);
   };
 
@@ -212,24 +236,14 @@ export function ExerciseView({ exercise, context, preferChoice = false, onSimila
       {!done && (
         <>
           {options ? (
-            <div class="options" role="radiogroup" aria-label="Risposte possibili">
-              {options.map((option) => (
-                <button
-                  key={option.index}
-                  type="button"
-                  role="radio"
-                  aria-checked={chosen === option.index}
-                  class={chosen === option.index ? "option option-chosen" : "option"}
-                  onClick={() => {
-                    setChosen(option.index);
-                    setProblem(null);
-                  }}
-                >
-                  <span class="option-mark" aria-hidden="true" />
-                  <RichText text={option.content} inline />
-                </button>
-              ))}
-            </div>
+            <OptionList
+              options={options}
+              chosen={chosen}
+              onChoose={(index) => {
+                setChosen(index);
+                setProblem(null);
+              }}
+            />
           ) : answer.kind === "truefalse" ? (
             <div class="options options-two" role="radiogroup" aria-label="Vero o falso">
               {[true, false].map((value) => (

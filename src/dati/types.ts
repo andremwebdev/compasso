@@ -7,7 +7,7 @@ import type { GeneratorCode, LessonCode, ModuleCode, SkillCode, TheoremCode } fr
 import type { Level } from "../esercizi";
 
 /** Versione della struttura dei dati. Si aumenta di uno a ogni cambiamento della struttura. */
-export const DATA_VERSION = 4;
+export const DATA_VERSION = 5;
 
 /**
  * Dove è stato fatto un tentativo. «controllo» è il controllo «Lo so già» di un modulo; «dimostrazione»
@@ -22,6 +22,21 @@ export type ProofMode = "riordina" | "sbagliato" | "completa";
 export interface ProofAttempt {
   readonly theorem: TheoremCode;
   readonly mode: ProofMode;
+}
+
+/**
+ * Per un tentativo fatto in una simulazione del TOL: quale prova, quale domanda, che cosa è stato scelto.
+ * Punteggio, aree, tempi e strategia della penalità si ricavano da qui (dalla versione 5 dei dati).
+ */
+export interface ExamAnswer {
+  /** Identificatore della prova: lo stesso in tutti i suoi tentativi. */
+  readonly id: string;
+  /** Il posto della domanda nella prova, da 1. */
+  readonly question: number;
+  /** L'opzione scelta (indice di ChoiceOption: 0 è la giusta); null se la risposta non è stata data. */
+  readonly choice: number | null;
+  /** Vero se la domanda aveva il segnalino «dubbio» alla consegna. */
+  readonly doubt: boolean;
 }
 
 /** Un tentativo: una riga del registro (specifica, sezione 9). */
@@ -54,6 +69,8 @@ export interface AttemptRecord {
    * NON_CLASSIFICATO per una risposta sbagliata (le versioni sbagliate non hanno codici del catalogo).
    */
   readonly proof?: ProofAttempt;
+  /** Solo nei tentativi delle simulazioni (contesto «simulazione»). `millis` 0: domanda mai aperta. */
+  readonly exam?: ExamAnswer;
 }
 
 /** A che punto è una lezione. */
@@ -138,6 +155,27 @@ export interface TodaySession {
   readonly startedAt: string;
 }
 
+/** Una domanda della simulazione in corso: l'esercizio (generatore, livello e seme) e che cosa ne ha fatto Andrea. */
+export interface ExamQuestion {
+  readonly generator: GeneratorCode;
+  readonly level: Level;
+  readonly seed: number;
+  /** L'opzione scelta (indice di ChoiceOption); null se non c'è ancora una risposta. */
+  readonly choice: number | null;
+  readonly doubt: boolean;
+  /** Per quanto tempo la domanda è stata sullo schermo, in millisecondi. */
+  readonly millis: number;
+}
+
+/** La simulazione del TOL in corso: si riprende da qui se l'app si chiude a metà (il cronometro non si ferma). */
+export interface ExamSession {
+  readonly id: string;
+  readonly startedAt: string;
+  /** La domanda aperta, da 0. */
+  readonly current: number;
+  readonly questions: readonly ExamQuestion[];
+}
+
 /** Tutto quello che è salvato, in una forma sola: ripiego su localStorage, migrazioni, backup. */
 export interface StoredData {
   readonly version: number;
@@ -149,6 +187,7 @@ export interface StoredData {
   readonly settings: Settings;
   readonly backup: BackupInfo;
   readonly session: TodaySession | null;
+  readonly exam: ExamSession | null;
 }
 
 /** Le impostazioni di un'installazione nuova: si parte dal Volume 1 (decisione di Andrea, 20 novembre 2026). */
@@ -167,4 +206,5 @@ export const emptyData = (): StoredData => ({
   settings: defaultSettings(),
   backup: emptyBackup(),
   session: null,
+  exam: null,
 });

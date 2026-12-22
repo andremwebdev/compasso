@@ -62,7 +62,7 @@ function mergeLesson(a: LessonProgress, b: LessonProgress): LessonProgress {
 /**
  * Unisce i dati di due dispositivi senza perdere nulla: tentativi, ripassi e controlli si sommano
  * (i duplicati si scartano), le lezioni prendono il punto più avanti, i giorni di studio si uniscono.
- * Impostazioni e sessione di Oggi restano quelle di questo dispositivo.
+ * Impostazioni, sessione di Oggi e simulazione in corso restano quelle di questo dispositivo.
  */
 export function mergeData(local: StoredData, other: StoredData): StoredData {
   const lessons = new Map<string, LessonProgress>();
@@ -91,6 +91,7 @@ export function mergeData(local: StoredData, other: StoredData): StoredData {
     settings: local.settings,
     backup,
     session: local.session,
+    exam: local.exam,
   };
 }
 

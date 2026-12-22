@@ -6,7 +6,7 @@ import { computed, effect, signal } from "@preact/signals";
 import type { GeneratorCode, LessonCode, ModuleCode, TheoremCode } from "../codici";
 import {
   DATA_VERSION, DataVersionError, defaultSettings, emptyBackup, localDate, openStore, skillMasteries, type AttemptContext, type AttemptRecord, type BackupInfo,
-  type DataStore, type DayRecord, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings, type StoredData, type TextStorage,
+  type DataStore, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings, type StoredData, type TextStorage,
   type TodaySession, type TrackId,
 } from "../dati";
 import type { Level } from "../esercizi";
@@ -44,6 +44,8 @@ export type Screen =
   | { readonly kind: "practice"; readonly plan: PracticePlan; readonly key: string }
   | { readonly kind: "flashcards"; readonly title: string; readonly cards: readonly string[] }
   | { readonly kind: "proof"; readonly lesson: LessonCode; readonly theorem: TheoremCode }
+  | { readonly kind: "exam" }
+  | { readonly kind: "exam-result"; readonly id: string }
   | { readonly kind: "mastery" }
   | { readonly kind: "diary" };
 
@@ -73,6 +75,17 @@ export function open(next: Screen, section?: SectionId): void {
     history.pushState({ compasso: true, section: currentSection.value, screen: next } satisfies HistoryEntry, "");
   } catch {
     // Cronologia non disponibile: si naviga lo stesso, senza tasto indietro.
+  }
+  scrollTop();
+}
+
+/** Cambia la schermata senza aggiungere un passo alla cronologia: tornando indietro, quella di prima non ricompare. */
+export function replaceScreen(next: Screen): void {
+  screen.value = next;
+  try {
+    history.replaceState({ compasso: true, section: currentSection.value, screen: next } satisfies HistoryEntry, "");
+  } catch {
+    // Cronologia non disponibile: si naviga lo stesso.
   }
   scrollTop();
 }
@@ -119,6 +132,8 @@ export const checks = signal<readonly KnownCheck[]>([]);
 export const settings = signal<Settings>(defaultSettings());
 export const backupInfo = signal<BackupInfo>(emptyBackup());
 export const todaySession = signal<TodaySession | null>(null);
+/** La simulazione del TOL in corso, se c'è. */
+export const examSession = signal<ExamSession | null>(null);
 /** Vero quando il service worker ha scaricato una versione nuova, che si attiva con «Aggiorna». */
 export const updateReady = signal(false);
 /** Vero quando i dati salvati sono stati letti (prima, Oggi non sa ancora se c'è una sessione in corso). */
@@ -159,6 +174,7 @@ function showData(data: StoredData): void {
   settings.value = data.settings;
   backupInfo.value = data.backup;
   todaySession.value = data.session;
+  examSession.value = data.exam;
 }
 
 /** Apre i dati e li carica nei segnali. Si chiama una volta, all'avvio. */
@@ -234,6 +250,11 @@ export function saveTodaySession(next: TodaySession | null): void {
   dataStore.value?.saveSession(next).catch(reportSaveProblem);
 }
 
+export function saveExamSession(next: ExamSession | null): void {
+  examSession.value = next;
+  dataStore.value?.saveExam(next).catch(reportSaveProblem);
+}
+
 /** Sostituisce tutti i dati (importazione o unione di un backup). */
 export async function replaceAllData(data: StoredData): Promise<void> {
   const store = dataStore.value;
@@ -255,6 +276,7 @@ export async function currentData(): Promise<StoredData> {
     settings: settings.value,
     backup: backupInfo.value,
     session: todaySession.value,
+    exam: examSession.value,
   };
 }
 

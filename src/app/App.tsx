@@ -5,7 +5,10 @@ import { Practice } from "./schermate/Practice";
 import { Esercizi } from "./schermate/Esercizi";
 import { FlashcardsScreen, ProofScreen } from "./schermate/Ripasso";
 import { Oggi } from "./schermate/Oggi";
-import { DiaryScreen, MasteryScreen, Test, Tu } from "./schermate/Tu";
+import { ExamResultScreen } from "./schermate/EsitoSimulazione";
+import { ExamBanner, ExamScreen } from "./schermate/Simulazione";
+import { Test } from "./schermate/Test";
+import { DiaryScreen, MasteryScreen, Tu } from "./schermate/Tu";
 import { GlossaryView, ModuleView, TeoriaHome, VolumeView } from "./schermate/Teoria";
 import { currentSection, dataProblem, screen, updateReady } from "./state";
 
@@ -45,6 +48,10 @@ function CurrentScreen() {
       return <FlashcardsScreen key={current.cards.join(",")} title={current.title} cards={current.cards} />;
     case "proof":
       return <ProofScreen key={current.theorem} lesson={current.lesson} theorem={current.theorem} />;
+    case "exam":
+      return <ExamScreen />;
+    case "exam-result":
+      return <ExamResultScreen key={current.id} id={current.id} />;
     case "mastery":
       return <MasteryScreen />;
     case "diary":
@@ -71,9 +78,11 @@ export function App() {
             {dataProblem.value}
           </p>
         )}
+        <ExamBanner />
         <CurrentScreen />
       </main>
-      <TabBar />
+      {/* Durante la prova la barra delle sezioni non c'è: si esce dal pulsante in alto. */}
+      {screen.value.kind !== "exam" && <TabBar />}
     </>
   );
 }

@@ -133,6 +133,11 @@ export class ChromePage {
     await this.chrome.send("Input.dispatchTouchEvent", { type: name, touchPoints: type === "end" ? [] : [{ x, y, radiusX: 4, radiusY: 4, force: 1, id: 1 }] }, this.sessionId);
   }
 
+  /** Porta la scheda davanti alle altre: una scheda dietro non riceve i tocchi. */
+  async bringToFront(): Promise<void> {
+    await this.chrome.send("Page.bringToFront", {}, this.sessionId);
+  }
+
   /** Toglie la rete alla scheda: da qui in poi ogni richiesta fallisce. */
   async goOffline(): Promise<void> {
     await this.chrome.send("Network.enable", {}, this.sessionId);

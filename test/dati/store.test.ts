@@ -3,7 +3,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import {
-  DATA_VERSION, DataVersionError, defaultSettings, emptyData, migrateData, openIndexedDbStore, openJsonStore, openStore, skillSummaries,
+  DATA_VERSION, DataVersionError, defaultSettings, emptyData, migrateData, openIndexedDbStore, openJsonStore, openStore, skillSummaries, type ExamSession,
   type AttemptRecord, type DataStore, type LessonProgress, type StoredData, type TextStorage,
 } from "../../src/dati";
 
@@ -207,16 +207,58 @@ describe("migrazioni", () => {
       settings: { theme: "dark", tracks: ["V1"], defaultMinutes: 60 },
       backup: { lastAt: "2026-12-19T18:00:00.000Z", lessonsAtLast: 12 },
     };
-    expect(DATA_VERSION).toBe(4);
-    expect(migrateData(JSON.parse(JSON.stringify(v3)))).toEqual({ ...v3, version: 4 });
+    expect(migrateData(JSON.parse(JSON.stringify(v3)))).toEqual({ ...v3, version: DATA_VERSION });
     // Il ripiego su localStorage apre gli stessi dati e ci aggiunge un tentativo di livello 5.
     const storage = fakeStorage({ "compasso.dati": JSON.stringify(v3) });
     const store = openJsonStore(storage);
-    expect(store.version).toBe(4);
+    expect(store.version).toBe(DATA_VERSION);
     await store.addAttempt(attempt("eeeee", { level: 5 }));
     const again = await openJsonStore(storage).exportData();
-    expect(again.version).toBe(4);
+    expect(again.version).toBe(DATA_VERSION);
     expect(again.attempts.map((item) => item.level)).toEqual([1, null, 2, 3, 5]);
+  });
+
+  // Una simulazione in corso, com'è salvata a metà.
+  const exam: ExamSession = {
+    id: "prova-1",
+    startedAt: "2026-12-22T10:00:00.000Z",
+    current: 1,
+    questions: [
+      { generator: "V1.M06.A04.g1", level: 4, seed: 7, choice: 2, doubt: true, millis: 61_000 },
+      { generator: "V1.M10.A06.g1", level: 3, seed: 12, choice: null, doubt: false, millis: 0 },
+    ],
+  };
+
+  it("dalla versione 4: tutto resta com'è, senza simulazioni; poi una in corso si salva e si riapre, e i suoi tentativi anche", async () => {
+    const { exam: _none, ...rest } = emptyData();
+    const v4 = { ...rest, version: 4, attempts: [attempt("a"), attempt("bb", { level: 5 })], lessons: [progress], settings: { theme: "dark", tracks: ["V1"], defaultMinutes: 20 } };
+    expect(DATA_VERSION).toBe(5);
+    expect(migrateData(JSON.parse(JSON.stringify(v4)))).toEqual({ ...v4, version: 5, exam: null });
+    const answered = attempt("sim-01", { context: "simulazione", exam: { id: "prova-1", question: 1, choice: 2, doubt: true } });
+    const storage = fakeStorage({ "compasso.dati": JSON.stringify(v4) });
+    for (const store of [openJsonStore(storage), await openIndexedDbStore(new IDBFactory())]) {
+      await store.saveExam(exam);
+      await store.addAttempt(answered);
+      const data = await store.exportData();
+      expect(data.exam).toEqual(exam);
+      expect(data.attempts.at(-1)).toEqual(answered);
+      // Il backup si rilegge uguale, e sostituire i dati riporta anche la prova in corso.
+      expect(migrateData(JSON.parse(JSON.stringify(data)))).toEqual(data);
+      await store.saveExam(null);
+      expect((await store.exportData()).exam).toBeNull();
+      await store.replaceAll(data);
+      expect((await store.exportData()).exam).toEqual(exam);
+    }
+    expect((await openJsonStore(storage).exportData()).exam).toEqual(exam);
+  });
+
+  it("una simulazione in corso rovinata vale «nessuna»; i campi strani di una domanda tornano ai valori di partenza", () => {
+    const read = (value: unknown) => migrateData({ ...emptyData(), exam: value }).exam;
+    expect(read(exam)).toEqual(exam);
+    for (const broken of ["testo", {}, { ...exam, startedAt: "ieri" }, { ...exam, questions: [] }, { ...exam, questions: [{ ...exam.questions[0], generator: "X" }] }, { ...exam, questions: [{ ...exam.questions[0], level: 9 }] }]) {
+      expect(read(broken)).toBeNull();
+    }
+    expect(read({ ...exam, current: 40, questions: [{ ...exam.questions[0], choice: "b", doubt: 1, millis: -3 }] })).toEqual({ ...exam, current: 0, questions: [{ ...exam.questions[0], choice: null, doubt: false, millis: 0 }] });
   });
 
   it("un livello che non esiste diventa «non indicato», e il tentativo resta", () => {
@@ -232,7 +274,7 @@ describe("migrazioni", () => {
     expect(migrateData(JSON.parse(JSON.stringify(await store.exportData()))).attempts).toEqual([proof]);
   });
 
-  it.each([2, 3])("una base IndexedDB della versione %i si apre e tiene i suoi dati", async (from) => {
+  it.each([2, 3, 4])("una base IndexedDB della versione %i si apre e tiene i suoi dati", async (from) => {
     const factory = new IDBFactory();
     await new Promise<void>((resolve, reject) => {
       const request = factory.open("compasso", from);

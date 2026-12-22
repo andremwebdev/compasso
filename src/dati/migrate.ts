@@ -1,9 +1,10 @@
 // Migrazioni dei dati: portano un salvataggio vecchio alla versione attuale, un passo alla volta.
 // Quando DATA_VERSION sale da n a n+1, qui si aggiunge il passo «n» (e un test con dati della versione n).
 
+import { isGeneratorCode } from "../codici";
 import type { Level } from "../esercizi";
 import {
-  DATA_VERSION, defaultSettings, emptyBackup, emptyData, SESSION_MINUTES, TRACKS, type AttemptRecord, type BackupInfo, type SessionMinutes, type Settings,
+  DATA_VERSION, defaultSettings, emptyBackup, emptyData, SESSION_MINUTES, TRACKS, type AttemptRecord, type BackupInfo, type ExamQuestion, type ExamSession, type SessionMinutes, type Settings,
   type StoredData, type TodaySession, type TrackId,
 } from "./types";
 
@@ -29,6 +30,9 @@ const STEPS: Readonly<Record<number, Step>> = {
   // 3 → 4: arrivano i livelli 4 «TOL» e 5 «sfida». I tentativi vecchi hanno livelli da 1 a 3, che
   // vogliono dire quello che volevano dire prima: restano come sono.
   3: (data) => ({ ...data, version: 4 }),
+  // 4 → 5: arrivano la simulazione del TOL in corso e, nei tentativi, il campo facoltativo `exam`. Nei
+  // dati vecchi nessuna simulazione è cominciata; i tentativi restano come sono.
+  4: (data) => ({ ...data, version: 5, exam: null }),
 };
 
 const list = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
@@ -75,6 +79,31 @@ function readSession(value: unknown): TodaySession | null {
   };
 }
 
+const isWhole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+/** La simulazione in corso: se un pezzo manca o è strano non si può riprendere, e vale «nessuna». */
+function readExam(value: unknown): ExamSession | null {
+  if (!isRecord(value) || typeof value["id"] !== "string" || typeof value["startedAt"] !== "string" || Number.isNaN(Date.parse(value["startedAt"]))) return null;
+  const questions: ExamQuestion[] = [];
+  for (const item of list<unknown>(value["questions"])) {
+    if (!isRecord(item)) return null;
+    const { generator, seed, choice, doubt, millis } = item;
+    const level = ATTEMPT_LEVELS.find((known) => known === item["level"]);
+    if (typeof generator !== "string" || !isGeneratorCode(generator) || level === undefined || !isWhole(seed)) return null;
+    questions.push({
+      generator,
+      level,
+      seed,
+      choice: isWhole(choice) ? choice : null,
+      doubt: doubt === true,
+      millis: typeof millis === "number" && millis > 0 ? millis : 0,
+    });
+  }
+  if (questions.length === 0) return null;
+  const current = isWhole(value["current"]) ? Math.min(value["current"], questions.length - 1) : 0;
+  return { id: value["id"], startedAt: value["startedAt"], current, questions };
+}
+
 /**
  * Porta alla versione attuale dei dati letti da un salvataggio (di qualunque versione passata).
  * Dati assenti o illeggibili danno un salvataggio vuoto; dati di una versione futura lanciano DataVersionError.
@@ -101,8 +130,9 @@ export function migrateData(raw: unknown): StoredData {
     settings: readSettings(data["settings"]),
     backup: readBackup(data["backup"]),
     session: readSession(data["session"]),
+    exam: readExam(data["exam"]),
   };
 }
 
 /** Per chi legge i dati da IndexedDB, dove ogni parte sta in un magazzino suo. */
-export const readStoredParts = { settings: readSettings, backup: readBackup, session: readSession };
+export const readStoredParts = { settings: readSettings, backup: readBackup, session: readSession, exam: readExam };

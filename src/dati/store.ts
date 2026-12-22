@@ -6,7 +6,7 @@
 
 import { DataVersionError, migrateData, readStoredParts } from "./migrate";
 import {
-  DATA_VERSION, type AttemptRecord, type BackupInfo, type DayRecord, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings,
+  DATA_VERSION, type AttemptRecord, type BackupInfo, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings,
   type StoredData, type TodaySession,
 } from "./types";
 
@@ -28,6 +28,8 @@ export interface DataStore {
   saveBackup(info: BackupInfo): Promise<void>;
   /** La sessione di Oggi in corso; null la cancella. */
   saveSession(session: TodaySession | null): Promise<void>;
+  /** La simulazione del TOL in corso; null la cancella. */
+  saveExam(exam: ExamSession | null): Promise<void>;
   /** Tutti i dati in una forma sola (per il backup, per l'avvio e per i test). */
   exportData(): Promise<StoredData>;
   /** Sostituisce tutti i dati (importazione e unione di un backup). */
@@ -65,7 +67,8 @@ function upgrade(db: IDBDatabase, from: number): void {
   }
   // Versione 3: nessun magazzino nuovo (i tentativi sulle dimostrazioni stanno con gli altri).
   // Versione 4: nessun magazzino nuovo (cambia solo il livello dei tentativi, che arriva a 5).
-  // Le versioni successive aggiungono qui i loro passi: if (from < 5) { … }
+  // Versione 5: nessun magazzino nuovo (la simulazione in corso è un valore singolo di «meta»).
+  // Le versioni successive aggiungono qui i loro passi: if (from < 6) { … }
 }
 
 /** Apre IndexedDB. Rifiuta se il browser non la offre, se è bloccata o se i dati sono di una versione futura. */
@@ -104,6 +107,7 @@ export function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): Promise
         settings: readStoredParts.settings(await meta("settings")),
         backup: readStoredParts.backup(await meta("backup")),
         session: readStoredParts.session(await meta("session")),
+        exam: readStoredParts.exam(await meta("exam")),
       });
       resolve({
         kind: "indexeddb",
@@ -122,6 +126,7 @@ export function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): Promise
         saveSettings: (settings) => setMeta("settings", settings),
         saveBackup: (info) => setMeta("backup", info),
         saveSession: (session) => setMeta("session", session),
+        saveExam: (exam) => setMeta("exam", exam),
         exportData,
         replaceAll: (data) =>
           new Promise<void>((resolveAll, rejectAll) => {
@@ -136,6 +141,7 @@ export function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): Promise
             metaStore.put({ key: "settings", value: data.settings });
             metaStore.put({ key: "backup", value: data.backup });
             metaStore.put({ key: "session", value: data.session });
+            metaStore.put({ key: "exam", value: data.exam });
             tx.oncomplete = () => resolveAll();
             tx.onerror = () => rejectAll(tx.error ?? new Error("Sostituzione dei dati non riuscita."));
             tx.onabort = () => rejectAll(tx.error ?? new Error("Sostituzione dei dati annullata."));
@@ -182,6 +188,7 @@ export function openJsonStore(storage: TextStorage | null, key = STORAGE_KEY): D
     saveSettings: async (settings) => save({ ...data, settings }),
     saveBackup: async (backup) => save({ ...data, backup }),
     saveSession: async (session) => save({ ...data, session }),
+    saveExam: async (exam) => save({ ...data, exam }),
     exportData: async () => ({ ...data, attempts: [...data.attempts].sort((a, b) => a.at.localeCompare(b.at)) }),
     replaceAll: async (next) => save({ ...next, version: DATA_VERSION }),
   };

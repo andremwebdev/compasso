@@ -1,11 +1,11 @@
 // Sezione Tu (specifica, sezione 3): serie di giorni, padronanza in livelli, diario degli errori,
-// impostazioni, backup (esporta, importa, unisci, promemoria). Più la sezione Test, per ora «in arrivo».
+// impostazioni, backup (esporta, importa, unisci, promemoria).
 
 import { useRef, useState } from "preact/hooks";
 import type { ModuleCode, SkillCode } from "../../codici";
 import { findModule, programme, skillsOfModule, skillText } from "../../contenuti/programma";
 import {
-  backupDue, backupFileName, backupFileText, DATA_VERSION, diaryCategories, diaryEntries, FREE_DAYS_PER_WEEK, MASTERY_LABELS, MASTERY_LEVELS, masteryOf,
+  backupDue, backupFileName, backupFileText, countsForMastery, DATA_VERSION, diaryCategories, diaryEntries, FREE_DAYS_PER_WEEK, MASTERY_LABELS, MASTERY_LEVELS, masteryOf,
   mergeData, readBackupFile, SESSION_MINUTES, streakInfo, TRACKS, type DiaryEntry, type DiaryView, type StoredData, type ThemeChoice, type Trend,
 } from "../../dati";
 import { errorCategories, findError, type ErrorCategory } from "../../errori";
@@ -26,7 +26,7 @@ export function Tu() {
   const t = today();
   const streak = streakInfo(days.value, t);
   const log = attempts.value;
-  const counted = log.filter((attempt) => attempt.context !== "lampo" && attempt.context !== "dimostrazione");
+  const counted = log.filter(countsForMastery);
   const proofs = log.filter((attempt) => attempt.context === "dimostrazione");
   const completed = Object.values(lessonProgress.value).filter((progress) => progress.completed).length;
   const store = dataStore.value;
@@ -308,7 +308,7 @@ function BackupCard() {
               type="button"
               class="button button-primary"
               onClick={async () => {
-                await replaceAllData({ ...pending.data, session: null });
+                await replaceAllData({ ...pending.data, session: null, exam: null });
                 setPending(null);
                 setMessage("Dati importati.");
               }}
@@ -495,32 +495,5 @@ function DiaryCard({ entry }: { entry: DiaryEntry }) {
         )}
       </div>
     </div>
-  );
-}
-
-
-// ───────────────────────────── Test ─────────────────────────────
-
-export function Test() {
-  return (
-    <section class="section" aria-labelledby="section-title">
-      <h1 id="section-title">Test</h1>
-      <div class="card card-coming">
-        <span class="eyebrow">In arrivo</span>
-        <span class="card-title">Simulazione del TOL</span>
-        <span class="card-text">25 quesiti di logica, matematica e statistica in 65 minuti, con il punteggio vero (+1, −0,25, 0) e l'analisi della penalità.</span>
-      </div>
-      <div class="card card-coming">
-        <span class="eyebrow">In arrivo</span>
-        <span class="card-title">Mini-test di modulo</span>
-        <span class="card-text">10 quesiti sulle abilità di un modulo, con il timer facoltativo.</span>
-      </div>
-      <div class="card card-coming">
-        <span class="eyebrow">In arrivo</span>
-        <span class="card-title">Storico dei punteggi</span>
-        <span class="card-text">L'andamento delle simulazioni nel tempo, totale e per area.</span>
-      </div>
-      <p class="muted">Ogni tanto fai anche la Demo TOL ufficiale e gli esercizi del Politest: confrontarsi con i quesiti veri resta utile.</p>
-    </section>
   );
 }
