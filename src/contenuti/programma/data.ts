@@ -1885,7 +1885,7 @@ export const programme: readonly PlannedVolume[] = [
      {
       "code": "V1.M15.L04",
       "title": "Probabilità e conteggi nei problemi",
-      "minutes": 15,
+      "minutes": 20,
       "prerequisites": [
        "V1.M13.L07",
        "V1.M01.L03"

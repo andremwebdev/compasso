@@ -773,7 +773,7 @@ Prerequisiti: V1.M03.L08, V1.M14.L05, V1.M07.L06
 - Abilità V1.M15.A05: medie nei problemi.
 - Abilità V1.M15.A06: problemi che diventano equazioni o sistemi.
 
-#### V1.M15.L04 · Probabilità e conteggi nei problemi · 15 min
+#### V1.M15.L04 · Probabilità e conteggi nei problemi · 20 min
 Prerequisiti: V1.M13.L07, V1.M01.L03
 - Abilità V1.M15.A07: probabilità e conteggi da un testo.
 

@@ -6,6 +6,7 @@ import { defineModule } from "../definizione";
 import l01 from "../../contenuti/v1/m15/l01.md";
 import l02 from "../../contenuti/v1/m15/l02.md";
 import l03 from "../../contenuti/v1/m15/l03.md";
+import l04 from "../../contenuti/v1/m15/l04.md";
 import l05 from "../../contenuti/v1/m15/l05.md";
 import l05Palo from "../../contenuti/v1/m15/l05-palo.svg";
 import l05Trapezio from "../../contenuti/v1/m15/l05-trapezio.svg";
@@ -23,6 +24,7 @@ export default defineModule("V1.M15", {
     "V1.M15.L01": l01,
     "V1.M15.L02": l02,
     "V1.M15.L03": l03,
+    "V1.M15.L04": l04,
     "V1.M15.L05": l05,
   },
   figures: {
