@@ -283,7 +283,7 @@ Esempio C11, livello 4 (quesito 50 del Test di autovalutazione 1, con le opzioni
 #### `V1.M15.A01` Deduzioni sui numeri («quale deduzione è corretta»)
 
 - **Abilità coinvolte**: `V1.M01.A05` (necessaria e sufficiente), `V1.M01.A08` (deduzioni), `V1.M02.A02` (divisibilità), `V1.M06.A01` e `V1.M02.A08` (disuguaglianze e segni), `V1.M03.A04` (potenze).
-- **Livelli**. 2: una condizione su un intero (pari, multiplo di), cinque affermazioni. 3: due interi legati da un'equazione ($3a = 2b$, $ab$ multiplo di 10). 4: reali con segni e valori assoluti («se $x < 0$ allora $x - |x| < 0$»; «$a < 3$ e $b \le 0$, allora $ab \ge 3b$»). 5: tre condizioni insieme, oppure affermazioni con «per ogni» ed «esiste». *Da decidere nella chat 9*: al livello 5 si risponde sempre scrivendo (D2), quindi «quale deduzione è corretta» lì non si può fare; o una forma con risposta scritta (per esempio un numero da trovare), o l'abilità si ferma al 4.
+- **Livelli**. 2: una condizione su un intero (pari, multiplo di), cinque affermazioni. 3: due interi legati da un'equazione ($3a = 2b$, $ab$ multiplo di 10). 4: reali con segni e valori assoluti («se $x < 0$ allora $x - |x| < 0$»; «$a < 3$ e $b \le 0$, allora $ab \ge 3b$»). 5: tre condizioni insieme, oppure affermazioni con «per ogni» ed «esiste». *Deciso nella chat 9*: al livello 5 si risponde sempre scrivendo (D2), quindi la deduzione è nel testo e si chiede un numero o un insieme: quanti controesempi ha «se $n$ è multiplo di 4 e di 6, allora è multiplo di 8» tra 1 e 100; per quali $k$ «se $k < x < k + 2$, allora $x^2 < 9$» vale per ogni $x$, oppure ha almeno un controesempio.
 - **Errori**: `LOG.DA_UN_ESEMPIO` (nuova: l'affermazione vera per l'esempio più semplice), `LOG.INVERSA`, `LOG.NECESSARIA_SUFFICIENTE`, `DISEQ.VERSO_NON_INVERTITO` (moltiplicare per un negativo), `ALG.COEFFICIENTE_INVERTITO`, `ALG.RADICE_DEL_QUADRATO`.
 - **Costruzione**: per ogni forma, un elenco di modelli di affermazione (`statement`, come in `V1.M07`) con la loro verità **decisa provando i numeri** (tutte le coppie che rispettano l'ipotesi fino a una soglia, più i casi limite) e, per le false, l'esempio per cui sembrano vere. Prima si sceglie quale opzione è vera, poi le quattro false. È il generatore più delicato da verificare: la verità di «per ogni» si prova su una famiglia parametrica (qui $a = 2k$, $b = 3k$) e non su un campione.
 
@@ -458,7 +458,7 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 | 6 | `V1.M15.A03` Disequazioni composte con esponenziali e logaritmi | Claude Sonnet 5.6 | alto | 4 | **fatta** (22 dicembre 2026) |
 | 7 | `V1.M15.A04` Percentuali e `A05` Medie, lezione L03 | Claude Sonnet 5.6 | alto | 4 | **fatta** (22 dicembre 2026) |
 | 8 | `V1.M15.A08` Geometria con più figure e `A09` Trigonometria nei problemi, lezione L05 | Claude Opus 5.6 | alto | 4 | **fatta** (22 dicembre 2026) |
-| 9 | `V1.M15.A01` Deduzioni sui numeri, lezione L01 con l'abilità | Claude Opus 5.6 | alto | 4 | da fare |
+| 9 | `V1.M15.A01` Deduzioni sui numeri, lezione L01 con l'abilità | Claude Opus 5.6 | alto | 4 | **fatta** (22 dicembre 2026) |
 | 10 | Livello 4 di V1.M03 e V1.M02 | Claude Sonnet 5.6 | alto | 5 | **fatta** (22 dicembre 2026): tutti e sette i generatori |
 | 11 | Fase 7, parte 1: simulazione TOL | Claude Opus 5.6 | alto | 1-10 | da fare |
 | 12 | `V1.M15.A07` Probabilità e conteggi da un testo, lezione L04 | Claude Sonnet 5.6 | alto | 4 | da fare |

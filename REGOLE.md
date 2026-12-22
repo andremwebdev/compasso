@@ -444,6 +444,7 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
 | un'espressione al posto di un numero | `src/generatori/v1/m09/a04-g1.ts` | tipo di risposta diverso (`expression`) solo al livello 4 |
 | un numero, ma le opzioni si leggono meglio scritte (potenze, intervalli, «del $25\%$») | `src/generatori/v1/m03/a04-g1.ts`, `a09-g1.ts`, `a10-g1.ts` | risposta `choice` con `tolWrongs` (`src/generatori/comuni/tol.ts`): ogni opzione porta una chiave con il suo valore esatto, così $2^{30}$ e $4^{15}$ non finiscono tra le stesse cinque |
 | «quale deduzione è corretta», «quale numero è sicuramente…» | `src/generatori/v1/m02/a02-g1.ts`, `a07-g1.ts` | le affermazioni sono dati, la verità si decide provando i casi, e la soluzione dà un controesempio per ogni sbagliata |
+| «quale deduzione è corretta» con ipotesi e affermazioni di molti tipi, o su numeri reali | `src/generatori/v1/m15/a01-g1.ts` | la verità la decide il codice per ogni affermazione possibile, e la giusta si sceglie dopo (vedi «Quesiti con affermazioni» in «Come scrivere un composto») |
 | una disequazione che invita a dividere, semplificare, togliere il denominatore | `src/generatori/v1/m06/a03-g1.ts`, `a04-g1.ts`, `a06-g1.ts`, `a07-g1.ts` | la sbagliata principale è la scorciatoia, e viene per prima |
 
 **Prima di scrivere.** La domanda da farsi non è «come lo rendo più difficile» ma «**quale scorciatoia sbagliata** prende chi ha due minuti e mezzo?». Il livello 4 si costruisce intorno a quella: dividere per $x^3$, elevare senza guardare il segno, leggere $2^{x + 1}$ come $2^x + 2$. Poi:
@@ -537,6 +538,16 @@ Vale tutto quello che c'è in «Come aggiungere» e «Come replicare un generato
 - Con quattro intervalli di angoli e un'opzione assurda servono **tre** errori che cadano in tre intervalli diversi da quello giusto: succede solo per pochi rapporti. Si conta su carta prima di scegliere i numeri.
 - Prima di togliere una forma, contare le sbagliate diverse per gli angoli simmetrici: con 30° e 60° scambiare le due tangenti lascia uguale la loro differenza; con 45° seno e coseno coincidono.
 - Numeri credibili: una scala a 30° scivola, un campanile di 2 metri non esiste. Si filtrano nel modello.
+
+**Quesiti con affermazioni** («quale deduzione è corretta», «quale informazione basta»: `V1.M15.A01.g1`). Non è una catena, quindi non passa da `compose`. Gli strumenti sono in `src/generatori/comuni/`: `integer-claims.ts` (interi), `real-claims.ts` (reali), `deductions.ts` (scelta delle cinque opzioni); ipotesi e affermazioni stanno in `deductions-integers.ts` e `deductions-reals.ts`.
+
+- **Mai scrivere quale è vera.** Per ogni ipotesi si propongono molte affermazioni (`Candidate`): `why` dice perché vale *se* è vera, `error` da quale errore nasce *se* è falsa. La verità la decide `judge`, provando i numeri; il controesempio va nella soluzione. Un'affermazione vera senza `why` si scarta.
+- **Interi**: un'affermazione è una congruenza tra polinomi, quindi provare un periodo intero dei resti (`periodOf`) la **dimostra**. Per $3a = 2b$ si prova la famiglia $a = 2k$, $b = 3k$. Il periodo al quadrato è il numero di coppie: moduli piccoli.
+- **Reali**: `probes` prova estremi, dintorni a distanza $\frac{1}{64}$, zero, frazioni, numeri lontani. È un campione: dopo ogni modifica si rifà il ricalcolo con z3 (`pip install z3-solver`), che dimostra ogni coppia ipotesi-affermazione dal testo mostrato.
+- **Il codice si ricava, quando si può**: `LOG.INVERSA` solo se dall'affermazione segue davvero l'ipotesi, `ALG.COEFFICIENTE_INVERTITO` solo se sarebbe vera con i coefficienti scambiati, `LOG.DA_UN_ESEMPIO` solo se vale per il caso più semplice. Un `error` scritto a mano va controllato rifacendo l'errore: con $|x| = x$ la somma $x + |x|$ viene $2x$, negativa, non positiva.
+- **La forma della frase** (`Shape`): `chooseOptions` estrae prima la forma della giusta e mette sempre almeno una sbagliata della stessa forma. Una forma che non è mai giusta è un'opzione regalata: il test conta, forma per forma, quante volte è giusta quando compare (tra l'8% e il 42%).
+- Due affermazioni che dicono la stessa cosa, o l'una il contrario dell'altra, non stanno insieme; quelle quasi sempre false non si confrontano (con $b \le 0$, $|b| = b$ e $ab \ge 0$ valgono solo per $b = 0$, ma sono due errori diversi).
+- `verify` rilegge ipotesi e opzioni **dal testo** (`readClaim`, `readRealTest`): una frase nuova si aggiunge anche lì.
 
 **Disequazioni composte** (`V1.M15.A03.g1`). Lo stato contiene il segno di ogni fattore già studiato (zero e verso), e `fromSigns` ricava la soluzione dalla tabella dei segni ristretta al dominio: ogni svista è uno zero, un verso, un ruolo o un dominio cambiato. Con l'incognita ausiliaria la tabella si fa in $t$, e un pezzo a parte riporta gli intervalli alla $x$ (`backToX`).
 
