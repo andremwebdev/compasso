@@ -43,6 +43,8 @@ interface RawBlock {
 const HEADER_KEYS = ["codice", "titolo", "obiettivo", "prerequisiti", "durata", "abilita", "termini"] as const;
 const MIN_MINUTES = 10;
 const MAX_MINUTES = 20;
+/** Le lezioni che possono superare i 20 minuti, con il loro massimo: decisione di Andrea (STATO.md, punto 10). Solo queste. */
+const LONGER_LESSONS: Readonly<Record<string, number>> = { "V1.M15.L03": 35 };
 
 const OPEN = /^:::([a-z]+)(\{.*\})?\s*$/;
 const CLOSE = /^:::\s*$/;
@@ -127,8 +129,9 @@ function readHeader(
   if (values.has("titolo") && text("titolo") === "") report(lineOf("titolo"), "Il titolo è vuoto.");
   if (values.has("obiettivo") && text("obiettivo") === "") report(lineOf("obiettivo"), "L'obiettivo è vuoto.");
   const minutes = Number(text("durata"));
-  if (values.has("durata") && !(Number.isInteger(minutes) && minutes >= MIN_MINUTES && minutes <= MAX_MINUTES)) {
-    report(lineOf("durata"), `La durata deve essere un numero intero di minuti tra ${MIN_MINUTES} e ${MAX_MINUTES}.`);
+  const maxMinutes = LONGER_LESSONS[code] ?? MAX_MINUTES;
+  if (values.has("durata") && !(Number.isInteger(minutes) && minutes >= MIN_MINUTES && minutes <= maxMinutes)) {
+    report(lineOf("durata"), `La durata deve essere un numero intero di minuti tra ${MIN_MINUTES} e ${maxMinutes}.`);
   }
   const prerequisites = checked("prerequisiti", isLessonCode, "un codice di lezione");
   if (prerequisites.includes(code)) report(lineOf("prerequisiti"), "Una lezione non può essere prerequisito di se stessa.");

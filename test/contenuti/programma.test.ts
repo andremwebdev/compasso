@@ -25,11 +25,11 @@ describe("programma dalle scalette", () => {
     expect(readFileSync(dataFile, "utf8")).toBe(source);
   });
 
-  it("tre volumi, 36 moduli, 236 lezioni con durata tra 10 e 20 minuti; il Volume 1 è approvato", () => {
+  it("tre volumi, 36 moduli, 236 lezioni con durata tra 10 e 20 minuti (fino a 35 solo V1.M15.L03); il Volume 1 è approvato", () => {
     expect(programme.map((v) => v.modules.length)).toEqual([15, 12, 9]);
     const all = programme.flatMap((v) => v.modules.flatMap((m) => m.lessons));
     expect(all.length).toBe(236);
-    expect(all.every((l) => l.minutes >= 10 && l.minutes <= 20)).toBe(true);
+    expect(all.every((l) => l.minutes >= 10 && l.minutes <= (l.code === "V1.M15.L03" ? 35 : 20))).toBe(true);
     expect(programme[0]?.modules.every((m) => m.approved)).toBe(true);
     expect(new Set(all.map((l) => l.code)).size).toBe(all.length);
   });

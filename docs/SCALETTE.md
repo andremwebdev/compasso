@@ -767,7 +767,7 @@ Prerequisiti: V1.M08.L02, V1.M06.L06, V1.M06.L07, V1.M09.L07
 - Abilità V1.M15.A02: domini composti, con radici, logaritmi e frazioni insieme.
 - Abilità V1.M15.A03: disequazioni composte con esponenziali e logaritmi.
 
-#### V1.M15.L03 · Dal testo alle equazioni: percentuali, medie, età · 20 min
+#### V1.M15.L03 · Dal testo alle equazioni: percentuali, medie, età · 32 min
 Prerequisiti: V1.M03.L08, V1.M14.L05, V1.M07.L06
 - Abilità V1.M15.A04: percentuali e proporzioni nei problemi.
 - Abilità V1.M15.A05: medie nei problemi.

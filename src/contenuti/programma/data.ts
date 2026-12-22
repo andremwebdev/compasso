@@ -1861,7 +1861,7 @@ export const programme: readonly PlannedVolume[] = [
      {
       "code": "V1.M15.L03",
       "title": "Dal testo alle equazioni: percentuali, medie, età",
-      "minutes": 20,
+      "minutes": 32,
       "prerequisites": [
        "V1.M03.L08",
        "V1.M14.L05",

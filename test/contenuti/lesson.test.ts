@@ -230,6 +230,14 @@ describe("controllo di una lezione", () => {
     expect(problemsOf(source)).toContain(message);
   });
 
+  it("solo V1.M15.L03 può superare i 20 minuti, fino a 35 (decisione di Andrea, STATO.md, punto 10)", () => {
+    const lasting = (code: string, minutes: number) => problemsOf(sample.replace("codice: V2.M06.L04", `codice: ${code}`).replace("durata: 15", `durata: ${minutes}`)).filter((message) => message.startsWith("La durata"));
+    expect(lasting("V1.M15.L03", 32)).toEqual([]);
+    expect(lasting("V1.M15.L03", 36)).toEqual(["La durata deve essere un numero intero di minuti tra 10 e 35."]);
+    expect(lasting("V1.M15.L04", 21)).toEqual(["La durata deve essere un numero intero di minuti tra 10 e 20."]);
+    expect(lasting("V2.M06.L04", 21)).toHaveLength(1);
+  });
+
   it("indica la riga del problema", () => {
     const { problems } = parseLesson(changed("errore=AN.HOPITAL_IPOTESI", "errore=AN.INVENTATO"));
     expect(problems).toEqual([{ line: 58, message: "Il codice di errore «AN.INVENTATO» non esiste nel catalogo." }]);
