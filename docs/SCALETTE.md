@@ -750,6 +750,42 @@ Prerequisiti: V1.M14.L04, V1.M14.L02
 - Abilità V1.M14.A05: effetto su media, mediana e varianza di aggiungere, togliere o trasformare dati (quesiti di tipo TOL).
 - Teorema V1.M14.T03 Media e varianza di a·x + b — dim.
 
+## V1.M15 Verso il TOL: esercizi composti
+
+Stato: approvata (Andrea, 21 dicembre 2026).
+
+Modulo della fase 5b (`docs/COMPOSTI.md`, sezioni 3 e 4.2): sei lezioni brevi di strategia e dieci abilità composte, con i livelli da 2 a 5. Nessun termine nuovo del glossario, nessun teorema.
+
+#### V1.M15.L01 · Strategie per i quesiti a risposta multipla · 15 min
+Prerequisiti: V1.M01.L08, V1.M02.L02
+- Abilità V1.M15.A01: deduzioni sui numeri (quale affermazione segue dalle ipotesi date).
+
+Contenuto: punteggio +1, −0,25, 0 e quando conviene rispondere; eliminare le opzioni; controesempi; sostituire un'opzione; controllo di plausibilità.
+
+#### V1.M15.L02 · Condizioni nascoste: domini e disequazioni composte · 20 min
+Prerequisiti: V1.M08.L02, V1.M06.L06, V1.M06.L07, V1.M09.L07
+- Abilità V1.M15.A02: domini composti, con radici, logaritmi e frazioni insieme.
+- Abilità V1.M15.A03: disequazioni composte con esponenziali e logaritmi.
+
+#### V1.M15.L03 · Dal testo alle equazioni: percentuali, medie, età · 20 min
+Prerequisiti: V1.M03.L08, V1.M14.L05, V1.M07.L06
+- Abilità V1.M15.A04: percentuali e proporzioni nei problemi.
+- Abilità V1.M15.A05: medie nei problemi.
+- Abilità V1.M15.A06: problemi che diventano equazioni o sistemi.
+
+#### V1.M15.L04 · Probabilità e conteggi nei problemi · 15 min
+Prerequisiti: V1.M13.L07, V1.M01.L03
+- Abilità V1.M15.A07: probabilità e conteggi da un testo.
+
+#### V1.M15.L05 · Figure combinate e trigonometria · 20 min
+Prerequisiti: V1.M11.L07, V1.M11.L11, V1.M10.L13
+- Abilità V1.M15.A08: geometria con più figure.
+- Abilità V1.M15.A09: trigonometria nei problemi.
+
+#### V1.M15.L06 · Parametri · 15 min
+Prerequisiti: V1.M05.L08, V1.M04.L05
+- Abilità V1.M15.A10: polinomi ed equazioni con un parametro.
+
 ---
 
 # Volume 2, Analisi 1
@@ -1547,12 +1583,12 @@ Prerequisiti: V3.M09.L03, V3.M08.L02
 
 | Volume | Moduli | Lezioni | Abilità | Termini | Teoremi (dimostrati) |
 | --- | --- | --- | --- | --- | --- |
-| V1 Fondamenta | 14 | 118 | 123 | 294 | 75 (66) |
+| V1 Fondamenta | 15 | 124 | 133 | 294 | 75 (66) |
 | V2 Analisi 1 | 12 | 66 | 68 | 123 | 97 (91) |
 | V3 Geometria e Algebra Lineare | 9 | 46 | 46 | 88 | 53 (48) |
-| **Totale** | **35** | **230** | **237** | **505** | **225 (205)** |
+| **Totale** | **36** | **236** | **247** | **505** | **225 (205)** |
 
-Con una lezione nuova al giorno sono circa 230 giorni di lezioni, più ripasso ed esercizi.
+Con una lezione nuova al giorno sono circa 236 giorni di lezioni, più ripasso ed esercizi.
 
 Controlli fatti sulla scaletta (con uno script, fuori dal repository): codici di lezione, abilità e teoremi unici; ogni prerequisito esiste, viene prima nel modulo o in un modulo precedente, e i Volumi 2 e 3 usano solo il Volume 1 (più V2.M02 per il Volume 3); termini del glossario unici e scritti con i trattini; durate tra 10 e 20 minuti; abilità e teoremi nel modulo della loro lezione.
 
@@ -1577,6 +1613,6 @@ Dal motore e dall'app (punti ⚙ di `STATO.md`):
 6. **Limite (1 + a/n)ⁿ → eᵃ usato in V2.M03.L02 e dimostrato in L05**: il generatore `V2.M03.A01.g1` lo usa al livello 3 e il suo rimando resta L02.
 7. **Teoremi solo enunciati** (20): nel Volume 1 sono risultati di geometria che il TOL usa senza dimostrazione (criteri di congruenza e similitudine, Talete, Cavalieri, Eulero); negli altri volumi il motivo è scritto accanto. I principali: Laplace, Binet, teorema fondamentale dell'algebra, esistenza e unicità per Cauchy, integrabilità delle continue, teorema spettrale nel caso generale.
 8. **Enti primitivi** (punto, retta, piano) senza voce di glossario.
-9. **Ogni lezione ha almeno un'abilità**; sette lezioni ne hanno due, perché allenano due esercizi diversi.
+9. **Ogni lezione ha almeno un'abilità**; nove lezioni ne hanno due e una (`V1.M15.L03`) tre, perché allenano esercizi diversi.
 10. **Abilità «misti» e abilità di tecnica**: in V2.M09 il generatore esistente `A01` (tutte le tecniche) è l'abilità della lezione che chiude il percorso; le lezioni delle singole tecniche hanno abilità proprie (`A06`-`A08`), da generatori più stretti.
 

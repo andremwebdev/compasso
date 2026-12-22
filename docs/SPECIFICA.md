@@ -65,7 +65,7 @@ Compasso deve permettere ad Andrea di studiare la matematica dalle basi fino all
 
 ## 2. Programma
 
-Tre volumi, 35 moduli, ordinati per prerequisiti: ogni modulo usa solo quelli che lo precedono (o moduli del Volume 1, per i Volumi 2 e 3). L'elenco delle lezioni di ogni modulo si progetta dopo, con gli altri modelli (vedi sezione 14).
+Tre volumi, 36 moduli, ordinati per prerequisiti: ogni modulo usa solo quelli che lo precedono (o moduli del Volume 1, per i Volumi 2 e 3). L'elenco delle lezioni di ogni modulo si progetta dopo, con gli altri modelli (vedi sezione 14).
 
 **Fonti del programma.** Il Volume 1 segue il programma ufficiale del TOL più le basi che lo reggono. Per i Volumi 2 e 3 il programma ufficiale del Poli non è stato trovato online: sono costruiti sui programmi degli stessi corsi di ingegneria in altri atenei, che sul nucleo coincidono ([Analisi 1 Sapienza](https://www.sbai.uniroma1.it/sites/default/files/AM1prog12CFU_2021-22.pdf), [Analisi 1 Pisa](https://pagine.dm.unipi.it/berselli/dida/2024-25/Programma24-25.pdf), [Geometria e Algebra Tor Vergata](<https://www.mat.uniroma2.it/~gavarini/page-web_files/mat-didat_data/Geometria-Algebra_(INF)/programmi/Geo-Alg-PROG_2023-2024.pdf>), [Algebra Lineare e Geometria Padova](https://stem.elearning.unipd.it/mod/resource/view.php?id=747881)). I punti segnati "(varia)" li fanno alcuni professori e altri no: vanno inclusi comunque. All'iscrizione Andrea confronterà i volumi con il programma del suo professore.
 
@@ -85,6 +85,7 @@ Tre volumi, 35 moduli, ordinati per prerequisiti: ogni modulo usa solo quelli ch
 12. **V1.M12 Geometria analitica**: punti e distanze, retta, circonferenza, parabola, ellisse, iperbole, luoghi geometrici, interpretazione geometrica di equazioni e sistemi, primo assaggio dello spazio (sfera, piani) come richiesto dal TOL.
 13. **V1.M13 Combinatoria e probabilità**: permutazioni, disposizioni, combinazioni, probabilità calcolata con i conteggi.
 14. **V1.M14 Statistica**: media, moda, mediana, varianza, deviazione standard, frequenze assolute e relative, percentuali e frequenze, diagrammi e istogrammi.
+15. **V1.M15 Verso il TOL: esercizi composti**: strategie per i quesiti a risposta multipla, condizioni nascoste, problemi da tradurre dal testo (percentuali, medie, equazioni, probabilità), figure combinate e trigonometria, parametri. Non aggiunge teoria: allena a unire le abilità dei moduli 1-14.
 
 ### Volume 2, Analisi 1 (V2)
 

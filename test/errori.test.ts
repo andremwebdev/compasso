@@ -95,7 +95,7 @@ describe("catalogo errori: struttura", () => {
 
   it('i rimandi sono "tutte" oppure un modulo o una lezione che esiste nella specifica', () => {
     const modules = readSpecModules();
-    expect(modules.size).toBe(35);
+    expect(modules.size).toBe(36);
     for (const entry of errorCatalog) {
       if (entry.reference === "tutte") continue;
       expect(entry.reference, `rimando di ${entry.code}`).toMatch(/^V\d\.M\d{2}(\.L\d{2})?$/);

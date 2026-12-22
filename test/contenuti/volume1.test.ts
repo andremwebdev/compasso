@@ -1,4 +1,4 @@
-// Chiusura della fase 5: il Volume 1 è completo. Per ogni modulo V1.M01-V1.M14, partendo dalla
+// Chiusura della fase 5: i moduli V1.M01-V1.M14 sono completi. Per ognuno, partendo dalla
 // scaletta (docs/SCALETTE.md, attraverso il programma generato):
 //   - ogni lezione prevista esiste come file ed è collegata nel file del suo modulo;
 //   - ogni abilità ha almeno un generatore, nell'elenco del modulo, ed è dichiarata
@@ -7,6 +7,9 @@
 //     generatori (livello 1 e livello 2, REGOLE.md), non solo domande scritte a mano;
 //   - le visualizzazioni della scaletta sono nelle lezioni vere, e la lezione finta non c'è più.
 // «Lo so già» di ogni modulo si controlla in test/app/ripasso.test.ts.
+//
+// V1.M15 «Verso il TOL» (fase 5b, docs/COMPOSTI.md) si scrive una lezione alla volta: finché non è
+// completo si controlla a parte, solo su quello che c'è già.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -38,16 +41,22 @@ function plannedVisualizations(): Map<string, string[]> {
   return result;
 }
 
+/** I moduli del Volume 1 ancora in costruzione, controllati a parte. Quando uno è completo si toglie da qui. */
+const inProgress: readonly string[] = ["V1.M15"];
+const completeModules = volume.modules.filter((m) => !inProgress.includes(m.code));
+
 type QuestionBlock = Extract<LessonBlock, { kind: "question" }>;
 const generatorQuestions = (blocks: readonly LessonBlock[]) =>
   blocks.filter((b): b is QuestionBlock => b.kind === "question" && b.source.type === "generator").map((b) => b.source as Extract<QuestionBlock["source"], { type: "generator" }>);
 
 describe("Volume 1 completo", () => {
-  it("quattordici moduli nel programma", () => {
-    expect(volume.modules.map((m) => m.code)).toEqual(Array.from({ length: 14 }, (_, i) => `V1.M${String(i + 1).padStart(2, "0")}`));
+  it("quindici moduli nel programma: M01-M14 completi, M15 in costruzione", () => {
+    const codes = Array.from({ length: 15 }, (_, i) => `V1.M${String(i + 1).padStart(2, "0")}`);
+    expect(volume.modules.map((m) => m.code)).toEqual(codes);
+    expect(completeModules.map((m) => m.code)).toEqual(codes.slice(0, 14));
   });
 
-  for (const module of volume.modules) {
+  for (const module of completeModules) {
     describe(module.code, () => {
       const content = loadedModule(module.code as ModuleCode);
 
@@ -107,5 +116,53 @@ describe("Volume 1 completo", () => {
     }
     expect(existsSync(path.join(root, "test/app/anteprima/visualizzazioni-prova.md"))).toBe(false);
     expect(existsSync(path.join(root, "test/app/visualizzazioni-prova-chrome.test.ts"))).toBe(false);
+  });
+});
+
+describe("V1.M15 in costruzione", () => {
+  const module = volume.modules.find((m) => m.code === "V1.M15");
+  if (!module) throw new Error("manca V1.M15 nel programma");
+  const content = loadedModule("V1.M15");
+  const written = module.lessons.filter((lesson) => content?.lessons[lesson.code] !== undefined);
+
+  it("la scaletta è quella approvata: sei lezioni, dieci abilità", () => {
+    expect(module.approved).toBe(true);
+    expect(module.lessons.map((l) => l.code)).toEqual(Array.from({ length: 6 }, (_, i) => `V1.M15.L0${i + 1}`));
+    expect(module.lessons.map((l) => l.skills.map((s) => s.code.slice(7)))).toEqual([["A01"], ["A02", "A03"], ["A04", "A05", "A06"], ["A07"], ["A08", "A09"], ["A10"]]);
+  });
+
+  it("le lezioni scritte sono della scaletta, con gli stessi prerequisiti; c'è almeno L01", () => {
+    expect(written.map((l) => l.code)).toContain("V1.M15.L01");
+    expect(Object.keys(content?.lessons ?? {}).sort()).toEqual(written.map((l) => l.code).sort());
+    for (const lesson of written) expect([...(loadLesson(lesson.code)?.meta.prerequisites ?? [])].sort(), lesson.code).toEqual([...lesson.prerequisites].sort());
+  });
+
+  it("ogni generatore è di un'abilità della scaletta, con i livelli dei composti", () => {
+    const planned = new Set(module.lessons.flatMap((l) => l.skills.map((s) => s.code)));
+    for (const g of content?.generators ?? []) {
+      expect(planned.has(g.skill), `${g.code}: abilità fuori scaletta`).toBe(true);
+      expect(Math.min(...g.levels), `${g.code}: un composto parte dal livello 2`).toBe(2);
+    }
+  });
+
+  it("un'abilità è dichiarata solo dalla sua lezione, e lì ha le domande lampo dei suoi due livelli più bassi", () => {
+    for (const lesson of written) {
+      const parsed = loadLesson(lesson.code);
+      const questions = generatorQuestions(parsed?.blocks ?? []);
+      for (const skill of parsed?.meta.skills ?? []) {
+        expect(lesson.skills.map((s) => s.code), `${lesson.code} dichiara ${skill}`).toContain(skill);
+        const own = (content?.generators ?? []).filter((g) => g.skill === skill);
+        expect(own.length, `${skill}: nessun generatore`).toBeGreaterThan(0);
+        for (const level of [2, 3]) {
+          expect(questions.some((q) => q.level === level && own.some((g) => g.code === q.generator)), `${lesson.code}: domanda di ${skill}, livello ${level}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("non è ancora completo (quando lo è, si toglie da `inProgress` e si controlla come gli altri)", () => {
+    const generated = new Set((content?.generators ?? []).map((g) => g.skill));
+    const complete = written.length === module.lessons.length && module.lessons.every((l) => l.skills.every((s) => generated.has(s.code)));
+    expect(complete, "V1.M15 è completo: togli il codice da `inProgress` e questo gruppo di test").toBe(false);
   });
 });

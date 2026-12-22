@@ -1,4 +1,4 @@
-// Registro dei moduli: per ogni modulo del programma, come caricarne il contenuto. È fisso: i 35
+// Registro dei moduli: per ogni modulo del programma, come caricarne il contenuto. È fisso: i 36
 // moduli ci sono già tutti, e le righe nuove si aggiungono nel file del modulo (src/moduli/vN/mNN.ts),
 // non qui. Nella versione telefono ogni import() diventa un file JavaScript a parte (moduli/vN/mNN.js),
 // letto solo quando serve; nella versione PC esbuild li incorpora tutti nel file unico.
@@ -23,6 +23,7 @@ export const moduleLoaders: Readonly<Record<ModuleCode, () => Promise<{ readonly
   "V1.M12": () => import("./v1/m12"),
   "V1.M13": () => import("./v1/m13"),
   "V1.M14": () => import("./v1/m14"),
+  "V1.M15": () => import("./v1/m15"),
   "V2.M01": () => import("./v2/m01"),
   "V2.M02": () => import("./v2/m02"),
   "V2.M03": () => import("./v2/m03"),

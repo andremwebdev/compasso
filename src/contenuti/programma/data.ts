@@ -1816,6 +1816,123 @@ export const programme: readonly PlannedVolume[] = [
       ]
      }
     ]
+   },
+   {
+    "code": "V1.M15",
+    "title": "Verso il TOL: esercizi composti",
+    "approved": true,
+    "lessons": [
+     {
+      "code": "V1.M15.L01",
+      "title": "Strategie per i quesiti a risposta multipla",
+      "minutes": 15,
+      "prerequisites": [
+       "V1.M01.L08",
+       "V1.M02.L02"
+      ],
+      "skills": [
+       {
+        "code": "V1.M15.A01",
+        "text": "deduzioni sui numeri (quale affermazione segue dalle ipotesi date)."
+       }
+      ]
+     },
+     {
+      "code": "V1.M15.L02",
+      "title": "Condizioni nascoste: domini e disequazioni composte",
+      "minutes": 20,
+      "prerequisites": [
+       "V1.M08.L02",
+       "V1.M06.L06",
+       "V1.M06.L07",
+       "V1.M09.L07"
+      ],
+      "skills": [
+       {
+        "code": "V1.M15.A02",
+        "text": "domini composti, con radici, logaritmi e frazioni insieme."
+       },
+       {
+        "code": "V1.M15.A03",
+        "text": "disequazioni composte con esponenziali e logaritmi."
+       }
+      ]
+     },
+     {
+      "code": "V1.M15.L03",
+      "title": "Dal testo alle equazioni: percentuali, medie, età",
+      "minutes": 20,
+      "prerequisites": [
+       "V1.M03.L08",
+       "V1.M14.L05",
+       "V1.M07.L06"
+      ],
+      "skills": [
+       {
+        "code": "V1.M15.A04",
+        "text": "percentuali e proporzioni nei problemi."
+       },
+       {
+        "code": "V1.M15.A05",
+        "text": "medie nei problemi."
+       },
+       {
+        "code": "V1.M15.A06",
+        "text": "problemi che diventano equazioni o sistemi."
+       }
+      ]
+     },
+     {
+      "code": "V1.M15.L04",
+      "title": "Probabilità e conteggi nei problemi",
+      "minutes": 15,
+      "prerequisites": [
+       "V1.M13.L07",
+       "V1.M01.L03"
+      ],
+      "skills": [
+       {
+        "code": "V1.M15.A07",
+        "text": "probabilità e conteggi da un testo."
+       }
+      ]
+     },
+     {
+      "code": "V1.M15.L05",
+      "title": "Figure combinate e trigonometria",
+      "minutes": 20,
+      "prerequisites": [
+       "V1.M11.L07",
+       "V1.M11.L11",
+       "V1.M10.L13"
+      ],
+      "skills": [
+       {
+        "code": "V1.M15.A08",
+        "text": "geometria con più figure."
+       },
+       {
+        "code": "V1.M15.A09",
+        "text": "trigonometria nei problemi."
+       }
+      ]
+     },
+     {
+      "code": "V1.M15.L06",
+      "title": "Parametri",
+      "minutes": 15,
+      "prerequisites": [
+       "V1.M05.L08",
+       "V1.M04.L05"
+      ],
+      "skills": [
+       {
+        "code": "V1.M15.A10",
+        "text": "polinomi ed equazioni con un parametro."
+       }
+      ]
+     }
+    ]
    }
   ]
  },

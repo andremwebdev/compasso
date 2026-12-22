@@ -119,8 +119,16 @@ describe("serie di esercizi e «Lo so già»", () => {
     expect(failed).toMatchObject({ passed: false, skills: ["V1.M06.A04"], failed: ["V1.M06.A04"] });
   });
 
-  it("«Lo so già» di ogni modulo del Volume 1 usa i generatori del modulo, e i loro esercizi si generano", () => {
-    for (const module of findVolume("V1")?.modules ?? []) {
+  it("«Lo so già» di V1.M15, in costruzione, usa solo i generatori che ci sono (nessuno: nessun esercizio)", () => {
+    const plan = knownCheckPlan("V1.M15");
+    const generators = loadedModule("V1.M15")?.generators.map((g) => g.code) ?? [];
+    expect(plan.items.length).toBe(generators.length === 0 ? 0 : CHECK_LEVELS.length);
+    for (const item of plan.items) expect(generators).toContain(item.generator);
+  });
+
+  it("«Lo so già» di ogni modulo completo del Volume 1 usa i generatori del modulo, e i loro esercizi si generano", () => {
+    // V1.M15 entra qui quando è completo (test/contenuti/volume1.test.ts, `inProgress`).
+    for (const module of (findVolume("V1")?.modules ?? []).filter((m) => m.code !== "V1.M15")) {
       const code = module.code as ModuleCode;
       const plan = knownCheckPlan(code);
       const skills = skillsOfModule(code);
