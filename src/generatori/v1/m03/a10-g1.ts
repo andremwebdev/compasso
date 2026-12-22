@@ -21,9 +21,9 @@
 
 import { defineGenerator, exact, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
 import type { ErrorCode } from "../../../errori";
-import { decimal, frac, num, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
+import { decExpr, decLatex, factorOf, places, productOf, signedPercent } from "../../comuni/percentages";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 
 type Rng_ = GeneratorContext["rng"];
@@ -47,52 +47,22 @@ type Model =
   | { readonly kind: "final"; readonly x: number; readonly ps: readonly number[] };
 
 const R = (p: number, q = 1): Rational => Rational.of(p, q);
-const factor = (p: number): Rational => R(100 + p, 100);
-const product = (ps: readonly number[]): Rational => ps.reduce((acc, p) => acc.mul(factor(p)), R(1));
-
-/** Un decimale limitato con al più `max` cifre dopo la virgola (null altrimenti). */
-function places(r: Rational, max = 2): number | null {
-  for (let k = 0; k <= max; k++) if (r.mul(10 ** k).isInteger()) return k;
-  return null;
-}
-
-/** Il numero scritto come decimale (o intero). */
-function decExpr(r: Rational): Expr {
-  const k = places(r, 6);
-  if (k === null) return frac(r.n, r.d);
-  if (k === 0) return num(Number(r.n));
-  const scaled = Number(r.mul(10 ** k).n);
-  const sign = scaled < 0 ? "-" : "";
-  const digits = String(Math.abs(scaled)).padStart(k + 1, "0");
-  return decimal(`${sign}${digits.slice(0, -k)},${digits.slice(-k)}`);
-}
-
-/** LaTeX di un numero decimale all'italiana. */
-function decLatex(r: Rational): string {
-  const k = places(r, 6) ?? 0;
-  const scaled = Number(r.mul(10 ** k).n);
-  const sign = scaled < 0 ? "-" : "";
-  const digits = String(Math.abs(scaled)).padStart(k + 1, "0");
-  return k === 0 ? `${sign}${digits}` : `${sign}${digits.slice(0, -k)}{,}${digits.slice(-k)}`;
-}
-const signedPercent = (r: Rational): string => `${r.cmp(0) > 0 ? "+" : ""}${decLatex(r)}\\%`;
-
 // ───────────────────────────── conti ─────────────────────────────
 
 function correctValue(m: Model): Rational {
   switch (m.kind) {
     case "change":
-      return factor(m.p).mul(m.x);
+      return factorOf(m.p).mul(m.x);
     case "ratio":
       return R(100 * m.a, m.b);
     case "variation":
       return R(100 * (m.vf - m.vi), m.vi);
     case "overall":
-      return product(m.ps).sub(1).mul(100);
+      return productOf(m.ps).sub(1).mul(100);
     case "reverse":
-      return R(m.y).div(factor(m.p));
+      return R(m.y).div(factorOf(m.p));
     case "final":
-      return product(m.ps).mul(m.x);
+      return productOf(m.ps).mul(m.x);
   }
 }
 
@@ -117,23 +87,23 @@ function wrongValues(m: Model): { error: ErrorCode; value: Rational }[] {
     case "overall":
       return [
         { error: SUCCESSIVE, value: R(m.ps.reduce((a, b) => a + b, 0)) },
-        { error: PERCENT, value: product(m.ps).mul(100) },
+        { error: PERCENT, value: productOf(m.ps).mul(100) },
         { error: SIGNS, value: correctValue(m).neg() },
       ];
     case "reverse":
       return [
-        { error: SUCCESSIVE, value: factor(-m.p).mul(m.y) },
+        { error: SUCCESSIVE, value: factorOf(-m.p).mul(m.y) },
         { error: PERCENT, value: R(m.y - m.p) },
-        { error: PERCENT, value: factor(m.p).mul(m.y) },
+        { error: PERCENT, value: factorOf(m.p).mul(m.y) },
       ];
     case "final": {
       const sum = m.ps.reduce((a, b) => a + b, 0);
       // Uno sconto applicato come aumento (o viceversa).
       const flipped = m.ps.map((p, i) => (i === m.ps.findIndex((q) => q < 0) ? -p : p));
       return [
-        { error: SUCCESSIVE, value: factor(sum).mul(m.x) },
+        { error: SUCCESSIVE, value: factorOf(sum).mul(m.x) },
         { error: PERCENT, value: R(m.x + sum) },
-        { error: SIGNS, value: product(flipped).mul(m.x) },
+        { error: SIGNS, value: productOf(flipped).mul(m.x) },
       ];
     }
   }
@@ -175,7 +145,7 @@ function buildLevel3(rng: Rng_): Model {
     // Dopo la variazione p vale y: si sceglie il valore di prima x e si ricava y.
     const p = rng.pick(PERCENTS) * rng.pick([1, -1] as const);
     const x = rng.int(4, 80) * rng.pick([5, 10] as const);
-    const y = factor(p).mul(x);
+    const y = factorOf(p).mul(x);
     return { kind: "reverse", y: y.isInteger() ? Number(y.n) : x, p };
   }
   return { kind: "final", x: rng.int(2, 50) * rng.pick([10, 20] as const), ps: [rng.pick(PERCENTS), -rng.pick(PERCENTS), rng.pick([5, 10, 20] as const) * rng.sign()] };
@@ -187,7 +157,7 @@ function buildModel(level: Level, rng: Rng_): Model {
     const v = correctValue(m);
     if (!clean(v) || v.isZero()) continue;
     if (m.kind === "variation" && (m.vf <= 0 || m.vf === m.vi)) continue;
-    if (m.kind === "reverse" && !R(m.y).div(factor(m.p)).isInteger() && places(R(m.y).div(factor(m.p))) === null) continue;
+    if (m.kind === "reverse" && !R(m.y).div(factorOf(m.p)).isInteger() && places(R(m.y).div(factorOf(m.p))) === null) continue;
     if (m.kind === "overall" && m.ps[0] === -(m.ps[1] ?? 0) && rng.bool(0.5)) continue;
     if (wrongOf(m).length >= (level === 1 ? 2 : 3)) return m;
   }
@@ -196,7 +166,7 @@ function buildModel(level: Level, rng: Rng_): Model {
 // ───────────────────────────── testo ─────────────────────────────
 
 const changeWord = (p: number): string => (p > 0 ? `aumenta del $${p}\\%$` : `diminuisce del $${-p}\\%$`);
-const factorLatex = (p: number): string => decLatex(factor(p));
+const factorLatex = (p: number): string => decLatex(factorOf(p));
 const PERCENT_ANSWER = "Scrivi la percentuale come numero con il segno, senza il simbolo $\\%$ (per esempio $-12{,}5$).";
 
 function promptOf(m: Model): string {
@@ -235,7 +205,7 @@ function stepsOf(m: Model): string[] {
         `**Passo 2. Il rapporto con il valore iniziale.** $\\dfrac{${m.vf - m.vi}}{${m.vi}} = ${decLatex(R(m.vf - m.vi, m.vi))}$, cioè $${signedPercent(v)}$.`,
       ];
     case "overall": {
-      const f = product(m.ps);
+      const f = productOf(m.ps);
       return [
         `**Passo 1. I fattori.** ${m.ps.map((p) => `$${factorLatex(p)}$`).join(" e ")}.`,
         `**Passo 2. Il prodotto dei fattori.** $${m.ps.map(factorLatex).join(" \\cdot ")} = ${decLatex(f)}$: le percentuali successive si moltiplicano come fattori, non si sommano.`,
@@ -249,7 +219,7 @@ function stepsOf(m: Model): string[] {
         `**Passo 3. Controllo.** $${decLatex(v)} \\cdot ${factorLatex(m.p)} = ${m.y}$.`,
       ];
     case "final": {
-      const f = product(m.ps);
+      const f = productOf(m.ps);
       return [
         `**Passo 1. I fattori.** ${m.ps.map((p) => `$${factorLatex(p)}$`).join(", ")}.`,
         `**Passo 2. Il prodotto dei fattori.** $${m.ps.map(factorLatex).join(" \\cdot ")} = ${decLatex(f)}$.`,

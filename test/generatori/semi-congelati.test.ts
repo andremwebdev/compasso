@@ -833,6 +833,22 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M15.A02.g1", 4, 2, "Il dominio di $f(x) = \\sqrt{2 - \\log_{2}\\left(-2x - 8\\right)}$ è:"],
   ["V1.M15.A02.g1", 5, 1, "Trova il dominio di $f(x) = \\sqrt{\\log_{\\frac{1}{3}}\\left(12 - x^{2}\\right) + 1}$."],
   ["V1.M15.A02.g1", 5, 2, "Trova il dominio di $f(x) = \\frac{\\sqrt{4 - x}}{\\log\\left(x^{2} - 2x\\right)}$."],
+  ["V1.M15.A04.g1", 2, 1, "Luca ha già letto il $20\\%$ delle pagine di un libro e gliene mancano $480$. Quante pagine ha il libro? Scrivi solo il numero."],
+  ["V1.M15.A04.g1", 2, 2, "In un bosco l'$80\\%$ degli alberi sono pini, gli altri $140$ sono querce. Quanti alberi ci sono in tutto? Scrivi solo il numero."],
+  ["V1.M15.A04.g1", 3, 1, "In una scuola per ogni $9$ ragazzi ci sono $16$ ragazze. Porta gli occhiali il $65\\%$ dei ragazzi e il $30\\%$ delle ragazze. Quale percentuale degli studenti porta gli occhiali? Scrivi solo il numero, senza il simbolo $\\%$."],
+  ["V1.M15.A04.g1", 3, 2, "Il prezzo di un articolo diminuisce del $50\\%$ e poi diminuisce del $60\\%$: ora è di $116$ euro. Quanto costava l'articolo all'inizio, in euro? Scrivi solo il numero."],
+  ["V1.M15.A04.g1", 4, 1, "Il livello dell'acqua in una vasca diminuisce del $50\\%$ e poi diminuisce del $20\\%$. Di quanto per cento deve aumentare per tornare al livello iniziale?"],
+  ["V1.M15.A04.g1", 4, 2, "Il numero degli abitanti di un paese aumenta del $25\\%$ e poi diminuisce del $40\\%$. Di quanto per cento deve aumentare per tornare al numero iniziale?"],
+  ["V1.M15.A04.g1", 5, 1, "In un'azienda gli uomini e le donne sono in rapporto $9 : 16$. Va al lavoro in bicicletta il $30\\%$ degli uomini e il $58{,}8\\%$ di tutti i dipendenti. Quale percentuale delle donne va al lavoro in bicicletta? Scrivi solo il numero, senza il simbolo $\\%$."],
+  ["V1.M15.A04.g1", 5, 2, "Il prezzo di un articolo prima diminuisce del $30\\%$, poi cambia ancora, infine diminuisce del $60\\%$. In tutto è diminuito del $79\\%$. Qual è la variazione percentuale di mezzo? Scrivi il numero con il segno, senza il simbolo $\\%$ (per esempio $-12{,}5$)."],
+  ["V1.M15.A05.g1", 2, 1, "Una miscela di caffè contiene il $10\\%$ di arabica, il resto è robusta. L'arabica costa $37$ euro al chilo, la robusta $10$. Quanto costa la miscela, in euro al chilo? Scrivi il numero come decimale o come frazione."],
+  ["V1.M15.A05.g1", 2, 2, "In una scuola i ragazzi e le ragazze sono in rapporto $5 : 3$. In un test i ragazzi hanno preso in media $92$ punti, le ragazze $60$. Qual è la media di tutta la scuola, in punti? Scrivi il numero come decimale o come frazione."],
+  ["V1.M15.A05.g1", 3, 1, "Una giocatrice ha segnato in media $15$ punti nelle prime $9$ partite. Vuole portare la media a $18$ punti. Quanti punti deve segnare nella prossima partita? Scrivi solo il numero."],
+  ["V1.M15.A05.g1", 3, 2, "Un'automobilista ha percorso in media $180$ chilometri al giorno nei primi $9$ giorni di viaggio. Vuole che la media di tutto il viaggio sia di $220$ chilometri al giorno. Il viaggio dura ancora un giorno: quanti chilometri deve percorrere? Scrivi solo il numero."],
+  ["V1.M15.A05.g1", 4, 1, "In un gruppo di $14$ persone l'età media è $28$ anni. Una persona se ne va e l'età media diventa $27$ anni. L'età di chi è uscito, in anni, è:"],
+  ["V1.M15.A05.g1", 4, 2, "In una scuola i ragazzi e le ragazze sono in rapporto $2 : 1$. In un test la media di tutta la scuola è $47$ punti, quella delle ragazze $37$. La media dei ragazzi, in punti, è:"],
+  ["V1.M15.A05.g1", 5, 1, "Il gruppo A ha $8$ persone con età media $39$ anni, il gruppo B ne ha $24$ con età media $31$. Una persona passa da A a B, e l'età media di A diventa $38$ anni. Qual è ora l'età media di B, in anni? Scrivi il numero come decimale o come frazione."],
+  ["V1.M15.A05.g1", 5, 2, "In un corso la classe A ha $15$ iscritti con età media $34$ anni, la classe B ne ha $4$ con età media $30$. Un iscritto si sposta dalla classe A alla classe B, e l'età media di A diventa $32$ anni. Qual è ora l'età media di B, in anni? Scrivi il numero come decimale o come frazione."],
 ];
 
 describe("semi congelati", () => {
