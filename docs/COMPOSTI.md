@@ -154,7 +154,7 @@ Esempio C3, livello 5. *Trova il dominio di* $f(x) = \dfrac{\sqrt{3 - x}}{\ln(x^
 - **Abilità coinvolte**: `V1.M06.A03` e `A04` (prodotto e fratte con la tabella dei segni), `V1.M06.A07` (valore assoluto), `V1.M09.A07` (disequazioni esponenziali e logaritmiche), `V1.M09.A05` (dominio).
 - **Livelli**. 2: prodotto di un fattore esponenziale e uno di primo grado, $(2^x - 8)(x - 1) \le 0$. 3: valore assoluto di un logaritmo, $2 - |\log_3 x| > 0$; fratta con un solo logaritmo. 4: fratta in $\ln x$ con la sostituzione, forma TOL. 5: fratta con un esponenziale al numeratore e un logaritmo al denominatore (dominio, zero del denominatore, due segni da studiare).
 - **Errori su più passaggi**: `COND.LOGARITMO` (dominio), `DISEQ.SEGNO_DENOMINATORE` (moltiplica per il denominatore), `COND.DENOMINATORE` (zero del denominatore incluso), `ALG.INCOGNITA_AUSILIARIA` (estremi di $t = \ln x$ presi per estremi di $x$), `DISEQ.BASE_MINORE_DI_UNO`, `ALG.VALORE_ASSOLUTO_CASO`, `DISEQ.VALORE_ASSOLUTO`, `DISEQ.ESTREMI`.
-- **Costruzione**: si sceglie la soluzione (estremi come $e$, $\frac1e$, $\ln 2$, potenze intere), poi i fattori con i loro zeri; la tabella dei segni con fattori non polinomiali si fa già dando gli zeri (`signTable` con `zeros`), ma **manca la tabella ristretta a un dominio** ($x > 0$): impalcatura I3. In alternativa, dove si può, si studia il segno nella variabile $t = \ln x$ e si torna alla $x$ (è il metodo della lezione). Si riusano i pezzi di `V1.M09.A07` (estremi con $e$ e $\ln$) e di `V1.M06.A04`. **Verifica**: per punti, come `V1.M09.A07` (la disequazione del testo, falsa dove un logaritmo non esiste).
+- **Costruzione**: si sceglie la soluzione (estremi come $e$, $\frac1e$, $\ln 2$, potenze intere), poi i fattori con i loro zeri; la tabella dei segni con fattori non polinomiali si fa già dando gli zeri (`signTable` con `zeros`), e si restringe al dominio $x > 0$ con l'opzione `domain` (impalcatura I3, fatta). In alternativa, dove si può, si studia il segno nella variabile $t = \ln x$ e si torna alla $x$ (è il metodo della lezione). Si riusano i pezzi di `V1.M09.A07` (estremi con $e$ e $\ln$) e di `V1.M06.A04`. **Verifica**: per punti, come `V1.M09.A07` (la disequazione del testo, falsa dove un logaritmo non esiste).
 
 Esempio C4, livello 4. *La disequazione* $\dfrac{\ln x - 1}{\ln x + 1} \ge 0$ *è verificata per*:
 
@@ -451,7 +451,7 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 | # | Chat | Modello | Impegno | Dopo | Stato |
 | --- | --- | --- | --- | --- | --- |
 | 1 | ⚙ Impalcatura dei livelli 4 e 5 (I1) | Claude Opus 5.6 | alto | — | **fatta** (21 dicembre 2026) |
-| 2 | ⚙ Campi dei composti e tabella dei segni su un dominio (I2, I3) | Claude Opus 5.6 | alto | 1 | da fare |
+| 2 | ⚙ Campi dei composti e tabella dei segni su un dominio (I2, I3) | Claude Opus 5.6 | alto | 1 | **fatta** (22 dicembre 2026) |
 | 3 | Modulo V1.M15: scaletta, struttura, lezione L01 (I4) | Claude Sonnet 5.6 | alto | 2 | da fare |
 | 4 | Generatore di riferimento dei composti: `V1.M15.A02` Domini composti, strumenti comuni, lezione L02 (I5) | Claude Fable 5.2 | alto | 3 | da fare |
 | 5 | Livello 4 di V1.M09 e V1.M06 (riferimento per il livello 4) | Claude Opus 5.6 | alto | 1 | da fare |

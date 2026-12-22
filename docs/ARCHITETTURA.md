@@ -307,6 +307,7 @@ Tutto ciò che il motore mostra passa da LaTeX (KaTeX, caratteri incorporati) o 
 
 - `schema.ts`: i tipi. Un generatore è un `GeneratorDefinition` (codice, abilità, lezione, livelli, errori che può produrre, limiti di pulizia, funzione `generate`, verifica indipendente facoltativa). `generate` riceve `{ level, seed, rng }` e restituisce un `ExerciseDraft`: testo, risposta (`AnswerSpec`), passaggi, due indizi.
 - `AnswerSpec` è un'unione per tipo di risposta: `choice`, `number`, `expression`, `set`, `limit`, `matrix`, `truefalse`, `ordering`. Ogni variante porta la risposta giusta e le **risposte sbagliate previste** dello stesso tipo, ognuna con il suo codice di errore: il compilatore impedisce di dare a un esercizio di espressioni una risposta sbagliata che non sia un'espressione, o un codice di errore che non esiste.
+- **Composti**: un generatore che dichiara `parts` (le abilità che combina); le sue risposte sbagliate previste possono portare `part` (l'abilità in cui nasce l'errore) e `step` (il passaggio, da 1), che `evaluateResponse` restituisce insieme al codice. Non finiscono nel registro dei tentativi.
 - `generate.ts`: `defineGenerator` (controlla la definizione) e `generateExercise(def, level, seed)` (crea l'`Rng`, chiama il generatore, controlla le regole di base, aggiunge l'identità `generatore, livello, seme`).
 - `evaluate.ts`: `evaluateResponse(exercise, response)` → `correct`, `wrong` (con codice di errore o `NON_CLASSIFICATO` e il motivo), `skipped` («Non lo so»), `invalid` (testo non interpretabile: non si registra, si chiede di correggere).
 - `choices.ts`: `choiceOptions(exercise)` trasforma qualunque esercizio con almeno tre risposte sbagliate previste in una scelta multipla, con ordine deterministico (serve alla simulazione TOL); `shownAsChoice(exercise)` dice se va mostrato così: al livello 4 sempre, al 5 mai.
@@ -332,7 +333,7 @@ In modalità **approssimazione** (solo tipo `number`, tolleranza dichiarata) si 
 
 | N. | Controllo | Come |
 | --- | --- | --- |
-| 1 | produce un esercizio senza errori e in pochi millisecondi | genera con `definition.generate`; eccezioni, regole di base dello schema (`draftProblems`, compresi i livelli 4 e 5: almeno quattro risposte sbagliate previste, al 5 niente scelta multipla), tempo per esercizio (limite 50 ms, misura ripetuta per scartare le pause del sistema) e tempo medio (limite 5 ms) |
+| 1 | produce un esercizio senza errori e in pochi millisecondi | genera con `definition.generate`; eccezioni, regole di base dello schema (`draftProblems`, compresi i livelli 4 e 5: almeno quattro risposte sbagliate previste, al 5 niente scelta multipla; nei composti `part` tra le `parts` e `step` tra i passaggi), tempo per esercizio (limite 50 ms, misura ripetuta per scartare le pause del sistema) e tempo medio (limite 5 ms) |
 | 2 | stesso seme, stesso esercizio | genera due volte e confronta le impronte (JSON dell'esercizio intero) |
 | 3 | la risposta giusta è giusta | è ben definita (numero definito, espressione valutabile, insieme con forma canonica…) e supera `definition.verify` |
 | 4 | vincoli di forma | `checkForms` sulla risposta giusta; `isCanonicalSet` se `canonicalForm` |

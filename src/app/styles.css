@@ -1545,7 +1545,7 @@ p {
 }
 
 .verdict-lesson {
-  margin-bottom: var(--s-3);
+  margin: var(--s-2) 0;
 }
 
 .verdict {

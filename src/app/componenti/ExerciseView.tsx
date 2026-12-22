@@ -370,33 +370,34 @@ export function ExerciseView({ exercise, context, preferChoice = false, onSimila
 }
 
 /**
- * In un esercizio composto: il passaggio in cui è nato l'errore, l'abilità a cui appartiene e il rimando
- * alla sua lezione (specifica, sezione 5). Niente se la risposta sbagliata prevista non lo dice.
+ * In un esercizio composto: il passaggio in cui è nato l'errore e l'abilità a cui appartiene (specifica,
+ * sezione 5). Niente se la risposta sbagliata prevista non lo dice.
  */
 function WrongPlace({ part, step }: { part: SkillCode | undefined; step: number | undefined }) {
   if (part === undefined && step === undefined) return null;
-  const lesson = part ? (lessonOfSkill(part)?.code ?? generatorOfSkill(part)?.lesson) : undefined;
   const skill = part ? (generatorOfSkill(part)?.title ?? skillText(part) ?? part) : null;
   return (
-    <>
-      <p>
-        L'errore nasce {step === undefined ? "in questa abilità" : `nel passaggio ${step} della soluzione`}
-        {skill && (
-          <>
-            : <strong>{skill}</strong>
-          </>
-        )}
-        .
-      </p>
-      {lesson &&
-        (isWritten(lesson) ? (
-          <button type="button" class="button verdict-lesson" onClick={() => open({ kind: "lesson", code: lesson }, "teoria")}>
-            Rivedi «{lessonTitle(lesson)}»
-          </button>
-        ) : (
-          <p class="muted">La lezione «{lessonTitle(lesson)}» è in arrivo.</p>
-        ))}
-    </>
+    <p>
+      L'errore nasce {step === undefined ? "in questa abilità" : `nel passaggio ${step} della soluzione`}
+      {skill && (
+        <>
+          : <strong>{skill}</strong>
+        </>
+      )}
+      .
+    </p>
+  );
+}
+
+/** Il rimando alla lezione dell'abilità in cui è nato l'errore. */
+function PartLesson({ part }: { part: SkillCode | undefined }) {
+  const lesson = part ? (lessonOfSkill(part)?.code ?? generatorOfSkill(part)?.lesson) : undefined;
+  if (!lesson) return null;
+  if (!isWritten(lesson)) return <p class="muted">La lezione «{lessonTitle(lesson)}» è in arrivo.</p>;
+  return (
+    <button type="button" class="button verdict-lesson" onClick={() => open({ kind: "lesson", code: lesson }, "teoria")}>
+      Rivedi «{lessonTitle(lesson)}»
+    </button>
   );
 }
 
@@ -434,6 +435,7 @@ function Verdict({ evaluation }: { evaluation: Evaluation }) {
               <WrongPlace part={evaluation.part} step={evaluation.step} />
               <RichText text={entry.explanation} />
               <RichText text={`Esempio: ${entry.example}`} class="verdict-example" />
+              <PartLesson part={evaluation.part} />
             </>
           ) : (
             <p>Non riconosco un errore tipico in questa risposta: confrontala con la soluzione passo passo qui sotto.</p>

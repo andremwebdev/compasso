@@ -172,6 +172,7 @@ toLatex(scomposto.result);                                  // "\\left(x + 3\\ri
 const steps = scomposto.steps.map((step) => ({ text: stepText(step) }));   // passaggi pronti per la soluzione
 ```
 
+- **Tabella dei segni su un dominio**: se la disequazione ha senso solo per certi valori (un logaritmo, una radice), si passa il dominio: `signTable(fattori, { domain: greaterThan(0) })`. I suoi estremi diventano punti della tabella, gli zeri fuori spariscono, le caselle fuori sono barrate (`/`), e un fattore può anche non esistere lì. `solutionFromSigns` resta dentro il dominio e `signStudySteps` comincia dal passaggio del dominio (quindi i passaggi sono uno in più: attenzione a `step`). Per un fattore non polinomiale gli zeri si danno sempre: `{ expr: sub(ln(x), 1), zeros: [e] }`. Non serve intersecare a mano la soluzione con il dominio.
 - Le **matrici** e i **numeri complessi** costruiti all'indietro (autovalori scelti, modulo e argomento scelti) restano esatti: non si usa mai la virgola mobile.
 - Gli **insiemi** restano come sono scritti (`realSet(closed(3, 4), closed(1, 2))` non viene riordinato): `setsEqual` confronta le forme canoniche, `setToLatex` mostra la forma canonica.
 - Le **soluzioni periodiche** sono `periodic(base, periodo)`: `x = π/6 + 2kπ` è `periodic(points(div(pi, 6)), mul(2, pi))`.
@@ -238,6 +239,25 @@ export default defineGenerator({
 - Attenzione ai confronti già scritti: in molti generatori `level === 1 ? … : level === 2 ? … : …` manda il 4 nel ramo del 3. Dopo aver aggiunto il 4 a `levels` si rileggono tutti gli usi di `level`.
 - Le domande lampo delle lezioni restano ai livelli 1-3 (`parseLesson` rifiuta gli altri).
 
+**I campi dei composti** (`docs/COMPOSTI.md`, sezione 3.0; specifica, sezioni 4 e 5). Un esercizio composto è un generatore che dichiara `parts`; il resto dello schema è lo stesso. Esempio completo e provato: `test/esercizi/fixtures/composed-generator.ts`.
+
+```ts
+skill: "V1.M15.A03",
+lesson: "V1.M15.L02",
+levels: [2, 3, 4, 5],                                  // mai il livello 1
+parts: ["V1.M09.A05", "V1.M06.A04"],                   // le abilità di base che combina
+// …e in generate, ogni risposta sbagliata è UN errore in UN pezzo, poi la catena prosegue giusta:
+wrong: [
+  { error: "COND.LOGARITMO", value: senzaDominio, part: "V1.M09.A05", step: 1 },
+  { error: "COND.DENOMINATORE", value: zeroIncluso, part: "V1.M06.A04", step: 4 },
+],
+```
+
+- `part`: l'abilità del pezzo in cui nasce l'errore, una di quelle in `parts`. L'app ne dice il nome e rimanda alla **sua** lezione, non a quella del composto. Se l'errore è della strategia del composto (la lettura del testo), `part` si omette e resta `step`: «Torna alla lezione» porta già alla lezione giusta.
+- `step`: il passaggio della soluzione, **contato da 1** come lo vede Andrea. Se si aggiunge un passaggio prima, i numeri si spostano: si ricavano dalla costruzione dei passaggi, non si scrivono a memoria. Nella soluzione quel passaggio è segnato con «Qui nasce l'errore».
+- I due campi sono facoltativi, ma un composto senza non dice dove si è sbagliato. `defineGenerator` controlla `parts` (forma dei codici, niente doppioni, niente se stesso, livelli da 2); `generateExercise` e la verifica (controllo 1, con livello e seme) controllano che `part` stia in `parts` e `step` tra i passaggi; `test/generatori/elenco.test.ts` che le abilità in `parts` esistano e non siano a loro volta composte.
+- Il registro dei tentativi non salva né `part` né `step`: si ricavano rigenerando l'esercizio (generatore, livello, seme) e valutando di nuovo.
+
 **Verifica automatica** (specifica, sezione 12). Ogni generatore ha un test che la chiama e pretende zero problemi:
 
 ```ts
@@ -254,7 +274,7 @@ it("V1.M06.A04.g1 supera la verifica automatica", () => {
 
 `verifyGenerator` fa i nove controlli della specifica su ogni esercizio; se qualcosa non va, il rapporto dice **quale controllo, quale livello e quale seme** (per rivedere l'esercizio: `generateExercise(generator, livello, seme)`):
 
-1. il generatore non si interrompe, rispetta lo schema, impiega pochi millisecondi;
+1. il generatore non si interrompe, rispetta lo schema (nei composti anche `part` e `step`), impiega pochi millisecondi;
 2. stesso seme, stesso esercizio;
 3. la risposta giusta è ben definita e supera `verify` (la verifica indipendente del generatore);
 4. la risposta giusta rispetta i vincoli di forma dichiarati (`form`, `canonicalForm`);
@@ -274,6 +294,7 @@ Gli **avvisi** (`report.warnings`) non bocciano da soli, ma un generatore finito
 - [ ] il test del generatore chiama `verifyGenerator` e non trova problemi né avvisi;
 - [ ] il generatore ha la sua `verify`, indipendente dalla costruzione;
 - [ ] se ha i livelli 4 o 5: quattro risposte sbagliate per ogni seme, e al livello 4 il testo sta in piedi con le cinque opzioni;
+- [ ] se è un composto: `parts` dichiarate, e ogni risposta sbagliata con la sua `part` e il suo `step`;
 - [ ] il testo dice che forma è richiesta e, se serve un'approssimazione, con quale arrotondamento;
 - [ ] il generatore è nell'elenco del suo modulo (`src/moduli/vN/mNN.ts`) e il suo test sta nel percorso corrispondente (lo controlla `test/generatori/elenco.test.ts`);
 - [ ] il test controlla anche il numero di risposte sbagliate e il riconoscimento degli errori scritti a mano;
@@ -723,7 +744,7 @@ Il lavoro si salva su GitHub (commit e push) dopo ogni parte completata, non sol
 - `src/app/sw.ts` ha un suo `tsconfig.sw.json` (libreria WebWorker) ed è escluso dal `tsconfig.json` principale.
 - I file `.md` delle lezioni e le figure `.svg` si importano come testo: `loader` in `scripts/build.mjs` e `scripts/indice-contenuti.mjs`, due piccoli plugin in `vitest.config.ts`, le dichiarazioni in `src/contenuti/markdown.d.ts`.
 - **Contenuti per modulo** (specifica, sezione 12). Ogni modulo ha un file `src/moduli/vN/mNN.ts` con le sue lezioni e i suoi generatori; il registro `src/moduli/index.ts` li carica con `import()` ed è **fisso** (35 righe, una per modulo: non si tocca). Versione telefono: moduli ES (`<script type="module">`, `splitting`), ogni modulo diventa `dist/telefono/moduli/vN/mNN.js` e si legge solo quando serve; il codice in comune sta in `chunks/`; il service worker salva tutto per l'uso offline. Versione PC: gli `import()` restano dentro il file unico.
-- **Indice leggero** (`src/moduli/indice.ts`): per ogni modulo codici e titoli delle lezioni, prerequisiti dichiarati, termini del glossario, codici delle flashcard, e dei generatori codice, abilità, lezione, titolo, livelli, errori. Non si scrive a mano: lo calcola `scripts/indice-contenuti.mjs` (con `indexModule` di `src/moduli/indicizza.ts`) e la compilazione e Vitest lo inseriscono come costante `__CONTENT_INDEX__`. Se serve un dato nuovo senza caricare i moduli, si aggiunge lì (con il test in `test/moduli/moduli.test.ts`).
+- **Indice leggero** (`src/moduli/indice.ts`): per ogni modulo codici e titoli delle lezioni, prerequisiti dichiarati, termini del glossario, codici delle flashcard, e dei generatori codice, abilità, lezione, titolo, livelli, errori (e `parts` nei composti). Non si scrive a mano: lo calcola `scripts/indice-contenuti.mjs` (con `indexModule` di `src/moduli/indicizza.ts`) e la compilazione e Vitest lo inseriscono come costante `__CONTENT_INDEX__`. Se serve un dato nuovo senza caricare i moduli, si aggiunge lì (con il test in `test/moduli/moduli.test.ts`).
 - **Due modi di leggere i contenuti**. Senza caricare nulla (indice): `lessonCodes`, `lessonInfo`, `generatorInfos`, `findGeneratorInfo`, `isWritten`, `generatorsOfModule`… bastano per navigazione, Oggi, Esercizi, diario, «Lo so già». Con il modulo caricato: `loadLesson`, `lessonSource`, `findGenerator`, `loadedGenerators` restituiscono `null`/`undefined` finché il modulo non c'è. Una schermata che ha bisogno del testo di una lezione o di generare esercizi si avvolge in `<WithModules modules={…}>{() => …}</WithModules>` (`src/app/caricamento.tsx`, mostra «Caricamento…»), come fanno `LessonView`, `ExerciseSeries`, il mazzo di flashcard, glossario e dimostrazioni. Il codice di una lezione, di un generatore, di una definizione o di una flashcard dice il suo modulo (`moduleOf`, `modulesOf`).
 - Nei test `test/setup.ts` carica tutti i moduli prima di ogni file: lì `loadLesson` e `findGenerator` funzionano sempre. Il caricamento a richiesta vero lo provano `test/moduli/moduli.test.ts` e la prova in Chrome di `test/build.test.ts` (all'avvio nessun file `moduli/`, poi solo quelli usati, e tutto anche senza rete).
 - La prova in Chrome usa il protocollo DevTools da `test/chrome.ts` (nessuna dipendenza): Chrome si cerca in `CHROME_PATH` o tra i nomi soliti; su GitHub c'è sempre, in locale senza Chrome quella prova si salta con un avviso.
@@ -735,6 +756,7 @@ Il lavoro si salva su GitHub (commit e push) dopo ogni parte completata, non sol
 - `src/app/difficolta.ts`: i nomi dei livelli (`levelLabel`: «4 · TOL», «5 · sfida»), le scelte da mostrare per un gruppo di abilità (`difficultyOptions`: solo i livelli che hanno) e il filtro (`withDifficulty`). Un livello non si scrive mai a mano nell'interfaccia.
 - `src/app/schermate/`: `Oggi` (sessione a cinque fasi; i conti in `src/app/oggi/plan.ts`), `Teoria` (volume, modulo, glossario), `LessonView` (la lezione a tratti; con `embedded` dentro Oggi), `Esercizi` (tre schede), `Practice` (una serie aperta da qualunque parte), `Ripasso` (mazzo di flashcard, dimostrazioni interattive), `Tu` (serie, padronanza, diario, impostazioni, backup) e `Test` (in arrivo), `checks.ts` (controllo «Lo so già»).
 - `src/app/componenti/ExerciseSeries.tsx`: **l'unica** serie di esercizi (difficoltà fissa o automatica), usata da Practice e da Oggi. `ExerciseView.tsx`: **l'unica** schermata di esercizio; registra da sola il tentativo. Un tipo di risposta nuovo si aggiunge qui e in `preview.ts`. Un livello fisso che l'abilità non ha diventa il più vicino (`closestLevel`), da qualunque schermata arrivi la serie. Opzioni o risposta scritta lo decide `shownAsChoice` (`src/esercizi/choices.ts`): 4 sempre opzioni, 5 mai.
+- **Composti** (generatori con `parts`): `ExerciseView` dice il passaggio in cui nasce l'errore e rimanda alla lezione dell'abilità (`WrongPlace`, `PartLesson`), leggendo `part` e `step` dalla valutazione. **Regola di idoneità**: ogni scelta fatta dall'app passa da `eligibleGenerators` (`programma.ts`), che tiene un composto solo se la sua lezione è completata o coperta da «Lo so già»: ripasso, esercizi e punti deboli di Oggi, ripasso misto con «Automatica», «Allenati su questo». Quello che sceglie Andrea (un'abilità, un modulo, un livello fisso nel ripasso misto) non ci passa. Una scelta automatica nuova deve usarla. Prove in `test/app/composti-vista.test.ts`.
 - **Riordino**: `ReorderList.tsx` (elenco con le frecce ↑ e ↓, i fissi tratteggiati, ✓ e ✗ dopo la risposta) e `src/app/risposta/ordering.ts` (`moveItem`, `moveTarget`, `rightPlaces`) servono sia alla risposta `ordering` di `ExerciseView` sia a «riordina» delle dimostrazioni. Prove: `test/app/riordino-vista.test.ts` (jsdom) e `test/app/riordino-chrome.test.ts` (telefono simulato, pagina `test/app/anteprima/riordino.tsx`).
 - `src/app/ripasso/`: `cards.ts` (flashcard automatiche da definizioni e teoremi più le manuali; dimostrazioni delle lezioni), `drill.ts` (le tre modalità: riordina, trova lo sbagliato, completa; `proofAttempt` scrive la riga del registro). Il componente `ProofDrills` (`Ripasso.tsx`) registra un tentativo per giro: alla prima risposta, e nel riordino al primo «Controlla» (spostando un passaggio l'esito sparisce: l'ordine giusto non si scopre senza controllare).
 - `src/app/testo/render.ts`: `renderRichText` trasforma il testo ricco (Markdown, `$formule$`, `[[rimandi]]`) in HTML con marked e KaTeX. I motivi del parser, che possono citare quello che ha scritto Andrea, passano con `untrusted`.

@@ -316,7 +316,7 @@ Codice TypeScript con uno schema fisso, che la sessione 1 traduce in tipi. Il ge
 - risposta giusta;
 - modalità di valutazione: forma esatta oppure approssimazione con tolleranza dichiarata nel testo;
 - vincoli di forma, se l'esercizio li richiede (es. "fattorizzata");
-- **risposte sbagliate previste**, ognuna con il codice dell'errore tipico che la produce: diventano le opzioni sbagliate della scelta multipla e servono a riconoscere l'errore nelle risposte scritte. In un esercizio composto possono dire anche in quale passaggio nasce l'errore e a quale abilità appartiene;
+- **risposte sbagliate previste**, ognuna con il codice dell'errore tipico che la produce: diventano le opzioni sbagliate della scelta multipla e servono a riconoscere l'errore nelle risposte scritte. In un esercizio composto possono dire anche in quale passaggio della soluzione nasce l'errore e a quale delle abilità combinate appartiene;
 - passaggi della soluzione;
 - due indizi progressivi.
 
@@ -327,6 +327,7 @@ Codice TypeScript con uno schema fisso, che la sessione 1 traduce in tipi. Il ge
 - Deterministico: stesso seme e stesso livello danno sempre lo stesso esercizio. Serve per segnalare problemi ("V1.M06.A04.g1, livello 2, seme 4821"), per i test automatici e per il ripasso.
 - "Esercizio simile" = stesso generatore, seme nuovo, stesso livello.
 - Ogni generatore deve superare la verifica automatica (sezione 12) prima di entrare nell'app.
+- Un esercizio composto entra nelle scelte automatiche dell'app (tutte le fasi di Oggi, ripasso misto con la difficoltà automatica, "Allenati su questo") solo dopo che la sua lezione è completata o coperta da "Lo so già". Se Andrea sceglie di persona l'abilità, il modulo o il livello, entra sempre.
 
 **Livelli di difficoltà**, con lo stesso significato per tutti i generatori:
 
@@ -379,7 +380,7 @@ CALC calcolo · ALG algebra · COND condizioni e domini · DISEQ disequazioni ·
 - **Risposta scritta** (numero, espressione, intervallo): il motore confronta la risposta con quella giusta e, se non coincide, con tutte le risposte sbagliate previste. Se coincide con una di queste, l'errore è riconosciuto.
 - **Valore giusto in forma sbagliata**: registrato come FORMA.DECIMALE o FORMA.NON\_RICHIESTA.
 - **Nessuna corrispondenza**: registrato come NON\_CLASSIFICATO.
-- **Esercizio composto**: l'app dice anche in quale passaggio è nato l'errore e porta alla lezione di quel passaggio.
+- **Esercizio composto**: l'app dice anche in quale passaggio è nato l'errore e porta alla lezione di quel passaggio; nella soluzione passo passo quel passaggio è segnato. Il registro dei tentativi non lo salva: si ricava rigenerando l'esercizio dal seme.
 - **Etichetta "distrazione"**: messa da Andrea dopo la risposta. L'errore conta per la padronanza, ma il diario lo tiene separato.
 
 ### Diario degli errori
@@ -387,9 +388,9 @@ CALC calcolo · ALG algebra · COND condizioni e domini · DISEQ disequazioni ·
 - Frequenza di ogni errore e di ogni categoria, **pesando di più quelli recenti** (proposta: peso che si dimezza ogni 30 giorni).
 - Andamento: ultimi 30 giorni rispetto ai 30 precedenti (migliora, stabile, peggiora).
 - Viste separate: errori di concetto, di forma, distrazioni.
-- **"Allenati su questo"**: genera esercizi dai generatori che dichiarano quel codice di errore.
+- **"Allenati su questo"**: genera esercizi dai generatori che dichiarano quel codice di errore (i composti solo dopo la loro lezione, sezione 4).
 - Ogni voce porta alla lezione di riferimento.
-- Gli errori più frequenti alimentano la fase "Punti deboli" di Oggi.
+- Gli errori più frequenti alimentano la fase "Punti deboli" di Oggi: su ogni errore prima un generatore di base, poi anche i composti.
 
 ### Come cresce il catalogo
 
