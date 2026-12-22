@@ -1825,7 +1825,7 @@ export const programme: readonly PlannedVolume[] = [
      {
       "code": "V1.M15.L01",
       "title": "Strategie per i quesiti a risposta multipla",
-      "minutes": 15,
+      "minutes": 20,
       "prerequisites": [
        "V1.M01.L08",
        "V1.M02.L02"

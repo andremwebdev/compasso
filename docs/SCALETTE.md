@@ -756,11 +756,11 @@ Stato: approvata (Andrea, 21 dicembre 2026).
 
 Modulo della fase 5b (`docs/COMPOSTI.md`, sezioni 3 e 4.2): sei lezioni brevi di strategia e dieci abilità composte, con i livelli da 2 a 5. Nessun termine nuovo del glossario, nessun teorema.
 
-#### V1.M15.L01 · Strategie per i quesiti a risposta multipla · 15 min
+#### V1.M15.L01 · Strategie per i quesiti a risposta multipla · 20 min
 Prerequisiti: V1.M01.L08, V1.M02.L02
 - Abilità V1.M15.A01: deduzioni sui numeri (quale affermazione segue dalle ipotesi date).
 
-Contenuto: punteggio +1, −0,25, 0 e quando conviene rispondere; eliminare le opzioni; controesempi; sostituire un'opzione; controllo di plausibilità.
+Contenuto: punteggio +1, −0,25, 0 e quando conviene rispondere; eliminare le opzioni; controesempi; dimostrare con un parametro; «quale informazione basta»; sostituire un'opzione; controllo di plausibilità.
 
 #### V1.M15.L02 · Condizioni nascoste: domini e disequazioni composte · 20 min
 Prerequisiti: V1.M08.L02, V1.M06.L06, V1.M06.L07, V1.M09.L07
