@@ -5,6 +5,7 @@ import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m03/a10-g1";
 import { toLatex } from "../../../../src/motore/expr";
+import { expectTolLevel } from "../../livello4";
 
 describe("V1.M03.A10.g1 — percentuali", () => {
   it("supera la verifica automatica (2.000 semi per livello, zero problemi e zero avvisi)", () => {
@@ -28,5 +29,16 @@ describe("V1.M03.A10.g1 — percentuali", () => {
         }
       }
     }
+  }, 30_000);
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore", () => {
+    const kinds = new Map<string, number>();
+    const errors = expectTolLevel(generator, 400, ({ prompt }) => {
+      const kind = prompt.includes("equivalgono") ? "una sola" : prompt.startsWith("Il $") || prompt.startsWith("L'") ? "percentuale di percentuale" : prompt.includes("Rispetto") ? "andata e ritorno" : "confronto";
+      kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+    });
+    expect([...errors].sort()).toEqual([...generator.errors].sort());
+    expect([...kinds.keys()].sort()).toEqual(["andata e ritorno", "confronto", "percentuale di percentuale", "una sola"]);
+    for (const [kind, count] of kinds) expect(count, kind).toBeGreaterThan(40);
   }, 30_000);
 });

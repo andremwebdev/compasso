@@ -16,22 +16,36 @@
 //   tra un numero grande e un decimale piccolo.
 // Livello 3: arrotondamenti con il riporto che fa scattare le cifre prima (2,996 → 3,00) o con gli zeri
 //   iniziali; stimare un quoziente di un prodotto per un terzo numero.
+// Livello 4 «TOL» (scelta multipla, risposta `choice`): tra quali due potenze di 10 consecutive sta un
+//   numero. Una potenza con la base a · 10^k (20¹¹ = 2¹¹ · 10¹¹ = 2048 · 10¹¹), anche decimale (0,2¹¹);
+//   un prodotto di potenze di 2 e di 5 (2²⁰ · 5¹⁸ = 2² · 10¹⁸); un prodotto diviso per un terzo numero.
+//   Le sbagliate sono altri intervalli di potenze di 10, uno per scorciatoia:
+//   - CALC.POTENZA_DI_DIECI: contate solo le potenze di 10 (il fattore 2048 dimenticato); contate le
+//     cifre o gli zeri al posto dei posti della virgola; la virgola spostata dalla parte sbagliata;
+//   - CALC.PROPRIETA_POTENZE: esponenti sommati con basi diverse, sommati invece che sottratti nel
+//     quoziente, la base 2 · 10 elevata solo in parte;
+//   - CALC.ESPONENTE_NEGATIVO: l'esponente negativo di un decimale preso positivo.
 //
 // Verifica: l'arrotondamento si rifà con l'aritmetica esatta (confronto tra la parte tolta e metà unità);
 // per la stima si calcola il valore esatto e si controlla che l'opzione giusta sia la più vicina (in
-// scala logaritmica, cioè per rapporto) e le altre più lontane.
+// scala logaritmica, cioè per rapporto) e le altre più lontane. Al livello 4 si calcola il numero per
+// intero con i razionali esatti e si controlla che stia nell'intervallo giusto e in nessuno degli altri.
 
-import { defineGenerator, exact, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
+import { defineGenerator, exact, TOL_WRONG, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
 import type { ErrorCode } from "../../../errori";
 import { decimal, num, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
+import { decLatex } from "../../comuni/percentages";
+import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 
 type Rng_ = GeneratorContext["rng"];
 
 const ROUND: ErrorCode = "CALC.ARROTONDAMENTO";
 const TEN: ErrorCode = "CALC.POTENZA_DI_DIECI";
+const PROPERTIES: ErrorCode = "CALC.PROPRIETA_POTENZE";
+const NEGATIVE: ErrorCode = "CALC.ESPONENTE_NEGATIVO";
 
 /** Un numero M · 10^e (M intero positivo). */
 interface Num {
@@ -283,6 +297,264 @@ function draftEstimate(m: Extract<Model, { kind: "estimate" }>): ExerciseDraft {
 
 const draftOf = (m: Model): ExerciseDraft => (m.kind === "round" ? draftRound(m) : draftEstimate(m));
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+/**
+ * Quali intervalli vicini a quello giusto stanno tra le opzioni: se ci fossero sempre tutti e due, il
+ * giusto sarebbe riconoscibile perché sta in mezzo.
+ */
+type Near = "both" | "below" | "above";
+
+type TolNumber =
+  /** (a · 10^k)^n, con a da 2 a 9: 20¹¹, 300⁵, 0,2¹¹. */
+  | { readonly kind: "power"; readonly a: number; readonly k: number; readonly n: number }
+  /** 2^m · 5^n: con l'esponente comune diventa una potenza di 10. */
+  | { readonly kind: "twoFive"; readonly m: number; readonly n: number }
+  /** x · y : z, con due cifre significative per numero. */
+  | { readonly kind: "quotient"; readonly x: Num; readonly y: Num; readonly z: Num };
+
+type TolModel = TolNumber & { readonly near: Near };
+
+/** L'intervallo tra 10^d e 10^(d + 1), come opzione. */
+const decade = (d: number): TolOption => ({ text: `$10^{${d}}$ e $10^{${d + 1}}$`, key: String(d) });
+
+/** L'esponente d con 10^d ≤ r < 10^(d + 1), contando le cifre di numeratore e denominatore. */
+function floorLog10(r: Rational): number {
+  let d = r.n.toString().length - r.d.toString().length;
+  while (pow10(d).cmp(r) > 0) d--;
+  while (pow10(d + 1).cmp(r) <= 0) d++;
+  return d;
+}
+
+/** Il numero del testo, esatto. */
+function tolValue(m: TolNumber): Rational {
+  switch (m.kind) {
+    case "power":
+      return pow10(m.k).mul(m.a).pow(m.n);
+    case "twoFive":
+      return Rational.of(2).pow(m.m).mul(Rational.of(5).pow(m.n));
+    case "quotient":
+      return valueOf(m.x).mul(valueOf(m.y)).div(valueOf(m.z));
+  }
+}
+
+/** In 2^m · 5^n: l'esponente comune e il fattore che resta, 2^(m − n) o 5^(n − m). */
+const leftover = (m: Extract<TolNumber, { kind: "twoFive" }>): { common: number; base: number; exp: number; value: number } => {
+  const common = Math.min(m.m, m.n);
+  const base = m.m >= m.n ? 2 : 5;
+  const exp = Math.abs(m.m - m.n);
+  return { common, base, exp, value: base ** exp };
+};
+
+/** Nel quoziente: le tre cifre arrotondate, il conto con le cifre e l'esponente delle potenze di 10. */
+function quotientParts(m: Extract<TolNumber, { kind: "quotient" }>): { one: readonly [Num, Num, Num]; digitsPart: Rational; exponent: number } {
+  const one = [oneDigit(m.x), oneDigit(m.y), oneDigit(m.z)] as const;
+  return { one, digitsPart: Rational.of(one[0].m * one[1].m, one[2].m), exponent: one[0].e + one[1].e - one[2].e };
+}
+
+function tolSlips(m: TolModel): TolSlip[] {
+  const right = floorLog10(tolValue(m));
+  const slip = (d: number, error: ErrorCode = TEN): TolSlip => ({ ...decade(d), error });
+  const above = m.near === "below" ? null : slip(right + 1);
+  switch (m.kind) {
+    case "power": {
+      const { k, n } = m;
+      const size = digits(m.a ** n) - 1;
+      return [
+        // Solo le potenze di 10: il fattore a^n dimenticato.
+        slip(k * n),
+        // Le cifre di a^n contate al posto dei posti della virgola: 2048 ne ha 4, ma è 2,048 · 10³.
+        above,
+        k < 0
+          ? // 0,02 = 2 · 10⁻¹: contati gli zeri dopo la virgola.
+            k < -1 ? slip((k + 1) * n + size) : null
+          : // 20 ha due cifre: contate le cifre della base.
+            slip((k + 1) * n),
+        // La virgola spostata dalla parte sbagliata: 2048 · 10⁻¹¹ = 2,048 · 10⁻¹⁴.
+        slip(k * n - size),
+        k < 0 ? slip(-k * n + size, NEGATIVE) : null,
+        // (2 · 10)ⁿ: un esponente aggiunto anche al 10.
+        slip(k + n + size, PROPERTIES),
+        slip(right - 1),
+      ];
+    }
+    case "twoFive": {
+      const { common } = leftover(m);
+      return [
+        // 2^m · 5^n preso come 10^(m + n), oppure con l'esponente maggiore.
+        slip(m.m + m.n, PROPERTIES),
+        slip(Math.max(m.m, m.n), PROPERTIES),
+        // Il fattore che resta dimenticato, oppure le sue cifre contate invece dei posti.
+        slip(common),
+        above,
+        // Spezzata la potenza sbagliata: 10^max per il fattore che resta.
+        slip(Math.max(m.m, m.n) + right - common, PROPERTIES),
+        slip(right - 1),
+      ];
+    }
+    case "quotient": {
+      const { one, exponent } = quotientParts(m);
+      return [
+        // Nel quoziente gli esponenti si sottraggono: qui sommati.
+        slip(right + 2 * one[2].e, PROPERTIES),
+        // 12 · 10³ letto come se 12 avesse una cifra sola.
+        m.near === "above" ? null : slip(exponent),
+        // 0,00032 = 3,2 · 10⁻³: contati gli zeri dopo la virgola.
+        above,
+        slip(right - 2 * one[1].e, NEGATIVE),
+        // La potenza di 10 del divisore dimenticata.
+        slip(right + one[2].e),
+      ];
+    }
+  }
+}
+
+const tolWrong = (m: TolModel) => tolWrongs(decade(floorLog10(tolValue(m))), tolSlips(m));
+
+/** Vero se il numero non sta vicino a una potenza di 10: la stima decide l'intervallo senza dubbi. */
+function wellInside(r: Rational): boolean {
+  const mantissa = r.div(pow10(floorLog10(r))).toNumber();
+  return mantissa >= 1.4 && mantissa <= 7.5;
+}
+
+/** Per ogni cifra a, gli esponenti per cui aⁿ si calcola a mano e ha almeno due cifre. */
+const HAND_POWERS: Readonly<Record<number, readonly [number, number]>> = { 2: [5, 13], 3: [4, 8], 4: [3, 6], 5: [3, 6], 6: [3, 5], 7: [3, 4], 8: [3, 4], 9: [3, 4] };
+
+function drawTol(kind: TolNumber["kind"], rng: Rng_): TolNumber {
+  switch (kind) {
+    case "power": {
+      const a = rng.pick([2, 2, 2, 3, 3, 4, 5, 6, 7, 8, 9] as const);
+      const [low, high] = HAND_POWERS[a] ?? [3, 4];
+      return { kind, a, k: rng.pick([1, 1, 2, 3, -1, -1, -2, -3] as const), n: rng.int(low, high) };
+    }
+    case "twoFive": {
+      const common = rng.int(8, 30);
+      const extra = rng.int(2, 8);
+      return rng.bool(0.6) ? { kind, m: common + extra, n: common } : { kind, m: common, n: common + Math.min(extra, 5) };
+    }
+    case "quotient": {
+      const two = (): number => rng.intExcept(11, 98, [20, 30, 40, 50, 60, 70, 80, 90]);
+      return { kind, x: { m: two(), e: rng.int(1, 5) }, y: { m: two(), e: -rng.int(3, 6) }, z: { m: two(), e: rng.pick([-5, -4, -3, 1, 2, 3] as const) } };
+    }
+  }
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["power", "power", "power", "twoFive", "twoFive", "quotient", "quotient"] as const);
+  const near = rng.pick(["both", "below", "above"] as const);
+  for (;;) {
+    const model: TolModel = { ...drawTol(kind, rng), near };
+    const value = tolValue(model);
+    // Tra 0,1 e 1 si risponde senza conti.
+    if (!wellInside(value) || floorLog10(value) === -1) continue;
+    if (model.kind === "quotient") {
+      // La stima con una cifra per numero cade nello stesso intervallo del valore, lontano dai bordi.
+      const { digitsPart, exponent } = quotientParts(model);
+      const estimate = digitsPart.mul(pow10(exponent));
+      if (!wellInside(estimate) || floorLog10(estimate) !== floorLog10(value) || digitsPart.cmp(10) < 0 || !digitsPart.mul(2).isInteger()) continue;
+    }
+    if (tolWrong(model).length >= TOL_WRONG) return model;
+  }
+}
+
+/** (a · 10^k) scritto per esteso: 20, 300, 0,02. */
+const tolBase = (m: Extract<TolNumber, { kind: "power" }>): string => numLatex({ m: m.a, e: m.k });
+
+function tolExpression(m: TolModel): string {
+  switch (m.kind) {
+    case "power":
+      return m.k < 0 ? `(${tolBase(m)})^{${m.n}}` : `${tolBase(m)}^{${m.n}}`;
+    case "twoFive":
+      return `2^{${m.m}} \\cdot 5^{${m.n}}`;
+    case "quotient":
+      return `\\dfrac{${numLatex(m.x)} \\cdot ${numLatex(m.y)}}{${numLatex(m.z)}}`;
+  }
+}
+
+/** Un numero positivo in notazione scientifica, con la mantissa arrotondata a due cifre: «2{,}0 \cdot 10^{3}». */
+const sciLatex = (r: Rational): string => {
+  const d = floorLog10(r);
+  const mantissa = r.div(pow10(d));
+  const text = mantissa.mul(10).isInteger() || mantissa.isInteger() ? decLatex(mantissa) : decLatex(Rational.of(Math.round(mantissa.toNumber() * 10), 10));
+  return `${text} \\cdot 10^{${d}}`;
+};
+const isExact = (r: Rational): boolean => r.div(pow10(floorLog10(r))).mul(10).isInteger();
+/** «a − b» o «a + b» con il segno giusto. */
+const sumLatex = (a: number, b: number): string => `${a} ${b < 0 ? "-" : "+"} ${Math.abs(b)}`;
+
+function tolSteps(m: TolModel): string[] {
+  const value = tolValue(m);
+  const d = floorLog10(value);
+  const last = (n: number): string => `**Passo ${n}. L'intervallo.** Il numero davanti alla potenza di $10$ è tra $1$ e $10$, quindi il risultato sta tra $10^{${d}}$ e $10^{${d + 1}}$.`;
+  /** «2048 · 10¹¹ ≈ 2,0 · 10³ · 10¹¹ = 2,0 · 10¹⁴». */
+  const joined = (factor: Rational, exponent: number): string => {
+    const size = floorLog10(factor);
+    const rounded = sciLatex(factor);
+    return `$${decLatex(factor)} \\cdot 10^{${exponent}} ${isExact(factor) ? "=" : "\\approx"} ${rounded} \\cdot 10^{${exponent}} = ${rounded.replace(/\\cdot 10.*/, "")}\\cdot 10^{${sumLatex(size, exponent)}} = ${rounded.replace(/\\cdot 10.*/, "")}\\cdot 10^{${size + exponent}}$`;
+  };
+  switch (m.kind) {
+    case "power": {
+      const factor = m.a ** m.n;
+      return [
+        `**Passo 1. Separa la potenza di $10$.** $${tolBase(m)} = ${m.a} \\cdot 10${m.k === 1 ? "" : `^{${m.k}}`}$. L'esponente va a **tutti e due** i fattori: $${tolExpression(m)} = ${m.a}^{${m.n}} \\cdot 10^{${m.k * m.n}}$.`,
+        `**Passo 2. Il fattore che resta.** $${m.a}^{${m.n}} = ${factor}$: non è trascurabile, sposta la virgola di $${digits(factor) - 1}$ ${digits(factor) === 2 ? "posto" : "posti"}.`,
+        `**Passo 3. Notazione scientifica.** ${joined(Rational.of(factor), m.k * m.n)}.`,
+        last(4),
+      ];
+    }
+    case "twoFive": {
+      const { common, base, exp, value: factor } = leftover(m);
+      const big = base === 2 ? m.m : m.n;
+      return [
+        `**Passo 1. Stesso esponente.** Le basi sono diverse: gli esponenti non si sommano. Ma $2 \\cdot 5 = 10$, quindi si cerca lo stesso esponente: $${base}^{${big}} = ${base}^{${exp}} \\cdot ${base}^{${common}}$.`,
+        `**Passo 2. La potenza di $10$.** $2^{${common}} \\cdot 5^{${common}} = (2 \\cdot 5)^{${common}} = 10^{${common}}$, quindi il numero è $${base}^{${exp}} \\cdot 10^{${common}} = ${factor} \\cdot 10^{${common}}$.`,
+        ...(factor < 10 ? [] : [`**Passo 3. Notazione scientifica.** ${joined(Rational.of(factor), common)}.`]),
+        last(factor < 10 ? 3 : 4),
+      ];
+    }
+    case "quotient": {
+      const { one, digitsPart, exponent } = quotientParts(m);
+      const sci = (n: Num): string => `${n.m} \\cdot 10^{${n.e}}`;
+      return [
+        `**Passo 1. Arrotonda** ogni numero a una cifra significativa: $${numLatex(m.x)} \\approx ${sci(one[0])}$, $${numLatex(m.y)} \\approx ${sci(one[1])}$, $${numLatex(m.z)} \\approx ${sci(one[2])}$.`,
+        `**Passo 2. Le cifre e le potenze, a parte.** Cifre: $\\dfrac{${one[0].m} \\cdot ${one[1].m}}{${one[2].m}} = ${decLatex(digitsPart)}$. Potenze: nel prodotto gli esponenti si sommano, nel quoziente si sottraggono, $10^{${sumLatex(one[0].e, one[1].e)} - ${one[2].e < 0 ? `(${one[2].e})` : one[2].e}} = 10^{${exponent}}$.`,
+        `**Passo 3. Notazione scientifica.** ${joined(digitsPart, exponent)}.`,
+        last(4),
+      ];
+    }
+  }
+}
+
+function tolHints(m: TolModel): [string, string] {
+  switch (m.kind) {
+    case "power":
+      return ["Non serve il valore esatto: scrivi la base come una cifra per una potenza di $10$.", `Eleva tutti e due i fattori. Quanto vale $${m.a}^{${m.n}}$, più o meno? Anche lui sposta la virgola.`];
+    case "twoFive":
+      return ["Quanto fa $2 \\cdot 5$? E con lo stesso esponente?", "Spezza la potenza con l'esponente maggiore, in modo che $2$ e $5$ abbiano lo stesso esponente. Il fattore che resta conta."];
+    case "quotient":
+      return ["Basta una stima: arrotonda ogni numero a una cifra significativa e scrivilo in notazione scientifica.", "Fai i conti con le cifre a parte. Se il loro risultato è $10$ o più, sposta ancora la virgola."];
+  }
+}
+
+const tolPrompt = (m: TolModel): string => `Senza calcolatrice: il numero $${tolExpression(m)}$ è compreso tra:`;
+
+const tolDraft = (m: TolModel): ExerciseDraft => ({
+  prompt: tolPrompt(m),
+  answer: { kind: "choice", correct: decade(floorLog10(tolValue(m))).text, wrong: tolWrong(m) },
+  steps: tolSteps(m).map((text) => ({ text })),
+  hints: tolHints(m),
+});
+
+/** Gli estremi si rileggono dalle opzioni: il numero sta tra i primi due e fuori dagli altri. */
+function checkTol(m: TolModel, exercise: Exercise): boolean {
+  if (exercise.answer.kind !== "choice" || exercise.prompt !== tolPrompt(m)) return false;
+  const value = tolValue(m);
+  return [exercise.answer.correct, ...exercise.answer.wrong.map((w) => w.value)].every((text, i) => {
+    const [low, high] = [...text.matchAll(/10\^\{(-?\d+)\}/g)].map((match) => pow10(Number(match[1])));
+    return low !== undefined && high !== undefined && low.cmp(high) < 0 && (low.cmp(value) < 0 && value.cmp(high) < 0) === (i === 0);
+  });
+}
+
 // ───────────────────────────── verifica ─────────────────────────────
 
 function verifyModel(m: Model, exercise: Exercise): boolean {
@@ -310,13 +582,14 @@ export default defineGenerator({
   skill: "V1.M03.A09",
   lesson: "V1.M03.L07",
   title: "Stime e arrotondamenti",
-  levels: [1, 2, 3],
-  errors: [ROUND, TEN],
+  levels: [1, 2, 3, 4],
+  errors: [ROUND, TEN, PROPERTIES, NEGATIVE],
   limits: { maxInteger: 10 ** 9, maxDenominator: 10 ** 9 },
   generate({ level, rng }) {
-    return draftOf(buildModel(level, rng));
+    return level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng));
   },
   verify(exercise: Exercise) {
+    if (exercise.level === 4) return checkTol(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
     return verifyModel(buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
   },
 });

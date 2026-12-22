@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// I livelli 4 «TOL» e 5 «sfida» nelle schermate: Esercizi, ripasso misto, Practice e Oggi. Nessun
-// generatore vero li ha ancora: qui due abilità di V1.M02 prendono il generatore di prova a cinque livelli
-// (test/esercizi/fixtures/levels-generator.ts), A01 con i livelli 1-5 e A02 con i 2-5 di un esercizio composto.
+// I livelli 4 «TOL» e 5 «sfida» nelle schermate: Esercizi, ripasso misto, Practice e Oggi. Due abilità di
+// V1.M02 prendono il generatore di prova a cinque livelli (test/esercizi/fixtures/levels-generator.ts), A01
+// con i livelli 1-5 e A02 con i 2-5 di un esercizio composto. I generatori veri qui si fermano al 3: così i
+// conti non dipendono da quali moduli hanno già ricevuto il livello 4.
 
 import { h, render, type ComponentChild } from "preact";
 import { act } from "preact/test-utils";
@@ -26,10 +27,11 @@ vi.mock("../../src/generatori", async (original) => {
     defineGenerator({ ...fixture.levelsDefinition, code: `${skill}.g1` as GeneratorCode, skill, title, levels });
   const fakes = [make("V1.M02.A01", "Cinque livelli", [1, 2, 3, 4, 5]), make("V1.M02.A02", "Composto", [2, 3, 4, 5])];
   const fake = (code: string) => fakes.find((generator) => generator.code === code);
+  const generatorInfos = real.generatorInfos.map((info) => fake(info.code) ?? { ...info, levels: info.levels.filter((level) => level <= 3) });
   return {
     ...real,
-    generatorInfos: real.generatorInfos.map((info) => fake(info.code) ?? info),
-    findGeneratorInfo: (code: string) => fake(code) ?? real.findGeneratorInfo(code),
+    generatorInfos,
+    findGeneratorInfo: (code: string) => generatorInfos.find((info) => info.code === code),
     findGenerator: (code: string) => fake(code) ?? real.findGenerator(code),
   };
 });

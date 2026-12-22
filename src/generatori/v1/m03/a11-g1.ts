@@ -14,11 +14,17 @@
 // Livello 2: radici di indice diverso (2, 3, 4) con valori vicini (si eleva al mcm degli indici).
 // Livello 3: potenze con esponenti grandi (si riscrivono con lo stesso esponente), oppure numeri negativi
 //   con radici (il maggiore è il più vicino allo 0).
+// Livello 4 «TOL»: cinque potenze con esponenti molto grandi (2³⁰⁰, 3²⁰⁰, 5¹⁰⁰…), «qual è il maggiore» o
+//   «il minore», anche con il meno davanti: chi guarda solo gli esponenti o solo le basi, e chi con i
+//   negativi non rovescia l'ordine, trova un'opzione pronta. Oppure cinque disuguaglianze (radici con un
+//   numero davanti, radici con indici diversi, potenze, numeri negativi), «quale è vera» o «quale è
+//   falsa»: in ognuna l'occhio dice il contrario del vero.
 //
 // Verifica: i numeri si confrontano in modo esatto con gli interi grandi: le radici si elevano alla 60ª
-// potenza (multiplo di tutti gli indici), le potenze si calcolano per intero.
+// potenza (multiplo di tutti gli indici), le potenze si calcolano per intero. Al livello 4 così si
+// ricalcola la verità di ogni opzione.
 
-import { defineGenerator, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
 import type { ErrorCode } from "../../../errori";
 import { Rng } from "../../../motore/random/rng";
 import { gcd, lcm } from "../../comuni/primes";
@@ -28,8 +34,8 @@ type Rng_ = GeneratorContext["rng"];
 const COMPARE: ErrorCode = "CALC.CONFRONTO_NUMERI";
 const SIGN: ErrorCode = "DISEQ.VERSO_NON_INVERTITO";
 
-/** c·ⁿ√r (n = 1 per un intero), eventualmente negativo; oppure bᵉ. */
-type Item = { readonly k: "root"; readonly c: number; readonly n: number; readonly r: number; readonly neg: boolean } | { readonly k: "pow"; readonly b: number; readonly e: number };
+/** c·ⁿ√r (n = 1 per un intero), eventualmente negativo; oppure bᵉ (con il meno davanti solo al livello 4). */
+type Item = { readonly k: "root"; readonly c: number; readonly n: number; readonly r: number; readonly neg: boolean } | { readonly k: "pow"; readonly b: number; readonly e: number; readonly neg?: boolean };
 
 interface Model {
   readonly correct: Item;
@@ -44,7 +50,7 @@ const root = (c: number, n: number, r: number, neg = false): Item => ({ k: "root
 const L = 60n;
 /** |valore|^60 per le radici, valore esatto per le potenze (con il segno: i negativi sono negativi). */
 function key(it: Item): bigint {
-  if (it.k === "pow") return BigInt(it.b) ** BigInt(it.e);
+  if (it.k === "pow") return BigInt(it.b) ** BigInt(it.e) * (it.neg ? -1n : 1n);
   const inside = BigInt(it.c) ** BigInt(it.n) * BigInt(it.r);
   const abs = inside ** (L / BigInt(it.n));
   return it.neg ? -abs : abs;
@@ -178,7 +184,7 @@ function buildModel(level: Level, rng: Rng_): Model {
 // ───────────────────────────── testo ─────────────────────────────
 
 function itemLatex(it: Item): string {
-  if (it.k === "pow") return `${it.b}^{${it.e}}`;
+  if (it.k === "pow") return `${it.neg ? "-" : ""}${it.b}^{${it.e}}`;
   const sign = it.neg ? "-" : "";
   if (it.n === 1) return `${sign}${it.c}`;
   const rad = it.n === 2 ? `\\sqrt{${it.r}}` : `\\sqrt[${it.n}]{${it.r}}`;
@@ -237,6 +243,195 @@ function draftOf(m: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type Pow = Extract<Item, { k: "pow" }>;
+type Root = Extract<Item, { k: "root" }>;
+
+/** Una disuguaglianza tra due numeri, vera o falsa; chi si fida dell'occhio risponde il contrario. */
+interface Claim {
+  readonly left: Item;
+  readonly right: Item;
+  readonly rel: "<" | ">";
+  readonly truth: boolean;
+  readonly error: ErrorCode;
+}
+
+type TolModel =
+  /** Cinque potenze b^(g·k): la giusta è la maggiore o la minore. */
+  | { readonly kind: "extreme"; readonly ask: "maggiore" | "minore"; readonly g: number; readonly right: Pow; readonly wrong: readonly { readonly item: Pow; readonly error: ErrorCode }[]; readonly order: readonly number[] }
+  /** Cinque disuguaglianze: una vera, o una falsa. */
+  | { readonly kind: "which"; readonly ask: "vera" | "falsa"; readonly right: Claim; readonly wrong: readonly Claim[] };
+
+const TOL_BASES = [2, 3, 5, 6, 7, 10, 11] as const;
+/** Le basi riscritte b^k stanno in una di queste finestre: vicine tra loro, ma calcolabili a mano. */
+const WINDOWS = [[20, 130], [100, 1100]] as const;
+
+/** I k per cui b^k sta nella finestra. */
+const exponentsIn = (b: number, [low, high]: readonly [number, number]): number[] => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((k) => b ** k >= low && b ** k <= high);
+
+/** Senza il segno. */
+const absolute = <T extends Item>(it: T): T => ({ ...it, neg: false });
+
+function extremeForm(rng: Rng_): TolModel {
+  const ask = rng.pick(["maggiore", "maggiore", "minore"] as const);
+  const neg = rng.bool(0.35);
+  const g = rng.pick([10, 20, 50, 100] as const);
+  const window = rng.pick(WINDOWS);
+  for (;;) {
+    const bases = rng.sample(TOL_BASES.filter((b) => exponentsIn(b, window).length > 0), 5);
+    const items = bases.map((b): Pow => ({ k: "pow", b, e: g * rng.pick(exponentsIn(b, window)), neg }));
+    // Tutti in fila per valore: il primo è la risposta. Senza segno, il primo è il più grande (`big`) o il più piccolo.
+    const big = (ask === "maggiore") !== neg;
+    const sorted = [...items].sort((a, b) => cmp(b, a) * (ask === "maggiore" ? 1 : -1));
+    const [right, ...others] = sorted as [Pow, ...Pow[]];
+    const last = others[others.length - 1] as Pow;
+    const top = (value: (it: Pow) => number): Pow => [...items].sort((a, b) => (value(b) - value(a)) * (big ? 1 : -1))[0] as Pow;
+    const byExponent = top((it) => it.e);
+    const byBase = top((it) => it.b);
+    // Né l'esponente né la base, da soli, danno la risposta; esponenti che si ripetono si confronterebbero a occhio.
+    if (byExponent === right || byBase === right || byExponent === byBase) continue;
+    if (new Set(items.map((it) => it.e)).size < 4 || new Set(items.map((it) => it.b ** (it.e / g))).size < 5) continue;
+    if (items.reduce((acc, it) => gcd(acc, it.e), 0) !== g) continue;
+    // Con i negativi il più lontano dalla risposta è quello che sceglie chi non rovescia l'ordine: viene per primo.
+    const ordered = [...(neg ? [last] : []), byExponent, byBase, ...others].filter((it, i, all) => all.indexOf(it) === i);
+    return { kind: "extreme", ask, g, right, wrong: ordered.slice(0, TOL_WRONG).map((item) => ({ item, error: neg && item === last ? SIGN : COMPARE })), order: rng.shuffle([0, 1, 2, 3, 4]) };
+  }
+}
+
+/** I quattro tipi di disuguaglianza del livello 4. */
+const CLAIM_KINDS = ["powers", "indices", "coefficients", "negatives"] as const;
+type ClaimKind = (typeof CLAIM_KINDS)[number];
+
+/** Due numeri in cui quello che sembra più grande è il più piccolo: [il maggiore vero, il minore vero]. */
+function misleadingPair(rng: Rng_, kind: ClaimKind): [Item, Item] {
+  for (;;) {
+    switch (kind) {
+      case "powers": {
+        const g = rng.pick([10, 20, 50, 100] as const);
+        const window = rng.pick(WINDOWS);
+        const [a, b] = rng.sample(TOL_BASES.filter((base) => exponentsIn(base, window).length > 0), 2).map((base): Pow => ({ k: "pow", b: base, e: g * rng.pick(exponentsIn(base, window)) })) as [Pow, Pow];
+        const [high, low] = cmp(a, b) > 0 ? [a, b] : [b, a];
+        // Il minore ha l'esponente più grande (molto) oppure la base più grande: l'occhio lo sceglie.
+        const ratio = Number(high.b) ** (high.e / g) / low.b ** (low.e / g);
+        if (cmp(a, b) === 0 || gcd(a.e, b.e) !== g || ratio > 3 || (low.e < high.e && low.b < 2 * high.b)) continue;
+        return [high, low];
+      }
+      case "indices": {
+        const [a, b] = [indexItem(rng), indexItem(rng)] as [Root, Root];
+        const [high, low] = cmp(a, b) > 0 ? [a, b] : [b, a];
+        if (a.n === b.n || cmp(a, b) === 0 || low.r <= high.r || low.r > 40 || lcm(a.n, b.n) > 6 && low.r > 30) continue;
+        return [high, low];
+      }
+      case "coefficients": {
+        const [a, b] = [smallItem(rng), smallItem(rng)] as [Root, Root];
+        const [high, low] = cmp(a, b) > 0 ? [a, b] : [b, a];
+        if (a.n !== 2 || b.n !== 2 || cmp(a, b) === 0 || low.c <= high.c) continue;
+        return [high, low];
+      }
+      case "negatives": {
+        // Con il meno davanti, chi confronta senza segno rovescia l'ordine.
+        const [high, low] = rng.bool() ? misleadingPair(rng, "coefficients") : rng.bool() ? misleadingPair(rng, "indices") : misleadingPair(rng, "powers");
+        return [{ ...low, neg: true }, { ...high, neg: true }];
+      }
+    }
+  }
+}
+
+/** Una disuguaglianza di quel tipo, vera o falsa, con i membri in un ordine qualsiasi. */
+function claimOf(rng: Rng_, kind: ClaimKind, truth: boolean): Claim {
+  const [high, low] = misleadingPair(rng, kind);
+  const highFirst = rng.bool();
+  return { left: highFirst ? high : low, right: highFirst ? low : high, rel: highFirst === truth ? ">" : "<", truth, error: kind === "negatives" ? SIGN : COMPARE };
+}
+
+const claimLatex = (c: Claim): string => `$${itemLatex(c.left)} ${c.rel} ${itemLatex(c.right)}$`;
+/** Gli stessi due numeri, in qualunque ordine e con qualunque segno. */
+const pairKey = (c: Claim): string => [itemLatex(absolute(c.left)), itemLatex(absolute(c.right))].sort().join("|");
+
+function whichForm(rng: Rng_): TolModel {
+  const ask = rng.pick(["vera", "vera", "falsa"] as const);
+  const kind = rng.pick(CLAIM_KINDS);
+  for (;;) {
+    const right = claimOf(rng, kind, ask === "vera");
+    const wrong = rng.shuffle([...CLAIM_KINDS]).map((other) => claimOf(rng, other, ask !== "vera"));
+    if (new Set([right, ...wrong].map(pairKey)).size === 5) return { kind: "which", ask, right, wrong };
+  }
+}
+
+const buildLevel4 = (rng: Rng_): TolModel => (rng.bool(0.55) ? extremeForm(rng) : whichForm(rng));
+
+/** Il confronto di una coppia, in una frase: i due numeri (senza segno) portati alla stessa scrittura. */
+function claimReason(c: Claim): string {
+  const [high, low] = cmp(c.left, c.right) > 0 ? [c.left, c.right] : [c.right, c.left];
+  const negative = high.neg === true;
+  const [a, b] = negative ? [absolute(low), absolute(high)] : [high, low];
+  let compared: string;
+  if (a.k === "pow" && b.k === "pow") {
+    const g = gcd(a.e, b.e);
+    const base = (it: Pow): string => bigLatex(BigInt(it.b) ** BigInt(it.e / g));
+    compared = `$${itemLatex(a)} = ${base(a)}^{${g}}$ e $${itemLatex(b)} = ${base(b)}^{${g}}$`;
+  } else {
+    const n = lcm(index(a), index(b));
+    const powered = (it: Item): string => (it.k === "root" ? `$\\left(${itemLatex(it)}\\right)^{${n}} = ${bigLatex((BigInt(it.c) ** BigInt(it.n) * BigInt(it.r)) ** BigInt(n / it.n))}$` : "");
+    compared = `${powered(a)} e ${powered(b)}`;
+  }
+  const order = negative ? `$${itemLatex(a)} > ${itemLatex(b)}$, e con il meno davanti il verso si inverte: $${itemLatex(low)} < ${itemLatex(high)}$` : `$${itemLatex(high)} > ${itemLatex(low)}$`;
+  return `${claimLatex(c)} è **${c.truth ? "vera" : "falsa"}**: ${negative ? "senza segno, " : ""}${compared}, quindi ${order}.`;
+}
+
+function tolDraft(m: TolModel): ExerciseDraft {
+  if (m.kind === "which") {
+    return {
+      prompt: `Senza calcolatrice: quale delle seguenti disuguaglianze è **${m.ask}**?`,
+      answer: { kind: "choice", correct: claimLatex(m.right), wrong: m.wrong.map((c) => ({ error: c.error, value: claimLatex(c) })) },
+      steps: [...[...m.wrong, m.right].map((c) => ({ text: claimReason(c) })), { text: `**Conclusione.** L'unica disuguaglianza ${m.ask} è ${claimLatex(m.right)}.` }],
+      hints: [
+        "Nessuna si decide a occhio: porta ogni coppia di numeri alla stessa scrittura.",
+        "Potenze: stesso esponente, poi si confrontano le basi. Radici: si elevano i due numeri alla stessa potenza. Con il meno davanti il verso si inverte.",
+      ],
+    };
+  }
+  const { right, wrong, order, ask, g } = m;
+  const all = [right, ...wrong.map((w) => w.item)];
+  const shown = order.map((i) => all[i] ?? right);
+  const negative = right.neg === true;
+  const rewritten = shown.map((it) => `$${itemLatex(absolute(it))} = \\left(${it.b}^{${it.e / g}}\\right)^{${g}} = ${bigLatex(BigInt(it.b) ** BigInt(it.e / g))}^{${g}}$`).join("; ");
+  const chain = [...shown].map((it) => absolute(it)).sort(cmp).map(itemLatex).join(" < ");
+  return {
+    prompt: `Senza calcolatrice: qual è il **${ask}** tra i numeri ${listOf(shown.map(itemText))}?`,
+    answer: { kind: "choice", correct: itemText(right), wrong: wrong.map((w) => ({ error: w.error, value: itemText(w.item) })) },
+    steps: [
+      { text: `**Passo 1. Stesso esponente.** ${negative ? "Lascia da parte il meno. " : ""}Gli esponenti sono multipli di $${g}$: ${rewritten}.` },
+      { text: `**Passo 2. Confronta le basi.** Con lo stesso esponente, tra numeri positivi, è maggiore la potenza con la base maggiore: $${chain}$.` },
+      {
+        text: negative
+          ? `**Passo 3. Rimetti il meno.** Il verso si inverte: il ${ask} è quello che senza il segno è il ${ask === "maggiore" ? "più piccolo" : "più grande"}, cioè $${itemLatex(right)}$.`
+          : `**Passo 3. La risposta.** Il ${ask} è $${itemLatex(right)}$: né l'esponente da solo né la base da sola bastano per decidere.`,
+      },
+    ],
+    hints: [
+      negative ? "Sono tutti negativi: decidi prima l'ordine dei numeri senza il segno, poi rovescialo." : "L'esponente più grande non vince per forza, e nemmeno la base più grande: servono potenze scritte nello stesso modo.",
+      `Gli esponenti hanno un divisore comune grande: riscrivi ogni potenza come $(\\ldots)^{${g}}$ e confronta le basi.`,
+    ],
+  };
+}
+
+/** La verità di ogni opzione, ricalcolata con gli interi grandi. */
+function checkTol(m: TolModel, exercise: Exercise): boolean {
+  const { answer, prompt } = exercise;
+  if (answer.kind !== "choice") return false;
+  const texts = [answer.correct, ...answer.wrong.map((w) => w.value)];
+  if (m.kind === "which") {
+    return [m.right, ...m.wrong].every((c, i) => {
+      const holds = c.rel === "<" ? cmp(c.left, c.right) < 0 : cmp(c.left, c.right) > 0;
+      return claimLatex(c) === texts[i] && holds === (i === 0 ? m.ask === "vera" : m.ask !== "vera");
+    });
+  }
+  const items = [m.right, ...m.wrong.map((w) => w.item)];
+  return items.every((it, i) => itemText(it) === texts[i] && prompt.includes(itemText(it)) && (i === 0 || cmp(m.right, it) * (m.ask === "maggiore" ? 1 : -1) > 0));
+}
+
 // ───────────────────────────── verifica ─────────────────────────────
 
 function verifyModel(m: Model, exercise: Exercise): boolean {
@@ -250,13 +445,14 @@ export default defineGenerator({
   skill: "V1.M03.A11",
   lesson: "V1.M03.L09",
   title: "Confrontare numeri senza calcolatrice",
-  levels: [1, 2, 3],
+  levels: [1, 2, 3, 4],
   errors: [COMPARE, SIGN],
   limits: { maxInteger: 1000, maxDenominator: 1 },
   generate({ level, rng }) {
-    return draftOf(buildModel(level, rng));
+    return level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng));
   },
   verify(exercise: Exercise) {
+    if (exercise.level === 4) return checkTol(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
     return verifyModel(buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
   },
 });

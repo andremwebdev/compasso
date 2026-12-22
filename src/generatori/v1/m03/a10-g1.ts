@@ -14,16 +14,23 @@
 // Livello 2: la variazione percentuale da un valore a un altro; la variazione complessiva di due
 //   variazioni successive.
 // Livello 3: il valore di partenza da quello dopo una variazione; il valore finale dopo tre variazioni.
+// Livello 4 «TOL» (scelta multipla, risposta `choice`), senza un prezzo da cui partire: più sconti (o
+//   aumenti) equivalgono a uno solo; un aumento e uno sconto con la stessa percentuale; se A supera B del
+//   25%, di quanto B è inferiore ad A; il 30% del 20% di un numero è il 10% di quale numero. I problemi con
+//   due gruppi e quelli per tornare al valore iniziale dopo due variazioni sono in V1.M15.A04.
 //
 // Verifica: il risultato si ricontrolla nell'altro verso con i razionali esatti (il valore trovato,
 // trasformato con le variazioni del testo, ridà il dato; la percentuale trovata, applicata al valore
-// iniziale, ridà il finale).
+// iniziale, ridà il finale). Al livello 4 si parte da 100 (o dal numero del testo), si applicano le
+// variazioni una per volta e si prova ogni opzione: solo la giusta deve tornare.
 
-import { defineGenerator, exact, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
+import { defineGenerator, exact, TOL_WRONG, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
 import type { ErrorCode } from "../../../errori";
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { decExpr, decLatex, factorOf, places, productOf, signedPercent } from "../../comuni/percentages";
+import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
+import { byPercent, cap, del, il, numberIn } from "../../comuni/word-problems";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 
 type Rng_ = GeneratorContext["rng"];
@@ -243,6 +250,289 @@ function draftOf(m: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type TolModel =
+  /** Più variazioni dello stesso segno: a quale sola variazione equivalgono? */
+  | { readonly kind: "single"; readonly ps: readonly number[] }
+  /** +p e poi −p (o al contrario): com'è il prezzo finale rispetto a quello iniziale? */
+  | { readonly kind: "backAndForth"; readonly ctx: number; readonly p: number; readonly upFirst: boolean }
+  /** A supera B del p% (o ne è inferiore): di quanto B è inferiore (o superiore) ad A? */
+  | { readonly kind: "swap"; readonly ctx: number; readonly p: number }
+  /** L'a% del b% di x è uguale al c% di quale numero? */
+  | { readonly kind: "chain"; readonly a: number; readonly b: number; readonly x: number; readonly c: number };
+
+/** Di che cosa si parla nei testi: il soggetto, com'era all'inizio, com'è alla fine e l'accordo di «diminuito». */
+const CHANGING = [
+  { subject: "Il prezzo di un articolo", start: "al prezzo iniziale", end: "il prezzo finale", ending: "o" },
+  { subject: "Il numero degli iscritti a un corso", start: "al numero iniziale", end: "il numero finale", ending: "o" },
+  { subject: "La popolazione di un paese", start: "alla popolazione iniziale", end: "la popolazione finale", ending: "a" },
+  { subject: "Il valore di un titolo", start: "al valore iniziale", end: "il valore finale", ending: "o" },
+] as const;
+
+/** Due quantità a confronto: «Lo stipendio di Anna supera del 25% quello di Bruno». `a` e `b` con l'articolo, `toA` e `toB` con «a». */
+const PAIRS = [
+  { a: "lo stipendio di Anna", b: "lo stipendio di Bruno", thisB: "quello di Bruno", thisA: "quello di Anna", toB: "a quello di Bruno", toA: "a quello di Anna" },
+  { a: "il prezzo del modello A", b: "il prezzo del modello B", thisB: "quello del modello B", thisA: "quello del modello A", toB: "a quello del modello B", toA: "a quello del modello A" },
+  { a: "il peso del pacco rosso", b: "il peso del pacco blu", thisB: "quello del pacco blu", thisA: "quello del pacco rosso", toB: "a quello del pacco blu", toA: "a quello del pacco rosso" },
+  { a: "il numero $a$", b: "il numero $b$", thisB: "il numero $b$", thisA: "il numero $a$", toB: "al numero $b$", toA: "al numero $a$" },
+] as const;
+
+/** La variazione complessiva, in percentuale con il segno. */
+const overall = (ps: readonly number[]): Rational => productOf(ps).sub(1).mul(100);
+/** Il valore di prima di una variazione del p%, visto da dopo: la variazione che riporta indietro. */
+const inverse = (p: number): Rational => factorOf(p).inv().sub(1).mul(100);
+/** La somma delle percentuali. */
+const sumOf = (ps: readonly number[]): number => ps.reduce((a, b) => a + b, 0);
+
+/** Il valore che la risposta deve avere: una variazione con il segno, oppure un numero (`chain`). */
+function tolValue(m: TolModel): Rational {
+  switch (m.kind) {
+    case "single":
+      return overall(m.ps);
+    case "backAndForth":
+      return overall([m.p, -m.p]);
+    case "swap":
+      return inverse(m.p);
+    case "chain":
+      return R(m.x).mul(m.a).mul(m.b).div(100 * m.c);
+  }
+}
+
+/** Un valore come opzione, con le parole della sua domanda. */
+function tolOption(m: TolModel, value: Rational): TolOption {
+  const key = value.toString();
+  const size = value.abs();
+  switch (m.kind) {
+    case "single":
+    case "swap":
+      // Il verso è già nella domanda («a un unico sconto», «è inferiore»).
+      return { text: byPercent(size), key };
+    case "backAndForth":
+      return { text: value.isZero() ? "è uguale" : `è ${value.sign() < 0 ? "diminuit" : "aumentat"}${CHANGING[m.ctx]?.ending ?? "o"} ${byPercent(size)}`, key };
+    case "chain":
+      return { text: `$${decLatex(value)}$`, key };
+  }
+}
+
+function tolSlips(m: TolModel): TolSlip[] {
+  const slip = (value: Rational | number, error: ErrorCode = PERCENT): TolSlip => ({ ...tolOption(m, Rational.from(value)), error });
+  switch (m.kind) {
+    case "single": {
+      const sign = Math.sign(m.ps[0] ?? 1);
+      const factor = productOf(m.ps).mul(100);
+      return [
+        // Percentuali sommate (uno sconto del 100% o più non esiste).
+        Math.abs(sumOf(m.ps)) < 100 || sign > 0 ? slip(sumOf(m.ps), SUCCESSIVE) : null,
+        // Quello che resta (il fattore) preso per lo sconto o per l'aumento.
+        slip(factor.mul(sign)),
+        // Le percentuali moltiplicate tra loro: il 30% del 20%.
+        slip(m.ps.reduce((acc, p) => acc.mul(R(Math.abs(p), 100)), R(1)).mul(100 * sign)),
+        // Solo l'ultima variazione; la prima; la media.
+        slip(m.ps[m.ps.length - 1] ?? 0),
+        slip(m.ps[0] ?? 0),
+        // Sommate, e poi quello che resta.
+        sign < 0 && Math.abs(sumOf(m.ps)) < 100 ? slip(-(100 + sumOf(m.ps)), SUCCESSIVE) : null,
+      ];
+    }
+    case "backAndForth": {
+      const change = tolValue(m);
+      return [
+        slip(0, SUCCESSIVE),
+        slip(change.neg(), SIGNS),
+        // Solo l'ultima variazione.
+        slip(m.upFirst ? -m.p : m.p),
+        // Il fattore preso per la variazione: 0,96 letto «diminuito del 96%».
+        slip(change.add(100).neg()),
+        slip(m.upFirst ? m.p : -m.p),
+      ];
+    }
+    case "swap": {
+      const sign = -Math.sign(m.p);
+      const f = factorOf(m.p);
+      return [
+        // La stessa percentuale nell'altro verso.
+        slip(-m.p, SUCCESSIVE),
+        // Il rapporto preso per la variazione: B è l'80% di A, letto «inferiore dell'80%».
+        slip(f.inv().mul(100 * sign)),
+        // 100 − 25: quello che manca al 100%.
+        slip(sign * Math.abs(100 - Math.abs(m.p))),
+        // La percentuale applicata due volte: 25% del 25% in più o in meno.
+        slip(sign < 0 ? R(-m.p).add(R(m.p * m.p, 100)) : R(-m.p).sub(R(m.p * m.p, 100))),
+        slip(R(m.p, 2).neg()),
+      ];
+    }
+    case "chain": {
+      const { a, b, x, c } = m;
+      const part = R(x * a * b, 10000);
+      return [
+        // Percentuali sommate: il 30% del 20% preso come il 50%.
+        slip(R(x * (a + b)).div(c), SUCCESSIVE),
+        // Diviso per 10 invece che per 100: il 60%.
+        slip(R(x * a * b, 10).div(c)),
+        // Il risultato di mezzo, e il c% di quel risultato.
+        slip(part),
+        slip(part.mul(R(c, 100))),
+        slip(R(x * Math.abs(a - b)).div(c), SUCCESSIVE),
+      ];
+    }
+  }
+}
+
+const tolWrong = (m: TolModel) => tolWrongs(tolOption(m, tolValue(m)), tolSlips(m));
+
+const ROUND_PERCENTS = [10, 20, 30, 40, 50, 60] as const;
+/** Le variazioni che tornano indietro con una percentuale scrivibile. */
+const SWAPS = [25, 60, 20, 50, -20, -50, -60, -75, -80, -40, -10, -25] as const;
+
+function drawTol(kind: TolModel["kind"], rng: Rng_): TolModel {
+  switch (kind) {
+    case "single": {
+      const down = rng.bool(0.7);
+      if (rng.bool(0.3)) {
+        const p = rng.pick(down ? [10, 20, 30, 40, 50] : [10, 20, 50, 100]);
+        return { kind, ps: Array.from({ length: 3 }, () => (down ? -p : p)) };
+      }
+      const [p, q] = [rng.pick([10, 15, 20, 25, 30, 40, 50, 60, 70] as const), rng.pick([5, 10, 20, 30, 40, 50] as const)];
+      return { kind, ps: down ? [-p, -q] : [p, q] };
+    }
+    case "backAndForth":
+      return { kind, ctx: rng.int(0, CHANGING.length - 1), p: rng.pick([10, 20, 30, 40, 50, 60, 70, 80] as const), upFirst: rng.bool() };
+    case "swap":
+      return { kind, ctx: rng.int(0, PAIRS.length - 1), p: rng.pick(SWAPS) };
+    case "chain":
+      return { kind, a: rng.pick(ROUND_PERCENTS), b: rng.pick(ROUND_PERCENTS), x: rng.int(1, 12) * rng.pick([50, 100] as const), c: rng.pick([5, 10, 15, 20, 25, 30, 40] as const) };
+  }
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["single", "single", "single", "backAndForth", "backAndForth", "swap", "swap", "chain", "chain", "chain"] as const);
+  for (;;) {
+    const model = drawTol(kind, rng);
+    if (model.kind === "chain") {
+      // Numeri interi, e una domanda che non si riduce a «lo stesso numero».
+      const values = [tolValue(model), R(model.x * model.a * model.b, 10000), R(model.x * (model.a + model.b)).div(model.c)];
+      if (values.some((v) => !v.isInteger()) || values[0]?.eq(model.x) || model.a === model.c || model.b === model.c) continue;
+    }
+    if (tolWrong(model).length >= TOL_WRONG) return model;
+  }
+}
+
+const upDown = (p: number): string => `${p > 0 ? "aumenta" : "diminuisce"} ${del(Math.abs(p))}`;
+/** «del $20\%$, del $20\%$ e del $20\%$». */
+const listOf = (items: readonly string[]): string => `${items.slice(0, -1).join(", ")} e ${items[items.length - 1] ?? ""}`;
+
+function tolPrompt(m: TolModel): string {
+  switch (m.kind) {
+    case "single": {
+      const down = (m.ps[0] ?? 0) < 0;
+      return `${m.ps.length === 2 ? "Due" : "Tre"} ${down ? "sconti" : "aumenti"} uno dopo l'altro, ${listOf(m.ps.map((p) => del(Math.abs(p))))}, equivalgono a un unico ${down ? "sconto" : "aumento"}:`;
+    }
+    case "backAndForth": {
+      const { subject, start, end } = CHANGING[m.ctx] as (typeof CHANGING)[number];
+      const [first, second] = m.upFirst ? [m.p, -m.p] : [-m.p, m.p];
+      return `${subject} ${upDown(first)} e poi ${upDown(second)}. Rispetto ${start}, ${end}:`;
+    }
+    case "swap": {
+      const { a, b, thisA, thisB, toA, toB } = PAIRS[m.ctx] as (typeof PAIRS)[number];
+      return m.p > 0 ? `${cap(a)} supera ${del(m.p)} ${thisB}. ${cap(b)} è inferiore ${toA}:` : `${cap(a)} è inferiore ${del(-m.p)} ${toB}. ${cap(b)} supera ${thisA}:`;
+    }
+    case "chain":
+      return `${cap(il(m.a))} ${del(m.b)} di $${m.x}$ è uguale ${il(m.c).replace(/^il /, "al ").replace(/^l'/, "all'")} di:`;
+  }
+}
+
+function tolSteps(m: TolModel): string[] {
+  const value = tolValue(m);
+  switch (m.kind) {
+    case "single": {
+      const f = productOf(m.ps);
+      const down = value.sign() < 0;
+      return [
+        `**Passo 1. I fattori.** ${down ? "Ogni sconto si calcola sul prezzo già scontato" : "Ogni aumento si calcola sul valore già aumentato"}: le percentuali non si sommano, si moltiplicano i fattori ${listOf(m.ps.map((p) => `$${factorLatex(p)}$`))}.`,
+        `**Passo 2. Il prodotto.** $${m.ps.map(factorLatex).join(" \\cdot ")} = ${decLatex(f)}$.`,
+        `**Passo 3. La variazione.** ${down ? `Resta ${il(f.mul(100))} del prezzo: lo sconto è $1 - ${decLatex(f)} = ${decLatex(R(1).sub(f))}$, cioè ${il(value.abs())}` : `L'aumento è $${decLatex(f)} - 1 = ${decLatex(f.sub(1))}$, cioè ${il(value)}`}.`,
+      ];
+    }
+    case "backAndForth": {
+      const [first, second] = m.upFirst ? [m.p, -m.p] : [-m.p, m.p];
+      const middle = factorOf(first).mul(100);
+      return [
+        `**Passo 1. I fattori.** Le due percentuali sono uguali ma si applicano a quantità diverse: la seconda si calcola sul valore già cambiato. I fattori sono $${factorLatex(first)}$ e $${factorLatex(second)}$.`,
+        `**Passo 2. Il prodotto.** $${factorLatex(first)} \\cdot ${factorLatex(second)} = ${decLatex(productOf([first, second]))}$. Con $100$: prima $${decLatex(middle)}$, poi ${second > 0 ? "si aggiunge" : "si toglie"} ${il(m.p)} di $${decLatex(middle)}$, cioè $${decLatex(middle.mul(R(m.p, 100)))}$, e si arriva a $${decLatex(value.add(100))}$.`,
+        `**Passo 3. La variazione.** $${decLatex(productOf([first, second]))} - 1 = ${decLatex(value.div(100))}$: una diminuzione ${del(value.abs())}. Aumento e diminuzione uguali non si annullano mai, in qualunque ordine.`,
+      ];
+    }
+    case "swap": {
+      const f = factorOf(m.p);
+      const inv = f.inv();
+      const finite = places(inv, 6) !== null;
+      const { a, b, thisA, toA } = PAIRS[m.ctx] as (typeof PAIRS)[number];
+      // «del $\dfrac{100}{3}\%$, cioè circa il $33{,}3\%$,»: l'inciso va chiuso.
+      const shown = `${byPercent(value.abs())}${finite ? "" : ","}`;
+      return [
+        `**Passo 1. Scegli un numero comodo.** Metti ${b} uguale a $100$: allora ${a} è $${decLatex(f.mul(100))}$.`,
+        `**Passo 2. Cambia il riferimento.** La domanda confronta ${b} con ${a}, che ora è il valore di riferimento: $\\dfrac{100 - ${decLatex(f.mul(100))}}{${decLatex(f.mul(100))}} ${finite ? "=" : "\\approx"} ${finite ? decLatex(inv.sub(1)) : `${inv.sign() < 0 || inv.cmp(1) < 0 ? "-" : ""}${inv.sub(1).abs().toDecimalString(3).replace(",", "{,}")}`}$. Si divide per $${decLatex(f.mul(100))}$, non per $100$.`,
+        `**Passo 3. In percentuale.** ${cap(b)} ${m.p > 0 ? `è inferiore ${shown} ${toA}` : `supera ${shown} ${thisA}`}. Non è la percentuale del testo, perché è cambiato il valore di riferimento.`,
+      ];
+    }
+    case "chain": {
+      const { a, b, x, c } = m;
+      const part = R(x * a * b, 10000);
+      return [
+        `**Passo 1. Una percentuale di una percentuale.** Si moltiplicano le frazioni: $${decLatex(R(a, 100))} \\cdot ${decLatex(R(b, 100))} = ${decLatex(R(a * b, 10000))}$, cioè ${il(R(a * b, 100))}, non ${il(a + b)}.`,
+        `**Passo 2. Il valore.** $${decLatex(R(a * b, 10000))} \\cdot ${x} = ${decLatex(part)}$.`,
+        `**Passo 3. Di quale numero è ${il(c)}?** Si divide: $${decLatex(part)} : ${decLatex(R(c, 100))} = ${decLatex(value)}$.`,
+      ];
+    }
+  }
+}
+
+function tolHints(m: TolModel): [string, string] {
+  switch (m.kind) {
+    case "single":
+      return ["Se il prezzo fosse di $100$ euro, quanto costerebbe dopo la prima variazione? E la seconda su quale numero si calcola?", "Trasforma ogni variazione in un fattore e moltiplica i fattori."];
+    case "backAndForth":
+      return ["Le percentuali sono uguali, ma si calcolano sullo stesso numero?", "Prova partendo da $100$: applica la prima variazione, poi la seconda al risultato."];
+    case "swap":
+      return ["Una percentuale si riferisce sempre a una quantità precisa: qui, nella domanda, quale delle due è il totale?", "Metti uguale a $100$ la quantità che nella prima frase fa da riferimento, trova l'altra e poi scambia i ruoli."];
+    case "chain":
+      return ["Una percentuale di una percentuale: si sommano o si moltiplicano?", "Trova prima il valore della parte a sinistra; poi chiediti di quale numero è la percentuale indicata."];
+  }
+}
+
+function tolDraft(m: TolModel): ExerciseDraft {
+  return {
+    prompt: tolPrompt(m),
+    answer: { kind: "choice", correct: tolOption(m, tolValue(m)).text, wrong: tolWrong(m) },
+    steps: tolSteps(m).map((text) => ({ text })),
+    hints: tolHints(m),
+  };
+}
+
+/** Prova un'opzione, riletta dal testo: applicata ai numeri dell'esercizio deve far tornare i conti. */
+function optionHolds(m: TolModel, text: string): boolean {
+  const shown = text.startsWith("è uguale") ? R(0) : numberIn(text);
+  if (shown === null) return false;
+  const vary = (value: Rational, p: Rational | number): Rational => value.add(value.mul(p).div(100));
+  switch (m.kind) {
+    case "single":
+      return m.ps.reduce(vary, R(100)).eq(vary(R(100), (m.ps[0] ?? 0) < 0 ? shown.neg() : shown));
+    case "backAndForth":
+      return vary(vary(R(100), m.p), -m.p).eq(vary(R(100), text.includes("diminuit") ? shown.neg() : shown));
+    case "swap":
+      // Dalla seconda (100) alla prima, e con l'opzione si deve tornare a 100.
+      return vary(vary(R(100), m.p), m.p > 0 ? shown.neg() : shown).eq(100);
+    case "chain":
+      return shown.mul(m.c).div(100).eq(R(m.x).mul(m.b).div(100).mul(m.a).div(100));
+  }
+}
+
+function checkTol(m: TolModel, exercise: Exercise): boolean {
+  if (exercise.answer.kind !== "choice" || exercise.prompt !== tolPrompt(m)) return false;
+  return [exercise.answer.correct, ...exercise.answer.wrong.map((w) => w.value)].every((text, i) => optionHolds(m, text) === (i === 0));
+}
+
 // ───────────────────────────── verifica ─────────────────────────────
 
 function verifyModel(m: Model, exercise: Exercise): boolean {
@@ -278,13 +568,14 @@ export default defineGenerator({
   skill: "V1.M03.A10",
   lesson: "V1.M03.L08",
   title: "Percentuali e variazioni percentuali",
-  levels: [1, 2, 3],
+  levels: [1, 2, 3, 4],
   errors: [PERCENT, SUCCESSIVE, SIGNS],
   limits: { maxInteger: 100000, maxDenominator: 10000 },
   generate({ level, rng }) {
-    return draftOf(buildModel(level, rng));
+    return level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng));
   },
   verify(exercise: Exercise) {
+    if (exercise.level === 4) return checkTol(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
     return verifyModel(buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
   },
 });
