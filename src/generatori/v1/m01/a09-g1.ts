@@ -12,9 +12,15 @@
 // Livello 2: anche «B è condizione sufficiente / necessaria per A» e «A, a meno che B».
 // Livello 3: le stesse frasi con una delle due parti già negata («non esco, a meno che…»): nella
 //   traduzione la doppia negazione si toglie.
+// Livello 4 «TOL»: un regolamento con un numero («passa solo se ha almeno 20 punti», «entra gratis, a meno che
+//   abbia più di 12 anni»). Si chiede quale frase dice la stessa cosa, spesso la contronominale con la soglia
+//   negata, oppure che cosa si può dedurre di una persona sapendo com'è andata: a volte niente. In più,
+//   LOG.NEGAZIONE_DISUGUAGLIANZA (chi ha proprio 20 dalla parte sbagliata) e LOG.RISPOSTA_IMPLAUSIBILE (una
+//   deduzione che contraddice il regolamento).
 //
 // Verifica: con la tavola di verità, la traduzione giusta è equivalente al significato della frase
-// (scritto a parte, «a meno che» come disgiunzione A ∨ B) e nessuna opzione sbagliata lo è.
+// (scritto a parte, «a meno che» come disgiunzione A ∨ B) e nessuna opzione sbagliata lo è. Al livello 4 si
+// provano i numeri intorno alla soglia, con l'esito e senza: i casi ammessi dal testo e da ogni opzione.
 
 import { defineGenerator, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
 import type { ErrorCode } from "../../../errori";
@@ -22,6 +28,8 @@ import { Rng } from "../../../motore/random/rng";
 import { implicationPair, type PairFamily } from "../../comuni/conditions";
 import { basicLevel, type BasicLevel } from "../../comuni/levels";
 import { atom, equivalent, iff, implies, not, or, type Formula } from "../../comuni/propositions";
+import type { TolOption, TolSlip } from "../../comuni/tol";
+import { drawPlanned, onlyCorrectHolds, planDraft, type TolPlan } from "../../comuni/tol-plan";
 
 type Rng_ = GeneratorContext["rng"];
 
@@ -234,18 +242,283 @@ function verifyModel(model: Model, exercise: Exercise): boolean {
   );
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+/** Le forme dei livelli 1-3, e «se e solo se». */
+type TolForm = Form | "iff";
+type Bound = "almeno" | "più di" | "al più" | "meno di";
+/** Una condizione su un caso: che cosa succede (o no), oppure quanto vale il numero. */
+type Clause = { readonly kind: "act"; readonly yes: boolean } | { readonly kind: "number"; readonly bound: Bound };
+/** «Chi … …», oppure il «se e solo se»: «… chi …, e nessun altro». */
+type Claim = { readonly kind: "if"; readonly ante: Clause; readonly cons: Clause } | { readonly kind: "iff"; readonly bound: Bound };
+
+interface TolModel {
+  readonly ctx: number;
+  readonly form: TolForm;
+  /** La condizione che va con l'azione: «almeno 20 punti». In «a meno che» il testo ne dice il contrario. */
+  readonly bound: Bound;
+  readonly k: number;
+  readonly ask:
+    | { readonly kind: "same"; readonly contrapositive: boolean }
+    /** Di uno si sa che l'azione succede (o no): che cosa si può dedurre sul numero? */
+    | { readonly kind: "deduce"; readonly name: string; readonly happens: boolean; readonly exact: boolean };
+}
+
+/** Un regolamento con un numero. `more`: la soglia va superata; altrimenti non va superata. */
+const RULES: readonly {
+  readonly who: string;
+  readonly act: readonly [yes: string, no: string, infinitive: string];
+  /** Indicativo, infinito, congiuntivo: «ha», «avere», «abbia». */
+  readonly verb: readonly [string, string, string];
+  readonly things: string;
+  readonly any: string;
+  readonly more: boolean;
+  readonly ks: readonly number[];
+}[] = [
+  { who: "Un candidato", act: ["passa alla prova orale", "non passa alla prova orale", "passare alla prova orale"], verb: ["ha", "avere", "abbia"], things: "punti", any: "può avere qualunque punteggio", more: true, ks: [12, 15, 18, 20, 24] },
+  { who: "Un cliente", act: ["riceve lo sconto", "non riceve lo sconto", "ricevere lo sconto"], verb: ["spende", "spendere", "spenda"], things: "euro", any: "può spendere qualunque cifra", more: true, ks: [30, 50, 60, 80, 100] },
+  { who: "Un visitatore", act: ["entra gratis", "non entra gratis", "entrare gratis"], verb: ["ha", "avere", "abbia"], things: "anni", any: "può avere qualunque età", more: false, ks: [6, 10, 12, 14, 18] },
+  { who: "Un atleta", act: ["va in finale", "non va in finale", "andare in finale"], verb: ["salta", "saltare", "salti"], things: "metri", any: "può saltare qualunque misura", more: true, ks: [5, 6, 7] },
+  { who: "Uno studente", act: ["supera l'anno", "non supera l'anno", "superare l'anno"], verb: ["ha", "avere", "abbia"], things: "insufficienze", any: "può avere qualunque numero di insufficienze", more: false, ks: [2, 3, 4] },
+  { who: "Un socio", act: ["vota in assemblea", "non vota in assemblea", "votare in assemblea"], verb: ["ha", "avere", "abbia"], things: "mesi di iscrizione", any: "può avere qualunque numero di mesi di iscrizione", more: true, ks: [3, 6, 9, 12] },
+  { who: "Un concorrente", act: ["accede al turno successivo", "non accede al turno successivo", "accedere al turno successivo"], verb: ["fa", "fare", "faccia"], things: "errori", any: "può fare qualunque numero di errori", more: false, ks: [2, 3, 4, 5] },
+  { who: "Un bambino", act: ["sale sulla giostra", "non sale sulla giostra", "salire sulla giostra"], verb: ["è alto", "essere alto", "sia alto"], things: "centimetri", any: "può avere qualunque altezza", more: true, ks: [100, 110, 120, 130] },
+  { who: "Un dipendente", act: ["riceve il premio", "non riceve il premio", "ricevere il premio"], verb: ["fa", "fare", "faccia"], things: "assenze", any: "può fare qualunque numero di assenze", more: false, ks: [2, 3, 5, 8] },
+];
+const NAMES = ["Marco", "Luca", "Paolo", "Dario", "Andrea", "Matteo"];
+
+const OPPOSITE: Record<Bound, Bound> = { almeno: "meno di", "più di": "al più", "al più": "più di", "meno di": "almeno" };
+/** La stessa condizione con l'uguale messo o tolto: «almeno 20» e «più di 20». */
+const EDGE: Record<Bound, Bound> = { almeno: "più di", "più di": "almeno", "al più": "meno di", "meno di": "al più" };
+const INEQUALITY = "LOG.NEGAZIONE_DISUGUAGLIANZA";
+
+/** «solo se» e «necessaria»: l'azione è l'ipotesi; con le altre parole è la tesi. */
+const actionFirst = (form: TolForm): boolean => form === "onlyIf" || form === "necessary";
+const ruleOf = (m: TolModel) => RULES[m.ctx] as (typeof RULES)[number];
+/** «ha almeno $20$ punti» (o «avere», «abbia»). */
+const amount = (m: TolModel, bound: Bound | "esattamente", mood: 0 | 1 | 2 = 0): string => `${ruleOf(m).verb[mood]} ${bound} $${m.k}$ ${ruleOf(m).things}`;
+
+function ruleText(m: TolModel): string {
+  const { who, act } = ruleOf(m);
+  switch (m.form) {
+    case "onlyIf":
+      return `${who} ${act[0]} solo se ${amount(m, m.bound)}.`;
+    case "iff":
+      return `${who} ${act[0]} se e solo se ${amount(m, m.bound)}.`;
+    case "if":
+      return `${who} ${act[0]} se ${amount(m, m.bound)}.`;
+    case "necessary":
+      return `Per ${act[2]} è necessario ${amount(m, m.bound, 1)}.`;
+    case "sufficient":
+      return `Per ${act[2]} è sufficiente ${amount(m, m.bound, 1)}.`;
+    case "unless":
+      return `${who} ${act[0]}, a meno che ${amount(m, OPPOSITE[m.bound], 2)}.`;
+  }
+}
+
+function claimText(m: TolModel, claim: Claim): string {
+  const { act } = ruleOf(m);
+  const say = (c: Clause): string => (c.kind === "act" ? act[c.yes ? 0 : 1] : amount(m, c.bound));
+  if (claim.kind === "iff") return `${capital(act[0])} chi ${amount(m, claim.bound)}, e nessun altro.`;
+  return `Chi ${say(claim.ante)} ${say(claim.cons)}.`;
+}
+
+/** I casi provati: un numero vicino alla soglia (da k − 2 a k + 2) e l'azione che succede o no. */
+const CASES = [-2, -1, 0, 1, 2].flatMap((d) => [true, false].map((yes) => ({ d, yes })));
+type Case = (typeof CASES)[number];
+const within = (bound: Bound | "esattamente", d: number): boolean => (bound === "esattamente" ? d === 0 : bound === "almeno" ? d >= 0 : bound === "più di" ? d > 0 : bound === "al più" ? d <= 0 : d < 0);
+const clauseHolds = (c: Clause, { d, yes }: Case): boolean => (c.kind === "act" ? c.yes === yes : within(c.bound, d));
+const claimAllows = (claim: Claim, x: Case): boolean => (claim.kind === "iff" ? within(claim.bound, x.d) === x.yes : !clauseHolds(claim.ante, x) || clauseHolds(claim.cons, x));
+/** I casi che la frase ammette: due frasi con gli stessi casi dicono la stessa cosa. */
+const meaningOf = (claim: Claim): string => CASES.map((x) => Number(claimAllows(claim, x))).join("");
+
+const action = (yes: boolean): Clause => ({ kind: "act", yes });
+const amountIs = (bound: Bound): Clause => ({ kind: "number", bound });
+const implication = (ante: Clause, cons: Clause): Claim => ({ kind: "if", ante, cons });
+
+/** Il regolamento come implicazione (o come «se e solo se»). */
+const ruleClaim = (m: TolModel): Claim => (m.form === "iff" ? { kind: "iff", bound: m.bound } : actionFirst(m.form) ? implication(action(true), amountIs(m.bound)) : implication(amountIs(m.bound), action(true)));
+
+/** Le frasi sbagliate per «dice la stessa cosa». */
+function wrongClaims(m: TolModel): { error: ErrorCode; claim: Claim }[] {
+  const b = m.bound;
+  const not = OPPOSITE[b];
+  const both: Claim = { kind: "iff", bound: b };
+  if (m.form === "iff") {
+    return [
+      // Un verso solo; la soglia con l'uguale sbagliato.
+      { error: LABELS, claim: implication(amountIs(b), action(true)) },
+      { error: LABELS, claim: implication(action(true), amountIs(b)) },
+      { error: INEQUALITY, claim: { kind: "iff", bound: EDGE[b] } },
+      { error: INEQUALITY, claim: implication(amountIs(EDGE[not]), action(false)) },
+    ];
+  }
+  if (actionFirst(m.form)) {
+    return [
+      { error: LABELS, claim: implication(amountIs(b), action(true)) },
+      // La negazione della soglia sbagliata: chi ha proprio k finisce dalla parte sbagliata.
+      { error: INEQUALITY, claim: implication(amountIs(EDGE[not]), action(false)) },
+      { error: CONVERSE, claim: both },
+      { error: LABELS, claim: implication(action(false), amountIs(EDGE[not])) },
+    ];
+  }
+  if (m.form === "unless") {
+    return [
+      { error: CONVERSE, claim: implication(amountIs(not), action(false)) },
+      { error: EXCLUSIVE, claim: both },
+      { error: INEQUALITY, claim: implication(amountIs(EDGE[b]), action(true)) },
+      { error: LABELS, claim: implication(amountIs(not), action(true)) },
+    ];
+  }
+  return [
+    { error: LABELS, claim: implication(action(true), amountIs(b)) },
+    { error: INEQUALITY, claim: implication(action(false), amountIs(EDGE[not])) },
+    { error: CONVERSE, claim: both },
+    { error: CONVERSE, claim: implication(amountIs(EDGE[not]), action(false)) },
+  ];
+}
+
+/** Che cosa si sa del numero, sapendo se l'azione succede: una condizione, oppure niente (null). */
+function deduction(m: TolModel, happens: boolean): Bound | null {
+  if (m.form === "iff") return happens ? m.bound : OPPOSITE[m.bound];
+  if (actionFirst(m.form)) return happens ? m.bound : null;
+  return happens ? null : OPPOSITE[m.bound];
+}
+
+function drawTol(kind: TolModel["ask"]["kind"], rng: Rng_): TolModel {
+  const ctx = rng.int(0, RULES.length - 1);
+  const { more, ks } = RULES[ctx] as (typeof RULES)[number];
+  const form = rng.pick(["onlyIf", "onlyIf", "if", "necessary", "sufficient", "unless", "unless", "iff"] as const);
+  const k = rng.pick(ks);
+  if (kind === "same") return { ctx, form, k, bound: rng.pick(more ? (["almeno", "più di"] as const) : (["al più", "meno di"] as const)), ask: { kind, contrapositive: rng.bool(0.7) } };
+  // Due volte su tre si può dedurre qualcosa: «può avere qualunque…» c'è sempre, e non deve essere la più probabile.
+  const informative = rng.bool(2 / 3);
+  const happens = form === "iff" ? rng.bool() : informative === actionFirst(form);
+  const bound = rng.pick(more ? (["almeno", "più di"] as const) : (["al più", "meno di"] as const));
+  return { ctx, form, k, bound, ask: { kind, name: rng.pick(NAMES), happens, exact: rng.bool() } };
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["same", "deduce"] as const);
+  return drawPlanned(() => drawTol(kind, rng), tolPlan);
+}
+
+function meaningStep(m: TolModel): string {
+  const [yes] = ruleOf(m).act;
+  switch (m.form) {
+    case "onlyIf":
+      return `**Passo 1. Che cosa dice.** Quello che segue «solo se» è la condizione **necessaria**: chi ${yes} di sicuro ${amount(m, m.bound)}. Non dice che basti.`;
+    case "iff":
+      return `**Passo 1. Che cosa dice.** «Se e solo se» vale nei due versi: chi ${amount(m, m.bound)} di sicuro ${yes}, e chi ${amount(m, OPPOSITE[m.bound])} di sicuro no.`;
+    case "necessary":
+      return `**Passo 1. Che cosa dice.** Una condizione necessaria non può mancare: chi ${yes} di sicuro ${amount(m, m.bound)}. Non dice che basti.`;
+    case "if":
+      return `**Passo 1. Che cosa dice.** Quello che segue «se» è l'ipotesi: chi ${amount(m, m.bound)} di sicuro ${yes}. Degli altri non dice niente.`;
+    case "sufficient":
+      return `**Passo 1. Che cosa dice.** Una condizione sufficiente basta: chi ${amount(m, m.bound)} di sicuro ${yes}. Degli altri non dice niente.`;
+    case "unless":
+      return `**Passo 1. Che cosa dice.** «$A$, a meno che $B$» vuol dire «se non $B$, allora $A$»: chi ${amount(m, m.bound)} di sicuro ${yes}. Di chi ${amount(m, OPPOSITE[m.bound])} non dice niente.`;
+  }
+}
+
+function tolPlan(m: TolModel): TolPlan {
+  const { ask, bound, k } = m;
+  if (ask.kind === "same") {
+    const rule = ruleClaim(m);
+    const [ante, cons] = actionFirst(m.form) ? [action(true), amountIs(bound)] : [amountIs(bound), action(true)];
+    const right = m.form === "iff" ? rule : ask.contrapositive ? (actionFirst(m.form) ? implication(amountIs(OPPOSITE[bound]), action(false)) : implication(action(false), amountIs(OPPOSITE[bound]))) : implication(ante, cons);
+    const option = (claim: Claim): TolOption => ({ text: claimText(m, claim), key: meaningOf(claim) });
+    return {
+      prompt: `Un regolamento dice: «${ruleText(m)}» Quale di queste frasi dice la stessa cosa?`,
+      correct: option(right),
+      slips: wrongClaims(m).map(({ error, claim }) => ({ ...option(claim), error })),
+      steps: [
+        meaningStep(m),
+        m.form === "iff"
+          ? `**Passo 2. In altre parole.** Servono tutti e due i versi: «${claimText(m, rule)}» Una frase che comincia con «chi» e basta ne dice uno solo.`
+          : `**Passo 2. La contronominale.** «${claimText(m, rule).replace(/\.$/, "")}» si può dire anche al contrario, negando e scambiando le due parti: «${claimText(m, actionFirst(m.form) ? implication(amountIs(OPPOSITE[bound]), action(false)) : implication(action(false), amountIs(OPPOSITE[bound])))}» Tra le opzioni c'è una di queste due frasi.`,
+        `**Attenzione al $${k}$.** La negazione di «${bound} $${k}$» è «${OPPOSITE[bound]} $${k}$»: chi ha proprio $${k}$ sta da una parte sola.`,
+      ],
+      hints: ["La frase dice che cosa succede a tutti, o solo a una parte delle persone?", "Scrivila come «chi… di sicuro…» (in uno o in tutti e due i versi), poi cerca la stessa frase o la sua contronominale."],
+    };
+  }
+  const { name, happens } = ask;
+  const known = deduction(m, happens);
+  const { act, any } = ruleOf(m);
+  const anything: TolOption = { text: any, key: "qualunque" };
+  const option = (b: Bound): TolOption => ({ text: amount(m, b), key: b });
+  // Chi legge il regolamento al contrario deduce il numero proprio quando non si può.
+  const tempting = OPPOSITE[bound];
+  const implied = actionFirst(m.form) ? tempting : bound;
+  // «Di sicuro meno di 20» rende sicuro anche «al più 20»: in quel caso l'opzione sulla soglia è «esattamente 20».
+  // Quando non si deduce niente la si mette ogni tanto lo stesso, perché non dica da sola di che caso si tratta.
+  const exactly: TolSlip = { text: amount(m, "esattamente"), key: "esattamente", error: INEQUALITY };
+  const strict = known === "più di" || known === "meno di";
+  const slips: readonly TolSlip[] = known
+    ? [
+        { ...anything, error: LABELS },
+        strict ? exactly : { ...option(EDGE[known]), error: INEQUALITY },
+        { ...option(OPPOSITE[known]), error: "LOG.RISPOSTA_IMPLAUSIBILE" },
+        { ...option(EDGE[OPPOSITE[known]]), error: "LOG.RISPOSTA_IMPLAUSIBILE" },
+      ]
+    : [
+        { ...option(implied), error: CONVERSE },
+        { ...option(EDGE[implied]), error: CONVERSE },
+        { ...option(OPPOSITE[implied]), error: LABELS },
+        ask.exact ? exactly : { ...option(EDGE[OPPOSITE[implied]]), error: LABELS },
+      ];
+  const edgeNote = !known ? "" : strict ? `Proprio $${k}$ non può essere: «${known} $${k}$» lo esclude.` : `Il numero può essere proprio $${k}$, quindi «${EDGE[known]} $${k}$» non è sicuro.`;
+  return {
+    prompt: `Un regolamento dice: «${ruleText(m)}» ${name} ${act[happens ? 0 : 1]}. Allora di sicuro ${name}:`,
+    correct: known ? option(known) : anything,
+    slips,
+    steps: [
+      meaningStep(m),
+      known
+        ? ask.happens
+          ? `**Passo 2. ${name}.** ${name} ${act[0]}, quindi la condizione necessaria c'è: ${amount(m, known)}. ${edgeNote}`
+          : `**Passo 2. ${name}.** Chi ${amount(m, bound)} di sicuro ${act[0]}. ${name} invece ${act[1]}, quindi non è tra loro: ${amount(m, known)}. ${edgeNote}`
+        : actionFirst(m.form)
+          ? `**Passo 2. ${name}.** ${name} ${act[1]}. Potrebbe mancargli la condizione necessaria, ma potrebbe anche averla: necessaria non vuol dire sufficiente, e può mancare altro. Quindi del numero non si sa niente.`
+          : `**Passo 2. ${name}.** ${name} ${act[0]}. Può essere perché ${amount(m, bound)}, ma anche per un altro motivo: il regolamento non dice che cosa succede a chi ${amount(m, OPPOSITE[bound])}. Quindi del numero non si sa niente.`,
+    ],
+    hints: ["Il regolamento dice che cosa succede a chi rispetta la condizione, o che cosa ha di sicuro chi ci riesce?", `Prova con due persone diverse, una con più di $${k}$ e una con meno: il caso di ${name} è possibile per tutte e due?`],
+  };
+}
+
+/** Si provano tutti i casi vicini alla soglia. */
+function checkTol(m: TolModel, exercise: Exercise): boolean {
+  const plan = tolPlan(m);
+  const { ask } = m;
+  const allowed = CASES.filter((x) => claimAllows(ruleClaim(m), x));
+  if (ask.kind === "same") {
+    const claims = [ruleClaim(m), implication(action(true), amountIs(m.bound)), implication(amountIs(m.bound), action(true)), implication(amountIs(OPPOSITE[m.bound]), action(false)), implication(action(false), amountIs(OPPOSITE[m.bound])), ...wrongClaims(m).map((w) => w.claim)];
+    return onlyCorrectHolds(exercise, plan, (option) => {
+      const claim = claims.find((c) => claimText(m, c) === option);
+      return claim !== undefined && CASES.every((x) => claimAllows(claim, x) === allowed.includes(x));
+    });
+  }
+  // I numeri possibili per questa persona: l'affermazione è sicura se vale per tutti.
+  const possible = [...new Set(allowed.filter((x) => x.yes === ask.happens).map((x) => x.d))];
+  return onlyCorrectHolds(exercise, plan, (option) => {
+    const bound = (["almeno", "più di", "al più", "meno di", "esattamente"] as const).find((b) => amount(m, b) === option);
+    return bound ? possible.every((d) => within(bound, d)) : option === ruleOf(m).any && possible.length === 5;
+  });
+}
+
 export default defineGenerator({
   code: "V1.M01.A09.g1",
   skill: "V1.M01.A09",
   lesson: "V1.M01.L08",
   title: "La logica nel linguaggio comune",
-  levels: [1, 2, 3],
-  errors: [LABELS, CONVERSE, EXCLUSIVE],
+  levels: [1, 2, 3, 4],
+  errors: [LABELS, CONVERSE, EXCLUSIVE, INEQUALITY, "LOG.RISPOSTA_IMPLAUSIBILE"],
   limits: { maxInteger: 100, maxDenominator: 1 },
   generate({ level, rng }) {
-    return draftOf(buildModel(level, rng));
+    return level === 4 ? planDraft(tolPlan(buildLevel4(rng))) : draftOf(buildModel(level, rng));
   },
   verify(exercise: Exercise) {
-    return verifyModel(buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
+    const rng = Rng.forExercise(exercise.generator, exercise.level, exercise.seed);
+    return exercise.level === 4 ? checkTol(buildLevel4(rng), exercise) : verifyModel(buildModel(exercise.level, rng), exercise);
   },
 });

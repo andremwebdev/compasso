@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { choiceOptions, evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m01/a09-g1";
+import { expectTolLevel } from "../../livello4";
 
 describe("V1.M01.A09.g1 — la logica nel linguaggio comune", () => {
   it("supera la verifica automatica (2.000 semi per livello, zero problemi e zero avvisi)", () => {
@@ -36,5 +37,26 @@ describe("V1.M01.A09.g1 — la logica nel linguaggio comune", () => {
     if (exercise?.answer.kind !== "choice") throw new Error("esercizio non trovato");
     expect(exercise.answer.wrong[0]?.error).toBe("LOG.NECESSARIA_SUFFICIENTE");
     expect(evaluateResponse(exercise, { kind: "choice", index: 1 })).toMatchObject({ outcome: "wrong", error: "LOG.NECESSARIA_SUFFICIENTE" });
+  });
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore, e tutte le forme escono", () => {
+    const forms: readonly (readonly [RegExp, string])[] = [
+      [/dice la stessa cosa\?$/, "stessa cosa"],
+      [/Allora di sicuro \w+:$/, "deduzione"],
+    ];
+    const seen = new Map<string, number>();
+    expectTolLevel(generator, 400, ({ prompt }, where) => {
+      const form = forms.find(([test]) => test.test(prompt))?.[1];
+      if (!form) throw new Error(where);
+      seen.set(form, (seen.get(form) ?? 0) + 1);
+    });
+    for (const [, form] of forms) expect(seen.get(form) ?? 0, form).toBeGreaterThan(150);
+  }, 60_000);
+
+  it("livello 4: quando il regolamento non dice niente di una persona, la giusta è «può … qualunque…»", () => {
+    const exercise = Array.from({ length: 2000 }, (_, seed) => generateExercise(generator, 4, seed)).find(({ prompt }) => /candidato passa alla prova orale solo se ha almeno .+ \w+ non passa alla prova orale\. Allora/.test(prompt));
+    if (exercise?.answer.kind !== "choice") throw new Error("esercizio non trovato");
+    expect(exercise.answer.correct).toBe("può avere qualunque punteggio");
+    expect(exercise.answer.wrong[0]?.error).toBe("LOG.INVERSA");
   });
 });

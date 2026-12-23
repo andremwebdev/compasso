@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { choiceOptions, evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m01/a07-g1";
+import { expectTolLevel } from "../../livello4";
 
 describe("V1.M01.A07.g1 — negare quantificatori e connettivi", () => {
   it("supera la verifica automatica (2.000 semi per livello, zero problemi e zero avvisi)", () => {
@@ -38,4 +39,20 @@ describe("V1.M01.A07.g1 — negare quantificatori e connettivi", () => {
     expect(exercise.answer.wrong[index]?.value).toContain("x < ");
     expect(evaluateResponse(exercise, { kind: "choice", index: index + 1 })).toMatchObject({ outcome: "wrong", error: "LOG.NEGAZIONE_DISUGUAGLIANZA" });
   });
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore, e tutte le forme escono", () => {
+    const forms: readonly (readonly [RegExp, string])[] = [
+      [/«(In ogni|C.è almeno un[ao]? .+ in cui (tutt|nessun|almeno))/, "due quantificatori"],
+      [/ in cui /, "tutti i giorni in cui"],
+      [/(almeno|più di|al più|meno di) \$/, "un numero"],
+      [/ (e|o|né|sia) /, "due cose"],
+    ];
+    const seen = new Map<string, number>();
+    expectTolLevel(generator, 400, ({ prompt }, where) => {
+      const form = forms.find(([test]) => test.test(prompt))?.[1];
+      if (!form) throw new Error(where);
+      seen.set(form, (seen.get(form) ?? 0) + 1);
+    });
+    for (const [, form] of forms) expect(seen.get(form) ?? 0, form).toBeGreaterThan(25);
+  }, 60_000);
 });
