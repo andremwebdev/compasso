@@ -7,6 +7,11 @@
 // Livello 1: probabilità totale e formula di Bayes con due strade.
 // Livello 2: esattamente k successi in n prove; almeno un successo; probabilità totale e Bayes con due strade.
 // Livello 3: probabilità totale e Bayes con tre strade; almeno due successi in n prove.
+// Livello 4 «TOL» (scelta multipla, risposta `choice`): la percentuale di un gruppo dalla media di tutti; la
+//            seconda (o la terza) estrazione senza sapere che cosa è uscito prima, dove «non si può dire» è la
+//            trappola; una pallina che passa da un'urna all'altra; un segnale che a volte sbaglia, e la
+//            probabilità che abbia ragione; chi vince per primo due prove. In più, LOG.DATI_INSUFFICIENTI e
+//            LOG.ALTRA_DOMANDA (la probabilità del segnale invece di quella chiesta).
 //
 // Errori tipici, rifatti sui numeri:
 //   STAT.PERCORSO_SOLO            un percorso solo dell'albero (o una strada dimenticata) al posto della somma,
@@ -23,15 +28,18 @@
 //
 // Verifica: per un'altra strada. Probabilità totale e Bayes con una tabella di frequenze (una popolazione
 // di oggetti contati per strada e per esito); Bernoulli elencando tutte le 2^n sequenze di successi e
-// insuccessi con la loro probabilità.
+// insuccessi con la loro probabilità. Al livello 4 si contano palline, persone e sequenze, e si prova ogni opzione.
 
 import type { ErrorCode } from "../../../errori";
 import { defineGenerator, exact, type Exercise, type ExerciseDraft, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { num } from "../../../motore/expr";
 import type { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
-import { binomial, dispositions, latexOf, numberWrongs, R, rationalOf, withinLimits } from "../../comuni/counting";
+import { binomial, countSequences, dispositions, fracChain, latexOf, numberWrongs, R, rationalOf, rawFrac, withinLimits } from "../../comuni/counting";
 import { step } from "../../comuni/equations";
+import type { TolSlip } from "../../comuni/tol";
+import { drawPlanned, onlyCorrectHolds, percentOption, plainOption, planDraft, type TolPlan } from "../../comuni/tol-plan";
+import { cap, il, numberIn } from "../../comuni/word-problems";
 
 const CODE = "V1.M13.A07.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -341,6 +349,7 @@ function frequencyTable(paths: Paths): { size: number; byRoute: { all: number; h
 }
 
 function verify(exercise: Exercise): boolean {
+  if (exercise.level === 4) return checkTol(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
   if (exercise.answer.kind !== "number") return false;
   const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
   const answer = rationalOf(exercise.answer.correct);
@@ -370,14 +379,338 @@ function verify(exercise: Exercise): boolean {
   return answer.eq(total);
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type TolModel =
+  /** Il p% fa A, con percentuale a; in tutto è t%. Quanto vale per B? (percentuali; a e t in decimi) */
+  | { readonly kind: "inverse"; readonly ctx: number; readonly p: number; readonly a: number; readonly t: number }
+  /** Senza reinserimento: `skipped` estratte e messe da parte senza guardarle, poi un'altra. */
+  | { readonly kind: "unseen"; readonly ctx: number; readonly red: number; readonly blue: number; readonly skipped: 1 | 2; readonly tilt: 0 | 1 }
+  /** Una pallina passa dalla prima urna alla seconda senza guardarla, poi si estrae dalla seconda. */
+  | { readonly kind: "transfer"; readonly first: readonly [number, number]; readonly second: readonly [number, number]; readonly tilt: 0 | 1 }
+  /** Il p% ha una proprietà; il segnale scatta per l's% di loro e per l'f% degli altri. */
+  | { readonly kind: "signal"; readonly ctx: number; readonly p: number; readonly s: number; readonly f: number }
+  /** Vince chi arriva per primo a due vittorie; A vince ogni prova con probabilità p%. */
+  | { readonly kind: "series"; readonly ctx: number; readonly p: number };
+
+const MIXTURES: readonly { readonly text: (p: number, a: Rational, t: Rational) => string; readonly names: readonly [string, string]; readonly small: boolean }[] = [
+  { small: true, names: ["i pezzi difettosi di A", "i pezzi di B"], text: (p, a, t) => `Una fabbrica ha due macchine. La macchina A produce ${il(p)} dei pezzi, ed è difettoso ${il(a)} dei suoi; gli altri pezzi li produce la macchina B. In tutto è difettoso ${il(t)} dei pezzi. La percentuale di pezzi difettosi tra quelli di B è:` },
+  { small: true, names: ["le consegne in ritardo del corriere A", "le consegne di B"], text: (p, a, t) => `Una ditta affida ${il(p)} dei pacchi al corriere A, che ne consegna in ritardo ${il(a)}, e gli altri al corriere B. In tutto arriva in ritardo ${il(t)} dei pacchi. La percentuale di ritardi tra i pacchi di B è:` },
+  { small: false, names: ["i promossi tra chi ha seguito il corso", "chi non l'ha seguito"], text: (p, a, t) => `${cap(il(p))} degli iscritti a un esame ha seguito un corso, e tra loro è promosso ${il(a)}. In tutto è promosso ${il(t)} degli iscritti. La percentuale di promossi tra chi non ha seguito il corso è:` },
+  { small: false, names: ["gli studenti del primo anno con un computer", "gli altri studenti"], text: (p, a, t) => `In una scuola ${il(p)} degli studenti è del primo anno, e tra loro ha un computer ${il(a)}. In tutta la scuola ha un computer ${il(t)} degli studenti. La percentuale di chi ha un computer tra gli altri studenti è:` },
+];
+
+const HIDDEN_DRAWS: readonly { readonly text: (red: number, blue: number, skipped: 1 | 2) => string; readonly red: string; readonly it: string }[] = [
+  { red: "rossa", it: "la pallina", text: (red, blue, skipped) => `Un'urna contiene $${red}$ palline rosse e $${blue}$ blu. ${skipped === 1 ? "Se ne estrae una e, senza guardarla, la si mette da parte" : "Se ne estraggono due e, senza guardarle, le si mette da parte"}. Poi se ne estrae un'altra. La probabilità che quest'ultima sia rossa è:` },
+  { red: "al limone", it: "la caramella", text: (red, blue, skipped) => `Un sacchetto contiene $${red}$ caramelle al limone e $${blue}$ alla menta. ${skipped === 1 ? "Un bambino ne prende una a caso e la mangia" : "Un bambino ne prende due a caso e le mangia"}, senza dire di che gusto ${skipped === 1 ? "era" : "erano"}. Poi se ne prende un'altra a caso. La probabilità che sia al limone è:` },
+  { red: "vincente", it: "il biglietto", text: (red, blue, skipped) => `In una lotteria ci sono $${red + blue}$ biglietti, di cui $${red}$ vincenti. ${skipped === 1 ? "Una persona ne compra uno a caso" : "Una persona ne compra due a caso"} e non dice se ha vinto. Poi ne compra uno Marta. La probabilità che il biglietto di Marta sia vincente è:` },
+];
+
+const SIGNALS: readonly { readonly text: (p: number, s: number, f: number) => string; readonly first: string; readonly others: string; readonly flagged: string; readonly lo: number; readonly hi: number }[] = [
+  { lo: 5, hi: 40, first: "difettosi", others: "buoni", flagged: "segnalati", text: (p, s, f) => `${cap(il(p))} dei pezzi prodotti è difettoso. Un controllo segnala ${il(s)} dei pezzi difettosi, ma per errore anche ${il(f)} di quelli buoni. Un pezzo è stato segnalato. La probabilità che sia davvero difettoso è:` },
+  { lo: 5, hi: 50, first: "di spam", others: "normali", flagged: "bloccati", text: (p, s, f) => `${cap(il(p))} dei messaggi che arrivano è spam. Un filtro blocca ${il(s)} dei messaggi di spam, ma per errore anche ${il(f)} di quelli normali. Un messaggio è stato bloccato. La probabilità che sia davvero spam è:` },
+  { lo: 5, hi: 40, first: "con un guasto", others: "senza guasto", flagged: "con la spia accesa", text: (p, s, f) => `${cap(il(p))} delle auto controllate ha un guasto. La spia si accende ${su(s)} delle auto con un guasto, ma per errore anche ${su(f)} delle altre. In un'auto la spia è accesa. La probabilità che ci sia davvero un guasto è:` },
+];
+
+const SERIES: readonly { readonly text: (p: Rational) => string; readonly unit: string }[] = [
+  { unit: "set", text: (p) => `Anna e Bruno giocano a tennis: vince la partita chi vince per primo due set. Anna vince ogni set con probabilità $${plainOption(p).key}$, indipendentemente dagli altri. La probabilità che Anna vinca la partita è:` },
+  { unit: "gare", text: (p) => `Due squadre, A e B, si sfidano finché una delle due ha vinto due gare; non ci sono pareggi. A vince ogni gara con probabilità $${plainOption(p).key}$, indipendentemente dalle altre. La probabilità che A vinca la sfida è:` },
+  { unit: "turni", text: (p) => `In un gioco vince chi conquista per primo due turni; ogni turno ha un vincitore. Sara vince ogni turno con probabilità $${plainOption(p).key}$, indipendentemente dagli altri. La probabilità che Sara vinca il gioco è:` },
+];
+
+/** «sull'$8\\%$», «sul $20\\%$». */
+function su(value: number): string {
+  return il(value).replace(/^il /, "sul ").replace(/^l'/, "sull'");
+}
+
+function drawTol(kind: TolModel["kind"], rng: Rng_): TolModel | null {
+  const tilt = rng.pick([0, 1] as const);
+  switch (kind) {
+    case "inverse": {
+      const ctx = rng.int(0, MIXTURES.length - 1);
+      const { small } = MIXTURES[ctx] as (typeof MIXTURES)[number];
+      const p = rng.pick([20, 25, 30, 40, 60, 70, 75, 80] as const);
+      // In decimi di punto percentuale: le due percentuali si scelgono, quella di tutti viene di conseguenza.
+      const [a, b] = small ? [10 * rng.int(1, 8), 5 * rng.int(2, 24)] : [50 * rng.int(6, 18), 50 * rng.int(4, 18)];
+      const t = (p * a + (100 - p) * b) / 100;
+      return a !== b && Number.isInteger(t) && (small || t % 10 === 0) ? { kind, ctx, p, a, t } : null;
+    }
+    case "unseen": {
+      const [red, blue] = [rng.int(3, 9), rng.int(3, 12)];
+      return red === blue ? null : { kind, ctx: rng.int(0, HIDDEN_DRAWS.length - 1), red, blue, skipped: rng.pick([1, 1, 2] as const), tilt };
+    }
+    case "transfer": {
+      const urn = (): readonly [number, number] => [rng.int(1, 6), rng.int(1, 6)];
+      return { kind, first: urn(), second: urn(), tilt };
+    }
+    case "signal": {
+      const ctx = rng.int(0, SIGNALS.length - 1);
+      const { lo, hi } = SIGNALS[ctx] as (typeof SIGNALS)[number];
+      const model = { kind, ctx, p: 5 * rng.int(lo / 5, hi / 5), s: 5 * rng.int(12, 19), f: rng.pick([1, 2, 4, 5, 6, 8, 10, 15, 20, 30] as const) };
+      const right = tolRight(model).mul(100);
+      return right.isInteger() && right.cmp(model.s) !== 0 ? model : null;
+    }
+    case "series":
+      return { kind, ctx: rng.int(0, SERIES.length - 1), p: 10 * rng.intExcept(2, 9, [5]) };
+  }
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["inverse", "inverse", "unseen", "unseen", "transfer", "transfer", "signal", "signal", "signal", "series"] as const);
+  return drawPlanned(() => drawTol(kind, rng), tolPlan);
+}
+
+function tolRight(m: TolModel): Rational {
+  switch (m.kind) {
+    case "inverse":
+      return R(100 * m.t - m.p * m.a, 10 * (100 - m.p));
+    case "unseen":
+      return R(m.red, m.red + m.blue);
+    case "transfer": {
+      const [[r1, b1], [r2, b2]] = [m.first, m.second];
+      return R(r1 * (r2 + 1) + b1 * r2, (r1 + b1) * (r2 + b2 + 1));
+    }
+    case "signal":
+      return R(m.p * m.s, m.p * m.s + (100 - m.p) * m.f);
+    case "series": {
+      const p = R(m.p, 100);
+      return p.pow(2).mul(R(3).sub(p.mul(2)));
+    }
+  }
+}
+
+/** Una probabilità sbagliata come frazione: fuori da (0; 1) non è un'opzione credibile. */
+const fractionText = (value: Rational): string => `$${latexOf(value).replace(/\\frac/g, "\\dfrac")}$`;
+const fraction = (value: Rational, error: ErrorCode): TolSlip => (value.sign() > 0 && value.cmp(1) < 0 ? { text: fractionText(value), key: value.toString(), error } : null);
+/** Una percentuale sbagliata: solo con al più una cifra decimale, e tra 0 e 100. */
+const share = (value: Rational, error: ErrorCode): TolSlip => (value.sign() > 0 && value.cmp(100) < 0 && value.mul(10).isInteger() ? { ...percentOption(value), error } : null);
+const decimalChance = (value: Rational, error: ErrorCode): TolSlip => (value.sign() > 0 && value.cmp(1) < 0 ? { ...plainOption(value), error } : null);
+
+const ONE_PATH: ErrorCode = "STAT.PERCORSO_SOLO";
+const NOT_EQUAL: ErrorCode = "STAT.CASI_NON_EQUIPROBABILI";
+
+function inversePlan(m: Extract<TolModel, { kind: "inverse" }>): TolPlan {
+  const c = MIXTURES[m.ctx] as (typeof MIXTURES)[number];
+  const [a, t] = [R(m.a, 10), R(m.t, 10)];
+  const other = 100 - m.p;
+  const right = tolRight(m);
+  const pathA = a.mul(m.p).div(100);
+  const pathB = t.sub(pathA);
+  const n = (r: Rational | number): string => plainOption(r).key;
+  return {
+    prompt: c.text(m.p, a, t),
+    correct: percentOption(right),
+    slips: [
+      // I due gruppi come se fossero grandi uguale: (a + x)/2 = t.
+      share(t.mul(2).sub(a), NOT_EQUAL),
+      // Il percorso di B, non diviso per quanti sono; il percorso di A dimenticato.
+      share(pathB, ONE_PATH),
+      share(t.mul(100).div(other), ONE_PATH),
+      // Le due strade scambiate.
+      share(t.mul(100).sub(a.mul(other)).div(m.p), NOT_EQUAL),
+      share(pathA, ONE_PATH),
+      share(R(100).sub(a), "STAT.CONTRARIO"),
+    ],
+    steps: [
+      `**Passo 1. Scegli un numero comodo.** Su $1000$ in tutto, $${10 * m.p}$ sono del primo gruppo e $${10 * other}$ del secondo.`,
+      `**Passo 2. Quello che si sa.** In tutto i casi sono $${n(t.mul(10))}$ (${il(t)} di $1000$); nel primo gruppo, ${c.names[0]} sono $${n(pathA.mul(10))}$ (${il(a)} di $${10 * m.p}$).`,
+      `**Passo 3. Il secondo gruppo.** La differenza: $${n(t.mul(10))} - ${n(pathA.mul(10))} = ${n(pathB.mul(10))}$ su $${10 * other}$.`,
+      `**Passo 4. In percentuale.** Si divide per il secondo gruppo (${c.names[1]}), $${10 * other}$, non per tutti i $1000$: $\\dfrac{${n(pathB.mul(10))}}{${10 * other}} \\cdot 100 = ${n(right)}$, cioè ${il(right)}.`,
+    ],
+    hints: ["La percentuale di tutti è la media delle due percentuali, ma i due gruppi pesano uguale?", "Immagina $1000$ casi in tutto: quanti appartengono a ciascun gruppo, e quanti hanno la proprietà?"],
+  };
+}
+
+function unseenPlan(m: Extract<TolModel, { kind: "unseen" }>): TolPlan {
+  const { red, blue, skipped, tilt } = m;
+  const c = HIDDEN_DRAWS[m.ctx] as (typeof HIDDEN_DRAWS)[number];
+  const n = red + blue;
+  const right = R(red, n);
+  const left = n - skipped;
+  const missing: TolSlip = { text: `non si può dire: dipende da che cosa è uscito prima`, key: "dati insufficienti", error: "LOG.DATI_INSUFFICIENTI" };
+  return {
+    prompt: c.text(red, blue, skipped),
+    correct: { text: fractionText(right), key: right.toString() },
+    slips: [
+      tilt === 1 && skipped === 1 ? null : missing,
+      // Una strada sola: la prima era di quel tipo, oppure non lo era.
+      tilt === 0 ? fraction(R(red - 1, left), ONE_PATH) : null,
+      fraction(R(red, left), ONE_PATH),
+      skipped === 1 ? fraction(R(2 * red - 1, 2 * left), NOT_EQUAL) : fraction(R(red - 2, left), ONE_PATH),
+      fraction(R(red * (red - 1), n * (n - 1)), ONE_PATH),
+      fraction(R(red - 1, left), ONE_PATH),
+    ],
+    steps:
+      skipped === 1
+        ? [
+            `**Passo 1. Le due strade.** Di quello che è uscito prima non si sa niente, quindi si contano tutte e due le possibilità: era ${c.red}, con probabilità $\\frac{${red}}{${n}}$, o non lo era, con probabilità $\\frac{${blue}}{${n}}$.`,
+            `**Passo 2. I percorsi.** Se lo era restano $${red - 1}$ su $${left}$, se non lo era $${red}$ su $${left}$: $\\frac{${red}}{${n}} \\cdot \\frac{${red - 1}}{${left}} + \\frac{${blue}}{${n}} \\cdot \\frac{${red}}{${left}}$.`,
+            `**Passo 3. La somma.** $${rawFrac(red * (red - 1) + blue * red, n * left)} = ${latexOf(right)}$.`,
+            `**Perché.** È la stessa probabilità della prima estrazione: senza sapere che cosa è uscito, ogni posto della fila vale quanto gli altri.`,
+          ]
+        : [
+            `**Passo 1. Metti tutto in fila.** Estrarre una alla volta è come mettere in fila a caso tutti i $${n}$. Quello che è uscito nei primi due posti non si sa: la domanda riguarda solo il terzo posto.`,
+            `**Passo 2. Il terzo posto.** Ognuno dei $${n}$ ha la stessa probabilità di trovarsi lì, e $${red}$ vanno bene: $${fracChain(red, n)}$.`,
+            `**Controllo.** Con l'albero, sommando i percorsi per zero, uno o due già usciti, si ottiene lo stesso numero.`,
+          ],
+    hints: ["Se non sai che cosa è uscito prima, quali strade devi considerare?", "Fai l'albero con le due possibilità per la prima estrazione, oppure immagina di mettere tutto in fila a caso."],
+  };
+}
+
+function transferPlan(m: Extract<TolModel, { kind: "transfer" }>): TolPlan {
+  const [[r1, b1], [r2, b2]] = [m.first, m.second];
+  const [n1, n2] = [r1 + b1, r2 + b2 + 1];
+  const right = tolRight(m);
+  const [ifRed, ifBlue] = [R(r2 + 1, n2), R(r2, n2)];
+  const [viaRed, viaBlue] = [R(r1, n1).mul(ifRed), R(b1, n1).mul(ifBlue)];
+  return {
+    prompt: `L'urna $U_1$ contiene ${urnText(m.first)}, l'urna $U_2$ ${urnText(m.second)}. Si prende a caso una pallina da $U_1$ e, senza guardarla, la si mette in $U_2$. Poi si estrae una pallina da $U_2$. La probabilità che sia rossa è:`,
+    correct: { text: fractionText(right), key: right.toString() },
+    slips: [
+      // Le due strade come se fossero ugualmente probabili; una strada sola.
+      fraction(ifRed.add(ifBlue).div(2), NOT_EQUAL),
+      m.tilt === 0 ? fraction(viaRed, ONE_PATH) : fraction(ifRed, ONE_PATH),
+      m.tilt === 0 ? fraction(ifBlue, ONE_PATH) : fraction(viaBlue, ONE_PATH),
+      fraction(R(r2, r2 + b2), ONE_PATH),
+      fraction(R(r1 + r2, n1 + n2 - 1), NOT_EQUAL),
+      fraction(ifRed, ONE_PATH),
+      fraction(viaBlue, ONE_PATH),
+    ],
+    steps: [
+      `**Passo 1. Le due strade.** La pallina spostata è rossa con probabilità $${fracChain(r1, n1)}$, blu con probabilità $${fracChain(b1, n1)}$.`,
+      `**Passo 2. La seconda urna.** Ora ha $${n2}$ palline. Se è arrivata una rossa, le rosse sono $${r2 + 1}$; se è arrivata una blu, sono $${r2}$.`,
+      `**Passo 3. I percorsi.** $${rawFrac(r1, n1)} \\cdot ${rawFrac(r2 + 1, n2)} = ${rawFrac(r1 * (r2 + 1), n1 * n2)}$ e $${rawFrac(b1, n1)} \\cdot ${rawFrac(r2, n2)} = ${rawFrac(b1 * r2, n1 * n2)}$.`,
+      `**Passo 4. La somma.** $${fracChain(r1 * (r2 + 1) + b1 * r2, n1 * n2)}$.`,
+    ],
+    hints: ["Che cosa può essere successo al primo passaggio, e con quali probabilità?", "Per ogni colore della pallina spostata scrivi quante palline ci sono ora nella seconda urna, poi somma i due percorsi."],
+  };
+}
+
+function signalPlan(m: Extract<TolModel, { kind: "signal" }>): TolPlan {
+  const { p, s, f } = m;
+  const c = SIGNALS[m.ctx] as (typeof SIGNALS)[number];
+  const [hit, miss] = [p * s, (100 - p) * f];
+  const right = tolRight(m).mul(100);
+  return {
+    prompt: c.text(p, s, f),
+    correct: percentOption(right),
+    slips: [
+      share(R(s), "STAT.CONDIZIONATA_SCAMBIATA"),
+      // Il percorso non diviso per la somma dei percorsi; la somma dei percorsi stessa.
+      share(R(hit, 100), ONE_PATH),
+      share(R(100 * s, s + f), NOT_EQUAL),
+      share(R(100 - f), "STAT.CONDIZIONATA_SCAMBIATA"),
+      share(R(hit + miss, 100), "LOG.ALTRA_DOMANDA"),
+      share(R(p), "LOG.ALTRA_DOMANDA"),
+    ],
+    steps: [
+      `**Passo 1. Scegli un numero comodo.** Su $10\\,000$ in tutto, $${100 * p}$ sono ${c.first} e $${100 * (100 - p)}$ ${c.others}.`,
+      `**Passo 2. Quelli ${c.flagged}.** Tra i primi ${il(s)} di $${100 * p}$, cioè $${hit}$; tra gli altri ${il(f)} di $${100 * (100 - p)}$, cioè $${miss}$. In tutto $${hit} + ${miss} = ${hit + miss}$.`,
+      `**Passo 3. La domanda.** Si sa già che è uno di questi $${hit + miss}$: $\\dfrac{${hit}}{${hit + miss}} = ${plainOption(right.div(100)).key}$, cioè ${il(right)}.`,
+      `**Attenzione.** ${cap(il(s))} risponde alla domanda al contrario: quanti sono ${c.flagged}, tra quelli ${c.first}.`,
+    ],
+    hints: ["Si conosce già il risultato del segnale: rispetto a quale gruppo va calcolata la probabilità?", "Immagina $10\\,000$ casi e conta quanti danno il segnale, giusti e per errore."],
+  };
+}
+
+function seriesPlan(m: Extract<TolModel, { kind: "series" }>): TolPlan {
+  const c = SERIES[m.ctx] as (typeof SERIES)[number];
+  const p = R(m.p, 100);
+  const q = R(1).sub(p);
+  const two = p.pow(2);
+  const long = two.mul(q);
+  const right = tolRight(m);
+  const n = (r: Rational): string => plainOption(r).key;
+  return {
+    prompt: c.text(p),
+    correct: plainOption(right),
+    slips: [
+      decimalChance(two, ONE_PATH),
+      // La vittoria in tre: un ordine solo, o tutti e tre gli ordini come se il terzo potesse essere perso.
+      decimalChance(two.add(long), "STAT.BERNOULLI_COEFFICIENTE"),
+      decimalChance(two.add(long.mul(3)), "STAT.BERNOULLI_COEFFICIENTE"),
+      decimalChance(p, NOT_EQUAL),
+      decimalChance(long.mul(2), ONE_PATH),
+    ],
+    steps: [
+      `**Passo 1. Come si può vincere.** In due ${c.unit}, oppure in tre con una sconfitta in uno dei primi due: l'ultimo è per forza vinto, altrimenti la sfida sarebbe finita prima o persa.`,
+      `**Passo 2. In due.** $${n(p)}^2 = ${n(two)}$.`,
+      `**Passo 3. In tre.** La sconfitta può essere al primo o al secondo posto: $2$ percorsi, non $3$. $2 \\cdot ${n(p)}^2 \\cdot ${n(q)} = ${n(long.mul(2))}$.`,
+      `**Passo 4. La somma.** $${n(two)} + ${n(long.mul(2))} = ${n(right)}$.`,
+    ],
+    hints: ["In quanti modi diversi può andare la sfida, se alla fine vince chi interessa?", "Elenca le sequenze di vittorie e sconfitte che finiscono con la seconda vittoria, poi somma le loro probabilità."],
+  };
+}
+
+function tolPlan(m: TolModel): TolPlan {
+  switch (m.kind) {
+    case "inverse":
+      return inversePlan(m);
+    case "unseen":
+      return unseenPlan(m);
+    case "transfer":
+      return transferPlan(m);
+    case "signal":
+      return signalPlan(m);
+    case "series":
+      return seriesPlan(m);
+  }
+}
+
+/** La probabilità rifatta contando: palline una per una, popolazioni intere, sequenze elencate. */
+function countTol(m: Exclude<TolModel, { kind: "inverse" }>): Rational {
+  switch (m.kind) {
+    case "unseen": {
+      // Le palline sono numerate: 0, …, red − 1 le rosse. Tutte le estrazioni ordinate.
+      const n = m.red + m.blue;
+      const length = m.skipped + 1;
+      return R(countSequences(n, length, (xs) => (xs[length - 1] ?? n) < m.red), countSequences(n, length, () => true));
+    }
+    case "transfer": {
+      let [hits, all] = [0, 0];
+      const urn = ([red, blue]: readonly [number, number]): boolean[] => [...Array<boolean>(red).fill(true), ...Array<boolean>(blue).fill(false)];
+      for (const moved of urn(m.first)) {
+        for (const drawn of [...urn(m.second), moved]) {
+          all++;
+          if (drawn) hits++;
+        }
+      }
+      return R(hits, all);
+    }
+    case "signal": {
+      const crowd = 10_000;
+      const first = (crowd * m.p) / 100;
+      const [right, wrong] = [(first * m.s) / 100, ((crowd - first) * m.f) / 100];
+      return R(100 * right, right + wrong);
+    }
+    case "series": {
+      // Tre prove sempre giocate, anche la terza inutile: vince chi ne ha almeno due. In decimi: 10³ casi.
+      const wins = m.p / 10;
+      let hits = 0;
+      for (let code = 0; code < 1000; code++) if ([code % 10, Math.floor(code / 10) % 10, Math.floor(code / 100)].filter((x) => x < wins).length >= 2) hits++;
+      return R(hits, 1000);
+    }
+  }
+}
+
+function checkTol(m: TolModel, exercise: Exercise): boolean {
+  return onlyCorrectHolds(exercise, tolPlan(m), (option) => {
+    const value = numberIn(option);
+    if (value === null) return false;
+    // Rimesso insieme il totale con l'opzione al posto di B, deve tornare la percentuale del testo.
+    if (m.kind === "inverse") return R(m.a, 10).mul(m.p).add(value.mul(100 - m.p)).div(100).eq(R(m.t, 10));
+    return value.eq(countTol(m));
+  });
+}
+
 export default defineGenerator({
   code: CODE,
   skill: "V1.M13.A07",
   lesson: "V1.M13.L07",
   title: "Probabilità totale, Bayes, Bernoulli",
-  levels: [1, 2, 3],
-  errors: ["STAT.PERCORSO_SOLO", "STAT.CASI_NON_EQUIPROBABILI", "STAT.CONDIZIONATA_SCAMBIATA", "STAT.BERNOULLI_COEFFICIENTE", "STAT.ORDINE_CONTA", "STAT.CONTRARIO", "STAT.EVENTI_NON_DISGIUNTI"],
+  levels: [1, 2, 3, 4],
+  errors: ["STAT.PERCORSO_SOLO", "STAT.CASI_NON_EQUIPROBABILI", "STAT.CONDIZIONATA_SCAMBIATA", "STAT.BERNOULLI_COEFFICIENTE", "STAT.ORDINE_CONTA", "STAT.CONTRARIO", "STAT.EVENTI_NON_DISGIUNTI", "LOG.DATI_INSUFFICIENTI", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: MAX_INT, maxDenominator: MAX_DEN },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? planDraft(tolPlan(buildLevel4(rng))) : draftOf(buildModel(level, rng))),
   verify,
 });

@@ -12,6 +12,10 @@
 // Livello 2: media da una tabella con 4-5 modalità; mediana di 6-8 dati (n pari); mediana da una tabella.
 // Livello 3: mediana da una tabella con 5-6 modalità e 30-60 dati; media con le frequenze percentuali
 //            come pesi; mediana di 8-10 temperature, anche negative.
+// Livello 4 «TOL» (scelta multipla, risposta `choice`): un dato x che non si conosce, da ricavare dalla media per
+//            trovare la mediana, o dalla mediana per trovare la media; da una tabella, quale relazione d'ordine
+//            tra media, mediana e moda è vera. In più, LOG.ALTRA_DOMANDA (x al posto dell'indice, o l'indice
+//            dei soli dati conosciuti) e STAT.MEDIA_AGGIORNATA (diviso per i soli dati conosciuti).
 //
 // Errori tipici, rifatti sui numeri:
 //   STAT.MEDIA_PONDERATA     media delle modalità senza pesi; somma dei prodotti divisa per il numero
@@ -23,7 +27,8 @@
 //
 // Verifica: per un'altra strada, sui dati scritti uno per uno: la media come punto di equilibrio (la
 // somma degli scarti dalla risposta è zero), la mediana trovando i dati ai posti centrali contando, senza
-// ordinare, la moda contando le ripetizioni di ogni valore.
+// ordinare, la moda contando le ripetizioni di ogni valore. Al livello 4 si provano tutti gli x possibili (uno
+// solo deve dare il numero del testo) e ogni relazione si rilegge dall'opzione.
 
 import type { ErrorCode } from "../../../errori";
 import { defineGenerator, exact, type Exercise, type ExerciseDraft, type GeneratorContext, type SolutionStep } from "../../../esercizi";
@@ -31,6 +36,9 @@ import type { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
 import { asExpected, expand, frequencyTableLatex, meanOf, medianOf, R, rationalOf, statExpr, statLatex, statWrongs, sumOf, withinLimits, type StatCandidate } from "../../comuni/statistics";
+import type { TolOption, TolSlip } from "../../comuni/tol";
+import { drawPlanned, onlyCorrectHolds, plainOption, planDraft, type TolPlan } from "../../comuni/tol-plan";
+import { numberIn } from "../../comuni/word-problems";
 
 const CODE = "V1.M14.A03.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -341,6 +349,7 @@ function draftOf(m: Model): ExerciseDraft {
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 function verify(exercise: Exercise): boolean {
+  if (exercise.level === 4) return checkTol(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
   if (exercise.answer.kind !== "number") return false;
   const m = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
   const answer = rationalOf(exercise.answer.correct);
@@ -367,14 +376,240 @@ function verify(exercise: Exercise): boolean {
   }
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type TolModel =
+  /** Un dato x che non si conosce, ricavato dalla media (`mean`: si chiede la mediana) o dalla mediana (si chiede la media). */
+  | { readonly kind: "mean" | "median"; readonly known: readonly number[]; readonly at: number; readonly x: number; readonly tilt: 0 | 1 }
+  /** Come stanno in ordine media, mediana e moda di una tabella. */
+  | { readonly kind: "order"; readonly ctx: number; readonly values: readonly number[]; readonly freqs: readonly number[] };
+
+/** I dati come sono scritti, con x (il suo valore) al suo posto. */
+const written = ({ known, at, x }: Extract<TolModel, { kind: "mean" | "median" }>): number[] => [...known.slice(0, at), x, ...known.slice(at)];
+
+function drawTol(kind: TolModel["kind"], rng: Rng_): TolModel | null {
+  switch (kind) {
+    case "mean": {
+      const known = Array.from({ length: rng.pick([4, 4, 5] as const) }, () => rng.int(1, 20));
+      const n = known.length + 1;
+      const mean = rng.int(5, 16);
+      const x = mean * n - known.reduce((s, v) => s + v, 0);
+      return x >= 1 && x <= 30 && !known.includes(x) ? { kind, known, at: rng.int(0, n - 1), x, tilt: rng.pick([0, 1] as const) } : null;
+    }
+    case "median": {
+      // Quattro dati: x sta tra i due centrali solo se la mediana è diversa da quella di x piccolissimo o grandissimo.
+      const known = Array.from({ length: 3 }, () => rng.int(1, 24));
+      const [low = 0, , high = 0] = [...known].sort((a, b) => a - b);
+      const x = rng.int(1, 24);
+      const sum = known.reduce((s, v) => s + v, x);
+      return x > low && x < high && !known.includes(x) && sum % 2 === 0 ? { kind, known, at: rng.int(0, 3), x, tilt: rng.pick([0, 1] as const) } : null;
+    }
+    case "order":
+      return drawTable(rng.pick(ORDERS), rng);
+  }
+}
+
+type Index = "media" | "mediana" | "moda";
+/** Tutti gli ordini possibili di tre valori diversi, dal più piccolo. */
+const ORDERS: readonly (readonly [Index, Index, Index])[] = [
+  ["moda", "mediana", "media"], ["moda", "media", "mediana"], ["mediana", "moda", "media"], ["mediana", "media", "moda"], ["media", "moda", "mediana"], ["media", "mediana", "moda"],
+];
+
+/** Moda, mediana e media di una tabella; null se la moda non è unica. */
+function indicesOf(values: readonly number[], freqs: readonly number[]): Record<Index, Rational> | null {
+  const moda = modeOf({ kind: "modeTable", ctx: 0, values, freqs });
+  const data = expand(values, freqs);
+  return moda === null ? null : { media: meanOf(data), mediana: medianOf(data), moda: R(moda) };
+}
+
+/**
+ * Una tabella con i tre indici nell'ordine scelto: scegliendo l'ordine per primo, tutti e sei sono giusti
+ * altrettanto spesso. La moda sta in mezzo solo se un valore è lontano dagli altri: metà delle tabelle lo ha.
+ */
+function drawTable(order: readonly [Index, Index, Index], rng: Rng_): TolModel | null {
+  const middle = order[1] === "moda";
+  for (let i = 0; i < 400; i++) {
+    const far = middle || rng.bool();
+    // I voti, i libri letti e i minuti di ritardo possono avere un valore lontano; figli e scarpe no.
+    const ctx = far ? rng.pick([0, 2, 4] as const) : rng.int(0, TABLES.length - 1);
+    const { step: gap } = TABLES[ctx] ?? TABLES[0]!;
+    // Lontano verso l'alto se la media è la più grande, verso il basso se è la più piccola.
+    const below = order[0] === "media" || (order[2] !== "media" && rng.bool());
+    // Un voto non supera 10.
+    if (far && ctx === 0 && !below) continue;
+    const jump = rng.int(ctx === 0 ? 4 : 5, ctx === 0 ? 5 : 9);
+    const low = rng.pick([1, 2] as const);
+    const values = !far
+      ? valuesOf(rng, ctx, 5)
+      : below
+        ? [0, jump, jump + 1, jump + 2, jump + 3].map((v) => (v + (ctx === 0 ? 1 : low)) * gap)
+        : [0, 1, 2, 3, 3 + jump].map((v) => (v + low - 1) * gap);
+    const freqs = composition(rng, rng.pick([20, 25, 40, 50] as const), 5);
+    const indices = indicesOf(values, freqs);
+    if (indices && indices[order[0]].cmp(indices[order[1]]) < 0 && indices[order[1]].cmp(indices[order[2]]) < 0) return { kind: "order", ctx, values, freqs };
+  }
+  return null;
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["mean", "mean", "mean", "median", "median", "order", "order", "order"] as const);
+  return drawPlanned(() => drawTol(kind, rng), tolPlan);
+}
+
+/** Un numero sbagliato come opzione. */
+const wrongValue = (value: Rational | null, error: ErrorCode): TolSlip => (value === null || value.sign() <= 0 ? null : { ...plainOption(value), error });
+
+/** «moda < mediana < media», dai tre valori; null se due sono uguali (nessuna relazione giusta ha un uguale). */
+function orderOption(values: Readonly<Record<Index, Rational>>): TolOption | null {
+  const names: readonly Index[] = [...(["moda", "mediana", "media"] as const)].sort((a, b) => values[a].cmp(values[b]));
+  if (names.some((name, i) => i > 0 && values[names[i - 1] ?? name].eq(values[name]))) return null;
+  const text = names.map((name) => `\\text{${name}}`).join(" < ");
+  return { text: `$${text}$`, key: text };
+}
+
+function unknownPlan(m: Extract<TolModel, { kind: "mean" | "median" }>): TolPlan {
+  const data = written(m);
+  const n = data.length;
+  const { x, at, known, tilt } = m;
+  const s = [...data].sort((a, b) => a - b);
+  const mean = meanOf(data);
+  const median = medianOf(data);
+  const sumKnown = known.reduce((t, v) => t + v, 0);
+  const list = data.map((v, i) => (i === at ? "$x$" : `$${v}$`));
+  const shown = `${list.slice(0, -1).join(", ")} e ${list[n - 1]}`;
+  const L = (r: Rational | number): string => plainOption(r).key;
+  const centre = n % 2 === 1 ? `il dato al posto $${(n + 1) / 2}$: $${L(median)}$` : `la media dei due al centro: $\\dfrac{${s[n / 2 - 1]} + ${s[n / 2]}}{2} = ${L(median)}$`;
+  if (m.kind === "mean") {
+    // Il centro dell'elenco come è scritto, senza ordinarlo.
+    const unsorted = n % 2 === 1 ? R(data[(n - 1) / 2] ?? 0) : R((data[n / 2 - 1] ?? 0) + (data[n / 2] ?? 0), 2);
+    return {
+      prompt: `La media dei dati ${shown} è $${L(mean)}$. La loro mediana è:`,
+      correct: plainOption(median),
+      slips: [
+        wrongValue(unsorted, "STAT.MEDIANA"),
+        n % 2 === 0 ? wrongValue(R(s[tilt === 0 ? n / 2 - 1 : n / 2] ?? 0), "STAT.MEDIANA_PARI") : null,
+        wrongValue(mean, "STAT.INDICE_SCAMBIATO"),
+        wrongValue(R(x), "LOG.ALTRA_DOMANDA"),
+        // La mediana dei soli dati conosciuti; il centro tra il più piccolo e il più grande.
+        wrongValue(medianOf(known), "LOG.ALTRA_DOMANDA"),
+        n % 2 === 0 ? wrongValue(R(s[tilt === 0 ? n / 2 : n / 2 - 1] ?? 0), "STAT.MEDIANA_PARI") : null,
+      ],
+      steps: [
+        `**Passo 1. Il dato che manca.** Il totale è la media per il numero dei dati: $${L(mean)} \\cdot ${n} = ${sumKnown + x}$. Gli altri sommano $${sumKnown}$, quindi $x = ${sumKnown + x} - ${sumKnown} = ${x}$.`,
+        `**Passo 2. Ordina.** $${s.join(",\\ ")}$.`,
+        `**Passo 3. Il centro.** I dati sono $${n}$: la mediana è ${centre}.`,
+      ],
+      hints: ["Dalla media e dal numero dei dati che cosa puoi ricavare?", "Trova $x$ dal totale, poi metti tutti i dati in ordine prima di cercare il centro."],
+    };
+  }
+  const known3 = [...known].sort((a, b) => a - b);
+  const partner = known3[1] ?? 0;
+  return {
+    prompt: `La mediana dei quattro dati ${shown} è $${L(median)}$. La loro media è:`,
+    correct: plainOption(mean),
+    slips: [
+      // x preso uguale alla mediana, come se il centro fosse un dato solo.
+      wrongValue(R(sumKnown, 1).add(median).div(n), "STAT.MEDIANA_PARI"),
+      wrongValue(median, "STAT.INDICE_SCAMBIATO"),
+      tilt === 0 ? wrongValue(R(sumKnown, n - 1), "LOG.ALTRA_DOMANDA") : wrongValue(R(sumKnown + x, n - 1), "STAT.MEDIA_AGGIORNATA"),
+      wrongValue(R(x), "LOG.ALTRA_DOMANDA"),
+      wrongValue(R(sumKnown + x, n - 1), "STAT.MEDIA_AGGIORNATA"),
+    ],
+    steps: [
+      `**Passo 1. Quale dato fa coppia con $x$.** I tre conosciuti in ordine sono $${known3.join(",\\ ")}$. Con quattro dati la mediana è la media dei due al centro. Uno è $${partner}$. Se l'altro fosse $${known3[0]}$ la mediana sarebbe $${L(R((known3[0] ?? 0) + partner, 2))}$, se fosse $${known3[2]}$ sarebbe $${L(R((known3[2] ?? 0) + partner, 2))}$: quindi è $x$.`,
+      `**Passo 2. Il dato che manca.** $\\dfrac{x + ${partner}}{2} = ${L(median)}$, cioè $x = ${L(median.mul(2))} - ${partner} = ${x}$.`,
+      `**Passo 3. La media.** $\\dfrac{${data.join(" + ")}}{${n}} = \\dfrac{${sumKnown + x}}{${n}} = ${L(mean)}$.`,
+    ],
+    hints: ["Con quattro dati, quanti stanno al centro? E la mediana come si trova?", "Metti in ordine i tre dati conosciuti: $x$ deve fare coppia, al centro, con quello di mezzo."],
+  };
+}
+
+function orderPlan(m: Extract<TolModel, { kind: "order" }>): TolPlan {
+  const t = TABLES[m.ctx] ?? TABLES[0]!;
+    const data = expand(m.values, m.freqs);
+  const n = data.length;
+  const right = indicesOf(m.values, m.freqs) as Record<Index, Rational>;
+  const slip = (changed: Partial<Record<Index, Rational>>, error: ErrorCode): TolSlip => {
+    const option = orderOption({ ...right, ...changed });
+    return option && { ...option, error };
+  };
+  const correct = orderOption(right) as TolOption;
+  const { media, mediana, moda } = right;
+  const cumulated = m.freqs.map((_, i) => m.freqs.slice(0, i + 1).reduce((s, f) => s + f, 0));
+  const products = m.values.reduce((s, v, i) => s + v * (m.freqs[i] ?? 0), 0);
+  const L = (r: Rational | number): string => plainOption(r).key;
+  const s = [...data].sort((a, b) => a - b);
+  return {
+    prompt: `${t.intro(n)} I dati sono riassunti in questa tabella delle frequenze:\n\n$$${frequencyTableLatex(t.label, m.values, m.freqs)}$$\n\nQuale relazione tra media, mediana e moda è vera?`,
+    correct,
+    slips: [
+      // La media dei cinque valori senza pesi; la mediana dei cinque valori; la frequenza al posto della moda.
+      slip({ media: R(m.values.reduce((sum, v) => sum + v, 0), m.values.length) }, "STAT.MEDIA_PONDERATA"),
+      slip({ mediana: R(m.values[2] ?? 0) }, "STAT.MEDIANA"),
+      slip({ moda: R(Math.max(...m.freqs)) }, "STAT.MODA_FREQUENZA"),
+      slip({ media: mediana, mediana: media }, "STAT.INDICE_SCAMBIATO"),
+      slip({ moda: mediana, mediana: moda }, "STAT.INDICE_SCAMBIATO"),
+      slip({ media: moda, moda: media }, "STAT.INDICE_SCAMBIATO"),
+      slip({ media: mediana, mediana: moda, moda: media }, "STAT.INDICE_SCAMBIATO"),
+      slip({ media: moda, mediana: media, moda: mediana }, "STAT.INDICE_SCAMBIATO"),
+    ],
+    steps: [
+      `**Moda.** La frequenza più alta è $${Math.max(...m.freqs)}$, della modalità $${L(moda)}$: la moda è $${L(moda)}$.`,
+      `**Mediana.** I dati sono $${n}$; le frequenze cumulate sono $${cumulated.join(",\\ ")}$. ${n % 2 === 1 ? `Il centro è il posto $${(n + 1) / 2}$: la mediana è $${L(mediana)}$.` : `I posti centrali sono $${n / 2}$ e $${n / 2 + 1}$, con i dati $${s[n / 2 - 1]}$ e $${s[n / 2]}$: la mediana è $${L(mediana)}$.`}`,
+      `**Media.** Ogni valore per la sua frequenza, diviso per il numero dei dati: $\\dfrac{${products}}{${n}} = ${L(media)}$.`,
+      `**Confronto.** ${correct.text}.`,
+    ],
+    hints: ["Moda e mediana si leggono quasi senza conti: comincia da quelle.", "Per la media non serve il valore esatto: basta capire se è più grande o più piccola degli altri due."],
+  };
+}
+
+const tolPlan = (m: TolModel): TolPlan => (m.kind === "order" ? orderPlan(m) : unknownPlan(m));
+
+/** La mediana trovata contando, senza ordinare: il più piccolo dato con almeno p dati minori o uguali. */
+function medianByCounting(data: readonly number[]): Rational {
+  const n = data.length;
+  const atPlace = (p: number): number => Math.min(...data.filter((v) => data.filter((y) => y <= v).length >= p));
+  return R(atPlace(Math.floor((n + 1) / 2)) + atPlace(Math.floor(n / 2) + 1), 2);
+}
+
+function checkTol(m: TolModel, exercise: Exercise): boolean {
+  const plan = tolPlan(m);
+  if (m.kind === "order") {
+    const data = expand(m.values, m.freqs);
+    const count = (v: number): number => data.filter((y) => y === v).length;
+    const moda = data.reduce((best, v) => (count(v) > count(best) ? v : best), data[0] ?? 0);
+    const values: Record<string, Rational> = { media: sumOf(data).div(data.length), mediana: medianByCounting(data), moda: R(moda) };
+    // Ogni opzione si rilegge: tre nomi e due segni.
+    return onlyCorrectHolds(exercise, plan, (option) => {
+      const [, a = "", first = "", b = "", second = "", c = ""] = /\\text\{(\w+)\} ([<=]) \\text\{(\w+)\} ([<=]) \\text\{(\w+)\}/.exec(option) ?? [];
+      const holds = (x: string, sign: string, y: string): boolean => {
+        const difference = (values[x] ?? R(0)).cmp(values[y] ?? R(0));
+        return sign === "=" ? difference === 0 : difference < 0;
+      };
+      return holds(a, first, b) && holds(b, second, c);
+    });
+  }
+  // Tutti gli x possibili: uno solo dà il numero del testo.
+  const given = m.kind === "mean" ? meanOf(written(m)) : medianOf(written(m));
+  const candidates = Array.from({ length: 200 }, (_, i) => i - 60).filter((x) => {
+    const data = written({ ...m, x });
+    return (m.kind === "mean" ? sumOf(data).div(data.length) : medianByCounting(data)).eq(given);
+  });
+  const [x] = candidates;
+  if (x === undefined || candidates.length !== 1) return false;
+  const data = written({ ...m, x });
+  const expected = m.kind === "mean" ? medianByCounting(data) : sumOf(data).div(data.length);
+  return onlyCorrectHolds(exercise, plan, (option) => numberIn(option)?.eq(expected) ?? false);
+}
+
 export default defineGenerator({
   code: CODE,
   skill: "V1.M14.A03",
   lesson: "V1.M14.L03",
   title: "Media, moda e mediana",
-  levels: [1, 2, 3],
-  errors: ["STAT.MEDIA_PONDERATA", "STAT.MEDIANA", "STAT.MEDIANA_PARI", "STAT.MODA_FREQUENZA", "STAT.INDICE_SCAMBIATO"],
+  levels: [1, 2, 3, 4],
+  errors: ["STAT.MEDIA_PONDERATA", "STAT.MEDIANA", "STAT.MEDIANA_PARI", "STAT.MODA_FREQUENZA", "STAT.INDICE_SCAMBIATO", "STAT.MEDIA_AGGIORNATA", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: MAX_INT, maxDenominator: MAX_DEN },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? planDraft(tolPlan(buildLevel4(rng))) : draftOf(buildModel(level, rng))),
   verify,
 });

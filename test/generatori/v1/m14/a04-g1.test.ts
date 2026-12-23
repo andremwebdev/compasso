@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m14/a04-g1";
+import { expectTolLevel } from "../../livello4";
 import { plainText } from "../../scrivi";
 
 describe("V1.M14.A04.g1 — varianza e deviazione standard", () => {
@@ -30,6 +31,24 @@ describe("V1.M14.A04.g1 — varianza e deviazione standard", () => {
         }
       }
     }
+    // I codici che escono solo al livello 4 si aggiungono ai suoi.
+    for (const error of expectTolLevel(generator, 300)) errors.add(error);
     expect([...errors].sort()).toEqual([...generator.errors].sort());
+  }, 60_000);
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore, e tutte le forme escono", () => {
+    const forms: readonly (readonly [RegExp, string])[] = [
+      [/vengono tutti moltiplicati/, "elenco moltiplicato"],
+      [/Prima, la loro/, "com'era prima"],
+      [/somma dei loro quadrati/, "somma dei quadrati"],
+      [/media dei quadrati dei nuovi/, "media dei quadrati"],
+    ];
+    const seen = new Map<string, number>();
+    expectTolLevel(generator, 400, ({ prompt }, where) => {
+      const form = forms.find(([test]) => test.test(prompt))?.[1];
+      if (!form) throw new Error(where);
+      seen.set(form, (seen.get(form) ?? 0) + 1);
+    });
+    for (const [, form] of forms) expect(seen.get(form) ?? 0, form).toBeGreaterThan(40);
   }, 60_000);
 });
