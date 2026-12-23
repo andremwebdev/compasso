@@ -549,10 +549,10 @@ function countSteps(model: CountModel): SolutionStep[] {
       const { a, b } = model;
       const [q, p] = [a * a + b * b, a * b];
       const s = Math.abs(a + b);
-      const doubled = `x^2 + y^2 + 2xy = ${q} ${p < 0 ? "-" : "+"} ${Math.abs(2 * p)}`;
+      const doubled = `${q} ${p < 0 ? "-" : "+"} ${Math.abs(2 * p)}`;
       const pairs = (value: number): string => (value === a + b ? solvedText(a === b ? [spair(a, a)] : [spair(a, b), spair(b, a)]) : solvedText(a === b ? [spair(-a, -a)] : [spair(-a, -b), spair(-b, -a)]));
       return [
-        { text: `**La somma.** Il sistema è simmetrico. Conosci $x^2 + y^2$ e $xy$: aggiungendo il doppio prodotto trovi il quadrato della somma.\n\n$$(x + y)^2 = ${doubled} = ${s * s}$$` },
+        { text: `**La somma.** Il sistema è simmetrico. Conosci $x^2 + y^2$ e $xy$: da $(x + y)^2 = x^2 + y^2 + 2xy$ trovi il quadrato della somma.\n\n$$(x + y)^2 = ${doubled} = ${s * s}$$` },
         s === 0
           ? { text: `**Una somma sola.** $(x + y)^2 = 0$ dà $x + y = 0$, cioè $y = -x$. Con $xy = ${p}$ viene $-x^2 = ${p}$, quindi $x = \\pm ${Math.abs(a)}$: le coppie sono ${solvedText([spair(Math.abs(a), -Math.abs(a)), spair(-Math.abs(a), Math.abs(a))])}.` }
           : {
@@ -567,7 +567,7 @@ function countSteps(model: CountModel): SolutionStep[] {
       const { a, b } = model;
       const [q, s, p] = [a * a + b * b, a + b, a * b];
       return [
-        { text: `**Somma e prodotto.** Con $x + y = ${s}$ e il doppio prodotto, $x^2 + y^2 = (x + y)^2 - 2xy$ diventa\n\n$$${q} = ${s * s} - 2xy \\quad\\Longrightarrow\\quad xy = ${p}$$` },
+        { text: `**Somma e prodotto.** Con $x + y = ${s}$ e il doppio prodotto, $x^2 + y^2 = (x + y)^2 - 2xy$ diventa\n\n$$${q} = ${s * s} - 2xy$$\n\ncioè $xy = ${p}$.` },
         { text: `**L'equazione in $t$** è $${trinomial(Rational.ONE, R(-s), R(p), T)} = 0$. ${formulaText(Rational.ONE, R(-s), R(p), "t", a === b ? [R(a)] : [a, b].sort((u, v) => u - v).map(R))}` },
         { text: a === b ? "**Le coppie.** Con un solo valore di $t$ c'è una coppia sola: la retta è tangente alla circonferenza." : "**Le coppie.** I valori di $t$ sono i due numeri; le soluzioni del sistema sono le coppie, nei due ordini. Le altre combinazioni non hanno la somma giusta." },
         end,
@@ -697,7 +697,7 @@ function parameterSteps(model: ParameterModel): SolutionStep[] {
     const middle = model.sigma === 1 ? "- 2ky" : "+ 2ky";
     return [
       { text: `**Sostituisci.** Dalla seconda equazione $x = ${isolatedX}$; nella prima, con il doppio prodotto:\n\n$$2y^2 ${middle} + k^2 - ${model.m2} = 0$$` },
-      { text: `**Il discriminante** dice quanti sono i punti in comune tra la retta e la circonferenza:\n\n$$\\frac{\\Delta}{4} = k^2 - 2\\left(k^2 - ${model.m2}\\right) = ${2 * model.m2} - k^2$$` },
+      { text: `**Il discriminante** dice quanti sono i punti in comune tra la retta e la circonferenza:\n\n$$\\frac{\\Delta}{4} = k^2 - 2\\left(k^2 - ${model.m2}\\right)$$\n\ncioè $${2 * model.m2} - k^2$.` },
       { text: `**Una soluzione sola**, cioè retta tangente, quando $\\Delta = 0$: $k^2 = ${2 * model.m2}$, che ha **due** radici opposte.\n\n$$${answer}$$` },
     ];
   }

@@ -523,7 +523,7 @@ function crossStep(rows: readonly [Row, Row], specials: readonly Special[]): Sol
   const factors = `${cross[0] < 0 ? "-" : ""}${zeros.map(factor).join("")}`;
   return {
     text:
-      `**Il prodotto in croce** $ab' - a'b$, scomposto, è\n\n$$${polyLatex(cross)} = ${factors}$$\n\n` +
+      `**Il prodotto in croce** $ab' - a'b$ è\n\n$$${polyLatex(cross)}$$\n\ne si scompone in\n\n$$${factors}$$\n\n` +
       `Vale $0$ per $k = ${r1}$ **e** per $k = ${r2}$. Per ogni altro $k$ il sistema è determinato; questi due valori si studiano uno alla volta, termini noti compresi.`,
   };
 }

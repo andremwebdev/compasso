@@ -556,7 +556,8 @@ function linearCondition({ p, z }: Linear, strict: boolean): string {
 }
 
 function tolSteps(model: TolModel): SolutionStep[] {
-  const end = d(tolDomain(model));
+  const solution = tolDomain(model);
+  const end = d(solution);
   switch (model.shape) {
     case "twoRoots": {
       const { how, first, second } = model;
@@ -586,7 +587,8 @@ function tolSteps(model: TolModel): SolutionStep[] {
       return [
         step(`**La radice.** $${s === 1 ? `x^2 - ${k * k}` : `${k * k} - x^2`} \\ge 0$, cioè $x^2 ${s === 1 ? "\\ge" : "\\le"} ${k * k}$. Gli zeri sono $-${k}$ e $${k}$, e la condizione vale **${s === 1 ? "fuori" : "tra"}** gli zeri, compresi:`, setToLatex(solved)),
         step(`**Il denominatore.** $${toLatex(xPlus(-a))} \\ne 0$, cioè $x \\ne ${a}$. ${inside ? `Il numero $${a}$ sta nell'insieme trovato: va tolto.` : `Il numero $${a}$ non sta nell'insieme trovato: non c'è niente da togliere.`}`),
-        step("**Dominio.**", end),
+        // Con tre pezzi la formula non sta in una riga del telefono: nel testo va a capo da sola.
+        solution.pieces.length > 2 ? step(`**Dominio.** $${end}$.`) : step("**Dominio.**", end),
       ];
     }
     case "perfectSquare": {

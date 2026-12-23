@@ -534,7 +534,7 @@ function explicitSteps(model: ExplicitModel, correct: TolOption): SolutionStep[]
   const factors = (r: number): string => (r === 0 ? "k" : `\\left(${inK(1, -r)}\\right)`);
   const solved = s === 0
     ? `k^2 = ${-p}$$\n\ncioè per $k = ${r1}$ **e** per $k = ${r2}$`
-    : `k^2 ${s < 0 ? "+" : "-"} ${Math.abs(s) === 1 ? "" : Math.abs(s)}k${p === 0 ? "" : ` ${p < 0 ? "-" : "+"} ${Math.abs(p)}`} = ${(r2 === 0 ? [r2, r1] : [r1, r2]).map(factors).join("")} = 0$$\n\nQuesto succede per $k = ${r1}$ **e** per $k = ${r2}$`;
+    : `k^2 ${s < 0 ? "+" : "-"} ${Math.abs(s) === 1 ? "" : Math.abs(s)}k${p === 0 ? "" : ` ${p < 0 ? "-" : "+"} ${Math.abs(p)}`} = 0$$\n\nIl trinomio si scompone:\n\n$$${(r2 === 0 ? [r2, r1] : [r1, r2]).map(factors).join("")} = 0$$\n\nQuesto succede per $k = ${r1}$ **e** per $k = ${r2}$`;
   return [
     { text: `**La stessa inclinazione.** I numeri davanti alla $x$ sono uguali quando${s === 0 ? "" : ` $k^2 = ${toLatex(secondSlope(model))}$, cioè`}\n\n$$${solved}. Per ogni altro $k$ le rette sono incidenti.` },
     {
