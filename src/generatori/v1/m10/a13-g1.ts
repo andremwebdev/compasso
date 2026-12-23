@@ -9,6 +9,11 @@
 //            opposto a un angolo dato (b = a sin β / sin α).
 // Livello 2: il teorema dei seni per il lato opposto al terzo angolo (c = a sin γ / sin α, γ = 180° − α − β).
 // Livello 3: il teorema del coseno per un angolo, dati i tre lati (γ di 60° o di 120°).
+// Livello 4 «TOL», con il caso ambiguo della lezione (risposta `choice`):
+//   «due lati»  due lati e un angolo non compreso: l'altro angolo può avere due valori, uno solo o nessuno;
+//   «area»      due lati e l'area: l'angolo compreso ha un seno noto, quindi due valori (uno solo se il testo dice
+//               che è ottuso);
+//   «coseno»    due lati e l'angolo compreso di 60° o 120°: il terzo lato o il perimetro.
 //
 // Errori tipici, rifatti sui numeri:
 //   TRIG.SENO_COSENO           il coseno al posto del seno (nell'area, nella proporzione), o l'angolo che ha
@@ -17,17 +22,27 @@
 //   ALG.COEFFICIENTE_INVERTITO la proporzione capovolta: b = a sin α / sin β;
 //   TRIG.SOMMA_ARGOMENTI       sin γ = sin(α + β) scritto sin α + sin β;
 //   TRIG.GRADI_RADIANTI        l'angolo senza il simbolo del grado.
+// Solo al livello 4:
+//   TRIG.SOLUZIONI_PERSE       dal seno solo l'angolo acuto, senza il supplementare;
+//   COND.SOLUZIONI_ESTRANEE    il supplementare tenuto anche se la somma degli angoli supera 180°;
+//   TRIG.INVERSA_INTERVALLO    l'angolo ottuso preso per l'arcoseno;
+//   CALC.PRECEDENZA            (a² + b² − 2ab)·cos γ;
+//   LOG.DA_UN_ESEMPIO          uno dei due angoli non va bene, quindi «nessun triangolo»;
+//   LOG.DATI_INSUFFICIENTI     «non si può stabilire»;
+//   LOG.RISPOSTA_IMPLAUSIBILE  un lato lungo quanto la somma degli altri due;
+//   LOG.ALTRA_DOMANDA          c² al posto di c, c al posto del perimetro.
 //
 // Verifica: si costruisce il triangolo in virgola mobile con le coordinate dei vertici (dagli angoli e da
 // un lato) e si misurano direttamente lati, angoli e area.
 
 import type { ErrorCode } from "../../../errori";
-import { defineGenerator, exact, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, exact, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type RichText, type SolutionStep } from "../../../esercizi";
 import { degrees, evaluate, num, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
+import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
 import { exactTrig, smallNumbers, surdExpr, surdLatex } from "../../comuni/trig";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 
@@ -208,10 +223,235 @@ function draftOf(model: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type TolModel =
+  /** a = m·s(α), b = m·s(β) con s = 2 sin: sin β viene notevole. `beta` è l'angolo acuto con quel seno. */
+  | { readonly kind: "ambiguous"; readonly m: number; readonly alpha: number; readonly beta: number }
+  /** Area ½ab sin γ; `gamma` è l'angolo acuto con quel seno, `obtuse`: il testo dice che γ è ottuso. */
+  | { readonly kind: "fromArea"; readonly a: number; readonly b: number; readonly gamma: number; readonly obtuse: boolean }
+  | { readonly kind: "third"; readonly a: number; readonly b: number; readonly gamma: 60 | 120; readonly wanted: "c" | "perimeter" };
+
+/** Coppie (a, b) con il terzo lato intero, per γ = 60° e per γ = 120° (a meno di un fattore). */
+const INTEGER_THIRD: Readonly<Record<60 | 120, readonly (readonly [number, number])[]>> = {
+  60: [[3, 8], [5, 8], [7, 15], [8, 15], [5, 21], [16, 21]],
+  120: [[3, 5], [7, 8], [5, 16], [7, 33], [9, 56], [16, 39], [11, 24]],
+};
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["ambiguous", "ambiguous", "fromArea", "third", "third"] as const);
+  for (;;) {
+    const model = drawTol(rng, kind);
+    if (tolOptionsOf(model).wrong.length >= TOL_WRONG) return model;
+  }
+}
+
+function drawTol(rng: Rng_, kind: TolModel["kind"]): TolModel {
+  switch (kind) {
+    case "ambiguous":
+      return { kind, m: rng.int(1, 12), alpha: rng.pick([30, 45, 60, 60, 90, 120, 135, 150]), beta: rng.pick([30, 45, 60]) };
+    case "fromArea":
+      return { kind, a: 2 * rng.int(1, 8), b: rng.int(2, 15), gamma: rng.pick([30, 45, 60]), obtuse: rng.bool(0.35) };
+    case "third": {
+      const gamma = rng.pick([60, 120] as const);
+      const wanted = rng.pick(["c", "c", "perimeter"] as const);
+      const [p, q] = rng.pick(INTEGER_THIRD[gamma]);
+      const scale = q > 20 ? 1 : rng.int(1, 3);
+      const [a, b] = rng.bool() ? [p * scale, q * scale] : [q * scale, p * scale];
+      return { kind, a, b, gamma, wanted };
+    }
+  }
+}
+
+const UNKNOWN: TolOption = { text: "non si può stabilire con questi dati", key: "?" };
+const NO_TRIANGLE: TolOption = { text: "nessun valore: un triangolo così non esiste", key: "nessuno" };
+
+/** «solo 45°», «45° oppure 135°», o nessun triangolo. */
+function anglesOption(angles: readonly number[]): TolOption {
+  if (angles.length === 0) return NO_TRIANGLE;
+  const sorted = [...angles].sort((p, q) => p - q);
+  return { text: sorted.length === 1 ? `solo $${deg(sorted[0] as number)}$` : sorted.map((d) => `$${deg(d)}$`).join(" oppure "), key: sorted.join(",") };
+}
+
+/** L'angolo acuto con quel seno: 30°, 45°, 60°; null se il valore è impossibile (più di 1) o non notevole. */
+function acuteWithSine(value: Surd): number | "impossible" | null {
+  if (value.toNumber() > 1 + 1e-12) return "impossible";
+  return [30, 45, 60].find((d) => sinCos(d).sin.eq(value)) ?? null;
+}
+
+/** I valori possibili dell'angolo β con quel seno in un triangolo che ha già un angolo α. */
+const fitting = (acute: number, alpha: number): number[] => [acute, 180 - acute].filter((d) => alpha + d < 180);
+
+const chord = (d: number): Surd => sinCos(d).sin.mul(2);
+
+function tolOptionsOf(model: TolModel): { readonly correct: TolOption; readonly wrong: ExpectedWrong<RichText>[] } {
+  const slip = (error: ErrorCode, option: TolOption): TolSlip => ({ error, ...option });
+  switch (model.kind) {
+    case "ambiguous": {
+      const { alpha, beta } = model;
+      // Lati uguali: triangolo isoscele, un'altra storia.
+      if (chord(alpha).eq(chord(beta))) return { correct: UNKNOWN, wrong: [] };
+      const right = fitting(beta, alpha);
+      const correct = anglesOption(right);
+      // Il coseno di α al posto del seno nella proporzione.
+      const withCosine = acuteWithSine(chord(beta).mul(sinCos(alpha).cos).div(chord(alpha)));
+      return {
+        correct,
+        wrong: tolWrongs(correct, [
+          right.length === 2 ? slip("TRIG.SOLUZIONI_PERSE", anglesOption([beta])) : slip("COND.SOLUZIONI_ESTRANEE", anglesOption([beta, 180 - beta])),
+          right.length === 0 ? slip("COND.SOLUZIONI_ESTRANEE", anglesOption([beta])) : null,
+          slip("TRIG.INVERSA_INTERVALLO", anglesOption([180 - beta])),
+          withCosine === null || sinCos(alpha).cos.sign() < 0 ? null : slip("TRIG.SENO_COSENO", withCosine === "impossible" ? NO_TRIANGLE : anglesOption(fitting(withCosine, alpha))),
+          // L'angolo che ha quel numero come coseno.
+          slip("TRIG.SENO_COSENO", anglesOption(right.length === 2 ? [90 - beta, 90 + beta] : [90 - beta])),
+          // Il supplementare non va bene, quindi si scarta tutto.
+          right.length === 1 ? slip("LOG.DA_UN_ESEMPIO", NO_TRIANGLE) : null,
+          slip("LOG.DATI_INSUFFICIENTI", UNKNOWN),
+        ]),
+      };
+    }
+    case "fromArea": {
+      const { gamma, obtuse } = model;
+      const right = obtuse ? [180 - gamma] : [gamma, 180 - gamma];
+      const correct = anglesOption(right);
+      return {
+        correct,
+        wrong: tolWrongs(correct, [
+          obtuse ? slip("TRIG.SEGNO_QUADRANTE", anglesOption([gamma])) : slip("TRIG.SOLUZIONI_PERSE", anglesOption([gamma])),
+          obtuse ? slip("COND.SOLUZIONI_ESTRANEE", anglesOption([gamma, 180 - gamma])) : slip("TRIG.INVERSA_INTERVALLO", anglesOption([180 - gamma])),
+          slip("TRIG.SENO_COSENO", anglesOption(obtuse ? [90 + gamma] : [90 - gamma, 90 + gamma])),
+          slip("LOG.DATI_INSUFFICIENTI", UNKNOWN),
+          // Il solo angolo che ha quel numero come coseno.
+          slip("TRIG.SENO_COSENO", anglesOption([90 - gamma])),
+        ]),
+      };
+    }
+    case "third": {
+      const { a, b, gamma, wanted } = model;
+      const around = wanted === "perimeter" ? a + b : 0;
+      const option = (value: Surd): TolOption => {
+        const latex = surdLatex(value.add(R(around)));
+        return { text: `$${latex}$`, key: latex };
+      };
+      const c = Surd.sqrt(cSquared(a, b, gamma));
+      const otherSign = Surd.sqrt(cSquared(a, b, 180 - gamma));
+      const plain = (value: number): TolOption => ({ text: `$${value}$`, key: `${value}` });
+      const cos = (sinCos(gamma).cos as Surd).toRational();
+      const wrongOrder = R((a - b) ** 2).mul(cos);
+      return {
+        correct: option(c),
+        wrong: tolWrongs(option(c), [
+          slip("TRIG.SEGNO_QUADRANTE", option(otherSign)),
+          wrongOrder.sign() > 0 ? slip("CALC.PRECEDENZA", option(Surd.sqrt(wrongOrder))) : null,
+          slip("LOG.ALTRA_DOMANDA", wanted === "c" ? plain(Number(cSquared(a, b, gamma).n)) : { text: `$${surdLatex(c)}$`, key: surdLatex(c) }),
+          slip("LOG.RISPOSTA_IMPLAUSIBILE", plain(wanted === "c" ? a + b : 2 * (a + b))),
+          slip("LOG.DATI_INSUFFICIENTI", UNKNOWN),
+        ]),
+      };
+    }
+  }
+}
+
+/** Le misure del testo. */
+const sideOf = (m: number, d: number): string => surdLatex(chord(d).mul(m));
+const areaOf = (model: Extract<TolModel, { kind: "fromArea" }>): string => surdLatex(sinCos(model.gamma).sin.mul(model.a * model.b).div(2));
+
+function tolPrompt(model: TolModel): string {
+  switch (model.kind) {
+    case "ambiguous":
+      return `In un triangolo il lato $a = ${sideOf(model.m, model.alpha)}$ è opposto all'angolo $\\alpha = ${deg(model.alpha)}$, e un altro lato misura $b = ${sideOf(model.m, model.beta)}$. Quanto può misurare l'angolo $\\beta$, opposto a $b$?`;
+    case "fromArea":
+      return `Due lati di un triangolo misurano $${model.a}$ e $${model.b}$, e l'area è $${areaOf(model)}$. ${model.obtuse ? "L'angolo $\\gamma$ compreso tra i due lati è ottuso. Quanto misura?" : "Quanto può misurare l'angolo $\\gamma$ compreso tra i due lati?"}`;
+    case "third":
+      return `Due lati di un triangolo misurano $${model.a}$ e $${model.b}$ e formano un angolo di $${deg(model.gamma)}$. ${model.wanted === "c" ? "Il terzo lato misura:" : "Il perimetro del triangolo è:"}`;
+  }
+}
+
+function tolSteps(model: TolModel): SolutionStep[] {
+  const { correct } = tolOptionsOf(model);
+  switch (model.kind) {
+    case "ambiguous": {
+      const { m, alpha, beta } = model;
+      const value = surdLatex(sinCos(beta).sin);
+      const check = (d: number): string => `con $${deg(d)}$ la somma $${deg(alpha)} + ${deg(d)} = ${deg(alpha + d)}$ ${alpha + d < 180 ? `lascia $${deg(180 - alpha - d)}$ al terzo angolo: va bene` : "non lascia posto al terzo angolo: si scarta"}`;
+      return [
+        step("**Teorema dei seni.** $\\frac{a}{\\sin\\alpha} = \\frac{b}{\\sin\\beta}$, quindi $\\sin\\beta = \\frac{b\\sin\\alpha}{a}$.", `\\sin\\beta = \\frac{${sideOf(m, beta)} \\cdot ${surdLatex(sinCos(alpha).sin)}}{${sideOf(m, alpha)}} = ${value}`),
+        step(`**Due candidati.** Il seno non basta a decidere l'angolo: $${value}$ è il seno di $${deg(beta)}$ e del suo supplementare $${deg(180 - beta)}$.`),
+        step(`**Il controllo.** Gli angoli sommano $180^{\\circ}$: ${check(beta)}; ${check(180 - beta)}.`),
+        step(`**Risposta:** ${correct.text}.`),
+      ];
+    }
+    case "fromArea": {
+      const { a, b, gamma, obtuse } = model;
+      const value = surdLatex(sinCos(gamma).sin);
+      return [
+        step("**La formula dell'area.** $\\mathcal{A} = \\frac12 ab\\sin\\gamma$, quindi $\\sin\\gamma = \\frac{2\\mathcal{A}}{ab}$.", `\\sin\\gamma = \\frac{2 \\cdot ${areaOf(model)}}{${a} \\cdot ${b}} = ${value}`),
+        step(`**Due candidati.** Hanno seno $${value}$ sia $${deg(gamma)}$ sia il suo supplementare $${deg(180 - gamma)}$. ${obtuse ? "Il testo dice che l'angolo è ottuso: resta il secondo." : "I due lati formano un triangolo con ciascuno dei due angoli: vanno bene tutti e due."}`),
+        step(`**Risposta:** ${correct.text}.`),
+      ];
+    }
+    case "third": {
+      const { a, b, gamma, wanted } = model;
+      const c2 = cSquared(a, b, gamma);
+      const c = surdLatex(Surd.sqrt(c2));
+      const positive = gamma === 60;
+      const steps = [
+        step(`**Teorema del coseno.** Due lati e l'angolo compreso: $c^2 = a^2 + b^2 - 2ab\\cos\\gamma$, con $\\cos ${deg(gamma)} = ${positive ? "\\frac12" : "-\\frac12"}$${positive ? "" : ": l'angolo è ottuso, il coseno è negativo e il termine si **aggiunge**"}.`),
+        step(`**Il conto.** Prima il prodotto, poi le somme: $2ab\\cos\\gamma = ${positive ? "" : "-"}${a * b}$.`, `c^2 = ${a * a} + ${b * b} ${positive ? "-" : "+"} ${a * b} = ${toLatex(num(c2))}`),
+        step(`**Il lato.** $c = \\sqrt{${toLatex(num(c2))}} = ${c}$. Controllo: è minore di $${a} + ${b} = ${a + b}$, come deve essere in un triangolo.`),
+      ];
+      if (wanted === "perimeter") steps.push(step("**Il perimetro.**", `${a} + ${b} + ${c} = ${correct.key}`));
+      return steps;
+    }
+  }
+}
+
+function tolHints(model: TolModel): [string, string] {
+  switch (model.kind) {
+    case "ambiguous":
+      return ["Quale teorema lega due lati e i loro angoli opposti?", "Il teorema dei seni dà il seno di $\\beta$. Quanti angoli tra $0^{\\circ}$ e $180^{\\circ}$ hanno quel seno? Per ognuno controlla che resti posto per il terzo angolo."];
+    case "fromArea":
+      return ["Quale formula dà l'area con due lati e l'angolo compreso?", "Dalla formula ricavi il seno dell'angolo. Quanti angoli tra $0^{\\circ}$ e $180^{\\circ}$ hanno quel seno?"];
+    case "third":
+      return ["Conosci due lati e l'angolo compreso: quale teorema dà il terzo lato?", "Teorema del coseno. Guarda il segno del coseno: con un angolo ottuso è negativo. Alla fine controlla che il lato sia minore della somma degli altri due."];
+  }
+}
+
+function tolDraft(model: TolModel): ExerciseDraft {
+  const { correct, wrong } = tolOptionsOf(model);
+  return { prompt: tolPrompt(model), answer: { kind: "choice", correct: correct.text, wrong }, steps: tolSteps(model), hints: tolHints(model) };
+}
+
+/** Il ricalcolo: si cercano tutti i triangoli, grado per grado (angoli) o con le coordinate (lati). */
+function tolVerify(model: TolModel, exercise: Exercise): boolean {
+  if (exercise.answer.kind !== "choice") return false;
+  const rad = (d: number): number => (d * Math.PI) / 180;
+  const { correct } = tolOptionsOf(model);
+  if (exercise.answer.correct !== correct.text) return false;
+  if (model.kind === "third") {
+    const c = Math.hypot(model.a - model.b * Math.cos(rad(model.gamma)), model.b * Math.sin(rad(model.gamma)));
+    const value = model.wanted === "c" ? c : model.a + model.b + c;
+    return Math.abs(Number(correct.key) - value) < 1e-9;
+  }
+  const found: number[] = [];
+  for (let d = 1; d < 180; d++) {
+    if (model.kind === "fromArea") {
+      const area = (model.a * model.b * Math.sin(rad(d))) / 2;
+      if (Math.abs(area - (model.a * model.b * Math.sin(rad(model.gamma))) / 2) < 1e-9 && (!model.obtuse || d > 90)) found.push(d);
+    } else if (d + model.alpha < 180) {
+      // Il triangolo con angoli α e d e lato a: il lato opposto a d è quello del testo?
+      const [a, b] = [2 * model.m * Math.sin(rad(model.alpha)), 2 * model.m * Math.sin(rad(model.beta))];
+      if (Math.abs((a * Math.sin(rad(d))) / Math.sin(rad(model.alpha)) - b) < 1e-9) found.push(d);
+    }
+  }
+  return anglesOption(found).key === correct.key;
+}
+
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 /** Il triangolo con le coordinate: C nell'origine, CA sull'asse x, CB a un angolo γ. */
 function verify(exercise: Exercise): boolean {
+  if (exercise.level === 4) return tolVerify(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
   if (exercise.answer.kind !== "number") return false;
   const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
   const answer = evaluate(exercise.answer.correct);
@@ -247,9 +487,12 @@ export default defineGenerator({
   skill: "V1.M10.A13",
   lesson: "V1.M10.L13",
   title: "Triangoli qualunque",
-  levels: [1, 2, 3],
-  errors: ["TRIG.SENO_COSENO", "TRIG.SEGNO_QUADRANTE", "ALG.COEFFICIENTE_INVERTITO", "TRIG.SOMMA_ARGOMENTI", "TRIG.GRADI_RADIANTI"],
+  levels: [1, 2, 3, 4],
+  errors: [
+    "TRIG.SENO_COSENO", "TRIG.SEGNO_QUADRANTE", "ALG.COEFFICIENTE_INVERTITO", "TRIG.SOMMA_ARGOMENTI", "TRIG.GRADI_RADIANTI", "TRIG.SOLUZIONI_PERSE",
+    "COND.SOLUZIONI_ESTRANEE", "TRIG.INVERSA_INTERVALLO", "CALC.PRECEDENZA", "LOG.DA_UN_ESEMPIO", "LOG.DATI_INSUFFICIENTI", "LOG.RISPOSTA_IMPLAUSIBILE", "LOG.ALTRA_DOMANDA",
+  ],
   limits: { maxInteger: 2000, maxDenominator: 12 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify,
 });

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m10/a13-g1";
+import { expectTolLevel } from "../../livello4";
 import { plainText } from "../../scrivi";
 
 describe("V1.M10.A13.g1 — triangoli qualunque", () => {
@@ -14,7 +15,7 @@ describe("V1.M10.A13.g1 — triangoli qualunque", () => {
     expect(report.warnings, formatReport(report)).toEqual([]);
   }, 120_000);
 
-  it("la risposta scritta è accettata, le sbagliate previste sono riconosciute (almeno due, tre dal livello 2)", () => {
+  it("la risposta scritta è accettata, le sbagliate previste sono riconosciute (almeno due, tre dal livello 2, quattro al 4)", () => {
     const errors = new Set<string>();
     for (const level of [1, 2, 3] as const) {
       for (let seed = 0; seed < 300; seed++) {
@@ -30,6 +31,8 @@ describe("V1.M10.A13.g1 — triangoli qualunque", () => {
         }
       }
     }
+    // Livello 4 «TOL»: cinque opzioni diverse per ogni seme, ognuna riconosciuta con il suo errore.
+    for (const error of expectTolLevel(generator, 300)) errors.add(error);
     expect([...errors].sort()).toEqual([...generator.errors].sort());
   }, 60_000);
 
