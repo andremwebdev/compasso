@@ -450,6 +450,8 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
 | una semplificazione con la condizione nascosta | `src/generatori/v1/m04/a09-g1.ts` | ogni opzione è una coppia (espressione, valori esclusi); un errore nel denominatore cambia anche le condizioni |
 | la somma o il numero delle soluzioni di un'equazione goniometrica in un intervallo | `src/generatori/v1/m10/a10-g1.ts` (esempio T2), `a09-g1.ts` | risposta `number`; le soluzioni sono multipli razionali di $\pi$ (`anglesBetween`), il valore impossibile di $t$ dà le due soluzioni che avrebbe per simmetria; `verify` cerca le radici dell'equazione del testo su una griglia |
 | «quali sono tutti gli $x$ per cui vale», con famiglie periodiche nelle opzioni | `src/generatori/v1/m10/a08-g1.ts` | ogni opzione è un insieme di angoli; la verità si ricalcola in angoli di prova esatti, e due opzioni con gli stessi angoli sono la stessa |
+| un problema di geometria in cui le misure non sono date, o vanno preparate | `src/generatori/v1/m11/a05-g1.ts`, `a11-g1.ts` | rapporti che non dipendono dalle misure; `verify` inventa le misure e calcola le figure a fette sottili |
+| «quale figura formano i punti che verificano…» | `src/generatori/v1/m12/a10-g1.ts` | la figura è un dato (`Locus`: circonferenze, rette, punti) e il testo dell'opzione nasce dai dati; `verify` confronta equazione e figura su una griglia e su punti presi sulla figura |
 | una disequazione che invita a dividere, semplificare, togliere il denominatore | `src/generatori/v1/m06/a03-g1.ts`, `a04-g1.ts`, `a06-g1.ts`, `a07-g1.ts` | la sbagliata principale è la scorciatoia, e viene per prima |
 
 **Prima di scrivere.** La domanda da farsi non è «come lo rendo più difficile» ma «**quale scorciatoia sbagliata** prende chi ha due minuti e mezzo?». Il livello 4 si costruisce intorno a quella: dividere per $x^3$, elevare senza guardare il segno, leggere $2^{x + 1}$ come $2^x + 2$. Poi:
@@ -466,7 +468,8 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
    È successo in `V1.M04.A09`: la forma in cui si semplifica tutto lasciava due sole sbagliate diverse, e la verifica restava ferma senza dire niente. Durante la scrittura, un contatore nel ciclo che lancia un errore con il nome della forma lo trova in un secondo (poi si toglie).
 4. Le funzioni dei livelli 1-3 non si riordinano: se al livello 4 le sbagliate vanno in un altro ordine, si fa un elenco a parte (`if (model.tol) return distinctWrongSets(…)`).
 5. `errors` cresce con i codici nuovi, `levels` diventa `[1, 2, 3, 4]`, il commento in cima descrive il livello 4 e i suoi errori. `limits` resta com'è: un candidato con numeri troppo grandi vale `null`.
-6. Quello che serve a due generatori va in `comuni/` (`mixed-exponentials.ts` per $4^x - 2^{x + 1} - 8$, usato da `V1.M09.A02` e `A07`).
+6. Opzioni scritte come testo: `numberOption(valore)` (la chiave è il valore esatto) e `missingData(motivo)` («non si può dire», con il suo errore) sono in `comuni/tol.ts`.
+7. Quello che serve a due generatori va in `comuni/` (`mixed-exponentials.ts` per $4^x - 2^{x + 1} - 8$, usato da `V1.M09.A02` e `A07`).
 
 **Le cinque opzioni**
 
@@ -490,6 +493,7 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
 
 - `expectTolLevel(generator, semi)` (`test/generatori/livello4.ts`): cinque opzioni diverse per ogni seme, testo e indizi senza «scrivi», ogni opzione riconosciuta con il suo errore; restituisce i codici usciti. Il test che pretende tutti i codici dichiarati (`toEqual(generator.errors)`) li aggiunge ai suoi.
 - `tolOptions(generator, seme)`: testo e cinque opzioni con il loro errore, per fissare gli esempi di `docs/COMPOSTI.md`.
+- Se la batteria intera non finisce in una volta (l'ambiente si può riavviare), si divide: `npx vitest run --shard=1/8 --reporter=dot --silent`, poi `2/8` e così via.
 - `verifyGenerator` prova da solo anche il livello 4: alza il tempo massimo del test se era sotto i 120 secondi.
 - Due righe nuove nei semi congelati, **nessuna cambiata**.
 - Prima di caricare si esegue anche tutta `test/app`: alcuni test elencano i generatori per livello, e un livello 4 nuovo li cambia (è successo a `composti-vista.test.ts`, ripasso misto di V1.M09).

@@ -467,7 +467,7 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 | 13 | `V1.M15.A06` Problemi → equazioni e `A10` Parametri, lezione L06; chiusura di V1.M15 | Claude Sonnet 5.6 | alto | 7 | **fatta** (22 dicembre 2026) |
 | 14 | Livello 4 di V1.M05 e V1.M04 | Claude Sonnet 5.6 | alto | 5 | **fatta** (22 dicembre 2026): tutti e sette i generatori |
 | 15 | Livello 4 di V1.M10 | Claude Sonnet 5.6 | alto | 5 | **fatta** (23 dicembre 2026): tutti e otto i generatori |
-| 16 | Livello 4 di V1.M11 e V1.M12 | Claude Opus 5.5 | alto | 5 | da fare |
+| 16 | Livello 4 di V1.M11 e V1.M12 | Claude Opus 5.5 | alto | 5 | **fatta** (23 dicembre 2026): tutti e otto i generatori |
 | 17 | Livello 4 di V1.M13, V1.M14 e V1.M01 | Claude Sonnet 5.6 | alto | 5 | da fare |
 | 18 | Livello 4 di V1.M07 e V1.M08 | Claude Sonnet 5.6 | alto | 5 | da fare |
 
