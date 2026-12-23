@@ -35,7 +35,7 @@ Tutte le chat con **Claude Opus 5.6**, ognuna in una chat nuova del Progetto Com
 
 | # | Chat | Impegno | Dopo | Stato |
 | --- | --- | --- | --- | --- |
-| 1 | Setaccio automatico dei generatori e script di esportazione | alto | — | da fare |
+| 1 | Setaccio automatico dei generatori e script di esportazione | alto | — | fatta: 28 difetti (A 2, B 14, C 12) |
 | 2 | Matematica alla cieca, V1.M01-M05 | max | 1 | da fare |
 | 3 | Matematica alla cieca, V1.M06-M10 | max | 1 | da fare |
 | 4 | Matematica alla cieca, V1.M11-M15 | max | 1 | da fare |

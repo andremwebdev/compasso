@@ -141,7 +141,9 @@ function choiceSuspicions(samples: readonly Sample[], where: string): Suspicion[
 function varietySuspicions(samples: readonly Sample[], where: string): Suspicion[] {
   const visible = ({ exercise, options }: Sample): string => `${exercise.prompt}|${options ? [...options].sort().join("|") : exercise.answer.kind === "ordering" ? exercise.answer.items.map((item) => item.content).join("|") : ""}`;
   const [top] = count(samples, visible);
-  return top && top[1] / samples.length > 0.04 ? [{ check: "stesso esercizio troppo spesso", where, text: `${percent(top[1], samples.length)} dei semi: ${short(top[0], 120)}` }] : [];
+  // Il limite è il 4% (REGOLE.md), più il margine del caso: con pochi semi le frequenze oscillano.
+  const limit = 0.04 + 2 * Math.sqrt((0.04 * 0.96) / samples.length);
+  return top && top[1] / samples.length > limit ? [{ check: "stesso esercizio troppo spesso", where, text: `${percent(top[1], samples.length)} dei semi: ${short(top[0], 120)}` }] : [];
 }
 
 /**
@@ -192,7 +194,7 @@ const LANGUAGE: readonly [string, RegExp][] = [
   ["i/dei… davanti a 8, 11, 80…", /\b([Ii]|[Dd]ei|[Aa]i|[Dd]ai|[Nn]ei|[Ss]ui) \$(8|11|8\d)\$/],
   ["quanti/i davanti a un femminile", /\b([Qq]uanti|I|i) (persone|famiglie|squadre|partite|ore|volte|palline|carte|assenze|domande)\b/],
   ["1 con il plurale", /(?<![\d,.\-/=<>])\$1\$ (figli|libri|volte|posti|persone|famiglie|risposte|assenze|palline|radianti|giorni|punti)\b/],
-  ["«ha nessuna»", /(?<!non )\b(ha|hanno) nessun/],
+  ["«ha nessuna»", /(?<!non (?:ne )?)\b(ha|hanno) nessun/],
   ["spazio prima della virgola o del punto", /\S\s[,.;:](\s|$)/],
   ["«lungo» davanti a un femminile", /è lungo (l'ipotenusa|la|l'altezza)\b/],
   ["parola ripetuta", /\b([a-zàèéìòù]{3,}) \1\b/i],
