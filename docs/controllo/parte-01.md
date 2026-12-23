@@ -150,6 +150,7 @@ Per rivedere un caso: `npm run esporta -- V1.M11.A05 --livelli 3 --semi 1009`. P
 | Composti: punto in cui nasce l'errore | 2 | 2 | — |
 | Opzioni non mescolate, simulazione senza composti | 2 | 2 | — |
 
+- **Riprova**: 11 dei 12 errori sfuggiti, messi tutti insieme (manca solo l'indizio con il risultato, provato da solo), passano anche i 69 file di test che non sono di un singolo generatore (1678 test). Non li vede nessun test.
 - **Come leggerla**: la risposta giusta è ben protetta. I tre testi scoperti lo sono stati **solo** dai semi congelati, che confrontano con il testo di ieri: se l'errore c'era già quando sono stati congelati, o se la forma non è tra i due semi del livello, nessuno lo vede. Passaggi, indizi e spiegazione degli errori non li controlla nessun test: è così che D01-02 è arrivato fin qui.
 - **Altri punti ciechi, dimostrati dai difetti qui sopra**: dati del problema in contraddizione tra loro (D01-01), forme che non escono mai (D01-10), ripetizioni nascoste (D01-14), forma e posto delle opzioni (D01-03, 04, 06, 08), italiano (difetti C). `npm run setaccio` ora copre gli ultimi quattro.
 - **Stato**: aperto.
