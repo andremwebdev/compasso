@@ -18,7 +18,7 @@ Per rifare le prove: `node scripts/controllo-08-prove.mjs` (circa un minuto) dic
 | Memoria piena o negata, archivio chiuso o illeggibile | Chrome e motore di Safari, anche con il disco davvero pieno | D08-01, D08-02, D08-03 |
 | Due schede insieme | lezione, esercizi, simulazione | D08-06, D08-09 |
 | Simulazione, punteggio | dieci prove intere (tutte giuste, tutte sbagliate, tutte in bianco, 13 e 12, una giusta, una sbagliata, a caso con dubbi, tutte dubbio, risposta cambiata tre volte, saltando tra le domande), punti, aree e strategia ricalcolati a parte | sempre uguali |
-| Simulazione, interruzioni | ripresa dopo 12 minuti, scaduta con l'app chiusa, scaduta mentre si risponde, app chiusa a metà della consegna, consegna doppia, orologio indietro, «Unisci» e «Importa» a metà prova, abbandono | tutto giusto, sempre 25 righe |
+| Simulazione, interruzioni | ripresa dopo 12 minuti; scaduta con l'app chiusa, mentre si risponde e mentre si è in un'altra sezione; app chiusa a metà della consegna, consegna doppia, orologio indietro, «Unisci» a metà prova; «Importa» e «Abbandona» | tutto giusto, sempre 25 righe nel registro; con «Importa» e «Abbandona» la prova si cancella, come dice l'avviso |
 | Doppio tocco | «Conferma» e «Non lo so» in tutte le 145 abilità, flashcard, dimostrazioni, domande lampo, «Consegna» | sempre un solo tentativo; «Avanti»: D08-15 |
 | Testi strani | 263 testi (vuoti, incompleti, lunghissimi, simboli) in ogni esercizio con risposta scritta: 92.576 prove | nessun blocco, nessuna schermata rotta |
 | Tasti in fretta | 30 tasti in meno di due secondi con il processore sei volte più lento | tutti, nell'ordine |
@@ -29,8 +29,8 @@ Per rifare le prove: `node scripts/controllo-08-prove.mjs` (circa un minuto) dic
 | Larghezza | 124 lezioni intere e 932 esercizi a 414 px | niente fuori schermo, nessuna formula in rosso |
 | Testo ingrandito | 150% e 200%, su 20 schermate | a 150% tutto dentro; a 200% escono le schede di Esercizi, la tabella dell'esito e il diario |
 | Contrasto | 96 schermate nei due temi | nessuna coppia sotto il livello AA (la soglia consigliata per leggere bene) |
-| Velocità, processore quattro volte più lento | riapertura 0,25 s; esercizio nuovo 0,03 s, al massimo 0,14; lezione intera circa 1 s; simulazione pronta in 0,8 s | bene |
-| Registro con 20.000 tentativi (5,2 MB), stesso processore | apertura 1,3 s; esito di una risposta al massimo 0,2 s; «Tu» 0,13 s; diario 1,5 s; esportazione 1,5 s; unione 3,2 s | bene; il diario è il più lento |
+| Velocità, processore quattro volte più lento | prima apertura 0,6 s, riapertura 0,25 s; esercizio nuovo 0,03 s, al massimo 0,26; lezione intera al massimo 1 s; simulazione pronta in 0,8 s | bene |
+| Registro con 20.000 tentativi (5,2 MB), stesso processore | apertura 1,3 s; esito di una risposta al massimo 0,23 s; «Tu» 0,1 s; diario 1,3-1,5 s; esportazione 1,5-1,9 s; unione 3,2-3,6 s | bene; tra le schermate il diario è la più lenta |
 | Tocchi a caso | 12.300 passi, con testi a caso, ricariche, rete che va e viene, orologio che salta | nessuna eccezione, tentativi mostrati uguali a quelli salvati |
 
 ## Che cosa NON è stato controllato
@@ -179,8 +179,8 @@ Tutti aperti.
 | D08-17 | Oggi e Teoria | la durata è quella della scaletta, non quella scritta nella lezione: `V1.M06.L03` «15 min», poi «circa 19 minuti» | 84 lezioni su 124, in media 3 minuti, al più 5 |
 | D08-18 | Tu → «Per modulo, lezione e abilità», e l'esito di «Lo so già» | segni di formattazione non trasformati e note di lavoro: «\*\*Esiste\*\*: \`V1.M06.A04.g1\`», «prova della lettura degli insiemi, \`STATO.md\`»; il livello incollato al titolo («Segno di un prodotto▬▭▭») | 15 abilità, tre nel Volume 1: `V1.M04.A07`, `V1.M06.A04`, `V1.M09.A07` |
 | D08-19 | scheda del glossario | Esc non la chiude; «indietro» del telefono lascia la lezione; trascinando sul velo scorre la pagina dietro; con la tastiera ci si arriva solo dopo tutti i pulsanti che la precedono | ogni termine |
-| D08-20 | etichette, e versione PC con la tastiera | le opzioni fatte di una sola formula non hanno nome per il lettore di schermo; le frecce non cambiano opzione; in «Tu» il Tab si ferma su due campi invisibili; da «Esercizi» la barra delle sezioni arriva dopo 197 Tab | tutte le schermate con opzioni |
-| D08-21 | risposta scritta, telefono in orizzontale | campo e tastiera occupano 561 px, ce ne sono 358: toccando le ultime file di tasti non si vede che cosa si scrive | tutti gli esercizi scritti |
+| D08-20 | etichette, e versione PC con la tastiera | le opzioni fatte di una sola formula non hanno nome per il lettore di schermo; le frecce non cambiano opzione; in «Tu» il Tab si ferma su due campi invisibili; da «Esercizi» la barra delle sezioni arriva dopo 197 Tab | opzioni senza nome: 50 in 10 schermate provate |
+| D08-21 | risposta scritta, telefono in orizzontale | campo e tastiera occupano da 547 a 608 px, ce ne sono 358: toccando le ultime file di tasti non si vede che cosa si scrive | tutti i 320 esercizi con la tastiera |
 | D08-22 | schermi più stretti dell'XR | la pagina scorre di lato e «Tu» esce dallo schermo. 375 px: `V1.M04.L05` (23 px), nel motore di Safari anche `V1.M13.L02` e `L07`. 320 px: nove lezioni (`V1.M04.L05`, `V1.M06.L02`, `L05`, `V1.M12.L01`, `V1.M13.L03`, `L07`, `V1.M14.L01`, `L02`, `L05`) e `V1.M03.A01` livello 3 seme 1001 | a 414 px mai, salvo sei lezioni con il testo al 130% |
 | D08-23 | ritocchi | vedi sotto | |
 
