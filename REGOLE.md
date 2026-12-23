@@ -455,6 +455,9 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
 | «per quali valori di $k$», quando la risposta è uno o due numeri, tutti o nessuno | `src/generatori/v1/m07/a02-g1.ts`, `a04-g1.ts` | i valori speciali con il loro esito sono dati, e ogni errore li cambia (`parameterSlips`, `comuni/parameter-values.ts`); gli esiti si scelgono prima e i termini noti si ricavano, altrimenti si estrae a vuoto |
 | «quante soluzioni ha», lette da due grafici o da un sistema | `src/generatori/v1/m07/a05-g1.ts`, `src/generatori/v1/m08/a09-g1.ts` | opzioni «due: … e …» con `countedOption` (`comuni/counted.ts`); `verify` riconta le radici per eliminazione o cercando i cambi di segno |
 | «quale affermazione è vera» su funzioni, anche senza formula | `src/generatori/v1/m08/a06-g1.ts`, `a07-g1.ts` | ogni affermazione è un dato del catalogo dei livelli 1-3; senza formula, è sicuro solo quello che vale per molte funzioni di prova |
+| un problema con un testo e più forme (conteggi, probabilità, medie) | `src/generatori/v1/m13/a02-g1.ts`, `a07-g1.ts`, `src/generatori/v1/m14/a05-g1.ts` | un `TolPlan` per forma (`src/generatori/comuni/tol-plan.ts`): testo, giusta, errori, passaggi, indizi; `drawPlanned` estrae finché le sbagliate sono quattro, `onlyCorrectHolds` prova le cinque opzioni contando |
+| «dalla tabella si deduce che» | `src/generatori/v1/m14/a01-g1.ts` | ogni affermazione è un dato (che cosa conta, in che unità, che valore), la verità si conta sui dati |
+| la negazione di una frase, «quale frase dice la stessa cosa», «allora di sicuro…» | `src/generatori/v1/m01/a07-g1.ts`, `a09-g1.ts` | la frase è una struttura; la chiave dell'opzione è il suo **significato** (vero o falso in ogni mondo piccolo), così due opzioni non dicono mai la stessa cosa |
 | una disequazione che invita a dividere, semplificare, togliere il denominatore | `src/generatori/v1/m06/a03-g1.ts`, `a04-g1.ts`, `a06-g1.ts`, `a07-g1.ts` | la sbagliata principale è la scorciatoia, e viene per prima |
 
 **Prima di scrivere.** La domanda da farsi non è «come lo rendo più difficile» ma «**quale scorciatoia sbagliata** prende chi ha due minuti e mezzo?». Il livello 4 si costruisce intorno a quella: dividere per $x^3$, elevare senza guardare il segno, leggere $2^{x + 1}$ come $2^x + 2$. Poi:
@@ -483,12 +486,15 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
 - Guarda anche **dove** sta la giusta tra le opzioni: se è sempre quella di mezzo (due intervalli vicini, uno sopra e uno sotto) o l'unica scritta con una certa base, si riconosce senza fare il conto. In `V1.M03.A09` un campo del modello decide quali vicini mostrare.
 - In una stima («misura circa») le sbagliate devono essere lontane dalla giusta: in `V1.M10.A01` la proporzione capovolta dava $1{,}8$ radianti accanto a $1{,}7$. Un candidato troppo vicino vale `null`.
 - Un'affermazione vera per ogni esercizio (una funzione monotona ha «al più una» soluzione) sarebbe sempre l'opzione giusta quando compare: se ne aggiunge una falsa con le stesse parole ($|f(x)| = 3$ ha «al più una» soluzione, `V1.M08.A06`).
+- Con le opzioni numeriche conta **in che posto cade la giusta tra le cinque in ordine**, forma per forma: se è sempre la terza si riconosce. Un campo `tilt` nel modello che cambia una o due sbagliate basta (`V1.M01.A03`, `V1.M14.A05`).
+- Un'opzione che compare solo in un caso dice da sola di che caso si tratta (in `V1.M01.A09` «esattamente $20$» usciva solo con una deduzione possibile): si mette ogni tanto anche negli altri.
 - Le opzioni si leggono in fretta: niente radici con frazioni complicate ($\frac{4\sqrt{10}}{5}$) se si può evitare.
 
 **Testo, passaggi, indizi**
 
 - Il testo finisce con «è:» o con una domanda: «L'insieme delle soluzioni di $…$ è:», «Quale delle seguenti disuguaglianze è **vera**?». Mai «Risolvi», mai «scrivi».
 - Gli indizi dei livelli 1-3 spiegano come si scrive la risposta: al livello 4 non servono, se ne scrivono altri due.
+- Un numero estratto dentro una frase cambia articolo e concordanza («dei $8$», «$1$ persone hanno»): si gira la frase («in totale $8$»), si usano `il` e `del` di `comuni/word-problems.ts`, e alla fine si cercano con uno script gli articoli davanti a $1$, $8$, $11$, $80$.
 - I passaggi dicono perché la scorciatoia è sbagliata («Non dividere per $x^3$: può essere negativo»). Una formula per riga: due uguaglianze con la freccia in mezzo escono dallo schermo.
 
 **`verify`** ricostruisce il modello e prova la disequazione **com'è scritta nel testo** (con i membri scambiati, se il testo li scambia). Per i punti con una radice irrazionale `surdAt` dà `null`: lì si usa il valore numerico (`tolHolds` in `V1.M06.A06`).
