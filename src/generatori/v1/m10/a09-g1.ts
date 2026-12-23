@@ -11,6 +11,9 @@
 //            quelle in [0; 2π).
 // Livello 2: argomento bx (b da 2 a 4) oppure x ± c (c = π/6, π/4, π/3, π/2).
 // Livello 3: argomento bx − c; oppure le soluzioni in [0; 2π) di f(x) = a o di f(2x) = a.
+// Livello 4 «TOL», risposta: un numero, senza scrivere le famiglie nella risposta.
+//   «quante»  quante soluzioni ha sin 3x = 1/2 in [0; 2π) o in [0; π] (b da 2 a 6);
+//   «somma»   la somma delle soluzioni di 2cos(x − π/6) = √3 in [0; 2π), [0; π] o [−π; π].
 //
 // Errori tipici, rifatti sugli insiemi:
 //   TRIG.SOLUZIONI_PERSE         solo la famiglia di arcsin a (o di arccos a), senza l'altra;
@@ -19,20 +22,23 @@
 //   TRIG.SENO_COSENO             le soluzioni dell'altra funzione con lo stesso numero (cos x = 1/2 → ±π/6);
 //   TRIG.SEGNO_QUADRANTE         il segno di a perso (sin x = −1/2 risolta come sin x = 1/2);
 //   CALC.SEGNO_TRASPORTO         x − c = u risolta come x = u − c;
-//   FUNZ.DILATAZIONE_ORIZZONTALE bx = u risolta come x = b·u.
+//   FUNZ.DILATAZIONE_ORIZZONTALE bx = u risolta come x = b·u;
+//   LOG.ALTRA_DOMANDA            (livello 4) conta o somma in un giro intero invece che nell'intervallo del testo,
+//                                oppure dice quante sono invece della somma.
 //
 // Verifica: in virgola mobile, ogni soluzione della base soddisfa l'equazione, e il numero di soluzioni in un
 // periodo coincide con quello trovato scorrendo la funzione su una griglia fitta.
 
 import type { ErrorCode } from "../../../errori";
-import { defineGenerator, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
-import { evaluate, toLatex } from "../../../motore/expr";
+import { defineGenerator, exact, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { evaluate, num, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import type { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { periodic, points, setToLatex, type SolutionSet } from "../../../motore/sets";
 import { step } from "../../comuni/equations";
-import { exactTrig, radians, surdLatex, type Angle, type TrigFunction } from "../../comuni/trig";
+import { anglesBetween, exactTrig, radians, sumOfAngles, surdLatex, type Angle, type TrigFunction } from "../../comuni/trig";
+import { distinctWrong } from "../../comuni/wrong";
 
 const CODE = "V1.M10.A09.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -283,7 +289,148 @@ function countRoots(model: Model, from: number, length: number): number {
   return count;
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+/** L'intervallo del testo, in multipli di π. */
+interface Range {
+  readonly from: Rational;
+  readonly to: Rational;
+  readonly toIncluded: boolean;
+  readonly latex: string;
+}
+
+const TURN: Range = { from: R(0), to: R(2), toIncluded: false, latex: "[0; 2\\pi)" };
+const HALF: Range = { from: R(0), to: R(1), toIncluded: true, latex: "[0; \\pi]" };
+const CENTRED: Range = { from: R(-1), to: R(1), toIncluded: true, latex: "[-\\pi; \\pi]" };
+
+interface TolModel {
+  readonly ask: "sum" | "count";
+  readonly equation: Model;
+  readonly range: Range;
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const ask = rng.pick(["sum", "count"] as const);
+  for (;;) {
+    const { f, alpha } = pickAngle(rng);
+    const shifted = rng.bool(ask === "sum" ? 0.6 : 0.2);
+    const c = shifted ? rng.pick([R(1, 6), R(1, 4), R(1, 3), R(1, 2), R(-1, 6), R(-1, 4), R(-1, 3), R(-1, 2)]) : R(0);
+    const b = ask === "sum" ? rng.pick([1, 1, 2]) : rng.pick([2, 3, 4, 5, 6]);
+    const range = ask === "sum" ? rng.pick([TURN, TURN, HALF, CENTRED]) : shifted ? TURN : rng.pick([TURN, HALF, HALF]);
+    const model: TolModel = { ask, equation: { f, alpha, b, c, ...writing(rng, f, alpha), inTurn: false }, range };
+    const solutions = tolSolutions(model);
+    if (solutions.length < (ask === "sum" ? 2 : 3)) continue;
+    if (tolWrongAnswers(model).length >= TOL_WRONG) return model;
+  }
+}
+
+const inRange = ({ bases, period }: Families, range: Range): Angle[] =>
+  anglesBetween(bases.map((base) => ({ base, period })), range.from, range.to, range.toIncluded);
+
+const tolSolutions = (model: TolModel): Angle[] => inRange(correctFamilies(model.equation), model.range);
+
+/** Un numero con o senza π: due scritture dello stesso valore hanno la stessa chiave. */
+interface TolValue {
+  readonly expr: Expr;
+  readonly key: string;
+}
+const countValue = (angles: readonly Angle[]): TolValue => ({ expr: num(angles.length), key: `${angles.length}` });
+function sumValue(angles: readonly Angle[]): TolValue {
+  const sum = sumOfAngles(angles);
+  return { expr: radians(sum), key: sum.isZero() ? "0" : `${sum.toString()}π` };
+}
+
+function tolWrongAnswers(model: TolModel): ExpectedWrong<Expr>[] {
+  const { equation, range, ask } = model;
+  const { f, alpha, b, c } = equation;
+  const base = familiesOf(f, alpha);
+  const value = ask === "sum" ? sumValue : countValue;
+  const slip = (error: ErrorCode, families: Families | null, where: Range = range): ExpectedWrong<TolValue> | null => {
+    const angles = families === null ? [] : inRange(families, where);
+    // Una somma con il denominatore troppo grande non è un'opzione leggibile.
+    if (angles.length === 0 || (ask === "sum" && sumOfAngles(angles).d > 12n)) return null;
+    return { error, value: value(angles) };
+  };
+  const a = valueOf(equation);
+  const first = base.bases.length === 2 ? { bases: base.bases.slice(0, 1), period: base.period } : null;
+  const otherPeriod: Families | null = f === "tan" ? { bases: base.bases, period: R(2) } : base.bases.length === 2 ? { bases: base.bases, period: R(1) } : null;
+  const inX = (families: Families | null): Families | null => families && toX(families, b, c);
+  const solutions = tolSolutions(model);
+  if (ask === "sum" && sumOfAngles(solutions).d > 12n) return [];
+  const undivided = b === 1 ? null : slip("TRIG.PERIODICITA", toX(base, b, c, "period"));
+  const wholeTurn = range === HALF ? slip("LOG.ALTRA_DOMANDA", correctFamilies(equation), TURN) : null;
+  const other: TrigFunction = f === "sin" ? "cos" : "sin";
+  const swapped = f === "tan" ? undefined : RESULTS[other].find((r) => (exactTrig(other, r) as Surd).eq(a));
+  const positive = a.sign() < 0 ? RESULTS[f].find((r) => (exactTrig(f, r) as Surd).eq(a.neg())) : undefined;
+  const candidates =
+    ask === "count"
+      ? [undivided, slip("TRIG.SOLUZIONI_PERSE", inX(first)), wholeTurn, slip("TRIG.PERIODICITA", inX(otherPeriod)), slip("FUNZ.DILATAZIONE_ORIZZONTALE", toX(base, b, c, "stretch"))]
+      : [
+          slip("TRIG.SOLUZIONI_PERSE", inX(first)),
+          undivided,
+          c.isZero() ? null : slip("CALC.SEGNO_TRASPORTO", toX(base, b, c, "shift")),
+          swapped === undefined ? null : slip("TRIG.SENO_COSENO", toX(familiesOf(other, swapped), b, c)),
+          positive === undefined ? null : slip("TRIG.SEGNO_QUADRANTE", toX(familiesOf(f, positive), b, c)),
+          wholeTurn,
+          slip("TRIG.PERIODICITA", inX(otherPeriod)),
+          { error: "LOG.ALTRA_DOMANDA" as const, value: countValue(solutions) },
+        ];
+  return distinctWrong(value(solutions), candidates, (p, q) => p.key === q.key)
+    .slice(0, TOL_WRONG)
+    .map((wrong) => ({ error: wrong.error, value: wrong.value.expr }));
+}
+
+function tolSteps(model: TolModel): SolutionStep[] {
+  const { equation, range, ask } = model;
+  const steps = stepsOf(equation);
+  const solutions = tolSolutions(model);
+  const families = correctFamilies(equation);
+  if (ask === "count" && range === TURN) {
+    const perFamily = R(2).div(families.period).toInteger();
+    const n = families.bases.length;
+    steps.push(step(`**Quante in un giro.** Le soluzioni di una famiglia distano $${toLatex(radians(families.period))}$ l'una dall'altra: in $${range.latex}$, che è lungo $2\\pi$ e ha un estremo solo, ce ne stanno $${perFamily}$.${n === 2 ? " Le famiglie sono due, senza soluzioni in comune." : ""}`, n === 2 ? `2 \\cdot ${perFamily} = ${solutions.length}` : undefined));
+    return steps;
+  }
+  steps.push(step(`**Nell'intervallo.** Dai valori di $k$ tieni solo le soluzioni in $${range.latex}$: ${solutions.map((angle) => `$${toLatex(radians(angle))}$`).join(", ")}.${ask === "count" ? ` Sono $${solutions.length}$.` : ""}`));
+  if (ask === "sum") {
+    const terms = solutions.map((angle, i) => (i === 0 ? toLatex(radians(angle)) : `${angle.sign() < 0 ? "-" : "+"} ${toLatex(radians(angle.abs()))}`)).join(" ");
+    steps.push(step("**La somma.**", `${terms} = ${toLatex(sumValue(solutions).expr)}`));
+  }
+  return steps;
+}
+
+function tolDraft(model: TolModel): ExerciseDraft {
+  const { equation, range, ask } = model;
+  const solutions = tolSolutions(model);
+  return {
+    prompt: ask === "sum" ? `La somma delle soluzioni di $${equationLatex(equation)}$ in $${range.latex}$ è:` : `Quante soluzioni ha l'equazione $${equationLatex(equation)}$ nell'intervallo $${range.latex}$?`,
+    answer: { kind: "number", correct: (ask === "sum" ? sumValue(solutions) : countValue(solutions)).expr, wrong: tolWrongAnswers(model), mode: exact },
+    steps: tolSteps(model),
+    hints:
+      ask === "sum"
+        ? ["Isola la funzione: quanti punti della circonferenza hanno quel valore?", "Prima tutte le soluzioni con il loro periodo, poi solo quelle che cadono nell'intervallo del testo. Alla fine sommale."]
+        : ["Quanto distano tra loro due soluzioni della stessa famiglia, dopo aver ricavato $x$?", `Se $x$ percorre l'intervallo, quanti giri fa l'argomento $${argumentLatex(equation.b, equation.c)}$? In ogni giro conta le soluzioni.`],
+  };
+}
+
+/** Il ricalcolo: le radici dell'equazione del testo cercate su una griglia fitta, estremi compresi se lo sono. */
+function tolVerify(model: TolModel, exercise: Exercise): boolean {
+  if (exercise.answer.kind !== "number") return false;
+  const { equation, range } = model;
+  const a = valueOf(equation).toNumber();
+  const from = range.from.toNumber() * Math.PI;
+  const length = (range.to.toNumber() - range.from.toNumber()) * Math.PI;
+  const steps = 24_000;
+  const h = length / steps;
+  const g = (i: number): number => Math.abs(lhs(equation, from + (i - 0.3) * h) - a);
+  const roots: number[] = [];
+  for (let i = 0; i < steps + (range.toIncluded ? 1 : 0); i++) if (g(i) < 1e-2 && g(i) <= g(i - 1) && g(i) < g(i + 1)) roots.push(from + i * h);
+  const answer = evaluate(exercise.answer.correct);
+  return model.ask === "count" ? roots.length === answer : Math.abs(roots.reduce((sum, x) => sum + x, 0) - answer) < 1e-2;
+}
+
 function verify(exercise: Exercise): boolean {
+  if (exercise.level === 4) return tolVerify(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
   if (exercise.answer.kind !== "set") return false;
   const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
   const set = exercise.answer.correct;
@@ -306,10 +453,10 @@ export default defineGenerator({
   skill: "V1.M10.A09",
   lesson: "V1.M10.L09",
   title: "Equazioni goniometriche elementari",
-  levels: [1, 2, 3],
-  errors: ["TRIG.SOLUZIONI_PERSE", "TRIG.PERIODICITA", "TRIG.SENO_COSENO", "TRIG.SEGNO_QUADRANTE", "CALC.SEGNO_TRASPORTO", "FUNZ.DILATAZIONE_ORIZZONTALE"],
+  levels: [1, 2, 3, 4],
+  errors: ["TRIG.SOLUZIONI_PERSE", "TRIG.PERIODICITA", "TRIG.SENO_COSENO", "TRIG.SEGNO_QUADRANTE", "CALC.SEGNO_TRASPORTO", "FUNZ.DILATAZIONE_ORIZZONTALE", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: 60, maxDenominator: 48 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify,
 });
 

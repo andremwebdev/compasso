@@ -643,6 +643,8 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A09.g1", 2, 2, "Risolvi l'equazione $2\\sin\\left(3x\\right) + \\sqrt{3} = 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A09.g1", 3, 1, "Risolvi l'equazione $4\\cos\\left(2x - \\frac{\\pi}{6}\\right) = 2$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A09.g1", 3, 2, "Risolvi $2\\sin\\left(2x\\right) - 1 = 0$ nell'intervallo $[0; 2\\pi)$."],
+  ["V1.M10.A09.g1", 4, 1, "La somma delle soluzioni di $3\\cos\\left(x + \\frac{\\pi}{3}\\right) = -\\frac{3\\sqrt{3}}{2}$ in $[-\\pi; \\pi]$ è:"],
+  ["V1.M10.A09.g1", 4, 2, "Quante soluzioni ha l'equazione $2\\cos\\left(4x + \\frac{\\pi}{6}\\right) - \\sqrt{3} = 0$ nell'intervallo $[0; 2\\pi)$?"],
   ["V1.M10.A10.g1", 1, 1, "Risolvi l'equazione $2\\sin^{2} x - 5\\sin x + 2 = 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A10.g1", 1, 2, "Risolvi l'equazione $2\\cos^{2} x - 3\\cos x + 1 = 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A10.g1", 2, 1, "Risolvi l'equazione $\\sin x - \\sqrt{3}\\cos x = 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],

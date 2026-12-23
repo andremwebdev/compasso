@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m10/a09-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { periodicText } from "../../scrivi";
 
 describe("V1.M10.A09.g1 — equazioni goniometriche elementari", () => {
@@ -14,7 +15,7 @@ describe("V1.M10.A09.g1 — equazioni goniometriche elementari", () => {
     expect(report.warnings, formatReport(report)).toEqual([]);
   }, 300_000);
 
-  it("la risposta scritta è accettata, le sbagliate previste sono riconosciute (almeno due, tre dal livello 2)", () => {
+  it("la risposta scritta è accettata, le sbagliate previste sono riconosciute (almeno due, tre dal livello 2, quattro al 4)", () => {
     const errors = new Set<string>();
     for (const level of [1, 2, 3] as const) {
       for (let seed = 0; seed < 300; seed++) {
@@ -30,8 +31,15 @@ describe("V1.M10.A09.g1 — equazioni goniometriche elementari", () => {
         }
       }
     }
+    // Livello 4 «TOL»: cinque opzioni diverse per ogni seme, ognuna riconosciuta con il suo errore.
+    for (const error of expectTolLevel(generator, 300)) errors.add(error);
     expect([...errors].sort()).toEqual([...generator.errors].sort());
   }, 60_000);
 
-  // CASI
+  it("livello 4: quante soluzioni in mezzo giro, estremi compresi", () => {
+    // tan 4x = 0 in [0; π]: 0, π/4, π/2, 3π/4 e π.
+    const { prompt, options } = tolOptions(generator, 0);
+    expect(prompt).toBe("Quante soluzioni ha l'equazione $4\\tan\\left(4x\\right) = 0$ nell'intervallo $[0; \\pi]$?");
+    expect(options).toEqual({ 5: "giusta", 2: "TRIG.PERIODICITA", 8: "LOG.ALTRA_DOMANDA", 3: "TRIG.PERIODICITA", 1: "FUNZ.DILATAZIONE_ORIZZONTALE" });
+  });
 });
