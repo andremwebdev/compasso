@@ -42,6 +42,7 @@ import { evaluate, num, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
+import { chain } from "../../comuni/analytic";
 import { step } from "../../comuni/equations";
 import { degLatex } from "../../comuni/geometry";
 import { radians, smallNumbers, surdExpr, surdLatex } from "../../comuni/trig";
@@ -465,8 +466,8 @@ function tolSteps(model: TolModel): SolutionStep[] {
       const x = tolSurd(model);
       return [
         step(`**Parti e tutto.** Se il cerchio più piccolo vale $1$ parte, la corona ne vale $${n}$: il cerchio grande ne vale $${n + 1}$. Quindi il cerchio più piccolo è $\\dfrac{1}{${n + 1}}$ di quello grande, non $\\dfrac{1}{${n}}$.`),
-        step("**Con le aree.** Chiama $x$ il raggio cercato:", `\\pi x^2 = \\frac{1}{${n + 1}} \\cdot \\pi \\cdot ${big}^2 \\quad\\Longrightarrow\\quad x^2 = \\frac{${big * big}}{${n + 1}}${big * big % (n + 1) === 0 ? ` = ${(big * big) / (n + 1)}` : ""}`),
-        step(`**Il raggio.** Si divide per $${n + 1}$ l'area, non il raggio: il raggio si divide per la radice.`, `x = \\frac{${big}}{${surdLatex(Surd.sqrt(n + 1))}} = ${surdLatex(x)}`),
+        step("**Con le aree.** Chiama $x$ il raggio cercato:", `\\pi x^2 = \\frac{1}{${n + 1}} \\cdot \\pi \\cdot ${big}^2 \\quad\\Longrightarrow\\quad x^2 = \\frac{${big * big}}{${n + 1}}`),
+        step(`**Il raggio.** Si divide per $${n + 1}$ l'area, non il raggio: il raggio si divide per la radice.`, `x = ${chain(`\\frac{${big}}{${surdLatex(Surd.sqrt(n + 1))}}`, surdLatex(x))}`),
       ];
     }
     case "equivalent": {

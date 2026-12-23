@@ -658,7 +658,7 @@ function locusSteps(locus: LocusModel): SolutionStep[] {
       const { a, b } = locus;
       const [u, v] = [shift("x", a), shift("y", b)];
       return [
-        step("**Due casi.** Due quadrati sono uguali quando le basi sono uguali **oppure** opposte:", `${v} = ${u} \\qquad\\text{oppure}\\qquad ${v} = -\\left(${u}\\right)`),
+        step("**Due casi.** Due quadrati sono uguali quando le basi sono uguali **oppure** opposte:", `${v} = ${u} \\qquad ${v} = -\\left(${u}\\right)`),
         step("**Le due rette.** Nella seconda il meno cambia tutti i segni della parentesi:", `${explicitLatex(1, b - a)} \\qquad ${explicitLatex(-1, a + b)}`),
         step(`**Controllo.** Le due rette si incontrano in $${pointLatex([a, b])}$, dove i due quadrati valgono zero: ma non è l'unico punto, vanno bene tutti quelli delle due rette.`),
       ];

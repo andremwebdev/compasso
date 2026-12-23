@@ -368,8 +368,8 @@ function tolSteps(model: TolModel): SolutionStep[] {
       const [minus, plus] = axisValues(model, axisReach(model)) as [Rational, Rational];
       return [
         step(`**Il punto.** Un punto dell'asse $${axis}$ ha l'altra coordinata uguale a $0$: è $${axis === "x" ? "(t;\\ 0)" : "(0;\\ t)"}$.`),
-        step(`**La distanza.** Con $\\sqrt{a^2 + b^2} = \\sqrt{${norm2(a, b)}} = ${n}$ ([[V1.M12.T04]]):`, `\\frac{|${inside}|}{${n}} = ${d} \\quad\\Longrightarrow\\quad |${inside}| = ${d * n}`),
-        step("**Due casi.** Il valore assoluto ne dà due, uno per ogni parte della retta:", `${inside} = ${d * n} \\qquad ${inside} = -${d * n}`),
+        step(`**La distanza.** Con $\\sqrt{a^2 + b^2} = \\sqrt{${norm2(a, b)}} = ${n}$ ([[V1.M12.T04]]):`, `\\frac{|${inside}|}{${n}} = ${d}`),
+        step(`**Due casi.** $|${inside}| = ${d * n}$: il valore assoluto ne dà due, uno per ogni parte della retta.`, `${inside} = ${d * n} \\qquad ${inside} = -${d * n}`),
         step("**I valori.**", `${axis} = ${nl(plus)} \\qquad ${axis} = ${nl(minus)}`),
       ];
     }
@@ -383,7 +383,7 @@ function tolSteps(model: TolModel): SolutionStep[] {
       return [
         step(`**Stessi coefficienti.** Le due equazioni si confrontano solo se $x$ e $y$ hanno gli stessi coefficienti: la seconda si divide per $${t}$ (tutta, anche il termine noto).`, implicitLatex(a, b, c2)),
         step(`**Un punto della prima.** Se $P(x_0;\\ y_0)$ sta sulla prima retta, $${headLatex(a, b).replace("x", "x_0").replace("y", "y_0")} = ${-c1}$. Nella formula della distanza dalla seconda ([[V1.M12.T04]]) restano i termini noti:`, chain(`d = \\frac{|${-c1} ${signedTail(c2)}|}{\\sqrt{${sq}}}`, `\\frac{${D}}{${n}}`, sl(distance))),
-        ...(ask === "square" ? [step("**Il quadrato.** I due lati opposti sono paralleli, quindi la loro distanza è il lato: l'area è il suo quadrato, e la radice se ne va.", chain(`d^2 = \\frac{${D * D}}{${sq}}`, sl(right)))] : []),
+        ...(ask === "square" ? [step("**Il quadrato.** I due lati opposti sono paralleli, quindi la loro distanza è il lato: l'area è il suo quadrato, e la radice se ne va.", `d^2 = ${chain(`\\frac{${D * D}}{${sq}}`, sl(right))}`)] : []),
       ];
     }
   }

@@ -452,7 +452,8 @@ function tolSteps(model: TolModel): SolutionStep[] {
         perpendicular
           ? step(`**Perpendicolari.** L'altra deve avere l'antireciproco ([[V1.M12.T03]]), rovesciato **e** cambiato di segno: $${nl(target)}$.`)
           : step(`**Parallele.** L'altra deve avere lo stesso coefficiente angolare, $${nl(target)}$.`),
-        step("**La retta con il parametro.** Anche qui $m = -\\dfrac{a}{b}$:", `${slope} = ${nl(target)} \\quad\\Longrightarrow\\quad ${top} = ${nl(value)} \\quad\\Longrightarrow\\quad k = ${nl(k)}`),
+        step("**La retta con il parametro.** Anche qui $m = -\\dfrac{a}{b}$:", `${slope} = ${nl(target)} \\quad\\Longrightarrow\\quad ${top} = ${nl(value)}`),
+        step("**Il valore di $k$.**", `k = ${nl(k)}`),
       ];
     }
     case "both": {
@@ -472,7 +473,8 @@ function tolSteps(model: TolModel): SolutionStep[] {
       return [
         step("**Il caso a parte.** Per $k = 0$ i due coefficienti della prima equazione si annullano tutti e due, e resta un'uguaglianza falsa: **non è una retta**. Quindi $k = 0$ si scarta.", `${e} = 0`),
         step(`**La prima retta.** Con $k \\ne 0$ si raccoglie $k$ e si semplifica (per $k = ${-c}$ la retta è verticale, e la seconda non è orizzontale: no):`, `m = -\\frac{k}{k\\left(${sum}\\right)} = -\\frac{1}{${sum}}`),
-        step(`**Perpendicolari.** La seconda ha $m' = ${nl(-d)}$, e il prodotto deve essere $-1$ ([[V1.M12.T03]]):`, `\\frac{${d}}{${sum}} = -1 \\quad\\Longrightarrow\\quad ${d} = -\\left(${sum}\\right) \\quad\\Longrightarrow\\quad k = ${k}`),
+        step(`**Perpendicolari.** La seconda ha $m' = ${nl(-d)}$, e il prodotto deve essere $-1$ ([[V1.M12.T03]]):`, `\\frac{${d}}{${sum}} = -1`),
+        step("**L'equazione.** Attento alle parentesi:", `${d} = -\\left(${sum}\\right) \\quad\\Longrightarrow\\quad k = ${k}`),
       ];
     }
     case "center": {
