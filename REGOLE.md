@@ -46,7 +46,16 @@ La specifica completa è in `docs/SPECIFICA.md`: è la fonte di verità su cosa 
 | `npm run build` | produce `dist/telefono/` (PWA a più file) e `dist/pc/compasso.html` (file unico) |
 | `npm test` | esegue tutti i test (Vitest); il test di build ricostruisce le due versioni, apre la PC in jsdom e la telefono in Chrome senza finestra (schermo di iPhone XR, anche offline) |
 | `npm run icone` | rigenera le icone PNG in `public/icons/` |
+| `npm run esporta -- V1.M06.A04 --livelli 3,4 --semi 1000-1002` | scrive gli esercizi come li vede Andrea: testo, opzioni, giusta, sbagliate con il loro errore, passaggi, indizi (vedi sotto) |
 | `python3 scripts/verifica-esempi-errori.py` | verifica con sympy la matematica degli esempi del catalogo errori (serve `pip install sympy`; non fa parte del controllo su GitHub) |
+
+**Esportare gli esercizi** (`scripts/esporta-esercizi.mjs`, logica in `test/strumenti/esporta.ts`). Serve a leggerli e a controllarli senza aprire il codice.
+
+- Codici: un generatore, un'abilità (`V1.M06.A04`), un modulo (`V1.M06`), più moduli (`V1.M01-M05`), anche più di uno.
+- `--livelli 3,4` e `--semi 1000-1002` (o `1000,1010`); oppure `--quanti 1,2,3,3,3 --dal 1001`: quanti esercizi ai livelli 1, 2, 3, 4 e 5, dal seme 1001.
+- **`--cieco`** lascia solo il testo e le opzioni mescolate, con **le stesse lettere** della versione completa: si risolve, si scrivono le risposte, poi si rilancia lo stesso comando senza `--cieco` e si confronta.
+- `--simulazione 7` (o `7,8,9`): i 25 quesiti della prova con quel seme, numerati; i codici compaiono solo senza `--cieco`.
+- `--opzioni` mostra le opzioni anche ai livelli 1-3 (come nelle domande lampo); `--json` per uno script; `--file percorso` per non riempire lo schermo.
 
 ## Convenzioni del codice
 

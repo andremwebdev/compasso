@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.sw.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "icone": "node scripts/crea-icone.mjs"
+    "icone": "node scripts/crea-icone.mjs",
+    "esporta": "node scripts/esporta-esercizi.mjs"
   },
   "dependencies": {
     "@preact/signals": "^2.11.4",
