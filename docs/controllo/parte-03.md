@@ -1,23 +1,37 @@
 # Controllo generale, parte 3 — Matematica alla cieca, V1.M06-M10
 
-Stato: in corso, fatto fino a V1.M10 (manca la rilettura finale)
+Stato: finita
+
+**In breve.** 26 difetti: **A 3, B 18, C 5**. Le risposte dell'app sono giuste: nessuna sbagliata in 763 esercizi risolti a mano e in 18.000 ricalcolati dal testo. I difetti sono altrove: risposte giuste scritte in un modo che l'app conta come errore, spiegazioni che parlano di un altro esercizio, errori tipici non riconosciuti, indizi e passaggi che portano fuori strada. I peggiori: D03-06, D03-18, D03-15, D03-21, D03-19.
 
 Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un caso: `npm run esporta -- V1.M06.A01 --livelli 3 --semi 2001`.
 
 ## Come è stato controllato
 
-1. Esportazione **alla cieca** (`--cieco --quanti 1,2,3,3,3 --dal 2001`), soluzione a mano dal solo testo, risposte scritte in un file **prima** di vedere quelle dell'app, poi confronto con la valutazione vera dell'app.
+1. Tutti i 42 generatori, tutti i livelli. Esportazione **alla cieca** (`--cieco --quanti 1,2,3,3,3 --dal 2001`), soluzione a mano dal solo testo, risposte scritte in un file **prima** di vedere quelle dell'app, poi confronto con la valutazione vera dell'app. Un secondo giro, sempre alla cieca, sui semi 5000-5119 per le forme di domanda non ancora viste.
 2. Lettura di soluzione, indizi e risposte sbagliate degli stessi esercizi: ogni sbagliata è stata rifatta commettendo l'errore dichiarato.
-3. Seconda strada, su molti più semi (5000 in su): un lettore di formule scritto apposta, senza codice del repository, legge solo il testo mostrato, rifà il conto con 60 cifre e controlla la risposta giusta, le sbagliate e i passaggi.
-4. Risposte scritte in altri modi giusti e quasi giusti, provate con la valutazione vera dell'app.
+3. Seconda strada, su molti più semi (5000 in su): un lettore di formule scritto apposta, senza codice del repository, legge solo il testo mostrato, rifà il conto (60 cifre; 16 dove prova griglie di punti) e controlla che la risposta sia giusta, che nessuna sbagliata lo sia, e le formule dei passaggi. Per prova gli ho dato 680 risposte sbagliate di V1.M10: le ha scoperte tutte.
+4. Risposte scritte in altri modi, provate con la valutazione vera dell'app: circa 330 scelte a mano (giuste, quasi giuste, con gli errori tipici), più 17.798 riscritture **giuste** fatte da un programma (frazioni non ridotte, pezzi in altro ordine, intervalli o disuguaglianze, k spostato) e 12.596 **quasi giuste** (un estremo incluso al contrario, un pezzo in meno, un segno, un centesimo in più, il periodo raddoppiato). Nessuna quasi giusta è accettata. Le giuste rifiutate lo sono solo dove il testo chiede una forma precisa. I casi veri trovati a mano sono D03-05, D03-06, D03-07 e D03-18.
 
-| Modulo | Alla cieca a mano | Concordi | Seconda strada | Risposte giuste sbagliate |
+| Modulo | Alla cieca a mano | Concordi | Seconda strada | Risposte dell'app sbagliate |
 | --- | --- | --- | --- | --- |
 | V1.M06 | 54 | 54 | 3000 esercizi (120 semi per livello), 3810 disequazioni e 5848 affermazioni dei passaggi, nessuna falsa | 0 |
-| V1.M07 | 84 | 84 | 2520 esercizi (120 semi per livello): sistemi rifatti da capo, ogni frase delle opzioni provata su tutti i valori di k | 0 |
-| V1.M08 | 188 | 188 | 3720 esercizi (120 semi per livello), più 800 di A06 livello 4 letti per forma | 0 |
-| V1.M09 | 57 | 57 | 3120 esercizi (120 semi per livello): soluzioni, domini e intervalli rifatti dal testo, con basi tra 0 e 1 | 0 |
+| V1.M07 | 84 | 84 | 2520 esercizi (120 semi per livello): sistemi rifatti da capo, ogni frase delle opzioni provata su tutti i valori di k; 17.831 formule dei passaggi | 0 |
+| V1.M08 | 188 | 188 | 3720 esercizi (120 semi per livello), più 800 di A06 livello 4 letti per forma; 2.996 formule dei passaggi | 0 |
+| V1.M09 | 57 | 57 | 3120 esercizi (120 semi per livello): soluzioni, domini e intervalli rifatti dal testo, con basi tra 0 e 1; 7.550 formule dei passaggi | 0 |
 | V1.M10 | 380 | 380 | 5640 esercizi (120 semi per livello): soluzioni periodiche contate su quattro giri, estremi compresi; più 14.198 formule dei passaggi, 3.679 famiglie ed equazioni elementari, 360 elenchi di bordi e 180 controesempi | 0 |
+
+## Che cosa non è stato controllato
+
+- **I testi di tutti gli esercizi.** A occhio ho letto soluzioni, indizi e sbagliate dei campioni e, in V1.M10, un esempio per ogni frase diversa. Negli altri semi le formule sono ricalcolate, le parole no.
+- **Tutte le risposte sbagliate previste.** L'errore dichiarato è stato rifatto a mano nei campioni (in V1.M09 e M10 almeno un caso per ogni errore, generatore e livello), non in ogni seme.
+- **Gli errori tipici che l'app non prevede.** Cercati uno per uno solo in V1.M10; negli altri moduli ho annotato quelli incontrati (D03-01, D03-20).
+- **Lo schermo.** Le risposte sono state date alla funzione che le valuta, non digitate nell'app: tastiera, formule sul telefono e grafici non sono provati.
+- **Le lezioni** di V1.M06-M10 (chat 6): lette solo dove serviva un confronto con un esercizio.
+- **Posto della giusta, forme rare, somiglianza con il TOL**: sono delle chat 1 e 10. D03-25 e l'ultima parte di D03-26 li ho trovati di passaggio.
+- **Semi sopra il 5119**, salvo le conte citate nei difetti.
+
+Sospetti non risolti: nessuno.
 
 ## Difetti di gravità A
 
@@ -117,6 +131,7 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 - **Che cosa si vede**: in un'equazione con t = 2ˣ chi risponde con i valori di t legge: «Con la sostituzione **t = x²** (o t = xⁿ) si trovano i valori di t: poi si torna alla x risolvendo **x² = t**», con l'esempio x⁴ − 5x² + 4 = 0.
 - **Perché è sbagliato**: qui si torna alla x risolvendo 2ˣ = t (o ln x = t). Chi segue la spiegazione risolve x² = t e trova altri numeri sbagliati. È lo stesso difetto di D02-15: un solo testo per codice, scritto per il primo caso.
 - **Anche in V1.M10.A10**, dove t = sin x (livello 1: 60%, livello 4: 66%).
+- **Più leggero**: chi scambia x e y nella soluzione di un sistema (V1.M07.A01, A05, A06 in tutti i livelli, A03 livello 1) legge del prodotto cartesiano A × B, con l'esempio A = {1; 2}, B = {5}.
 - **Nella stessa famiglia**: V1.M09.A03, base e argomento scambiati (log₂ 8 = 1/3): l'app spiega «Da ax = b si dividono i due membri per a». Nel 63% del livello 1 e nell'89% del 3 la soluzione finisce con c = 3 o −c = −3, e non c'è niente da dividere.
 - **Stato**: aperto.
 
@@ -150,7 +165,8 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 - **sin(α/2) preso come metà di sin α** (A07 livello 3, 33%). Seme 5000: cos α = 1/9. La voce «sin(a + b) = sin a + sin b» scatta con 1/18, che è metà del **coseno**, un numero che nessuno scrive; con metà del seno, 2√5/9, «non classificato».
 - **Lunghezze e aree negative** (A13). Le sbagliate previste per «calcola l'area» sono sempre due numeri negativi (68 su 68; seme 5001: −6√3 e −6, area giusta 6); una lunghezza negativa c'è nel 60% del livello 2 e nel 54% dei lati del livello 1. Chi usa il coseno e scrive 6√3 non è riconosciuto.
 - **arccos fuori da [0; π]** (A05 livelli 1 e 2). arccos(−√3/2) preso 7π/6 invece di 5π/6: non riconosciuto 96 volte su 100. È previsto solo −5π/6, lo stesso angolo scritto in modo meno naturale.
-- **Perché è sbagliato**: il diario degli errori serve proprio a questi casi; così resta vuoto o registra l'errore di un altro.
+- **1 preso per a¹** (V1.M09.A02 livello 1, 12%). 5^(x + 3) = 1 risolta con x + 3 = 1 (seme 5000): non classificato.
+- **Perché è sbagliato**: il diario degli errori serve proprio a questi casi; così resta vuoto o registra un altro errore.
 - **Stato**: aperto.
 
 ### D03-21 — «Seconda soluzione persa»: per il coseno la spiegazione è falsa (B)
@@ -221,6 +237,7 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 - «**Verso.** la base 2 è maggiore di 1…»: minuscola dopo il punto. A07 livello 3, 25% (seme 5001).
 - «lì **log**(x + 3) non esiste» in un'equazione con ln. A06 livello 4, 8% (seme 5003).
 - «2 = ln e² = ln e²». A07 livello 2, 3% (semi 2001, 5087).
+- «log» del testo diventa «log₁₀» nei passaggi. A06 livello 2, 42% (seme 5002).
 - **Stato**: aperto.
 
 ### D03-26 — Piccole cose in V1.M10 (C)
