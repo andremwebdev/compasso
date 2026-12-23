@@ -14,13 +14,28 @@
 // Livello 1: b = ±1 nelle due equazioni: le inclinazioni sono intere.
 // Livello 2: coefficienti qualunque (b ≠ 0): inclinazioni e punto possono essere frazioni.
 // Livello 3: una delle due rette è verticale (ax = c) o orizzontale (by = c).
+// Livello 4 «TOL», dalla posizione delle rette ai parametri (il contrario dei livelli 1-3):
+//   - `pair`: due parametri, h in un coefficiente e k in un termine noto; quando le rette coincidono, sono
+//     parallele e distinte, sono incidenti. La risposta è una condizione su h e una su k;
+//   - `explicit`: y = k²x + … e y = (sk + m)x + …: la stessa inclinazione per due valori di k, ma per uno dei due
+//     le rette possono coincidere;
+//   - `triple`: tre rette per uno stesso punto.
+// Solo al livello 4:
+// - CALC.REGOLA_SEGNI: il segno perso nella proporzione tra i coefficienti;
+// - ALG.PARAMETRO_COEFFICIENTE, ALG.SEGNI_FATTORI, ALG.RADICE_DEL_QUADRATO, ALG.DIVISIONE_PER_INCOGNITA: i valori di
+//   k trovati male o nessuno;
+// - LOG.NECESSARIA_SUFFICIENTE: per rette incidenti si chiede anche una condizione su k, che non serve;
+// - LOG.ALTRA_DOMANDA: la condizione per un'altra posizione delle rette.
 
-import { defineGenerator, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type RichText, type SolutionStep } from "../../../esercizi";
+import type { ErrorCode } from "../../../errori";
 import { simplify } from "../../../motore/algebra/simplify";
-import { add, num, relation, sym, toLatex, type Expr } from "../../../motore/expr";
+import { add, mul, num, pow, relation, sym, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { classify2, equationLatex, numLatex, paren, solveExact, term, type Outcome } from "../../comuni/linear-systems";
+import { hasValue, parameterSlips, valuesFor, valuesOption, type ParameterAsk, type SpecialValue } from "../../comuni/parameter-values";
+import { numberOption, tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
 import { distinctWrong } from "../../comuni/wrong";
 
 type Rng_ = GeneratorContext["rng"];
@@ -282,21 +297,413 @@ function draftOf(model: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+/** La posizione chiesta con due parametri. */
+type PairAsk = "same" | "parallel" | "incident";
+
+type TolModel =
+  /**
+   * Due rette con i primi membri proporzionali per h = `h` e tutte e tre le parti proporzionali anche per k = `known`.
+   * `rows` ha i valori veri; `hidden` dice quale coefficiente è h (riga e colonna) e in quale riga il termine noto è k.
+   */
+  | { readonly kind: "pair"; readonly ask: PairAsk; readonly rows: readonly [Row, Row]; readonly hidden: { readonly row: 0 | 1; readonly column: 0 | 1; readonly known: 0 | 1 }; readonly skip: boolean }
+  /** y = k²x + αk + β e y = (sk − p)x + γk + δ: k² = sk − p per i due valori speciali. */
+  | { readonly kind: "explicit"; readonly ask: ParameterAsk; readonly s: number; readonly p: number; readonly q1: readonly [number, number]; readonly q2: readonly [number, number]; readonly specials: readonly SpecialValue[] }
+  /** Tre rette per il punto comune delle prime due: k è un coefficiente della terza. */
+  | { readonly kind: "triple"; readonly rows: readonly [Row, Row]; readonly point: readonly [number, number]; readonly column: 0 | 1; readonly other: number; readonly right: number };
+
+type PairModel = Extract<TolModel, { kind: "pair" }>;
+type ExplicitModel = Extract<TolModel, { kind: "explicit" }>;
+type TripleModel = Extract<TolModel, { kind: "triple" }>;
+
+function drawPair(rng: Rng_, ask: PairAsk): PairModel | null {
+  const [p, q] = rng.pick([[2, 1], [-2, 1], [3, 1], [-3, 1], [3, 2], [-3, 2], [3, 2], [-3, 2], [2, 3], [-2, 3], [4, 3], [-1, 2], [1, 2], [-1, 1]] as const);
+  const first: Row = [rng.intExcept(-9, 9), rng.intExcept(-9, 9), rng.intExcept(-12, 12)];
+  if (first.some((value) => (value * p) % q !== 0)) return null;
+  const second = first.map((value) => (value * p) / q) as unknown as Row;
+  if (second.some((value) => Math.abs(value) > 18) || Math.abs(first[0]) === Math.abs(first[1])) return null;
+  return { kind: "pair", ask, rows: [first, second], hidden: { row: rng.pick([0, 1] as const), column: rng.pick([0, 1] as const), known: rng.pick([0, 1] as const) }, skip: rng.bool() };
+}
+
+function drawExplicit(rng: Rng_, ask: ParameterAsk): ExplicitModel | null {
+  const r1 = rng.int(-5, 4);
+  const r2 = rng.int(r1 + 1, 6);
+  // La differenza dei termini noti, λ(k − z), si annulla in uno dei due valori, oppure in un altro numero o mai.
+  const zero = rng.pick([r1, r2, r1, r2, null]);
+  const q2: [number, number] = [rng.pick([0, 0, 1, -1]), rng.intExcept(-6, 6)];
+  const lambda = rng.pick([1, 1, 2, -1, -2]);
+  const gap: [number, number] = zero === null ? [0, rng.intExcept(-6, 6)] : [lambda, -lambda * zero];
+  const q1: [number, number] = [q2[0] + gap[0], q2[1] + gap[1]];
+  if (Math.abs(q1[1]) > 12) return null;
+  const specials = [r1, r2].map((k): SpecialValue => ({ k, outcome: k === zero ? "indeterminate" : "impossible" }));
+  return { kind: "explicit", ask, s: r1 + r2, p: r1 * r2, q1, q2, specials };
+}
+
+function drawTriple(rng: Rng_): TripleModel | null {
+  const [x0, y0] = [rng.intExcept(-5, 5), rng.intExcept(-5, 5)];
+  const line = (): Row => {
+    const [a, b] = [rng.pick([1, 1, 2, 3, -1, -2]), rng.pick([1, -1, 2, -2, 3])];
+    return [a, b, a * x0 + b * y0];
+  };
+  const rows: [Row, Row] = [line(), line()];
+  const column = rng.pick([0, 1] as const);
+  const [other, right] = [rng.intExcept(-5, 5), rng.int(-9, 9)];
+  if (Math.abs(x0) === Math.abs(y0) || classify2(rows[0], rows[1]) !== "determined" || rows.some((row) => Math.abs(row[2]) > 15)) return null;
+  const model: TripleModel = { kind: "triple", rows, point: [x0, y0], column, other, right };
+  const value = tripleValue(model, [x0, y0]);
+  return value && value.d <= 5n && !value.isZero() && value.abs().toNumber() <= 12 ? model : null;
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["pair", "pair", "pair", "explicit", "explicit", "explicit", "triple", "triple"] as const);
+  const pairAsk = rng.pick(["same", "parallel", "parallel", "incident"] as const);
+  const ask = rng.pick(["impossible", "impossible", "indeterminate", "solvable"] as const);
+  for (;;) {
+    const model = kind === "pair" ? drawPair(rng, pairAsk) : kind === "explicit" ? drawExplicit(rng, ask) : drawTriple(rng);
+    if (model && tolAnswer(model).wrong.length >= TOL_WRONG) return model;
+  }
+}
+
+/** α·k + β in LaTeX. */
+const inK = (alpha: number, beta: number): string => toLatex(simplify(add(...[...(alpha === 0 ? [] : [term(alpha, sym("k"))]), ...(beta === 0 && alpha !== 0 ? [] : [num(beta)])])));
+
+// — Due parametri —
+
+/** Una condizione su h e una su k: h uguale o diverso da un valore; k uguale, diverso, o qualunque (null). */
+interface PairCondition {
+  readonly h: Rational;
+  readonly hEqual: boolean;
+  readonly k: Rational | null;
+  readonly kEqual: boolean;
+}
+
+function pairOption({ h, hEqual, k, kEqual }: PairCondition): TolOption {
+  const first = `$h ${hEqual ? "=" : "\\ne"} ${numLatex(h)}$`;
+  return {
+    text: k === null ? `${first}, per ogni valore di $k$` : `${first} e $k ${kEqual ? "=" : "\\ne"} ${numLatex(k)}$`,
+    key: `${hEqual} ${h.toString()} ${k === null ? "ogni" : `${kEqual} ${k.toString()}`}`,
+  };
+}
+
+interface PairNumbers {
+  readonly h: Rational;
+  readonly k: Rational;
+  /** Gli stessi due numeri con la proporzione rovesciata. */
+  readonly invertedH: Rational;
+  readonly invertedK: Rational;
+}
+
+/** I valori di h e k dalla proporzione tra le due righe, e quelli con la proporzione rovesciata. */
+function pairNumbers({ rows, hidden }: PairModel): PairNumbers {
+  const [rowH, rowOther] = [rows[hidden.row], rows[1 - hidden.row] as Row];
+  // Quanto vale la riga di h rispetto all'altra, letto sull'incognita senza parametro.
+  const ratio = R(rowH[1 - hidden.column] as number).div(rowOther[1 - hidden.column] as number);
+  const ratioK = hidden.known === hidden.row ? ratio : ratio.inv();
+  const knownOther = rows[1 - hidden.known]?.[2] as number;
+  return {
+    h: ratio.mul(rowOther[hidden.column]),
+    k: ratioK.mul(knownOther),
+    invertedH: R(rowOther[hidden.column]).div(ratio),
+    invertedK: R(knownOther).div(ratioK),
+  };
+}
+
+function pairAnswer(model: PairModel): { readonly correct: TolOption; readonly wrong: ExpectedWrong<RichText>[] } {
+  const { h, k, invertedH, invertedK } = pairNumbers(model);
+  const option = (hValue: Rational, hEqual: boolean, kValue: Rational | null, kEqual = true): TolOption => pairOption({ h: hValue, hEqual, k: kValue, kEqual });
+  const slip = (error: ErrorCode, value: TolOption): TolSlip => ({ ...value, error });
+  const other = slip("LOG.ALTRA_DOMANDA", option(h, false, null));
+  let correct: TolOption;
+  let slips: TolSlip[];
+  switch (model.ask) {
+    case "same":
+      correct = option(h, true, k);
+      slips = [
+        slip("ALG.SISTEMA_TERMINI_NOTI", option(h, true, null)),
+        model.skip ? null : slip("ALG.COEFFICIENTE_INVERTITO", option(h, true, invertedK)),
+        slip("CALC.REGOLA_SEGNI", option(h.neg(), true, k)),
+        slip("ALG.SISTEMA_TERMINI_NOTI", option(h, true, k, false)),
+        slip("ALG.COEFFICIENTE_INVERTITO", option(invertedH, true, invertedK)),
+        other,
+      ];
+      break;
+    case "parallel":
+      correct = option(h, true, k, false);
+      slips = [
+        slip("ALG.SISTEMA_TERMINI_NOTI", option(h, true, null)),
+        slip("ALG.SISTEMA_TERMINI_NOTI", option(h, true, k)),
+        model.skip ? null : slip("ALG.COEFFICIENTE_INVERTITO", option(invertedH, true, k, false)),
+        slip("CALC.REGOLA_SEGNI", option(h.neg(), true, k, false)),
+        slip("ALG.COEFFICIENTE_INVERTITO", option(h, true, invertedK, false)),
+        other,
+      ];
+      break;
+    case "incident":
+      correct = option(h, false, null);
+      slips = [
+        slip("LOG.NECESSARIA_SUFFICIENTE", option(h, false, k, false)),
+        model.skip ? null : slip("CALC.REGOLA_SEGNI", option(h.neg(), false, null)),
+        slip("ALG.COEFFICIENTE_INVERTITO", option(invertedH, false, null)),
+        slip("LOG.ALTRA_DOMANDA", option(h, true, k, false)),
+        slip("LOG.ALTRA_DOMANDA", option(h, true, null)),
+      ];
+      break;
+  }
+  return { correct, wrong: tolWrongs(correct, slips) };
+}
+
+/** Le due equazioni del testo, con h e k al loro posto. */
+function pairSystem({ rows, hidden }: PairModel): string {
+  const lines = rows.map((row, r) => {
+    const coefficient = (c: 0 | 1): Expr => (hidden.row === r && hidden.column === c ? mul(sym("h"), c === 0 ? X : Y) : term(row[c], c === 0 ? X : Y));
+    return toLatex(relation(add(coefficient(0), coefficient(1)), "=", hidden.known === r ? sym("k") : num(row[2])));
+  });
+  return `\\begin{cases} ${lines.join(" \\\\ ")} \\end{cases}`;
+}
+
+const PAIR_ASK: Readonly<Record<PairAsk, string>> = { same: "**coincidono**", parallel: "sono **parallele e distinte**", incident: "si incontrano in **un solo punto**" };
+
+function pairSteps(model: PairModel, correct: TolOption): SolutionStep[] {
+  const { rows, hidden } = model;
+  const { h, k } = pairNumbers(model);
+  const [rowH, rowOther] = [rows[hidden.row], rows[1 - hidden.row] as Row];
+  const other = 1 - hidden.column;
+  // Il prodotto in croce: h per il coefficiente dell'altra riga nell'altra colonna.
+  const factor = rowOther[other] as number;
+  const product = (rowOther[hidden.column] as number) * (rowH[other] as number);
+  const ratio = R(rowH[other] as number).div(factor);
+  const names = ["prima", "seconda"] as const;
+  const knownOther = rows[1 - hidden.known]?.[2] as number;
+  const ratioK = hidden.known === hidden.row ? ratio : ratio.inv();
+  const ends: Record<PairAsk, string> = {
+    same: "Coincidono se sono proporzionali anche i termini noti: servono **tutte e due** le condizioni.",
+    parallel: "Parallele e distinte vuol dire stessa inclinazione ma termini noti **non** proporzionali.",
+    incident: "Con inclinazioni diverse le rette si incontrano sempre, qualunque sia $k$: il termine noto sposta la retta, non la inclina.",
+  };
+  return [
+    {
+      text:
+        `**L'inclinazione.** Le rette hanno la stessa inclinazione quando $ab' - a'b = 0$, cioè quando i prodotti in croce sono uguali:\n\n` +
+        `$$${toLatex(term(factor, sym("h")))} = ${paren(rowOther[hidden.column] as number)} \\cdot ${paren(rowH[other] as number)} = ${product}$$\n\n${factor === 1 ? "" : `Quindi $h = ${numLatex(h)}$. `}Per ogni altro $h$ sono incidenti.`,
+    },
+    {
+      text:
+        `**I termini noti.** Per $h = ${numLatex(h)}$ il primo membro della ${names[hidden.known]} equazione è quello della ${names[1 - hidden.known]} moltiplicato per $${numLatex(ratioK)}$. ` +
+        `Le rette sono la stessa retta se lo è anche il termine noto:\n\n$$k = ${numLatex(ratioK)} \\cdot ${paren(knownOther)} = ${numLatex(k)}$$\n\nPer ogni altro $k$ sono parallele e distinte.`,
+    },
+    { text: `${ends[model.ask]} La risposta è: ${correct.text}.` },
+  ];
+}
+
+// — Le rette in forma esplicita —
+
+const EXPLICIT_ASK: Readonly<Record<ParameterAsk, string>> = {
+  impossible: "sono **parallele e distinte**",
+  indeterminate: "**coincidono**",
+  solvable: "hanno **almeno un punto in comune**",
+};
+
+function explicitAnswer({ ask, s, specials }: ExplicitModel): { readonly correct: TolOption; readonly wrong: ExpectedWrong<RichText>[] } {
+  const [low, high] = specials as [SpecialValue, SpecialValue];
+  const zeroSlip: Parameters<typeof parameterSlips>[2][number] =
+    s === 0
+      ? { error: "ALG.RADICE_DEL_QUADRATO", specials: [high] }
+      : low.k === 0 || high.k === 0
+        ? { error: "ALG.DIVISIONE_PER_INCOGNITA", specials: specials.filter((special) => special.k !== 0) }
+        : { error: "ALG.SEGNI_FATTORI", specials: specials.map((special) => ({ ...special, k: 0 - special.k })) };
+  const correct = valuesOption(valuesFor(ask, specials));
+  return { correct, wrong: tolWrongs(correct, parameterSlips(ask, specials, [zeroSlip])) };
+}
+
+/** y = (coefficiente)x + (termine noto), con i coefficienti in k. */
+function explicitRow(slope: Expr, [alpha, beta]: readonly [number, number]): string {
+  const known = [...(alpha === 0 ? [] : [term(alpha, sym("k"))]), ...(beta === 0 ? [] : [num(beta)])];
+  const first = slope.kind === "num" ? term(slope.value, X) : mul(slope, X);
+  return toLatex(relation(Y, "=", slope.kind === "num" && slope.value.isZero() ? (known.length === 0 ? num(0) : add(...known)) : add(first, ...known)));
+}
+
+const secondSlope = ({ s, p }: ExplicitModel): Expr => (s === 0 ? num(-p) : p === 0 ? term(s, sym("k")) : add(term(s, sym("k")), num(-p)));
+const explicitSystem = (model: ExplicitModel): string =>
+  `\\begin{cases} ${explicitRow(pow(sym("k"), 2), model.q1)} \\\\ ${explicitRow(secondSlope(model), model.q2)} \\end{cases}`;
+
+function explicitSteps(model: ExplicitModel, correct: TolOption): SolutionStep[] {
+  const { s, p, q1, q2, specials } = model;
+  const [r1, r2] = specials.map((special) => special.k) as [number, number];
+  const at = ([alpha, beta]: readonly [number, number], k: number): number => alpha * k + beta;
+  const factors = (r: number): string => (r === 0 ? "k" : `\\left(${inK(1, -r)}\\right)`);
+  const solved = s === 0
+    ? `k^2 = ${-p}$$\n\ncioè per $k = ${r1}$ **e** per $k = ${r2}$`
+    : `k^2 ${s < 0 ? "+" : "-"} ${Math.abs(s) === 1 ? "" : Math.abs(s)}k${p === 0 ? "" : ` ${p < 0 ? "-" : "+"} ${Math.abs(p)}`} = ${(r2 === 0 ? [r2, r1] : [r1, r2]).map(factors).join("")} = 0$$\n\nQuesto succede per $k = ${r1}$ **e** per $k = ${r2}$`;
+  return [
+    { text: `**La stessa inclinazione.** I numeri davanti alla $x$ sono uguali quando${s === 0 ? "" : ` $k^2 = ${toLatex(secondSlope(model))}$, cioè`}\n\n$$${solved}. Per ogni altro $k$ le rette sono incidenti.` },
+    {
+      text: `**I termini noti** dicono se le rette sono distinte.\n\n${specials
+        .map(({ k, outcome }) => {
+          const line = (q: readonly [number, number]): string => explicitLatex(R(k * k), R(at(q, k)));
+          return outcome === "indeterminate"
+            ? `- $k = ${k}$: tutte e due sono $${line(q1)}$. Le rette **coincidono**.`
+            : `- $k = ${k}$: $${line(q1)}$ e $${line(q2)}$. Le rette sono **parallele e distinte**.`;
+        })
+        .join("\n")}`,
+    },
+    { text: `${model.ask === "solvable" ? "Un punto in comune c'è sia con le rette incidenti sia con le rette coincidenti: si toglie solo dove sono parallele e distinte." : `Si chiede quando ${EXPLICIT_ASK[model.ask]}.`} La risposta è: ${correct.text}.` },
+  ];
+}
+
+// — Tre rette per un punto —
+
+/** Il valore di k per cui la terza retta passa per il punto dato (null se non dipende da k). */
+function tripleValue({ column, other, right }: TripleModel, point: readonly (number | Rational)[], sign: 1 | -1 = 1): Rational | null {
+  const coordinate = R(point[column] as number | Rational);
+  if (coordinate.isZero()) return null;
+  return R(right).sub(R(other).mul(point[1 - column] as number | Rational).mul(sign)).div(coordinate);
+}
+
+function tripleAnswer(model: TripleModel): { readonly correct: TolOption; readonly wrong: ExpectedWrong<RichText>[] } {
+  const { rows, point, column, other } = model;
+  const value = tripleValue(model, point) as Rational;
+  const option = (v: Rational): TolOption => ({ text: `$k = ${numLatex(v)}$`, key: v.toString() });
+  const slip = (error: ErrorCode, v: Rational | null | undefined): TolSlip => (v && v.d <= 12n && v.abs().toNumber() <= 40 ? { ...option(v), error } : null);
+  // Il punto trovato male: il termine in x portato a destra senza cambiare segno, in una delle due rette.
+  const flipped = (r: number): Rational | null => {
+    const solution = solveExact(rows.map((row, i) => (i === r ? [-row[0], row[1], row[2]] : [...row])));
+    return solution && tripleValue(model, solution);
+  };
+  // La terza retta parallela alla prima, invece che per il punto comune.
+  const [a, b] = rows[0];
+  const parallel = column === 0 ? R(a * other).div(b) : R(b * other).div(a);
+  const slips = [
+    slip("LOG.COPPIA_ORDINATA", tripleValue(model, [point[1], point[0]])),
+    slip("CALC.SEGNO_TRASPORTO", tripleValue(model, point, -1)),
+    slip("CALC.SEGNO_TRASPORTO", flipped(0)),
+    slip("ALG.COEFFICIENTE_INVERTITO", value.isZero() ? null : value.inv()),
+    slip("LOG.ALTRA_DOMANDA", parallel),
+  ];
+  return { correct: option(value), wrong: tolWrongs(option(value), slips) };
+}
+
+const thirdLine = ({ column, other, right }: TripleModel): string =>
+  toLatex(relation(column === 0 ? add(mul(sym("k"), X), term(other, Y)) : add(term(other, X), mul(sym("k"), Y)), "=", num(right)));
+const rowText = (row: Row): string => equationLatex([row[0], row[1]], row[2]);
+
+function tripleSteps(model: TripleModel): SolutionStep[] {
+  const { rows, point, column, other, right } = model;
+  const value = tripleValue(model, point) as Rational;
+  const fixed = other * (point[1 - column] as number);
+  const known = point[column] as number;
+  const pointText = `(${point[0]};\\ ${point[1]})`;
+  const check = rows.map((row) => `${row[0] === 1 ? "" : row[0] === -1 ? "-" : `${row[0]} \\cdot `}${paren(point[0])} ${row[1] < 0 ? "-" : "+"} ${Math.abs(row[1]) === 1 ? "" : `${Math.abs(row[1])} \\cdot `}${paren(point[1])} = ${row[2]}`);
+  return [
+    { text: `**Il punto comune alle prime due rette** è la soluzione del sistema delle loro equazioni:\n\n$$\\begin{cases} ${rows.map(rowText).join(" \\\\ ")} \\end{cases}$$\n\nSi risolve per sostituzione o per riduzione, e viene $${pointText}$. Controllo: $${check[0]}$ e $${check[1]}$.` },
+    {
+      text:
+        `**La terza retta passa per quel punto** se le sue coordinate rendono vera l'equazione $${thirdLine(model)}$. Con $x = ${point[0]}$ e $y = ${point[1]}$:\n\n` +
+        `$$${toLatex(relation(simplify(add(term(known, sym("k")), num(fixed))), "=", num(right)))}$$\n\nQuindi $${toLatex(term(known, sym("k")))} = ${right - fixed}$${known === 1 ? "" : ` e $k = ${numLatex(value)}$`}.`,
+    },
+    { text: `La risposta è $k = ${numLatex(value)}$.` },
+  ];
+}
+
+// — Testo —
+
+function tolAnswer(model: TolModel): { readonly correct: TolOption; readonly wrong: ExpectedWrong<RichText>[] } {
+  return model.kind === "pair" ? pairAnswer(model) : model.kind === "explicit" ? explicitAnswer(model) : tripleAnswer(model);
+}
+
+function tolDraft(model: TolModel): ExerciseDraft {
+  const { correct, wrong } = tolAnswer(model);
+  const answer: ExerciseDraft["answer"] = { kind: "choice", correct: correct.text, wrong };
+  switch (model.kind) {
+    case "pair":
+      return {
+        prompt: `Nel sistema\n\n$$${pairSystem(model)}$$\n\n$h$ e $k$ sono due numeri reali fissati. Le due rette rappresentate dalle equazioni ${PAIR_ASK[model.ask]} se e solo se:`,
+        answer,
+        steps: pairSteps(model, correct),
+        hints: [
+          "L'inclinazione delle rette dipende solo dai coefficienti di $x$ e $y$. Per quale $h$ è la stessa?",
+          "Con la stessa inclinazione, le equazioni hanno i primi membri proporzionali: guarda se sono nella stessa proporzione anche i termini noti.",
+        ],
+      };
+    case "explicit":
+      return {
+        prompt: `Le due equazioni del sistema\n\n$$${explicitSystem(model)}$$\n\nsono due rette per ogni valore di $k$. Per quali valori reali di $k$ ${EXPLICIT_ASK[model.ask]}?`,
+        answer,
+        steps: explicitSteps(model, correct),
+        hints: [
+          "Le equazioni hanno già la forma $y = mx + q$: quando i due numeri davanti alla $x$ sono uguali?",
+          "Trova **tutti** i valori di $k$ che danno la stessa inclinazione, poi mettili nelle equazioni uno alla volta e confronta i termini noti.",
+        ],
+      };
+    case "triple":
+      return {
+        prompt: `Le rette $${rowText(model.rows[0])}$, $${rowText(model.rows[1])}$ e $${thirdLine(model)}$ passano per uno stesso punto per:`,
+        answer,
+        steps: tripleSteps(model),
+        hints: ["Le prime due equazioni non hanno parametri: in quale punto si incontrano le loro rette?", "Un punto sta su una retta quando le sue coordinate risolvono l'equazione della retta."],
+      };
+  }
+}
+
+/** La verifica del livello 4: si mettono dei numeri al posto dei parametri e si classifica il sistema che ne esce. */
+function tolHolds(model: TolModel, correct: RichText, wrong: readonly ExpectedWrong<RichText>[]): boolean {
+  if (correct !== tolAnswer(model).correct.text || wrong.some((item) => item.value === correct)) return false;
+  switch (model.kind) {
+    case "pair": {
+      const { rows, hidden, ask } = model;
+      const { h, k } = pairNumbers(model);
+      const outcomeFor = (hValue: Rational, kValue: Rational): Outcome => {
+        const filled = rows.map((row, r) => row.map((value, c) => (hidden.row === r && hidden.column === c ? hValue : c === 2 && hidden.known === r ? kValue : R(value))));
+        return classify2(filled[0] as Rational[], filled[1] as Rational[]);
+      };
+      const expected: Record<PairAsk, Outcome> = { same: "indeterminate", parallel: "impossible", incident: "determined" };
+      const shifts = [0, 1, -1, 5];
+      return shifts.every((u) => shifts.every((v) => {
+        const holds = ask === "incident" ? u !== 0 : u === 0 && (ask === "same") === (v === 0);
+        return (outcomeFor(h.add(u), k.add(v)) === expected[ask]) === holds;
+      }));
+    }
+    case "explicit": {
+      const { ask, s, p, q1, q2, specials } = model;
+      const answer = valuesFor(ask, specials);
+      // k² − sk + p è di secondo grado in k: ha al più i due zeri trovati.
+      if (specials.length !== 2) return false;
+      for (let k = -30; k <= 30; k++) {
+        const outcome = classify2([k * k, -1, -(q1[0] * k + q1[1])], [s * k - p, -1, -(q2[0] * k + q2[1])]);
+        if ((ask === "solvable" ? outcome !== "impossible" : outcome === ask) !== hasValue(answer, k)) return false;
+      }
+      return true;
+    }
+    case "triple": {
+      const { rows, column, other, right } = model;
+      const solution = solveExact(rows);
+      const value = tripleValue(model, model.point);
+      if (!solution || !value) return false;
+      const third = column === 0 ? [value, R(other)] : [R(other), value];
+      return third.reduce((total, c, i) => total.add(c.mul(solution[i] as Rational)), Rational.ZERO).eq(right);
+    }
+  }
+}
+
 export default defineGenerator({
   code: "V1.M07.A04.g1",
   skill: "V1.M07.A04",
   lesson: "V1.M07.L04",
   title: "Rette incidenti, parallele, coincidenti",
-  levels: [1, 2, 3],
-  errors: ["CALC.SEGNO_TRASPORTO", "LOG.COPPIA_ORDINATA", "ALG.SISTEMA_TERMINI_NOTI", "ALG.ZERO_PER_X", "ALG.COEFFICIENTE_INVERTITO"],
+  levels: [1, 2, 3, 4],
+  errors: [
+    "CALC.SEGNO_TRASPORTO", "LOG.COPPIA_ORDINATA", "ALG.SISTEMA_TERMINI_NOTI", "ALG.ZERO_PER_X", "ALG.COEFFICIENTE_INVERTITO",
+    "CALC.REGOLA_SEGNI", "ALG.PARAMETRO_COEFFICIENTE", "ALG.SEGNI_FATTORI", "ALG.RADICE_DEL_QUADRATO", "ALG.DIVISIONE_PER_INCOGNITA", "LOG.NECESSARIA_SUFFICIENTE", "LOG.ALTRA_DOMANDA",
+  ],
   limits: { maxInteger: 40, maxDenominator: 30 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   // Verifica indipendente: la posizione si ricava dalle equazioni con il prodotto in croce e la
   // proporzione dei termini noti, il punto con l'eliminazione esatta; il punto deve rendere vere le
   // due equazioni. L'affermazione giusta deve essere quella di questa posizione.
   verify: (exercise) => {
     const { answer } = exercise;
     if (answer.kind !== "choice") return false;
+    if (exercise.level === 4) return tolHolds(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), answer.correct, answer.wrong);
     const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
     const position = positionOf(model.rows);
     if (position.point) {

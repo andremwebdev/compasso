@@ -9,6 +9,13 @@
 //            √(px + q)/(x − a); √(px + q) con p < 0 (verso da invertire).
 // Livello 3: una radice al denominatore, c/√A (A di primo o di secondo grado); una radice di una
 //            frazione, √((x − a)/(x − b)), con la tabella dei segni.
+// Livello 4 «TOL», cinque forme in cui la condizione che conta è nascosta:
+//   - due radici, √(x − a)/√(x − b), √(x − a)·√(b − x)…: ogni radicando ha la sua condizione, non basta quella
+//     sul prodotto o sul quoziente;
+//   - (…)/(√(x + a) ± b): il denominatore si annulla dove √(x + a) = b, oppure mai se c'è +b;
+//   - √(k² − x²)/(x − a), con a che a volte sta già fuori;
+//   - una radice con sotto un quadrato, √((x − h)²), √(−(x − h)²), anche al denominatore: ℝ, un punto solo, ∅;
+//   - ∛(x − a) sopra e una radice quadrata sotto: la radice cubica non chiede niente.
 //
 // Errori tipici, rifatti sui numeri:
 //   COND.DENOMINATORE          la condizione sul denominatore dimenticata (con la radice al denominatore:
@@ -22,15 +29,19 @@
 //   DISEQ.SECONDO_GRADO        il segno del trinomio sotto radice scambiato tra dentro e fuori;
 //   DISEQ.SEGNO_DENOMINATORE   (x − a)/(x − b) ≥ 0 moltiplicato per il denominatore: x − a ≥ 0;
 //   DISEQ.UNIONE_INTERSEZIONE  (x − a)/(x − b) ≥ 0 come sistema x − a ≥ 0, x − b > 0: solo una parte.
+// Solo al livello 4:
+//   COND.SOLUZIONI_ESTRANEE    √(x + a) = −b elevata al quadrato: si toglie un valore che non annulla niente;
+//   DISEQ.ZERO_DOPPIO          (x − h)² trattato come se cambiasse segno in h;
+//   ALG.RADICE_DISPARI         la condizione radicando ≥ 0 messa anche alla radice cubica.
 
-import { defineGenerator, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { upolyToExpr } from "../../../motore/algebra/expand";
 import { upoly, type UPoly } from "../../../motore/algebra/upoly";
-import { div, num, sqrt, toLatex, type Expr } from "../../../motore/expr";
+import { add, div, mul, num, root, sqrt, sub, toLatex, type Expr } from "../../../motore/expr";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { allReals, points, setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
-import { allBut, fractionSign, inter, linearPoly, polyExpr, quadPoly, unite, without } from "../../comuni/domains";
+import { allReals, emptySet, points, setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { allBut, definedAt, fractionSign, inter, linearPoly, polyExpr, quadPoly, unite, without } from "../../comuni/domains";
 import { step, surdAt } from "../../comuni/equations";
 import { inSet, polySet, probePoints, rayOf } from "../../comuni/inequalities";
 import { inside } from "../../comuni/writing";
@@ -328,6 +339,323 @@ function draftOf(model: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+/** Un radicando di primo grado p·(x − z). */
+interface Linear {
+  readonly p: number;
+  readonly z: number;
+}
+
+type TolModel =
+  /** √A e √B: quoziente, prodotto o somma. */
+  | { readonly shape: "twoRoots"; readonly how: "quotient" | "product" | "sum"; readonly first: Linear; readonly second: Linear }
+  /** (x + t)/(√(x − z) − b) oppure (x + t)/(√(x − z) + b), con b > 0; t = null: numeratore 1. */
+  | { readonly shape: "rootMinus"; readonly z: number; readonly b: number; readonly sign: 1 | -1; readonly t: number | null }
+  /** √(s(x² − k²))/(x − a). */
+  | { readonly shape: "squareHole"; readonly s: 1 | -1; readonly k: number; readonly a: number }
+  /** √(s(x − h)²), o il suo reciproco. */
+  | { readonly shape: "perfectSquare"; readonly s: 1 | -1; readonly h: number; readonly below: boolean }
+  /** ∛(x − a)/√(p(x − z)). */
+  | { readonly shape: "cubeRoot"; readonly a: number; readonly under: Linear };
+
+function drawLevel4(rng: Rng_, shape: TolModel["shape"]): TolModel {
+  const linearOf = (): Linear => ({ p: rng.pick([1, 1, -1, 2, -2, 3, -3]), z: rng.intExcept(-7, 7) });
+  switch (shape) {
+    case "twoRoots":
+      return { shape, how: rng.pick(["quotient", "quotient", "product", "sum"] as const), first: linearOf(), second: linearOf() };
+    case "rootMinus":
+      return { shape, z: rng.intExcept(-8, 8), b: rng.int(1, 4), sign: rng.pick([1, -1, -1] as const), t: rng.pick([null, rng.intExcept(-6, 6)]) };
+    case "squareHole":
+      return { shape, s: rng.pick([1, -1, -1] as const), k: rng.int(1, 7), a: rng.intExcept(-9, 9) };
+    case "perfectSquare":
+      return { shape, s: rng.pick([1, 1, -1] as const), h: rng.intExcept(-9, 9), below: rng.bool() };
+    case "cubeRoot":
+      return { shape, a: rng.intExcept(-7, 7), under: linearOf() };
+  }
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const shape = rng.pick(["twoRoots", "twoRoots", "twoRoots", "rootMinus", "rootMinus", "rootMinus", "squareHole", "squareHole", "perfectSquare", "cubeRoot", "cubeRoot"] as const);
+  // Con due radici i radicandi sono spesso incompatibili: il dominio vuoto si tiene una volta su dieci.
+  const empty = rng.bool(0.1);
+  for (;;) {
+    const model = drawLevel4(rng, shape);
+    if (shape === "twoRoots" && (tolDomain(model).pieces.length === 0) !== empty) continue;
+    if (tolClean(model) && tolWrongSets(model).length >= TOL_WRONG) return model;
+  }
+}
+
+function tolClean(model: TolModel): boolean {
+  switch (model.shape) {
+    case "twoRoots":
+      return model.first.z !== model.second.z && !(model.how !== "quotient" && model.first.p === model.second.p);
+    case "rootMinus":
+      // I valori esclusi restano piccoli, e il numeratore non si annulla insieme al denominatore.
+      return Math.max(Math.abs(model.z + model.b ** 2), Math.abs(-model.z + model.b ** 2)) <= 12 && (model.t === null || -model.t !== model.z + model.b ** 2);
+    case "squareHole":
+      return Math.abs(model.a) !== model.k;
+    case "perfectSquare":
+      return true;
+    case "cubeRoot":
+      return model.a !== model.under.z;
+  }
+}
+
+const linOf = ({ p, z }: Linear): UPoly => linearPoly(p, z);
+const linText = ({ p, z }: Linear): Expr => linearExpr(p, z);
+const xPlus = (n: number): Expr => polyExpr(upoly(n, 1));
+const squarePoly = (s: number, h: number): UPoly => quadPoly(s, h, h);
+
+function tolFunction(model: TolModel): Expr {
+  switch (model.shape) {
+    case "twoRoots": {
+      const [f, g] = [sqrt(linText(model.first)), sqrt(linText(model.second))];
+      return model.how === "quotient" ? div(f, g) : model.how === "product" ? mul(f, g) : add(f, g);
+    }
+    case "rootMinus": {
+      const f = sqrt(xPlus(-model.z));
+      return div(model.t === null ? num(1) : xPlus(model.t), model.sign === 1 ? add(f, num(model.b)) : sub(f, num(model.b)));
+    }
+    case "squareHole":
+      return div(sqrt(model.s === 1 ? upolyToExpr(upoly(-model.k * model.k, 0, 1)) : sub(num(model.k * model.k), upolyToExpr(upoly(0, 0, 1)))), xPlus(-model.a));
+    case "perfectSquare": {
+      const f = sqrt(upolyToExpr(squarePoly(model.s, model.h)));
+      return model.below ? div(1, f) : f;
+    }
+    case "cubeRoot":
+      return div(root(3, xPlus(-model.a)), sqrt(linText(model.under)));
+  }
+}
+
+function tolDomain(model: TolModel): RealSet {
+  switch (model.shape) {
+    case "twoRoots":
+      return inter(polySet(linOf(model.first), ">="), polySet(linOf(model.second), model.how === "quotient" ? ">" : ">="));
+    case "rootMinus":
+      return model.sign === 1 ? rayOf(">=", model.z) : without(rayOf(">=", model.z), model.z + model.b ** 2);
+    case "squareHole":
+      return without(polySet(quadPoly(model.s, -model.k, model.k), ">="), model.a);
+    case "perfectSquare":
+      return model.s === 1 ? (model.below ? allBut(model.h) : allReals) : model.below ? emptySet : (points(num(model.h)) as RealSet);
+    case "cubeRoot":
+      return polySet(linOf(model.under), ">");
+  }
+}
+
+function tolWrongSets(model: TolModel): ExpectedWrong<SolutionSet>[] {
+  let candidates: WrongCandidate<RealSet>[];
+  switch (model.shape) {
+    case "twoRoots": {
+      const { how, first, second } = model;
+      const strict = how === "quotient" ? ">" : ">=";
+      const [A, B] = [polySet(linOf(first), ">="), polySet(linOf(second), strict)];
+      const swapSign = ({ p, z }: Linear): Linear => ({ p, z: -z });
+      // Il segno del solo quoziente (o prodotto): concordi, anche tutti e due negativi.
+      const together = unite(inter(A, B), inter(polySet(linOf(first), "<="), polySet(linOf(second), how === "quotient" ? "<" : "<=")));
+      candidates = [
+        how === "sum" ? null : { error: "COND.RADICE_PARI", value: together },
+        how === "quotient" ? { error: "COND.DENOMINATORE", value: inter(A, polySet(linOf(second), ">=")) } : { error: "DISEQ.ESTREMI", value: inter(polySet(linOf(first), ">"), polySet(linOf(second), ">")) },
+        second.p < 0 ? { error: "DISEQ.VERSO_NON_INVERTITO", value: inter(A, rayOf(strict, second.z)) } : first.p < 0 ? { error: "DISEQ.VERSO_NON_INVERTITO", value: inter(rayOf(">=", first.z), B) } : null,
+        { error: "DISEQ.UNIONE_INTERSEZIONE", value: unite(A, B) },
+        // La condizione su un radicando dimenticata.
+        { error: "COND.RADICE_PARI", value: how === "quotient" ? without(A, second.z) : A },
+        { error: "COND.RADICE_PARI", value: B },
+        { error: "CALC.SEGNO_TRASPORTO", value: inter(polySet(linOf(swapSign(first)), ">="), polySet(linOf(swapSign(second)), strict)) },
+      ];
+      break;
+    }
+    case "rootMinus": {
+      const { z, b, sign } = model;
+      const zero = z + b * b;
+      candidates = sign === 1
+        ? [
+            { error: "COND.SOLUZIONI_ESTRANEE", value: without(rayOf(">=", z), zero) },
+            { error: "COND.RADICE_PARI", value: allReals },
+            { error: "DISEQ.ESTREMI", value: rayOf(">", z) },
+            { error: "CALC.SEGNO_TRASPORTO", value: rayOf(">=", -z) },
+          ]
+        : [
+            { error: "COND.DENOMINATORE", value: rayOf(">=", z) },
+            { error: "COND.RADICE_PARI", value: allBut(zero) },
+            // Il denominatore preso maggiore di zero, come se stesse sotto una radice.
+            { error: "DISEQ.ESTREMI", value: rayOf(">", zero) },
+            { error: "CALC.SEGNO_TRASPORTO", value: without(rayOf(">=", -z), -z + b * b) },
+          ];
+      break;
+    }
+    case "squareHole": {
+      const { s, k, a } = model;
+      const p = quadPoly(s, -k, k);
+      candidates = [
+        { error: "COND.DENOMINATORE", value: polySet(p, ">=") },
+        { error: "DISEQ.SECONDO_GRADO", value: without(polySet(p, "<="), a) },
+        // Da x² ≤ k² solo x ≤ k; da x² ≥ k² solo x ≥ k.
+        { error: "ALG.RADICE_DEL_QUADRATO", value: without(rayOf(s === 1 ? ">=" : "<=", k), a) },
+        { error: "DISEQ.ESTREMI", value: without(polySet(p, ">"), a) },
+        { error: "COND.RADICE_PARI", value: allBut(a) },
+      ];
+      break;
+    }
+    case "perfectSquare": {
+      const { s, h, below } = model;
+      const single = points(num(h)) as RealSet;
+      const ray = rayOf(below ? ">" : ">=", h);
+      const correctWithout = allBut(h);
+      candidates = s === 1
+        ? below
+          ? [
+              // √((x − h)²) = x − h, e poi x − h > 0.
+              { error: "ALG.RADICE_DEL_QUADRATO", value: ray },
+              { error: "COND.DENOMINATORE", value: allReals },
+              { error: "CALC.SEGNO_TRASPORTO", value: allBut(-h) },
+              { error: "DISEQ.ZERO_DOPPIO", value: rayOf("<", h) },
+            ]
+          : [
+              { error: "ALG.RADICE_DEL_QUADRATO", value: ray },
+              { error: "DISEQ.ESTREMI", value: correctWithout },
+              { error: "DISEQ.ZERO_DOPPIO", value: rayOf("<=", h) },
+              { error: "DISEQ.SECONDO_GRADO", value: single },
+            ]
+        : below
+          ? [
+              { error: "COND.DENOMINATORE", value: single },
+              { error: "COND.RADICE_PARI", value: correctWithout },
+              { error: "DISEQ.ZERO_DOPPIO", value: rayOf("<", h) },
+              { error: "ALG.RADICE_DEL_QUADRATO", value: ray },
+            ]
+          : [
+              { error: "DISEQ.ESTREMI", value: emptySet },
+              { error: "COND.RADICE_PARI", value: allReals },
+              { error: "DISEQ.ZERO_DOPPIO", value: rayOf("<=", h) },
+              { error: "CALC.SEGNO_TRASPORTO", value: points(num(-h)) as RealSet },
+            ];
+      break;
+    }
+    case "cubeRoot": {
+      const { a, under } = model;
+      const B = polySet(linOf(under), ">");
+      candidates = [
+        { error: "ALG.RADICE_DISPARI", value: inter(rayOf(">=", a), B) },
+        { error: "COND.DENOMINATORE", value: polySet(linOf(under), ">=") },
+        ...linearSlips(under.p, under.z, ">").reverse(),
+        { error: "COND.RADICE_PARI", value: allBut(under.z) },
+      ];
+      break;
+    }
+  }
+  // Un insieme vuoto che nasce da due condizioni incompatibili si riconosce subito: si tiene solo dove è una risposta credibile.
+  const credible = candidates.filter((item) => model.shape === "perfectSquare" || model.shape === "twoRoots" || !item || item.value.pieces.length > 0);
+  return distinctWrongSets(tolDomain(model), credible).slice(0, TOL_WRONG);
+}
+
+/** «$x - 3 \\ge 0$, cioè $x \\ge 3$», con il verso invertito se serve. */
+function linearCondition({ p, z }: Linear, strict: boolean): string {
+  const [up, down] = strict ? [">", "<"] : ["\\ge", "\\le"];
+  return `$${toLatex(linearExpr(p, z))} ${up} 0$, cioè $x ${p > 0 ? up : down} ${z}$${p < 0 ? " (il coefficiente di $x$ è negativo: il verso si inverte)" : ""}`;
+}
+
+function tolSteps(model: TolModel): SolutionStep[] {
+  const end = d(tolDomain(model));
+  switch (model.shape) {
+    case "twoRoots": {
+      const { how, first, second } = model;
+      const both = how === "quotient" ? "della frazione" : how === "product" ? "del prodotto" : "della somma";
+      return [
+        step(`**Una condizione per ogni radice.** Ogni radicando deve andare bene da solo: guardare il segno ${both} non basta, perché con due radicandi negativi nessuna delle due radici esiste.`),
+        step(`**Prima radice.** ${linearCondition(first, false)}.`),
+        step(`**Seconda radice.** ${linearCondition(second, how === "quotient")}.${how === "quotient" ? " Sta al denominatore, quindi il segno è stretto." : ""}`),
+        step("**Dominio.** Le condizioni devono valere insieme: si prende la parte comune.", end),
+      ];
+    }
+    case "rootMinus": {
+      const { z, b, sign } = model;
+      const rad = toLatex(xPlus(-z));
+      return [
+        step(`**La radice.** ${linearCondition({ p: 1, z }, false)}.`),
+        sign === 1
+          ? step(`**Il denominatore.** $\\sqrt{${rad}} + ${b} = 0$ vorrebbe dire $\\sqrt{${rad}} = -${b}$: impossibile, perché una radice quadrata non è mai negativa. Il denominatore vale sempre almeno $${b}$ e non toglie niente (elevando al quadrato verrebbe $x = ${z + b * b}$, una soluzione estranea).`)
+          : step(`**Il denominatore** si annulla per $\\sqrt{${rad}} = ${b}$. I due membri sono positivi: elevando al quadrato, $${rad} = ${b * b}$, cioè $x = ${z + b * b}$. Questo valore si toglie; gli altri, anche quelli in cui il denominatore è negativo, vanno bene.`),
+        step(`**Dominio.** ${sign === 1 ? "Resta solo la condizione della radice." : `Gli $x$ della prima condizione, tranne $${z + b * b}$.`}`, end),
+      ];
+    }
+    case "squareHole": {
+      const { s, k, a } = model;
+      const inside = s === 1 ? Math.abs(a) > k : Math.abs(a) < k;
+      const solved = polySet(quadPoly(s, -k, k), ">=");
+      return [
+        step(`**La radice.** $${s === 1 ? `x^2 - ${k * k}` : `${k * k} - x^2`} \\ge 0$, cioè $x^2 ${s === 1 ? "\\ge" : "\\le"} ${k * k}$. Gli zeri sono $-${k}$ e $${k}$, e la condizione vale **${s === 1 ? "fuori" : "tra"}** gli zeri, compresi:`, setToLatex(solved)),
+        step(`**Il denominatore.** $${toLatex(xPlus(-a))} \\ne 0$, cioè $x \\ne ${a}$. ${inside ? `Il numero $${a}$ sta nell'insieme trovato: va tolto.` : `Il numero $${a}$ non sta nell'insieme trovato: non c'è niente da togliere.`}`),
+        step("**Dominio.**", end),
+      ];
+    }
+    case "perfectSquare": {
+      const { s, h, below } = model;
+      const poly = toLatex(upolyToExpr(squarePoly(s, h)));
+      const square = `${s === -1 ? "-" : ""}\\left(${toLatex(xPlus(-h))}\\right)^2`;
+      const sign = s === 1
+        ? `Un quadrato non è mai negativo: vale $0$ per $x = ${h}$ ed è positivo per ogni altro $x$.`
+        : `Un quadrato con il meno davanti non è mai positivo: vale $0$ per $x = ${h}$ ed è negativo per ogni altro $x$.`;
+      const need = below ? "La radice sta al denominatore: il radicando deve essere **strettamente** positivo." : "Il radicando deve essere maggiore o uguale a zero.";
+      const last = s === 1
+        ? below ? `Va bene ogni $x$ diverso da $${h}$, anche a sinistra di $${h}$.` : "Va bene ogni $x$."
+        : below ? "Nessun $x$ va bene: la formula non dà mai un numero reale." : `Va bene solo $x = ${h}$.`;
+      return [
+        step(`**Il radicando** è un quadrato${s === -1 ? " con il segno cambiato" : ""}:`, `${poly} = ${square}`),
+        step(`**Il suo segno.** ${sign}`),
+        step(`**Dominio.** ${need} ${last}`, end),
+      ];
+    }
+    case "cubeRoot": {
+      const { under } = model;
+      return [
+        step("**La radice cubica** ha indice dispari: esiste per ogni radicando, anche negativo. Non dà condizioni."),
+        step(`**La radice quadrata al denominatore** chiede un radicando strettamente positivo: ${linearCondition(under, true)}.`),
+        step("**Dominio.** Resta solo la seconda condizione.", end),
+      ];
+    }
+  }
+}
+
+function tolHints(model: TolModel): [string, string] {
+  const first = "Il dominio naturale è l'insieme degli $x$ per cui **ogni** pezzo della formula esiste. Quali pezzi possono non esistere?";
+  switch (model.shape) {
+    case "twoRoots":
+      return [first, "Le radici sono due: scrivi una condizione per ciascuna e mettile a sistema."];
+    case "rootMinus":
+      return [first, "Oltre alla radice c'è un denominatore: per quali $x$ vale zero? Può succedere davvero?"];
+    case "squareHole":
+      return [first, "Risolvi la condizione sulla radice, poi controlla se lo zero del denominatore sta in quell'insieme."];
+    case "perfectSquare":
+      return [first, "Il radicando è un trinomio con $\\Delta = 0$: scrivilo come un quadrato e guarda il suo segno."];
+    case "cubeRoot":
+      return [first, "Le due radici hanno indici diversi: quale delle due mette una condizione sul radicando?"];
+  }
+}
+
+const tolDraft = (model: TolModel): ExerciseDraft => ({
+  prompt: `Il dominio naturale di $f(x) = ${toLatex(tolFunction(model))}$ è:`,
+  answer: { kind: "set", variable: "x", correct: tolDomain(model), wrong: tolWrongSets(model) },
+  steps: tolSteps(model),
+  hints: tolHints(model),
+});
+
+/** I punti di prova del livello 4: gli zeri dei pezzi, e il valore che annulla il denominatore. */
+function tolPoints(model: TolModel): number[] {
+  switch (model.shape) {
+    case "twoRoots":
+      return [model.first.z, model.second.z];
+    case "rootMinus":
+      return [model.z, model.z + model.b ** 2];
+    case "squareHole":
+      return [model.k, -model.k, model.a];
+    case "perfectSquare":
+      return [model.h, -model.h];
+    case "cubeRoot":
+      return [model.a, model.under.z];
+  }
+}
+
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 /** Gli zeri interi che contano nella formula (per i punti di prova). */
@@ -355,17 +683,25 @@ export default defineGenerator({
   skill: "V1.M08.A02",
   lesson: "V1.M08.L02",
   title: "Dominio di una funzione",
-  levels: [1, 2, 3],
+  levels: [1, 2, 3, 4],
   errors: [
     "COND.DENOMINATORE", "COND.RADICE_PARI", "CALC.SEGNO_TRASPORTO", "ALG.RADICE_DEL_QUADRATO", "DISEQ.ESTREMI", "DISEQ.VERSO_NON_INVERTITO",
     "DISEQ.SECONDO_GRADO", "DISEQ.SEGNO_DENOMINATORE", "DISEQ.UNIONE_INTERSEZIONE",
+    "COND.SOLUZIONI_ESTRANEE", "DISEQ.ZERO_DOPPIO", "ALG.RADICE_DISPARI",
   ],
   limits: { maxInteger: 12, maxDenominator: 1 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify: (exercise) => {
     const { answer } = exercise;
     if (answer.kind !== "set" || answer.correct.kind !== "realset") return false;
-    const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
+    const rng = Rng.forExercise(exercise.generator, exercise.level, exercise.seed);
+    if (exercise.level === 4) {
+      const model = buildLevel4(rng);
+      const formula = tolFunction(model);
+      const set = answer.correct;
+      return probePoints(set, tolPoints(model).map((v) => Surd.from(v))).every((value) => definedAt(formula, "x", value) === inSet(set, value));
+    }
+    const model = buildModel(exercise.level, rng);
     // Dalla formula del testo: in ogni punto di prova la funzione ha un valore reale se e solo se il punto sta nella risposta.
     const f = functionOf(model);
     const domain = answer.correct;

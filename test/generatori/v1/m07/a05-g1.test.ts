@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m07/a05-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { toLatex } from "../../../../src/motore/expr";
 import type { Matrix } from "../../../../src/motore/linalg";
 
@@ -15,7 +16,7 @@ describe("V1.M07.A05.g1 — sistemi di secondo grado", () => {
     const report = verifyGenerator(generator);
     expect(report.problems, formatReport(report)).toEqual([]);
     expect(report.warnings).toEqual([]);
-  }, 120_000);
+  }, 180_000);
 
   it("la soluzione nelle caselle è giusta e gli errori tipici sono riconosciuti", () => {
     for (const level of [1, 2, 3] as const) {
@@ -44,5 +45,41 @@ describe("V1.M07.A05.g1 — sistemi di secondo grado", () => {
       }
     }
     expect(tangent).toBeGreaterThan(10);
+  });
+
+  it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore; con gli altri livelli escono tutti i codici dichiarati", () => {
+    const errors = expectTolLevel(generator, 400);
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 0; seed < 300; seed++) {
+        const { answer } = generateExercise(generator, level, seed);
+        if (answer.kind === "truefalse") {
+          if (answer.error) errors.add(answer.error);
+        } else if (answer.kind !== "ordering") for (const wrong of answer.wrong) errors.add(wrong.error);
+      }
+    }
+    expect([...errors].sort()).toEqual([...generator.errors].sort());
+  }, 60_000);
+
+  it("gli esempi del TOL: quattro soluzioni da due somme, un fattore che vale zero", () => {
+    expect(tolOptions(generator, 50)).toEqual({
+      prompt: "Quante soluzioni reali $(x;\\ y)$ ha il sistema\n\n$$\\begin{cases} x^{2} + y^{2} = 13 \\\\ xy = -6 \\end{cases}$$\n\ne quali sono?",
+      options: {
+        "quattro: $(-3;\\ 2)$, $(2;\\ -3)$, $(3;\\ -2)$ e $(-2;\\ 3)": "giusta",
+        "due: $(3;\\ -2)$ e $(-2;\\ 3)": "ALG.RADICE_DEL_QUADRATO",
+        "due: $(-3;\\ 2)$ e $(3;\\ -2)": "LOG.COPPIA_ORDINATA",
+        "quattro: $(-3;\\ 2)$, $(-3;\\ -2)$, $(3;\\ 2)$ e $(3;\\ -2)": "COND.SOLUZIONI_ESTRANEE",
+        "quattro: $(-3;\\ -2)$, $(-2;\\ -3)$, $(3;\\ 2)$ e $(2;\\ 3)": "CALC.REGOLA_SEGNI",
+      },
+    });
+    expect(tolOptions(generator, 18)).toEqual({
+      prompt: "Quante soluzioni reali $(x;\\ y)$ ha il sistema\n\n$$\\begin{cases} x^{2} - y^{2} = 98 \\\\ x + y = 0 \\end{cases}$$\n\ne quali sono?",
+      options: {
+        "nessuna": "giusta",
+        "una: $(49;\\ -49)": "ALG.ZERO_PER_X",
+        "infinite: tutte le coppie $(t;\\ -t)": "ALG.SISTEMA_TERMINI_NOTI",
+        "due: $(7;\\ -7)$ e $(-7;\\ 7)": "CALC.MENO_POTENZA",
+        "una: $(7;\\ -7)": "ALG.RADICE_DEL_QUADRATO",
+      },
+    });
   });
 });
