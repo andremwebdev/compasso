@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m08/a09-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { setText } from "../../scrivi";
 
 describe("V1.M08.A09.g1 — equazioni e disequazioni con i grafici", () => {
@@ -12,7 +13,7 @@ describe("V1.M08.A09.g1 — equazioni e disequazioni con i grafici", () => {
     const report = verifyGenerator(generator);
     expect(report.problems, formatReport(report)).toEqual([]);
     expect(report.warnings, formatReport(report)).toEqual([]);
-  }, 120_000);
+  }, 180_000);
 
   it("la risposta scritta è accettata, le sbagliate previste (almeno due, tre dal livello 2) sono riconosciute con il loro codice", () => {
     for (const level of [1, 2, 3] as const) {
@@ -31,7 +32,8 @@ describe("V1.M08.A09.g1 — equazioni e disequazioni con i grafici", () => {
   }, 60_000);
 
   it("escono tutti gli errori tipici e tutte le forme", () => {
-    const errors = new Set<string>();
+    // Livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore.
+    const errors = expectTolLevel(generator, 400);
     const kinds = new Set<string>();
     for (const level of [1, 2, 3] as const) {
       for (let seed = 0; seed < 300; seed++) {
@@ -45,7 +47,7 @@ describe("V1.M08.A09.g1 — equazioni e disequazioni con i grafici", () => {
     }
     expect([...kinds].sort()).toEqual(["iperbole", "k, due", "k, nessuna", "parabola"]);
     expect([...errors].sort()).toEqual([...generator.errors].sort());
-  });
+  }, 60_000);
 
   it("le soluzioni sono le ascisse delle intersezioni, non le ordinate", () => {
     const exercise = generateExercise(generator, 1, 0);
@@ -59,5 +61,28 @@ describe("V1.M08.A09.g1 — equazioni e disequazioni con i grafici", () => {
     expect(exercise.prompt).toContain("$x^{2} - 8x + 19 = k$");
     expect(evaluateResponse(exercise, { kind: "text", text: "k > 3" }).outcome).toBe("correct");
     expect(evaluateResponse(exercise, { kind: "text", text: "k > 4" })).toMatchObject({ outcome: "wrong", error: "LOG.COPPIA_ORDINATA" });
+  });
+
+  it("gli esempi del TOL: un'equazione che non si sa risolvere, come quella della lezione; la retta parallela a un ramo della «V»", () => {
+    expect(tolOptions(generator, 3)).toEqual({
+      prompt: "Quante soluzioni reali ha l'equazione $x^{3} = 4 - x$?",
+      options: {
+        "una, compresa tra $1$ e $2": "giusta",
+        "due, una positiva e una negativa": "ALG.RADICE_DISPARI",
+        "non si può dire: l'equazione non si sa risolvere": "LOG.DATI_INSUFFICIENTI",
+        "una, compresa tra $-2$ e $-1": "CALC.SEGNO_TRASPORTO",
+        "una, compresa tra $2$ e $3": "FUNZ.ORDINATA_SOLUZIONE",
+      },
+    });
+    expect(tolOptions(generator, 25)).toEqual({
+      prompt: "Per quali valori reali di $k$ l'equazione $\\left|x - 9\\right| = x + k$ ha **una sola** soluzione?",
+      options: {
+        "\\left(-9; +\\infty\\right)": "giusta",
+        "\\left[-9; +\\infty\\right)": "DISEQ.ESTREMI",
+        "\\left(9; +\\infty\\right)": "CALC.SEGNO_TRASPORTO",
+        "\\mathbb{R}": "COND.SOLUZIONI_ESTRANEE",
+        "\\left(-\\infty; -9\\right)": "DISEQ.SECONDO_GRADO",
+      },
+    });
   });
 });
