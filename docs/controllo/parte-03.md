@@ -1,6 +1,6 @@
 # Controllo generale, parte 3 — Matematica alla cieca, V1.M06-M10
 
-Stato: in corso, fatto fino a V1.M07
+Stato: in corso, fatto fino a V1.M08
 
 Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un caso: `npm run esporta -- V1.M06.A01 --livelli 3 --semi 2001`.
 
@@ -15,6 +15,7 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 | --- | --- | --- | --- | --- |
 | V1.M06 | 54 | 54 | 3000 esercizi (120 semi per livello), 3810 disequazioni e 5848 affermazioni dei passaggi, nessuna falsa | 0 |
 | V1.M07 | 84 | 84 | 2520 esercizi (120 semi per livello): sistemi rifatti da capo, ogni frase delle opzioni provata su tutti i valori di k | 0 |
+| V1.M08 | 188 | 188 | 3720 esercizi (120 semi per livello), più 800 di A06 livello 4 letti per forma | 0 |
 
 ## Difetti di gravità A
 
@@ -25,6 +26,14 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 - **Perché è sbagliato**: l'app usa la virgola per i decimali, quindi il punto non può essere un decimale: `12.000` è dodicimila. Il lettore lo prende per 12 con tre decimali. Lo stesso esercizio accetta `−6/2` per −3 ma non il numero giusto scritto con il punto.
 - **Diffusione**: solo con la tastiera del computer; quella dell'app ha la virgola e non il punto.
 - **Nella stessa famiglia**: «12000 euro» in una casella è letto come 12000·e·u·r·o e contato come errore. Per le risposte di tipo numero l'app avvisa («Qui serve un numero, senza lettere») e non conta il tentativo; nelle caselle no.
+- **Stato**: aperto.
+
+### D03-06 — «x ≠ ±6» è contato sbagliato, con l'accusa di aver dimenticato il denominatore (A)
+
+- **Dove**: V1.M08.A02, livello 1 (domini con x² − 36 al denominatore), e V1.M08.A04, livello 3. Semi 5003 (A02), 5004 e 5010 (A04).
+- **Che cosa si vede**: «Trova il dominio naturale di f(x) = (x + 5)/(x² − 36)». Risposta `x ≠ ±6`: sbagliata, «Denominatore nullo non escluso» (`COND.DENOMINATORE`).
+- **Perché è sbagliato**: è il modo più comune di scrivere quel dominio, ed è giusto. L'app lo legge «x ≠ 6 oppure x ≠ −6», cioè ℝ, che è proprio la risposta sbagliata prevista: conta un errore e nel diario scrive il contrario di quello che Andrea ha fatto. `STATO.md` cita la lettura di «x ≠ ±3» solo per V1.M04.A09 e A10; qui i casi sono molti di più e l'errore registrato è falso.
+- **Diffusione**: 39 esercizi su 120 in A02 livello 1, 17 su 120 in A04 livello 3. Sulla tastiera del telefono «≠» e «±» sono vicini, mentre «e» tra due condizioni non c'è.
 - **Stato**: aperto.
 
 ## Difetti di gravità B
@@ -53,10 +62,48 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 - **Diffusione**: 13 esercizi su 360.
 - **Stato**: aperto.
 
+### D03-07 — ℝ ∖ {4} non si può scrivere, e il messaggio dice una cosa falsa (B)
+
+- **Dove**: V1.M08.A02 livello 1 e A04 livello 3 (e ogni risposta «insieme» con un punto tolto).
+- **Che cosa si vede**: la lezione V1.M08.L02 insegna «il dominio si scrive come insieme (ℝ ∖ {2}) o come unione di intervalli», e l'app usa quella scrittura in V1.M08.A07. Chi risponde `ℝ ∖ {4}` legge: «“ℝ” si usa solo per scrivere un insieme di soluzioni, e qui la risposta non è un insieme».
+- **Perché è sbagliato**: la risposta è proprio un insieme. Il tentativo non viene contato, ma il messaggio fa cercare l'errore nel posto sbagliato e non dice come scriverla.
+- **Stato**: aperto.
+
+### D03-08 — «In quale punto va P?» ha più di una risposta giusta (B)
+
+- **Dove**: V1.M08.A08, livello 3. Semi 2001, 5000.
+- **Che cosa si vede**: seme 2001: «P(2; 1/2) sta sul grafico di 1/x. In quale punto va sul grafico di y = 1/(2x − 4) + 3?» Risposta dell'app: (3; 7/2).
+- **Perché è sbagliato**: il testo non dice quale trasformazione. Si può leggere la formula come f(2(x − 2)) + 3, e P va in (3; 7/2), oppure come ½·f(x − 2) + 3, perché 1/(2(x − 2)) = ½ · 1/(x − 2), e P va in (4; 13/4): tutti e due i punti stanno sul grafico nuovo. Chi raccoglie il 2, come dice il primo passaggio, e poi lo porta fuori dalla frazione viene segnato sbagliato, senza spiegazione. Lo stesso con |2x + 8| = 2|x + 4| e con (3x − 9)² = 9(x − 3)². Con «y = f(2x − 4) + 3» nel testo la risposta sarebbe una sola.
+- **Diffusione**: tutto il livello 3; il caso più naturale (1/x, |x|, x²) è il 79%.
+- **Stato**: aperto.
+
+### D03-09 — «meno 4 f prende tutti i valori maggiori o uguali a −4» (B)
+
+- **Dove**: V1.M08.A03, passaggio sull'immagine. Semi 2001 (livelli 1 e 2), 2001 e 2003 (livello 3).
+- **Che cosa si vede**: «x² prende tutti i valori maggiori o uguali a 0 […]; quindi meno 4 f prende tutti i valori maggiori o uguali a −4».
+- **Perché è sbagliato**: si legge «−4f», e −4f ≥ −4 è falso. Voleva dire «togliendo 4, f prende…».
+- **Diffusione**: 63 esercizi su 120 al livello 1, 65 al livello 2, 29 al livello 3.
+- **Stato**: aperto.
+
+### D03-10 — Funzione pari trattata da dispari: spiegato un altro errore (B)
+
+- **Dove**: V1.M08.A06, livello 4, «Le funzioni f e g sono definite in tutto ℝ; f è pari…». Semi 2001, 6004.
+- **Che cosa si vede**: seme 2001: f pari, f(4) = −7. Chi prende f(−4) = +7, cioè tratta f da dispari, sceglie «2» e legge «Conclusione generale tratta da un esempio», con la storia del numero divisibile per 4 e per 6.
+- **Perché è sbagliato**: l'errore è aver scambiato pari e dispari; negli altri livelli dello stesso generatore quello scambio ha un altro codice (`CALC.MENO_POTENZA`). `LOG.DA_UN_ESEMPIO` è giusto solo per chi crede che f(0) valga sempre 0.
+- **Diffusione**: 170 esercizi su 800 del livello 4 (21%).
+- **Stato**: aperto.
+
 ## Difetti di gravità C
 
 ### D03-04 — «x ≤ 0, cioè x ≤ 0» (C)
 
 - **Dove**: V1.M06.A05, passaggio 1, quando la disequazione è già risolta. Semi 2001 (livello 1), 2003 (livello 3). Anche V1.M06.A06, passaggio 3: «x² − 5x + 4 ≤ 0, cioè x² − 5x + 4 ≤ 0» (livello 3, seme 2003).
 - **Diffusione**: in A05 il 24% del livello 1, il 28% del 2, il 6% del 3.
+- **Stato**: aperto.
+
+### D03-11 — Uguaglianze che non dicono niente nei passaggi di V1.M08 (C)
+
+- «−3/2 = −3/2» tra le moltiplicazioni, quando il coefficiente della x è 1: V1.M08.A01, 18% dei livelli 1 e 2, 9% del 3 (seme 2003, livello 3); lo stesso in A08 livello 3 (19%).
+- «Sugli x del dominio |x − (−1)|» quando il testo scrive |x + 1|: V1.M08.A03, 18% del livello 2, 33% del 3 (seme 2001).
+- «x(y) = −y − 7»: V1.M08.A05 livello 3, 14% (seme 2001). «(5)² = 25»: V1.M08.A09 livello 1, 72%.
 - **Stato**: aperto.
