@@ -3,6 +3,9 @@
 
 import { TOL_WRONG, type ExpectedWrong, type RichText } from "../../esercizi";
 import type { ErrorCode } from "../../errori";
+import type { Rational } from "../../motore/numbers/rational";
+import { Surd } from "../../motore/numbers/surd";
+import { surdLatex } from "./trig";
 import { distinctWrong } from "./wrong";
 
 /** Un'opzione: il testo che si vede e una chiave del suo valore (stessa chiave, stesso valore). */
@@ -24,3 +27,12 @@ export function tolWrongs(correct: TolOption, slips: readonly TolSlip[]): Expect
     .slice(0, TOL_WRONG)
     .map(({ error, value }) => ({ error, value: value.text }));
 }
+
+/** Un numero esatto come opzione, con le frazioni grandi: la chiave è il valore, non la scrittura. */
+export function numberOption(value: Surd | Rational | number): TolOption {
+  const exactValue = Surd.from(value);
+  return { text: `$${surdLatex(exactValue).replace(/\\frac/g, "\\dfrac")}$`, key: exactValue.toString() };
+}
+
+/** L'opzione «non si può dire»: sbagliata, perché la misura che manca si semplifica. */
+export const missingData = (reason: string): NonNullable<TolSlip> => ({ text: `non si può dire: ${reason}`, key: "dati insufficienti", error: "LOG.DATI_INSUFFICIENTI" });

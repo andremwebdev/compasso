@@ -14,24 +14,36 @@
 // Livello 3: dati un cateto e la sua proiezione: l'altezza (Pitagora nel triangolo ABH, rettangolo in H)
 //            oppure l'altro cateto (prima l'ipotenusa con il primo teorema rovesciato, a = c²/p). Il cateto
 //            dato è intero: p = d·s², a = d·t².
+// Livello 4 «TOL», tre domande in cui il teorema da usare non è scritto nel testo:
+//   - dai due cateti all'altezza relativa all'ipotenusa, o alla proiezione di un cateto (i due teoremi in fila);
+//   - dal rapporto tra i cateti a quello tra le parti dell'ipotenusa, e viceversa (risposta `choice`): si passa
+//     per i quadrati, e le misure che mancano si semplificano;
+//   - dall'ipotenusa e dal rapporto tra i cateti a un cateto (Pitagora con un'incognita).
 //
 // Errori tipici, rifatti sui numeri:
 //   GEO.PITAGORA_IPOTENUSA  i quadrati sommati invece che sottratti, o il contrario; le proiezioni trattate
 //                           come cateti (√(p² + q²));
 //   ALG.RADICE_SOMMA        √(a² − c²) = a − c, √(b² + c²) = b + c;
 //   GEO.EUCLIDE_SCAMBIO     la proiezione dell'altro cateto, oppure un teorema di Euclide al posto dell'altro.
+// Solo al livello 4:
+//   GEO.EUCLIDE_SCAMBIO        anche: le proiezioni nello stesso rapporto dei cateti, invece che dei loro quadrati;
+//   CALC.RAPPORTO_PARTE_TUTTO  il rapporto con l'ipotenusa intera invece che con l'altra parte;
+//   CALC.PROPRIETA_POTENZE     (kx)² = k·x²;
+//   LOG.DATI_INSUFFICIENTI     «non si può dire», perché le lunghezze non sono date;
+//   LOG.ALTRA_DOMANDA          l'altro cateto.
 //
 // Verifica: si mette il triangolo nel piano (A nell'origine, i cateti sugli assi, lunghezze in virgola
 // mobile ricavate da p e q o dai cateti), si trova il piede H dell'altezza proiettando A sulla retta BC e
 // si misura il segmento chiesto con le coordinate.
 
 import type { ErrorCode } from "../../../errori";
-import { defineGenerator, exact, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, exact, TOL_WRONG, type AnswerSpec, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { evaluate, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
+import { missingData, numberOption, tolWrongs, type TolSlip } from "../../comuni/tol";
 import { smallNumbers, surdExpr, surdLatex } from "../../comuni/trig";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 
@@ -294,9 +306,276 @@ function draftOf(model: Model): ExerciseDraft {
   return { prompt: promptOf(model), answer: { kind: "number", correct: right, wrong, mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type TolModel =
+  /** Cateti s·m·√N e s·n·√N con N = m² + n²: ipotenusa s·N, proiezioni s·m² e s·n², altezza s·m·n. Dai cateti all'altezza o alla proiezione del primo. */
+  | { readonly kind: "altitude"; readonly m: number; readonly n: number; readonly s: number; readonly ask: "height" | "projection"; readonly side: "B" | "C" }
+  /** Rapporto (maggiore su minore) tra i cateti, e si chiede quello tra le parti dell'ipotenusa; o il contrario. `skip` sposta la giusta tra le opzioni. */
+  | { readonly kind: "ratio"; readonly ratio: Rational; readonly from: "legs" | "parts"; readonly skip: boolean }
+  /** Ipotenusa a, un cateto è k volte l'altro. */
+  | { readonly kind: "multiple"; readonly k: number; readonly a: number; readonly ask: "minor" | "major" };
+
+type Of<K extends TolModel["kind"]> = Extract<TolModel, { kind: K }>;
+
+/** Le coppie (m, n) con i fattori di scala che danno numeri interi anche negli errori principali. */
+const SHAPES: Readonly<Record<Of<"altitude">["ask"], readonly (readonly [m: number, n: number, scales: readonly number[]])[]>> = {
+  height: [
+    [3, 4, [1, 2, 3, 4]],
+    [1, 2, [1, 2, 3, 4, 5, 6, 8, 9]],
+    [1, 3, [1, 2, 3, 4, 5, 6]],
+    [2, 3, [1, 2, 3, 4, 5]],
+  ],
+  projection: [
+    [1, 2, [3, 6, 9, 12]],
+    [1, 3, [4, 8, 12]],
+    [2, 3, [5, 10]],
+  ],
+};
+
+const LEG_RATIOS: readonly Rational[] = [R(2), R(3), R(4), R(5), Rational.of(3, 2), Rational.of(4, 3), Rational.of(5, 2), Rational.of(5, 3), Rational.of(5, 4)];
+const PART_RATIOS: readonly Rational[] = [R(2), R(3), R(4), R(5), R(9), R(16), Rational.of(9, 4), Rational.of(16, 9), Rational.of(25, 4), Rational.of(25, 9)];
+const MULTIPLES: readonly (readonly [k: number, hypotenuses: readonly number[]])[] = [
+  [2, [15, 30, 45, 60]],
+  [3, [10, 20, 30, 40, 50, 60]],
+  [7, [40, 80]],
+];
+
+function drawLevel4(rng: Rng_, kind: TolModel["kind"]): TolModel {
+  switch (kind) {
+    case "altitude": {
+      const ask = rng.pick(["height", "height", "projection"] as const);
+      const [x, y, scales] = rng.pick(SHAPES[ask]);
+      const [m, n] = rng.bool() ? [x, y] : [y, x];
+      return { kind, m, n, s: rng.pick(scales), ask, side: rng.pick(["B", "C"] as const) };
+    }
+    case "ratio": {
+      const from = rng.pick(["legs", "parts"] as const);
+      return { kind, ratio: rng.pick(from === "legs" ? LEG_RATIOS : PART_RATIOS), from, skip: rng.bool() };
+    }
+    case "multiple": {
+      const [k, hypotenuses] = rng.pick(MULTIPLES);
+      return { kind, k, a: rng.pick(hypotenuses), ask: rng.pick(["minor", "major"] as const) };
+    }
+  }
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["altitude", "altitude", "ratio", "multiple"] as const);
+  for (;;) {
+    const model = drawLevel4(rng, kind);
+    if (tolAnswer(model).wrong.length >= TOL_WRONG) return model;
+  }
+}
+
+/** I segmenti del triangolo dei cateti dati. */
+function altitudeParts({ m, n, s }: Of<"altitude">): { near: Surd; far: Surd; a: number; p: number; q: number; h: number } {
+  const N = m * m + n * n;
+  return { near: sq(N).mul(s * m), far: sq(N).mul(s * n), a: s * N, p: s * m * m, q: s * n * n, h: s * m * n };
+}
+
+const tolRatio = ({ ratio, from }: Of<"ratio">): Surd => (from === "legs" ? Surd.from(ratio.mul(ratio)) : Surd.sqrt(ratio));
+
+/** Il cateto minore: x² + (kx)² = a². */
+const minorLeg = ({ k, a }: Of<"multiple">): Surd => sq(Rational.of(a * a, k * k + 1));
+
+type NumberOrChoice = Extract<AnswerSpec, { kind: "number" | "choice" }>;
+
+function tolAnswer(model: TolModel): NumberOrChoice {
+  if (model.kind === "ratio") {
+    const { ratio, from, skip } = model;
+    const slip = (error: ErrorCode, value: Surd | Rational): TolSlip => ({ ...numberOption(value), error });
+    const same = slip("GEO.EUCLIDE_SCAMBIO", ratio);
+    const noData = missingData("le lunghezze dei cateti non sono date");
+    const slips: TolSlip[] =
+      from === "legs"
+        ? [
+            same,
+            noData,
+            slip("CALC.RAPPORTO_PARTE_TUTTO", ratio.mul(ratio).add(1)),
+            // La radice al posto del quadrato; il quadrato preso come il doppio.
+            skip ? null : slip("GEO.EUCLIDE_SCAMBIO", Surd.sqrt(ratio)),
+            slip("CALC.PROPRIETA_POTENZE", ratio.mul(2)),
+            slip("GEO.EUCLIDE_SCAMBIO", Surd.sqrt(ratio)),
+          ]
+        : [
+            same,
+            noData,
+            slip("CALC.RAPPORTO_PARTE_TUTTO", Surd.sqrt(ratio.add(1))),
+            // Il quadrato al posto della radice; maggiore su ipotenusa.
+            skip ? slip("CALC.RAPPORTO_PARTE_TUTTO", Surd.sqrt(ratio.div(ratio.add(1)))) : null,
+            slip("GEO.EUCLIDE_SCAMBIO", ratio.mul(ratio)),
+          ];
+    const correct = numberOption(tolRatio(model));
+    return { kind: "choice", correct: correct.text, wrong: tolWrongs(correct, slips) };
+  }
+  const candidates: { error: ErrorCode; value: Surd }[] = [];
+  const add = (error: ErrorCode, value: Surd | number): void => void candidates.push({ error, value: Surd.from(value) });
+  let right: Surd;
+  if (model.kind === "altitude") {
+    const { near, far, a, p, q, h } = altitudeParts(model);
+    // L'ipotenusa trovata sottraendo i quadrati dei cateti, o sommando i cateti: poi il conto prosegue giusto.
+    const badHypotenuse = sq(near.pow(2).sub(far.pow(2)).toRational().abs());
+    if (model.ask === "height") {
+      right = Surd.from(h);
+      add("ALG.RADICE_SOMMA", near.mul(far).div(near.add(far)));
+      add("GEO.EUCLIDE_SCAMBIO", sq(near.mul(far).toRational()));
+      add("GEO.PITAGORA_IPOTENUSA", badHypotenuse);
+      add("GEO.EUCLIDE_SCAMBIO", Math.max(p, q));
+      add("GEO.EUCLIDE_SCAMBIO", Math.min(p, q));
+    } else {
+      right = Surd.from(p);
+      add("GEO.EUCLIDE_SCAMBIO", q);
+      add("ALG.RADICE_SOMMA", near.pow(2).div(near.add(far)));
+      add("GEO.EUCLIDE_SCAMBIO", h);
+      // Proiezioni nello stesso rapporto dei cateti.
+      add("GEO.EUCLIDE_SCAMBIO", Surd.from(a).mul(near).div(near.add(far)));
+    }
+  } else {
+    const { k, a, ask } = model;
+    const x = minorLeg(model);
+    const scale = ask === "minor" ? 1 : k;
+    right = x.mul(scale);
+    add("LOG.ALTRA_DOMANDA", x.mul(ask === "minor" ? k : 1));
+    add("ALG.RADICE_SOMMA", Surd.from(Rational.of(a * scale, k + 1)));
+    add("CALC.PROPRIETA_POTENZE", sq(Rational.of(a * a, k + 1)).mul(scale));
+    add("GEO.PITAGORA_IPOTENUSA", sq(Rational.of(a * a, k * k - 1)).mul(scale));
+    // La proiezione del cateto sull'ipotenusa.
+    add("GEO.EUCLIDE_SCAMBIO", Surd.from(Rational.of(a * scale * scale, k * k + 1)));
+  }
+  const tidy = (value: Surd): boolean => smallNumbers(surdExpr(value), 800) && !surdLatex(value).includes("\\frac");
+  const wrong = distinctWrongExpressions(surdExpr(right), candidates.map((c) => (c.value.sign() > 0 && tidy(c.value) ? { error: c.error, value: surdExpr(c.value) } : null))).slice(0, TOL_WRONG);
+  return { kind: "number", correct: surdExpr(right), wrong, mode: exact };
+}
+
+const TIMES: Readonly<Record<number, string>> = { 2: "il doppio", 3: "il triplo", 4: "il quadruplo", 5: "il quintuplo" };
+
+/** «il triplo», «i 3/2», «7 volte»: quanto è il cateto maggiore rispetto al minore. */
+const timesText = (ratio: Rational): string => TIMES[ratio.toNumber()] ?? (ratio.isInteger() ? `$${ratio.toString()}$ volte` : `i $\\dfrac{${ratio.n}}{${ratio.d}}$`);
+/** L'articolo dopo «è»: «è il triplo dell'altro», «è 7 volte l'altro». */
+const timesOther = (ratio: Rational): string => (TIMES[ratio.toNumber()] || !ratio.isInteger() ? `${timesText(ratio)} dell'altro` : `${timesText(ratio)} l'altro`);
+
+function tolPrompt(model: TolModel): string {
+  switch (model.kind) {
+    case "altitude": {
+      const { near, far } = altitudeParts(model);
+      const [first, second] = model.side === "B" ? [near, far] : [far, near];
+      const legs = `Un triangolo $ABC$, rettangolo in $A$, ha i cateti $${seg("AB")} = ${surdLatex(first)}$ e $${seg("AC")} = ${surdLatex(second)}$.`;
+      return model.ask === "height"
+        ? `${legs} L'altezza $AH$ relativa all'ipotenusa è lunga:`
+        : `${legs} L'altezza relativa all'ipotenusa cade nel punto $H$. Il segmento $${model.side === "B" ? "BH" : "HC"}$ è lungo:`;
+    }
+    case "ratio": {
+      const r = lengthRatio(model.ratio);
+      return model.from === "legs"
+        ? `In un triangolo rettangolo un cateto è ${timesOther(model.ratio)}. L'altezza relativa all'ipotenusa divide l'ipotenusa in due parti. Il rapporto tra la parte maggiore e la minore è:`
+        : `In un triangolo rettangolo l'altezza relativa all'ipotenusa divide l'ipotenusa in due parti, e il rapporto tra la maggiore e la minore è $${r}$. Il rapporto tra il cateto maggiore e il minore è:`;
+    }
+    case "multiple":
+      return `In un triangolo rettangolo l'ipotenusa è lunga $${model.a}$ e un cateto è ${timesOther(R(model.k))}. Il cateto ${model.ask === "minor" ? "minore" : "maggiore"} è lungo:`;
+  }
+}
+
+const lengthRatio = (value: Rational | Surd): string => surdLatex(Surd.from(value)).replace(/\\frac/g, "\\dfrac");
+
+function tolSteps(model: TolModel): SolutionStep[] {
+  const L = surdLatex;
+  switch (model.kind) {
+    case "altitude": {
+      const { near, far, a, p, q, h } = altitudeParts(model);
+      const n = model.side === "B" ? { leg: "AB", proj: "BH", other: "AC", otherProj: "HC" } : { leg: "AC", proj: "HC", other: "AB", otherProj: "BH" };
+      const [near2, far2] = [near.pow(2).toString(), far.pow(2).toString()];
+      const first = [
+        step("**L'ipotenusa.** I quadrati dei cateti si sommano ([[V1.M11.T07]]); l'ipotenusa non è la somma dei cateti.", `${seg("BC")} = \\sqrt{${near2} + ${far2}} = ${a}`),
+        step(`**La proiezione di $${n.leg}$.** Primo teorema di Euclide ([[V1.M11.T08]]), con il cateto $${n.leg}$ e la **sua** proiezione $${n.proj}$:`, `${seg(n.proj)} = \\frac{${seg(n.leg)}^2}{${seg("BC")}} = \\frac{${near2}}{${a}} = ${p}`),
+      ];
+      if (model.ask === "projection") return [...first, step(`**Controllo.** L'altra proiezione è $\\dfrac{${far2}}{${a}} = ${q}$, e insieme fanno l'ipotenusa: $${p} + ${q} = ${a}$. Le proiezioni non stanno nel rapporto dei cateti, ma in quello dei loro quadrati.`)];
+      return [
+        ...first,
+        step(`**L'altezza.** L'altra proiezione è $${seg(n.otherProj)} = ${a} - ${p} = ${q}$; poi il secondo teorema ([[V1.M11.T09]]):`, `${seg("AH")} = \\sqrt{${p} \\cdot ${q}} = ${h}`),
+        step(`**La strada corta.** Il doppio dell'area è il prodotto dei cateti, ma anche ipotenusa per altezza:`, `${seg("AH")} = \\frac{${seg("AB")} \\cdot ${seg("AC")}}{${seg("BC")}} = \\frac{${near.mul(far).toString()}}{${a}} = ${h}`),
+      ];
+    }
+    case "ratio": {
+      const r = lengthRatio(model.ratio);
+      const answer = lengthRatio(tolRatio(model));
+      const euclid = step("**Primo teorema di Euclide.** Ogni cateto al quadrato è l'ipotenusa $a$ per la propria proiezione ([[V1.M11.T08]]). Con $c$ cateto minore e $b$ maggiore, $p$ e $q$ le loro proiezioni:", "c^2 = a \\cdot p \\qquad b^2 = a \\cdot q");
+      const divide = step("**Il rapporto.** Dividendo, l'ipotenusa si semplifica: non serve sapere quanto è lunga. Le parti stanno nel rapporto dei **quadrati** dei cateti.", "\\frac{q}{p} = \\frac{b^2}{c^2} = \\left(\\frac{b}{c}\\right)^2");
+      return model.from === "legs"
+        ? [euclid, divide, step("**Il conto.**", `\\frac{q}{p} = ${model.ratio.isInteger() ? r : `\\left(${r}\\right)`}^2 = ${answer}`)]
+        : [euclid, divide, step("**Il conto.** Dal quadrato si torna indietro con la radice.", `\\frac{b}{c} = ${answer === `\\sqrt{${r}}` ? answer : `\\sqrt{${r}} = ${answer}`}`)];
+    }
+    case "multiple": {
+      const { k, a, ask } = model;
+      const x = minorLeg(model);
+      return [
+        step(`**L'incognita.** Chiama $x$ il cateto minore: il maggiore è $${k}x$. Con Pitagora ([[V1.M11.T07]]):`, `x^2 + (${k}x)^2 = ${a}^2`),
+        step(`**L'equazione.** $(${k}x)^2 = ${k * k}x^2$, non $${k}x^2$: anche il $${k}$ va al quadrato.`, `${k * k + 1}x^2 = ${a * a} \\quad\\Longrightarrow\\quad x^2 = ${x.pow(2).toString()}`),
+        step(`**${ask === "minor" ? "Il cateto minore" : "I due cateti"}.**`, ask === "minor" ? `x = ${L(x)}` : `x = ${L(x)} \\qquad ${k}x = ${L(x.mul(k))}`),
+      ];
+    }
+  }
+}
+
+function tolHints(model: TolModel): readonly [string, string] {
+  switch (model.kind) {
+    case "altitude":
+      return ["Dai due cateti trovi subito un altro lato: quale? Da lì servono i teoremi di Euclide.", "Prima l'ipotenusa con Pitagora, poi la proiezione di un cateto: cateto² diviso ipotenusa."];
+    case "ratio":
+      return ["Le lunghezze non sono date, ma ti serve solo un rapporto: dai dei nomi e guarda che cosa si semplifica.", "Primo teorema di Euclide per tutti e due i cateti, poi dividi un'uguaglianza per l'altra."];
+    case "multiple":
+      return ["Chiama $x$ il cateto minore: quanto è lungo l'altro?", "Pitagora dà un'equazione in $x$. Attento al quadrato del cateto maggiore."];
+  }
+}
+
+const tolDraft = (model: TolModel): ExerciseDraft => ({ prompt: tolPrompt(model), answer: tolAnswer(model), steps: tolSteps(model), hints: tolHints(model) });
+
+type XY = readonly [number, number];
+const gap = (P: XY, Q: XY): number => Math.hypot(P[0] - Q[0], P[1] - Q[1]);
+/** Il piede della perpendicolare da P alla retta per U e V. */
+function footOf(P: XY, U: XY, V: XY): XY {
+  const [dx, dy] = [V[0] - U[0], V[1] - U[1]];
+  const t = ((P[0] - U[0]) * dx + (P[1] - U[1]) * dy) / (dx * dx + dy * dy);
+  return [U[0] + t * dx, U[1] + t * dy];
+}
+
+/** Il triangolo messo nel piano: il piede dell'altezza si trova proiettando, le lunghezze si misurano. */
+function verifyTol(exercise: Exercise, model: TolModel): boolean {
+  const { answer } = exercise;
+  const near0 = (u: number, v: number): boolean => Math.abs(u - v) < 1e-9 * Math.max(1, Math.abs(v));
+  const A: XY = [0, 0];
+  if (model.kind === "ratio") {
+    const r = model.ratio.toNumber();
+    let measured: number;
+    if (model.from === "legs") {
+      const [B, C]: [XY, XY] = [[1, 0], [0, r]];
+      const H = footOf(A, B, C);
+      measured = gap(H, C) / gap(H, B);
+    } else {
+      // H nell'origine, B e C sull'asse x: il vertice dell'angolo retto sta sulla circonferenza di diametro BC.
+      const [B, C]: [XY, XY] = [[-1, 0], [r, 0]];
+      const vertex: XY = [0, Math.sqrt(((r + 1) / 2) ** 2 - ((r - 1) / 2) ** 2)];
+      measured = gap(vertex, C) / gap(vertex, B);
+    }
+    return answer.kind === "choice" && near0(tolRatio(model).toNumber(), measured) && answer.correct === numberOption(tolRatio(model)).text;
+  }
+  if (answer.kind !== "number") return false;
+  const value = evaluate(answer.correct);
+  if (model.kind === "multiple") {
+    const minor = model.ask === "minor" ? value : value / model.k;
+    return value > 0 && near0(gap([minor, 0], [0, model.k * minor]), model.a);
+  }
+  // I cateti in virgola mobile, sugli assi.
+  const root = Math.sqrt(model.m ** 2 + model.n ** 2);
+  const V: XY = [model.s * model.m * root, 0];
+  const H = footOf(A, V, [0, model.s * model.n * root]);
+  return near0(value, model.ask === "height" ? gap(A, H) : gap(V, H));
+}
+
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 function verify(exercise: Exercise): boolean {
+  if (exercise.level === 4) return verifyTol(exercise, buildLevel4(Rng.forExercise(exercise.generator, 4, exercise.seed)));
   if (exercise.answer.kind !== "number") return false;
   const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
   // Cateti in virgola mobile, per una strada diversa dai Surd: da Pitagora o da p e q.
@@ -326,9 +605,9 @@ export default defineGenerator({
   skill: "V1.M11.A04",
   lesson: "V1.M11.L04",
   title: "Pitagora ed Euclide",
-  levels: [1, 2, 3],
-  errors: ["GEO.PITAGORA_IPOTENUSA", "ALG.RADICE_SOMMA", "GEO.EUCLIDE_SCAMBIO"],
+  levels: [1, 2, 3, 4],
+  errors: ["GEO.PITAGORA_IPOTENUSA", "ALG.RADICE_SOMMA", "GEO.EUCLIDE_SCAMBIO", "CALC.RAPPORTO_PARTE_TUTTO", "CALC.PROPRIETA_POTENZE", "LOG.DATI_INSUFFICIENTI", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: 800, maxDenominator: 1 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify,
 });

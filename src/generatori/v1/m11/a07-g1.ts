@@ -11,6 +11,11 @@
 //            equilatero o esagono regolare dal lato (altezza o apotema con Pitagora).
 // Livello 3: rombo dal lato e da una diagonale (metà dell'altra diagonale con Pitagora); triangolo isoscele
 //            dalla base e dal lato obliquo, con l'altezza irrazionale.
+// Livello 4 «TOL», corone circolari e settori:
+//   - l'area di una corona dai raggi, dai diametri, oppure dal cerchio interno e dalla larghezza;
+//   - il pezzo di corona dentro un angolo al centro;
+//   - il raggio interno, se la corona ha area n volte quella del cerchio interno;
+//   - il raggio del cerchio con la stessa area di una corona.
 //
 // Errori tipici, rifatti sui numeri:
 //   GEO.LATO_ALTEZZA         il lato obliquo (o il lato, per l'apotema) usato come altezza;
@@ -19,12 +24,20 @@
 //   GEO.SETTORE_ARCO         la lunghezza dell'arco al posto dell'area del settore;
 //   GEO.PITAGORA_IPOTENUSA   nel triangolo rettangolo dell'altezza i quadrati sommati invece che sottratti;
 //   ALG.RADICE_SOMMA         √(l² − m²) = l − m.
+// Solo al livello 4:
+//   ALG.QUADRATO_BINOMIO       (R − r)² al posto di R² − r²;
+//   GEO.RAGGIO_DIAMETRO        il diametro preso per raggio, o la larghezza aggiunta una volta sola al diametro;
+//   GEO.FORMULA_SOLIDO         2πr al posto di πr²;
+//   GEO.SIMILITUDINE           il raggio diviso come l'area;
+//   CALC.RAPPORTO_PARTE_TUTTO  il cerchio interno come 1/n del cerchio grande, invece di 1/(n + 1);
+//   GEO.PITAGORA_IPOTENUSA     i quadrati dei raggi sommati invece che sottratti;
+//   LOG.ALTRA_DOMANDA          il cerchio grande intero, la corona intera, il cerchio con l'area della corona.
 //
 // Verifica: con le coordinate. Si mettono i vertici nel piano (in virgola mobile) e si calcola l'area con la
 // formula di Gauss (dell'allacciamento delle scarpe); il settore si misura sommando tanti triangolini sottili.
 
 import type { ErrorCode } from "../../../errori";
-import { defineGenerator, exact, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, exact, TOL_WRONG, type AnswerSpec, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { evaluate, num, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
@@ -271,6 +284,248 @@ function draftOf(model: Model): ExerciseDraft {
   return { prompt: promptOf(model), answer: { kind: "number", correct: right, wrong, mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type TolModel =
+  /** Corona circolare larga w intorno a un cerchio di raggio r (o dati i due raggi, o i due diametri). */
+  | { readonly kind: "ring"; readonly r: number; readonly w: number; readonly given: RingData; readonly skip: boolean }
+  /** La parte di corona di raggi r < R dentro un angolo al centro. */
+  | { readonly kind: "ringSector"; readonly r: number; readonly R: number; readonly angle: number }
+  /** Un cerchio di raggio R diviso da una circonferenza concentrica: la corona ha area n volte quella del cerchio interno. */
+  | { readonly kind: "split"; readonly R: number; readonly n: number }
+  /** Il cerchio con la stessa area di una corona di raggi r < R. */
+  | { readonly kind: "equivalent"; readonly r: number; readonly R: number; readonly skip: boolean };
+
+type Of<K extends TolModel["kind"]> = Extract<TolModel, { kind: K }>;
+type RingData = "radius" | "diameter" | "bothRadii" | "bothDiameters";
+
+/** Coppie di raggi con √(R² − r²) semplice. */
+const EQUIVALENT: readonly (readonly [r: number, R: number])[] = [
+  [3, 5], [4, 5], [6, 10], [8, 10], [5, 13], [12, 13], [9, 15], [12, 15], [8, 17], [15, 17], [2, 4], [2, 6], [3, 6], [4, 6], [4, 8], [3, 9], [6, 9], [5, 10], [1, 3], [1, 5], [2, 3], [7, 9], [6, 12], [4, 12],
+];
+
+function drawLevel4(rng: Rng_, kind: TolModel["kind"]): TolModel {
+  switch (kind) {
+    case "ring":
+      return { kind, r: rng.int(2, 12), w: rng.int(1, 6), given: rng.pick(["radius", "diameter", "diameter", "bothRadii", "bothDiameters"] as const), skip: rng.bool() };
+    case "ringSector": {
+      const r = rng.int(1, 8);
+      return { kind, r, R: r + rng.int(1, 6), angle: rng.pick([30, 45, 60, 72, 90, 120, 135, 150] as const) };
+    }
+    case "split":
+      return { kind, R: rng.int(2, 20), n: rng.pick([2, 3, 3, 4, 5, 8, 8, 9, 15] as const) };
+    case "equivalent": {
+      const [r, R] = rng.pick(EQUIVALENT);
+      return { kind, r, R, skip: rng.bool() };
+    }
+  }
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["ring", "ring", "ring", "ringSector", "ringSector", "split", "split", "equivalent"] as const);
+  for (;;) {
+    const model = drawLevel4(rng, kind);
+    if (tolIsClean(model) && tolAnswer(model).wrong.length >= TOL_WRONG) return model;
+  }
+}
+
+/** Aree dei pezzi di corona intere o mezze: si trovano senza calcolatrice. */
+function tolIsClean(model: TolModel): boolean {
+  if (model.kind === "ringSector") return model.angle * (model.R ** 2 - model.r ** 2) % 180 === 0;
+  return true;
+}
+
+/** La risposta giusta: il coefficiente di π per le aree, la lunghezza per i raggi. */
+function tolSurd(model: TolModel): Surd {
+  switch (model.kind) {
+    case "ring":
+      return S((model.r + model.w) ** 2 - model.r ** 2);
+    case "ringSector":
+      return S(R(model.angle, 360).mul(model.R ** 2 - model.r ** 2));
+    case "split":
+      return Surd.sqrt(R(model.R ** 2, model.n + 1));
+    case "equivalent":
+      return Surd.sqrt(model.R ** 2 - model.r ** 2);
+  }
+}
+
+const isArea = (model: TolModel): boolean => model.kind === "ring" || model.kind === "ringSector";
+
+function tolAnswer(model: TolModel): Extract<AnswerSpec, { kind: "number" }> {
+  const c: { error: ErrorCode; value: Expr | null }[] = [];
+  const area = (error: ErrorCode, k: number | Rational): void => void c.push({ error, value: radians(typeof k === "number" ? R(k) : k) });
+  const length = (error: ErrorCode, value: Surd): void => void c.push({ error, value: surdExpr(value) });
+  switch (model.kind) {
+    case "ring": {
+      const { r, w, given, skip } = model;
+      const outer = r + w;
+      const ringOf = (small: number, big: number): Rational => R(big * big).sub(small * small);
+      if (given === "diameter" || given === "bothDiameters") area("GEO.RAGGIO_DIAMETRO", given === "diameter" ? ringOf(2 * r, 2 * r + w) : ringOf(2 * r, 2 * outer));
+      // (R − r)² al posto di R² − r².
+      area("ALG.QUADRATO_BINOMIO", w * w);
+      // Il cerchio grande intero.
+      if (!skip) area("LOG.ALTRA_DOMANDA", outer * outer);
+      // La larghezza aggiunta una volta sola al diametro.
+      if (given === "radius" || given === "diameter") area("GEO.RAGGIO_DIAMETRO", R(r * w).add(R(w * w, 4)));
+      // Le lunghezze delle circonferenze al posto delle aree.
+      area("GEO.FORMULA_SOLIDO", 2 * w);
+      area("LOG.ALTRA_DOMANDA", outer * outer);
+      area("GEO.PITAGORA_IPOTENUSA", outer * outer + r * r);
+      break;
+    }
+    case "ringSector": {
+      const { r, R: big, angle } = model;
+      const f = R(angle, 360);
+      area("ALG.QUADRATO_BINOMIO", f.mul((big - r) ** 2));
+      area("LOG.ALTRA_DOMANDA", f.mul(big * big));
+      // La differenza degli archi al posto di quella dei settori.
+      area("GEO.SETTORE_ARCO", f.mul(2 * (big - r)));
+      area("LOG.ALTRA_DOMANDA", big * big - r * r);
+      break;
+    }
+    case "split": {
+      const { R: big, n } = model;
+      // Il raggio diviso come l'area.
+      length("GEO.SIMILITUDINE", S(R(big, n + 1)));
+      // Il cerchio interno come 1/n del cerchio grande, invece di 1/(n + 1).
+      length("CALC.RAPPORTO_PARTE_TUTTO", Surd.sqrt(R(big * big, n)));
+      // Corona = π(R − r)²: R − r = √n · r (solo con √n intera: 3√3 − 3 si scarterebbe a occhio).
+      if (Number.isInteger(Math.sqrt(n))) length("ALG.QUADRATO_BINOMIO", S(big).div(Surd.sqrt(n).add(1)));
+      // Il raggio del cerchio che ha l'area della corona.
+      length("LOG.ALTRA_DOMANDA", Surd.sqrt(R(big * big * n, n + 1)));
+      length("GEO.RAGGIO_DIAMETRO", tolSurd(model).mul(2));
+      break;
+    }
+    case "equivalent": {
+      const { r, R: big, skip } = model;
+      length("ALG.RADICE_SOMMA", S(big - r));
+      length("GEO.PITAGORA_IPOTENUSA", Surd.sqrt(big * big + r * r));
+      // 2πx = π(R² − r²): la circonferenza al posto dell'area del cerchio.
+      if (!skip) length("GEO.FORMULA_SOLIDO", S(R(big * big - r * r, 2)));
+      length("GEO.RAGGIO_DIAMETRO", tolSurd(model).mul(2));
+      length("GEO.RAGGIO_DIAMETRO", tolSurd(model).div(2));
+      break;
+    }
+  }
+  const correct = isArea(model) ? radians(tolSurd(model).toRational()) : surdExpr(tolSurd(model));
+  const tidy = (value: Expr): boolean => smallNumbers(value, 1000);
+  const wrong = distinctWrongExpressions(correct, c.map((w) => (w.value === null || !tidy(w.value) ? null : { error: w.error, value: w.value }))).slice(0, TOL_WRONG);
+  return { kind: "number", correct, wrong, mode: exact };
+}
+
+function tolPrompt(model: TolModel): string {
+  switch (model.kind) {
+    case "ring": {
+      const { r, w, given } = model;
+      const center = given === "radius" || given === "diameter" ? `Intorno a un'aiuola circolare di ${given === "radius" ? `raggio $${r}$` : `diametro $${2 * r}$`} c'è un vialetto largo $${w}$, che la circonda tutta. L'area del vialetto è:` : null;
+      if (center) return center;
+      return `Una corona circolare è compresa tra due circonferenze con lo stesso centro, di ${given === "bothRadii" ? `raggi $${r}$ e $${r + w}$` : `diametri $${2 * r}$ e $${2 * (r + w)}$`}. La sua area è:`;
+    }
+    case "ringSector":
+      return `Due circonferenze con lo stesso centro hanno raggi $${model.r}$ e $${model.R}$. Un angolo al centro di $${degLatex(model.angle)}$ taglia un pezzo della corona circolare compresa tra le due. L'area di quel pezzo è:`;
+    case "split":
+      return `Una circonferenza con lo stesso centro divide un cerchio di raggio $${model.R}$ in un cerchio più piccolo e una corona circolare. L'area della corona è ${model.n === 2 ? "il doppio" : model.n === 3 ? "il triplo" : `$${model.n}$ volte`} ${model.n <= 3 ? "di quella" : "quella"} del cerchio più piccolo. Il raggio del cerchio più piccolo è:`;
+    case "equivalent":
+      return `Un cerchio ha la stessa area della corona circolare compresa tra due circonferenze con lo stesso centro, di raggi $${model.r}$ e $${model.R}$. Il raggio del cerchio è:`;
+  }
+}
+
+/** kπ in LaTeX. */
+const piLatex = (k: number | Rational): string => toLatex(radians(typeof k === "number" ? R(k) : k));
+
+function tolSteps(model: TolModel): SolutionStep[] {
+  switch (model.kind) {
+    case "ring": {
+      const { r, w, given } = model;
+      const outer = r + w;
+      const radii: Readonly<Record<RingData, string>> = {
+        radius: `Il cerchio interno ha raggio $${r}$. Quello esterno arriva fino al bordo del vialetto: $${r} + ${w} = ${outer}$.`,
+        diameter: `$${2 * r}$ è il **diametro**: il raggio interno è $${r}$. Quello esterno è $${r} + ${w} = ${outer}$ (sul diametro la larghezza conta due volte).`,
+        bothRadii: `Sono già scritti: $${r}$ e $${outer}$.`,
+        bothDiameters: `$${2 * r}$ e $${2 * outer}$ sono **diametri**: i raggi sono $${r}$ e $${outer}$.`,
+      };
+      return [
+        step(`**I due raggi.** ${radii[given]}`),
+        step("**Differenza di aree.** La corona è il cerchio grande meno quello piccolo:", `\\pi \\cdot ${outer}^2 - \\pi \\cdot ${r}^2 = ${piLatex(outer * outer)} - ${piLatex(r * r)} = ${piLatex(outer * outer - r * r)}`),
+        step(`**Attento.** Non è $\\pi \\cdot (${outer} - ${r})^2 = ${piLatex(w * w)}$: la differenza dei quadrati non è il quadrato della differenza.`),
+      ];
+    }
+    case "ringSector": {
+      const { r, R: big, angle } = model;
+      const f = R(angle, 360);
+      const ring = big * big - r * r;
+      return [
+        step("**La corona intera.** Cerchio grande meno cerchio piccolo:", `\\pi \\cdot ${big}^2 - \\pi \\cdot ${r}^2 = ${piLatex(ring)}`),
+        step(`**La frazione.** L'angolo di $${degLatex(angle)}$ prende la stessa parte di tutti e due i cerchi, quindi anche della corona:`, `\\frac{${angle}}{360} = ${toLatex(num(f))}`),
+        step("**Il conto.**", `${toLatex(num(f))} \\cdot ${piLatex(ring)} = ${piLatex(f.mul(ring))}`),
+      ];
+    }
+    case "split": {
+      const { R: big, n } = model;
+      const x = tolSurd(model);
+      return [
+        step(`**Parti e tutto.** Se il cerchio più piccolo vale $1$ parte, la corona ne vale $${n}$: il cerchio grande ne vale $${n + 1}$. Quindi il cerchio più piccolo è $\\dfrac{1}{${n + 1}}$ di quello grande, non $\\dfrac{1}{${n}}$.`),
+        step("**Con le aree.** Chiama $x$ il raggio cercato:", `\\pi x^2 = \\frac{1}{${n + 1}} \\cdot \\pi \\cdot ${big}^2 \\quad\\Longrightarrow\\quad x^2 = \\frac{${big * big}}{${n + 1}}${big * big % (n + 1) === 0 ? ` = ${(big * big) / (n + 1)}` : ""}`),
+        step(`**Il raggio.** Si divide per $${n + 1}$ l'area, non il raggio: il raggio si divide per la radice.`, `x = \\frac{${big}}{${surdLatex(Surd.sqrt(n + 1))}} = ${surdLatex(x)}`),
+      ];
+    }
+    case "equivalent": {
+      const { r, R: big } = model;
+      const ring = big * big - r * r;
+      const x = tolSurd(model);
+      const root = `\\sqrt{${ring}}`;
+      return [
+        step("**L'area della corona.** Cerchio grande meno cerchio piccolo:", `\\pi \\cdot ${big}^2 - \\pi \\cdot ${r}^2 = ${piLatex(ring)}`),
+        step("**Il cerchio con la stessa area.** Chiama $x$ il suo raggio:", `\\pi x^2 = ${piLatex(ring)} \\quad\\Longrightarrow\\quad x^2 = ${ring}`),
+        step(`**Il raggio.** La radice si fa sulla differenza già calcolata: non è $${big} - ${r}$.`, `x = ${surdLatex(x) === root ? root : `${root} = ${surdLatex(x)}`}`),
+      ];
+    }
+  }
+}
+
+function tolHints(model: TolModel): readonly [string, string] {
+  switch (model.kind) {
+    case "ring":
+      return ["La figura è un cerchio grande a cui ne manca uno piccolo: quali sono i due raggi?", "Trova i due raggi, poi sottrai le aree: $\\pi R^2 - \\pi r^2$."];
+    case "ringSector":
+      return ["Prima la corona intera, poi: che frazione ne prende l'angolo?", "Area della corona $\\pi R^2 - \\pi r^2$, poi la frazione $\\frac{\\alpha}{360^{\\circ}}$."];
+    case "split":
+      return ["Che frazione del cerchio grande è il cerchio più piccolo?", "Se il più piccolo è una parte e la corona è quel numero di parti, il tutto è una parte in più. Poi confronta le aree, non i raggi."];
+    case "equivalent":
+      return ["Calcola prima l'area della corona.", "Uguaglia $\\pi x^2$ all'area della corona: $\\pi$ si semplifica, e resta una radice."];
+  }
+}
+
+const tolDraft = (model: TolModel): ExerciseDraft => ({ prompt: tolPrompt(model), answer: tolAnswer(model), steps: tolSteps(model), hints: tolHints(model) });
+
+/** Area tra due circonferenze concentriche dentro un angolo (in gradi): il poligono con tanti vertici sui due archi, con la formula di Gauss. */
+function ringPiece(r: number, big: number, angle: number, n = 3000): number {
+  const at = (radius: number, i: number): readonly [number, number] => {
+    const t = ((angle * Math.PI) / 180) * (i / n);
+    return [radius * Math.cos(t), radius * Math.sin(t)];
+  };
+  const outer = Array.from({ length: n + 1 }, (_, i) => at(big, i));
+  const inner = Array.from({ length: n + 1 }, (_, i) => at(r, n - i));
+  return shoelace([...outer, ...inner]);
+}
+
+/** Le aree si misurano sulle coordinate; per i raggi si controlla la condizione del testo con il raggio della risposta. */
+function verifyTol(exercise: Exercise, model: TolModel): boolean {
+  if (exercise.answer.kind !== "number") return false;
+  const value = evaluate(exercise.answer.correct);
+  const close = (u: number, v: number): boolean => Math.abs(u - v) < 1e-5 * Math.max(1, Math.abs(v));
+  switch (model.kind) {
+    case "ring":
+      return close(ringPiece(model.r, model.r + model.w, 360), value);
+    case "ringSector":
+      return close(ringPiece(model.r, model.R, model.angle), value);
+    case "split":
+      return value > 0 && value < model.R && close(ringPiece(value, model.R, 360), model.n * ringPiece(0, value, 360));
+    case "equivalent":
+      return value > 0 && close(ringPiece(0, value, 360), ringPiece(model.r, model.R, 360));
+  }
+}
+
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 /** Area di un poligono dai vertici (formula di Gauss). */
@@ -284,6 +539,7 @@ function shoelace(points: readonly (readonly [number, number])[]): number {
 }
 
 function verify(exercise: Exercise): boolean {
+  if (exercise.level === 4) return verifyTol(exercise, buildLevel4(Rng.forExercise(exercise.generator, 4, exercise.seed)));
   if (exercise.answer.kind !== "number") return false;
   const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
   let area: number;
@@ -336,9 +592,9 @@ export default defineGenerator({
   skill: "V1.M11.A07",
   lesson: "V1.M11.L07",
   title: "Aree di poligoni e settori",
-  levels: [1, 2, 3],
-  errors: ["GEO.LATO_ALTEZZA", "TRIG.SENO_COSENO", "TRIG.GRADI_RADIANTI", "GEO.SETTORE_ARCO", "GEO.PITAGORA_IPOTENUSA", "ALG.RADICE_SOMMA"],
+  levels: [1, 2, 3, 4],
+  errors: ["GEO.LATO_ALTEZZA", "TRIG.SENO_COSENO", "TRIG.GRADI_RADIANTI", "GEO.SETTORE_ARCO", "GEO.PITAGORA_IPOTENUSA", "ALG.RADICE_SOMMA", "ALG.QUADRATO_BINOMIO", "GEO.RAGGIO_DIAMETRO", "GEO.FORMULA_SOLIDO", "GEO.SIMILITUDINE", "CALC.RAPPORTO_PARTE_TUTTO", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: 2000, maxDenominator: 24 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify,
 });

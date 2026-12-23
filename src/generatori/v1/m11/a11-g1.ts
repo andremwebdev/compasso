@@ -9,6 +9,11 @@
 //            cilindro (laterale più le due basi).
 // Livello 3: volume del cono dall'apotema e dal raggio (prima l'altezza); volume della sfera dalla sua
 //            superficie (prima il raggio).
+// Livello 4 «TOL», tre domande in cui conta che cosa resta uguale e che cosa si semplifica:
+//   - una sfera fusa in un cilindro o in un cono, o immersa in un recipiente cilindrico: l'altezza;
+//   - un rettangolo (o un triangolo rettangolo) che gira intorno a un lato e poi intorno all'altro: il
+//     rapporto dei volumi (risposta `choice`);
+//   - due solidi con lo stesso raggio e l'altezza legata al raggio: dal volume di uno a quello dell'altro (`choice`).
 //
 // Errori tipici, rifatti sui numeri:
 //   GEO.FORMULA_SOLIDO      formule scambiate: il cono senza il terzo (o il cilindro con), la superficie
@@ -18,17 +23,23 @@
 //   GEO.PITAGORA_IPOTENUSA  nel triangolo rettangolo del cono i quadrati sommati invece che sottratti (o il
 //                           contrario);
 //   ALG.RADICE_SOMMA        √(r² + h²) = r + h, √(g² − r²) = g − r.
+// Solo al livello 4:
+//   GEO.RAGGIO_DIAMETRO         il diametro preso per raggio, o l'altezza presa uguale al raggio invece che al diametro;
+//   GEO.SIMILITUDINE            i volumi nel rapporto dei quadrati (solo le basi) o dei cubi (come se fossero simili);
+//   ALG.COEFFICIENTE_INVERTITO  il rapporto tra i volumi capovolto;
+//   LOG.DATI_INSUFFICIENTI      «non si può dire», perché il raggio non è dato.
 //
 // Verifica: per un'altra strada, in virgola mobile: i volumi come somma di tante fette sottili (dischi di
 // raggio che varia con la quota), le superfici laterali come somma di tante fasce (tronchi di cono).
 
 import type { ErrorCode } from "../../../errori";
-import { defineGenerator, exact, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
-import { evaluate, mul, pi, toLatex, type Expr } from "../../../motore/expr";
+import { defineGenerator, exact, TOL_WRONG, type AnswerSpec, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { evaluate, mul, num, pi, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
+import { missingData, numberOption, tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
 import { radians, smallNumbers, surdExpr, surdLatex } from "../../comuni/trig";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 
@@ -231,6 +242,266 @@ function draftOf(model: Model): ExerciseDraft {
   return { prompt: promptOf(model), answer: { kind: "number", correct: right, wrong, mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type TolModel =
+  /** Una sfera di raggio r fusa in un cilindro (o in un cono) di raggio di base rho, oppure immersa in un recipiente cilindrico: l'altezza. */
+  | { readonly kind: "recast"; readonly scene: "cylinder" | "cone" | "water"; readonly r: number; readonly rho: number; readonly diameter: boolean }
+  /** Un rettangolo (o un triangolo rettangolo) che ruota intorno al lato a e intorno al lato b: il rapporto dei volumi. */
+  | { readonly kind: "rotation"; readonly triangle: boolean; readonly a: number; readonly b: number }
+  /** Due solidi con lo stesso raggio e un legame sull'altezza: dal volume di uno (known·π) a quello dell'altro. */
+  | { readonly kind: "compare"; readonly family: Family; readonly from: number; readonly to: number; readonly known: number; readonly skip: boolean };
+
+type Of<K extends TolModel["kind"]> = Extract<TolModel, { kind: K }>;
+
+/** Un solido di raggio 1: tipo e altezza (la sfera non ha altezza). */
+interface Solid {
+  readonly shape: "cylinder" | "cone" | "sphere" | "hemisphere";
+  readonly name: string;
+  readonly h: number;
+}
+/** `sphere`: l'altezza degli altri solidi è il diametro. `hemisphere`: è il raggio. */
+type Family = "sphere" | "hemisphere";
+const FAMILIES: Readonly<Record<Family, readonly Solid[]>> = {
+  sphere: [
+    { shape: "cylinder", name: "cilindro", h: 2 },
+    { shape: "cone", name: "cono", h: 2 },
+    { shape: "sphere", name: "sfera", h: 2 },
+  ],
+  hemisphere: [
+    { shape: "cylinder", name: "cilindro", h: 1 },
+    { shape: "cone", name: "cono", h: 1 },
+    { shape: "hemisphere", name: "semisfera", h: 1 },
+  ],
+};
+const solidOf = (family: Family, index: number): Solid => FAMILIES[family][index] as Solid;
+
+/** Il volume in unità πr³. */
+function unitVolume({ shape, h }: Solid): Rational {
+  switch (shape) {
+    case "cylinder":
+      return R(h);
+    case "cone":
+      return R(h, 3);
+    case "sphere":
+      return R(4, 3);
+    case "hemisphere":
+      return R(2, 3);
+  }
+}
+
+function drawLevel4(rng: Rng_, kind: TolModel["kind"]): TolModel {
+  switch (kind) {
+    case "recast":
+      return { kind, scene: rng.pick(["cylinder", "cone", "water", "water"] as const), r: rng.int(1, 12), rho: rng.int(1, 12), diameter: rng.bool(0.4) };
+    case "rotation": {
+      const a = rng.int(2, 10);
+      return { kind, triangle: rng.bool(), a, b: rng.intExcept(2, 10, [a]) };
+    }
+    case "compare": {
+      const from = rng.int(0, 2);
+      return { kind, family: rng.pick(["sphere", "hemisphere"] as const), from, to: rng.intExcept(0, 2, [from]), known: rng.int(2, 48), skip: rng.bool() };
+    }
+  }
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["recast", "recast", "rotation", "compare", "compare"] as const);
+  for (;;) {
+    const model = drawLevel4(rng, kind);
+    // La sfera immersa entra nel recipiente; la risposta è un numero semplice.
+    if (model.kind === "recast" && (model.r === model.rho ? model.scene === "water" : model.scene === "water" && model.r > model.rho)) continue;
+    const value = tolValue(model);
+    if (value.cmp(100) > 0 || value.d > (model.kind === "rotation" ? 10n : 3n)) continue;
+    if (tolAnswer(model).wrong.length >= TOL_WRONG) return model;
+  }
+}
+
+/** L'altezza, il rapporto, oppure il coefficiente di π del volume chiesto. */
+function tolValue(model: TolModel): Rational {
+  switch (model.kind) {
+    case "recast":
+      return R(4 * model.r ** 3, model.scene === "cone" ? model.rho ** 2 : 3 * model.rho ** 2);
+    case "rotation":
+      // Intorno al lato a il raggio è b: b²a contro a²b.
+      return R(model.b, model.a);
+    case "compare":
+      return R(model.known).mul(unitVolume(solidOf(model.family, model.to))).div(unitVolume(solidOf(model.family, model.from)));
+  }
+}
+
+type NumberOrChoice = Extract<AnswerSpec, { kind: "number" | "choice" }>;
+
+function tolAnswer(model: TolModel): NumberOrChoice {
+  const value = tolValue(model);
+  if (model.kind === "recast") {
+    const { r, rho, scene, diameter } = model;
+    const c: { error: ErrorCode; value: Rational }[] = [];
+    if (diameter) c.push({ error: "GEO.RAGGIO_DIAMETRO", value: value.div(4) });
+    // Il cono senza il terzo; la sfera senza dividere per 3; la superficie sferica al posto del volume; 2πρ al posto di πρ².
+    if (scene === "cone") c.push({ error: "GEO.FORMULA_SOLIDO", value: value.div(3) });
+    c.push({ error: "GEO.FORMULA_SOLIDO", value: value.mul(3) });
+    c.push({ error: "GEO.FORMULA_SOLIDO", value: value.mul(R(3, r)) });
+    c.push({ error: "GEO.FORMULA_SOLIDO", value: value.mul(R(rho, 2)) });
+    if (!diameter) c.push({ error: "GEO.RAGGIO_DIAMETRO", value: value.mul(4) }, { error: "GEO.RAGGIO_DIAMETRO", value: value.mul(8) });
+    const wrong = distinctWrongExpressions(num(value), c.map((w) => (w.value.d <= 3n && w.value.cmp(2000) <= 0 ? { error: w.error, value: num(w.value) } : null))).slice(0, TOL_WRONG);
+    return { kind: "number", correct: num(value), wrong, mode: exact };
+  }
+  if (model.kind === "rotation") {
+    const slip = (error: ErrorCode, v: Rational): TolSlip => ({ ...numberOption(v), error });
+    const correct = numberOption(value);
+    // Area di base × altezza senza il quadrato: i due volumi verrebbero uguali; raggio e altezza scambiati; solo le basi; come se fossero simili.
+    const slips = [slip("GEO.FORMULA_SOLIDO", R(1)), slip("GEO.FORMULA_SOLIDO", value.inv()), slip("GEO.SIMILITUDINE", value.mul(value)), slip("GEO.SIMILITUDINE", value.mul(value).mul(value))];
+    return { kind: "choice", correct: correct.text, wrong: tolWrongs(correct, slips) };
+  }
+  const { family, from, to, known, skip } = model;
+  const [X, Y] = [solidOf(family, from), solidOf(family, to)];
+  const option = (v: Rational): TolOption => ({ text: `$${toLatex(radians(v)).replace(/\\frac/g, "\\dfrac")}$`, key: v.toString() });
+  const slip = (error: ErrorCode, factor: Rational): TolSlip => ({ ...option(value.mul(factor)), error });
+  const noData = missingData("il raggio non è dato");
+  /** Quanto viene il volume di un solido sbagliando la sua formula, rispetto a quello vero. */
+  const formula = (solid: Solid): Rational => (solid.shape === "cylinder" ? R(1, 3) : R(3));
+  /** Altezza presa uguale al raggio invece che al diametro (o il contrario). */
+  const height = (solid: Solid): Rational | null => (solid.shape === "sphere" || solid.shape === "hemisphere" ? null : family === "sphere" ? R(1, 2) : R(2));
+  const [hx, hy] = [height(X), height(Y)];
+  const correct = option(value);
+  const slips: TolSlip[] = [
+    slip("GEO.FORMULA_SOLIDO", formula(Y)),
+    hy && !hx ? slip("GEO.RAGGIO_DIAMETRO", hy) : null,
+    hx && !hy ? slip("GEO.RAGGIO_DIAMETRO", hx.inv()) : null,
+    skip ? null : noData,
+    slip("GEO.FORMULA_SOLIDO", formula(X).inv()),
+    // Il rapporto tra i volumi capovolto.
+    { ...option(R(known * known).div(value)), error: "ALG.COEFFICIENTE_INVERTITO" },
+    { ...option(R(known)), error: "GEO.FORMULA_SOLIDO" },
+    noData,
+  ];
+  return { kind: "choice", correct: correct.text, wrong: tolWrongs(correct, slips) };
+}
+
+const withArticle = (solid: Solid): string => (solid.shape === "cylinder" || solid.shape === "cone" ? `un ${solid.name}` : `una ${solid.name}`);
+const theSolid = (solid: Solid): string => (solid.shape === "cylinder" || solid.shape === "cone" ? `il ${solid.name}` : `la ${solid.name}`);
+const ofSolid = (solid: Solid): string => (solid.shape === "cylinder" || solid.shape === "cone" ? `del ${solid.name}` : `della ${solid.name}`);
+const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+function tolPrompt(model: TolModel): string {
+  switch (model.kind) {
+    case "recast": {
+      const { r, rho, scene, diameter } = model;
+      const base = diameter ? `diametro $${2 * rho}$` : `raggio $${rho}$`;
+      if (scene === "water") return `Un recipiente cilindrico di ${base} contiene dell'acqua. Vi si immerge tutta una sfera di raggio $${r}$, e l'acqua non trabocca. Il livello dell'acqua sale di:`;
+      return `Una sfera di metallo di raggio $${r}$ viene fusa, e con tutto il metallo si fa un ${scene === "cone" ? "cono" : "cilindro"} con la base di ${base}. L'altezza del ${scene === "cone" ? "cono" : "cilindro"} è:`;
+    }
+    case "rotation": {
+      const { triangle, a, b } = model;
+      return `Un ${triangle ? "triangolo rettangolo di cateti" : "rettangolo di lati"} $${a}$ e $${b}$ fa un giro completo prima intorno al ${triangle ? "cateto" : "lato"} lungo $${a}$, poi intorno a quello lungo $${b}$. Il rapporto tra il volume del primo solido e quello del secondo è:`;
+    }
+    case "compare": {
+      const { family, from, to, known } = model;
+      const [X, Y] = [solidOf(family, from), solidOf(family, to)];
+      const round = X.shape === "sphere" || X.shape === "hemisphere" ? X : Y.shape === "sphere" || Y.shape === "hemisphere" ? Y : null;
+      const link =
+        round === null
+          ? `hanno lo stesso raggio di base, e tutti e due l'altezza uguale al ${family === "sphere" ? "diametro" : "raggio"} di base.`
+          : `hanno lo stesso raggio, e l'altezza ${ofSolid(X === round ? Y : X)} è uguale al ${family === "sphere" ? "diametro" : "raggio"}.`;
+      return `${capital(withArticle(X))} e ${withArticle(Y)} ${link} Il volume ${ofSolid(X)} è $${toLatex(radians(R(known)))}$. Il volume ${ofSolid(Y)} è:`;
+    }
+  }
+}
+
+const VOLUME_LATEX: Readonly<Record<Solid["shape"], string>> = { cylinder: "\\pi r^2 h", cone: "\\frac13 \\pi r^2 h", sphere: "\\frac43 \\pi r^3", hemisphere: "\\frac12 \\cdot \\frac43 \\pi r^3" };
+/** k·πr³ in LaTeX: πr³, 2πr³, \frac{2}{3}πr³. */
+const cubes = (k: Rational): string => `${k.eq(1) ? "" : toLatex(num(k))}\\pi r^3`;
+
+function tolSteps(model: TolModel): SolutionStep[] {
+  const value = tolValue(model);
+  const n = (v: Rational | number): string => toLatex(num(typeof v === "number" ? R(v) : v));
+  switch (model.kind) {
+    case "recast": {
+      const { r, rho, scene, diameter } = model;
+      const cone = scene === "cone";
+      const sphere = R(4 * r ** 3, 3);
+      const perHeight = cone ? R(rho * rho, 3) : R(rho * rho);
+      return [
+        step(scene === "water" ? "**Che cosa resta uguale.** L'acqua spostata ha il volume della sfera: sale come un cilindro con la base del recipiente." : "**Che cosa resta uguale.** Fondendo cambia la forma, non il volume."),
+        step("**Il volume della sfera.**", `\\frac43 \\pi \\cdot ${r}^3 = ${toLatex(radians(sphere))}`),
+        step(`**Il volume ${cone ? "del cono" : scene === "water" ? "dell'acqua salita" : "del cilindro"}.** ${diameter ? `Il diametro è $${2 * rho}$, quindi il raggio è $${rho}$. ` : ""}Con l'altezza $h$:`, `${cone ? "\\frac13 " : ""}\\pi \\cdot ${rho}^2 \\cdot h = ${perHeight.eq(1) ? "" : n(perHeight)}\\pi h`),
+        step("**L'altezza.** I due volumi sono uguali, e $\\pi$ si semplifica:", `${perHeight.eq(1) ? "" : n(perHeight)}h = ${n(sphere)} \\quad\\Longrightarrow\\quad h = ${n(value)}`),
+      ];
+    }
+    case "rotation": {
+      const { triangle, a, b } = model;
+      const third = triangle ? "\\frac13 " : "";
+      const solid = triangle ? "un cono" : "un cilindro";
+      const volume = (r: number, h: number): string => toLatex(radians(R(r * r * h, triangle ? 3 : 1)));
+      return [
+        step(`**Il primo solido.** ${capital(solid)}: il lato fermo è l'altezza, $${a}$, l'altro è il raggio, $${b}$.`, `${third}\\pi \\cdot ${b}^2 \\cdot ${a} = ${volume(b, a)}`),
+        step(`**Il secondo solido.** Ancora ${solid}, con raggio e altezza scambiati.`, `${third}\\pi \\cdot ${a}^2 \\cdot ${b} = ${volume(a, b)}`),
+        step(`**Il rapporto.** Il raggio è al quadrato, l'altezza no: i due volumi sono diversi. Si semplifica quasi tutto:`, `\\frac{${b}^2 \\cdot ${a}}{${a}^2 \\cdot ${b}} = \\frac{${b}}{${a}}${R(b, a).toString() === `${b}/${a}` ? "" : ` = ${n(value)}`}`),
+      ];
+    }
+    case "compare": {
+      const { family, from, to, known } = model;
+      const [X, Y] = [solidOf(family, from), solidOf(family, to)];
+      const [x, y] = [unitVolume(X), unitVolume(Y)];
+      const line = (solid: Solid, unit: Rational): string => {
+        const h = solid.shape === "cylinder" || solid.shape === "cone" ? ` \\quad\\text{con } h = ${family === "sphere" ? "2r" : "r"}` : "";
+        return `V_{\\text{${solid.name}}} = ${VOLUME_LATEX[solid.shape]}${solid.shape === "sphere" ? "" : ` = ${cubes(unit)}`}${h}`;
+      };
+      const ratio = y.div(x);
+      return [
+        step(`**Tutto con il raggio.** ${capital(theSolid(X))}:`, line(X, x)),
+        step(`${capital(theSolid(Y))}:`, line(Y, y)),
+        step("**Il rapporto.** $\\pi r^3$ si semplifica: il raggio non serve.", `\\frac{V_{\\text{${Y.name}}}}{V_{\\text{${X.name}}}} = ${n(ratio)}`),
+        step("**Il conto.**", `${n(ratio)} \\cdot ${toLatex(radians(R(known)))} = ${toLatex(radians(value))}`),
+      ];
+    }
+  }
+}
+
+function tolHints(model: TolModel): readonly [string, string] {
+  switch (model.kind) {
+    case "recast":
+      return ["C'è una quantità che resta la stessa prima e dopo: quale?", `Uguaglia il volume della sfera a quello ${model.scene === "cone" ? "del cono" : "del cilindro"} di altezza $h$ sconosciuta.`];
+    case "rotation":
+      return ["Quando la figura gira intorno a un lato, quel lato che cosa diventa? E l'altro?", "Il lato fermo è l'altezza, l'altro è il raggio: nel volume solo il raggio è al quadrato."];
+    case "compare":
+      return ["Il raggio non è dato: prova a chiamarlo $r$.", "Tutte e due le altezze dipendono dal raggio: ogni volume è un numero per $\\pi r^3$, e nel rapporto $\\pi r^3$ si semplifica."];
+  }
+}
+
+const tolDraft = (model: TolModel): ExerciseDraft => ({ prompt: tolPrompt(model), answer: tolAnswer(model), steps: tolSteps(model), hints: tolHints(model) });
+
+/** I volumi si misurano a fette sottili, in virgola mobile, senza le formule del modello. */
+function verifyTol(exercise: Exercise, model: TolModel): boolean {
+  const { answer } = exercise;
+  const value = tolValue(model);
+  const close = (u: number, v: number): boolean => Math.abs(u - v) < 1e-4 * Math.max(1, Math.abs(v));
+  const ball = (r: number) => (z: number): number => Math.sqrt(Math.max(0, r * r - (z - r) ** 2));
+  const cylinder = (r: number, h: number): number => sliceVolume(() => r, h);
+  const cone = (r: number, h: number): number => sliceVolume((z) => r * (1 - z / h), h);
+  switch (model.kind) {
+    case "recast": {
+      if (answer.kind !== "number") return false;
+      const h = evaluate(answer.correct);
+      return close(model.scene === "cone" ? cone(model.rho, h) : cylinder(model.rho, h), sliceVolume(ball(model.r), 2 * model.r));
+    }
+    case "rotation": {
+      const solid = model.triangle ? cone : cylinder;
+      return answer.kind === "choice" && answer.correct === numberOption(value).text && close(solid(model.b, model.a) / solid(model.a, model.b), value.toNumber());
+    }
+    case "compare": {
+      const volume = ({ shape, h }: Solid, r: number): number =>
+        shape === "cylinder" ? cylinder(r, h * r) : shape === "cone" ? cone(r, h * r) : sliceVolume(ball(r), shape === "sphere" ? 2 * r : r);
+      // Il raggio si trova dal volume dato (il volume cresce come r³), poi si misura l'altro solido.
+      const [X, Y] = [solidOf(model.family, model.from), solidOf(model.family, model.to)];
+      const r = Math.cbrt((model.known * Math.PI) / volume(X, 1));
+      const text = `$${toLatex(radians(value)).replace(/\\frac/g, "\\dfrac")}$`;
+      return answer.kind === "choice" && answer.correct === text && close(volume(Y, r), value.toNumber() * Math.PI);
+    }
+  }
+}
+
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 /** Volume di un solido di rotazione intorno all'asse z, con raggio ρ(z) per z in [0; H]: fette sottili. */
@@ -254,6 +525,7 @@ function bandArea(rho: (z: number) => number, H: number, n = 4000): number {
 }
 
 function verify(exercise: Exercise): boolean {
+  if (exercise.level === 4) return verifyTol(exercise, buildLevel4(Rng.forExercise(exercise.generator, 4, exercise.seed)));
   if (exercise.answer.kind !== "number") return false;
   const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
   const answer = evaluate(exercise.answer.correct);
@@ -288,9 +560,9 @@ export default defineGenerator({
   skill: "V1.M11.A11",
   lesson: "V1.M11.L11",
   title: "Cilindro, cono, sfera",
-  levels: [1, 2, 3],
-  errors: ["GEO.FORMULA_SOLIDO", "GEO.LATO_ALTEZZA", "GEO.PITAGORA_IPOTENUSA", "ALG.RADICE_SOMMA"],
+  levels: [1, 2, 3, 4],
+  errors: ["GEO.FORMULA_SOLIDO", "GEO.LATO_ALTEZZA", "GEO.PITAGORA_IPOTENUSA", "ALG.RADICE_SOMMA", "GEO.RAGGIO_DIAMETRO", "GEO.SIMILITUDINE", "ALG.COEFFICIENTE_INVERTITO", "LOG.DATI_INSUFFICIENTI"],
   limits: { maxInteger: 5000, maxDenominator: 3 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify,
 });
