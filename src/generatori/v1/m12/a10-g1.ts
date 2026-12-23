@@ -12,6 +12,12 @@
 // Livello 2: √(r² − x²) = k con 0 < k < r.
 // Livello 3: √(r² − x²) = mx + q, con una soluzione (l'altro punto sta sulla metà inferiore) o con due;
 //            oppure √(r² − x²) = k con k < 0, senza soluzioni.
+// Livello 4 «TOL», luoghi da equazioni e sistemi:
+//   - che figura formano i punti che verificano un'equazione (risposta `choice`): un prodotto nullo (un asse e una
+//     circonferenza, due rette), due quadrati uguali, x² + y² + ax + by + c = 0 che può essere anche un punto solo o
+//     niente. La figura è un dato (`Locus`), il testo dell'opzione nasce dai dati;
+//   - quante soluzioni ha il sistema tra una circonferenza e una parabola, con i punti (risposta `choice`);
+//   - i k per cui √(r² − x²) = x + k (o k − x, o k) ha due soluzioni, o una sola (risposta `set`).
 //
 // Errori tipici, rifatti sui numeri:
 //   ALG.RADICE_DEL_QUADRATO   da x² = r² − k² solo x = √(r² − k²);
@@ -19,6 +25,15 @@
 //   FUNZ.ORDINATA_SOLUZIONE   le ordinate dei punti comuni date come soluzioni;
 //   COND.SOLUZIONI_ESTRANEE   dopo il quadrato si tengono anche le ascisse dei punti della metà inferiore;
 //   ALG.QUADRATO_BINOMIO      (mx + q)² = m²x² + q², poi le soluzioni che rispettano mx + q ≥ 0.
+// Solo al livello 4:
+//   ALG.DIVISIONE_PER_INCOGNITA  il fattore comune semplificato: una figura si perde;
+//   LOG.UNIONE_INTERSEZIONE      prodotto nullo letto «tutti e due i fattori»: solo i punti comuni;
+//   LOG.COPPIA_ORDINATA          x = 0 letto come asse x, coordinate scambiate;
+//   GEO.CENTRO_RAGGIO            centro o raggio letti male, r² preso per raggio;
+//   ALG.SEGNI_FATTORI, CALC.MENO_PARENTESI, CALC.SEGNO_TRASPORTO  segni nelle equazioni delle rette;
+//   ALG.FORMULA_RISOLUTIVA       le ordinate del sistema con i segni scambiati;
+//   DISEQ.ESTREMI                gli estremi dell'intervallo di k (la retta per un estremo, la tangente);
+//   LOG.ALTRA_DOMANDA            i k per una soluzione invece che per due, o il contrario.
 // Le affermazioni sul riconoscimento non hanno un errore del catalogo (NON_CLASSIFICATO).
 //
 // Verifica: per le equazioni, ogni soluzione si sostituisce (valori esatti con surdAt) e si controlla che
@@ -26,14 +41,17 @@
 // curva su una griglia (nessuno, limitata o no, simmetrica) e si confronta con la figura.
 
 import type { ErrorCode } from "../../../errori";
-import { defineGenerator, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, TOL_WRONG, type AnswerSpec, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { num, pow, sqrt as sqrtExpr, sub, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import type { SolutionSet } from "../../../motore/sets";
-import { linearCombination, nl, pointLatex, R, sl, X, Y } from "../../comuni/analytic";
+import { interval, open, points, realSet, setToInequalityLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { explicitLatex, linearCombination, nl, pointLatex, R, sl, X, Y } from "../../comuni/analytic";
 import { cleanSurds, emptySet, pointSet, solutionLatex, step, surdAt } from "../../comuni/equations";
+import { inSet } from "../../comuni/inequalities";
+import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
+import { surdExpr } from "../../comuni/trig";
 import { distinctWrongSets } from "../../comuni/wrong";
 
 const CODE = "V1.M12.A10.g1";
@@ -282,6 +300,513 @@ function draftOf(model: Model): ExerciseDraft {
   return { prompt: promptOf(model), answer: { kind: "set", correct: right, wrong, variable: "x" }, steps: setSteps(model), hints: hintsOf(model) };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+/** Le forme dei luoghi: un asse e una circonferenza, due rette parallele agli assi, due rette inclinate, un'equazione da completare. */
+type LocusModel =
+  /** x³ + xy² = R₂x (axis "y": il fattore è x) oppure x²y + y³ = R₂y (axis "x"). */
+  | { readonly shape: "axisCircle"; readonly axis: "x" | "y"; readonly R2: number }
+  /** x(y − b) = a(y − b) (common "y") oppure y(x − a) = b(x − a) (common "x"): le rette x = a e y = b. */
+  | { readonly shape: "lines"; readonly a: number; readonly b: number; readonly common: "x" | "y" }
+  /** (x − a)² = (y − b)². */
+  | { readonly shape: "squares"; readonly a: number; readonly b: number }
+  /** x² + y² − 2px − 2qy + p² + q² − r2 = 0, con r2 positivo, nullo o negativo. */
+  | { readonly shape: "completed"; readonly p: number; readonly q: number; readonly r2: number };
+
+type TolModel =
+  | { readonly kind: "locus"; readonly locus: LocusModel }
+  /** x² + y² = m2 + n² e y = x² − (m2 − n): y = n con x² = m2, oppure y = −(n + 1) con x² = m2 − 2n − 1. `skip` cambia una sbagliata. */
+  | { readonly kind: "system"; readonly m2: number; readonly n: number; readonly skip: boolean }
+  /** √(R2 − x²) = x + k (up), k − x (down) o k (flat): i k per cui le soluzioni sono due, o una sola. */
+  | { readonly kind: "semicircle"; readonly R2: number; readonly line: "up" | "down" | "flat"; readonly ask: "two" | "one"; readonly skip: boolean };
+
+type Of<K extends TolModel["kind"]> = Extract<TolModel, { kind: K }>;
+
+function drawLocus(rng: Rng_, shape: LocusModel["shape"]): LocusModel {
+  switch (shape) {
+    case "axisCircle":
+      return { shape, axis: rng.pick(["x", "y"] as const), R2: rng.pick([4, 9, 16, 25, 36, 49, 64, 81, 100, 2, 3, 5, 6, 7, 8, 10, 12]) };
+    case "lines":
+      return { shape, a: rng.intExcept(-6, 6), b: rng.intExcept(-6, 6), common: rng.pick(["x", "y"] as const) };
+    case "squares":
+      return { shape, a: rng.intExcept(-5, 5), b: rng.intExcept(-5, 5) };
+    case "completed":
+      return { shape, p: rng.int(-4, 4), q: rng.int(-4, 4), r2: rng.pick([0, 0, 0, -1, 1]) * rng.int(1, 9) };
+  }
+}
+
+function drawLevel4(rng: Rng_, kind: TolModel["kind"], shape: LocusModel["shape"]): TolModel {
+  switch (kind) {
+    case "locus":
+      return { kind, locus: drawLocus(rng, shape) };
+    case "system": {
+      const n = rng.int(1, 7);
+      const solutions = rng.pick(["two", "three", "four"] as const);
+      return { kind, n, m2: solutions === "three" ? 2 * n + 1 : solutions === "two" ? rng.int(1, 2 * n) : rng.int(2 * n + 2, 2 * n + 17), skip: rng.bool() };
+    }
+    case "semicircle": {
+      const line = rng.pick(["up", "down", "flat"] as const);
+      return { kind, R2: rng.pick([1, 4, 9, 16, 25, 36, 49, 64, 2, 8, 18, 32, 50, 3, 5, 6, 7, 10, 12]), line, ask: line === "flat" ? "two" : rng.pick(["two", "one"] as const), skip: rng.bool() };
+    }
+  }
+}
+
+const isSquare = (n: number): boolean => n >= 0 && Number.isInteger(Math.sqrt(n));
+
+function tolIsClean(model: TolModel): boolean {
+  switch (model.kind) {
+    case "locus": {
+      const { locus } = model;
+      if (locus.shape === "lines" || locus.shape === "squares") return Math.abs(locus.a) !== Math.abs(locus.b);
+      if (locus.shape === "completed") return !(locus.p === 0 && locus.q === 0) && locus.p ** 2 + locus.q ** 2 !== locus.r2;
+      return true;
+    }
+    case "system": {
+      const low = lowSquare(model);
+      // Almeno una coppia di punti con le coordinate intere, tranne quando le soluzioni sono tre.
+      return low === 0 || isSquare(model.m2) || isSquare(low);
+    }
+    case "semicircle":
+      return true;
+  }
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["locus", "locus", "system", "semicircle"] as const);
+  const shape = rng.pick(["axisCircle", "lines", "lines", "squares", "squares", "completed", "completed"] as const);
+  for (;;) {
+    const model = drawLevel4(rng, kind, shape);
+    if (tolIsClean(model) && tolAnswer(model).wrong.length >= TOL_WRONG) return model;
+  }
+}
+
+// — I luoghi: la figura come dati, il testo ricavato dai dati —
+
+interface Locus {
+  readonly circles?: readonly { readonly center: Pt; readonly r2: number }[];
+  /** Rette ax + by + c = 0. */
+  readonly lines?: readonly (readonly [a: number, b: number, c: number])[];
+  readonly points?: readonly Pt[];
+}
+
+function lineText([a, b, c]: readonly [number, number, number]): string {
+  if (b === 0) return c === 0 ? "l'asse $y$" : `la retta $x = ${-c / a}$`;
+  if (a === 0) return c === 0 ? "l'asse $x$" : `la retta $y = ${-c / b}$`;
+  return `la retta $${explicitLatex(Rational.of(-a, b), Rational.of(-c, b))}$`;
+}
+
+function circleText({ center, r2 }: { readonly center: Pt; readonly r2: number }): string {
+  const where = center[0] === 0 && center[1] === 0 ? "con centro nell'origine" : `con centro $${pointLatex(center)}$`;
+  return `la circonferenza ${where} e raggio $${sl(Surd.sqrt(r2))}$`;
+}
+
+function locusText({ circles = [], lines = [], points = [] }: Locus): string {
+  if (points.length === 1 && circles.length + lines.length === 0) return `il solo punto $${pointLatex(points[0] as Pt)}$`;
+  if (points.length === 2) return `i due punti $${pointLatex(points[0] as Pt)}$ e $${pointLatex(points[1] as Pt)}$`;
+  const parts = [...lines.map(lineText), ...circles.map(circleText)];
+  if (parts.length === 0) return "nessun punto";
+  if (parts.length === 1) return parts[0] as string;
+  const [first, second] = parts as [string, string];
+  if (first.startsWith("la retta ") && second.startsWith("la retta ")) return `le due rette ${first.slice(9)} e ${second.slice(9)}`;
+  return `${first} e ${second}`;
+}
+
+const locusOption = (locus: Locus): TolOption => ({ text: locusText(locus), key: locusText(locus) });
+
+/** (x − p)² + (y − q)² = r2: una circonferenza, un punto o niente. */
+const roundLocus = (center: Pt, r2: number): Locus => (r2 > 0 ? { circles: [{ center, r2 }] } : r2 === 0 ? { points: [center] } : {});
+
+/** Le due rette di (x − a)² = (y − b)²: y = x + b − a e y = −x + a + b. */
+const slanted = (plus: number, minus: number): Locus => ({ lines: [[1, -1, plus], [1, 1, -minus]] });
+
+function rightLocus(locus: LocusModel): Locus {
+  switch (locus.shape) {
+    case "axisCircle":
+      return { lines: [locus.axis === "y" ? [1, 0, 0] : [0, 1, 0]], circles: [{ center: [0, 0], r2: locus.R2 }] };
+    case "lines":
+      return { lines: [[1, 0, -locus.a], [0, 1, -locus.b]] };
+    case "squares":
+      return slanted(locus.b - locus.a, locus.a + locus.b);
+    case "completed":
+      return roundLocus([locus.p, locus.q], locus.r2);
+  }
+}
+
+function locusSlips(locus: LocusModel): TolSlip[] {
+  const slip = (error: ErrorCode, wrong: Locus): TolSlip => ({ ...locusOption(wrong), error });
+  switch (locus.shape) {
+    case "axisCircle": {
+      const { axis, R2 } = locus;
+      const circle = { center: [0, 0] as Pt, r2: R2 };
+      const right = rightLocus(locus);
+      return [
+        // Diviso per x (o per y): sparisce l'asse.
+        slip("ALG.DIVISIONE_PER_INCOGNITA", { circles: [circle] }),
+        // x = 0 letto come asse x.
+        slip("LOG.COPPIA_ORDINATA", { ...right, lines: [axis === "y" ? [0, 1, 0] : [1, 0, 0]] }),
+        slip("GEO.CENTRO_RAGGIO", { ...right, circles: [{ center: [0, 0], r2: R2 * R2 }] }),
+        isSquare(R2) ? slip("LOG.UNIONE_INTERSEZIONE", { points: axis === "y" ? [[0, Math.sqrt(R2)], [0, -Math.sqrt(R2)]] : [[Math.sqrt(R2), 0], [-Math.sqrt(R2), 0]] }) : { text: `i due punti dell'asse $${axis}$ a distanza $${sl(Surd.sqrt(R2))}$ dall'origine`, key: "punti", error: "LOG.UNIONE_INTERSEZIONE" },
+      ];
+    }
+    case "lines": {
+      const { a, b, common } = locus;
+      return [
+        slip("ALG.DIVISIONE_PER_INCOGNITA", { lines: [common === "y" ? [1, 0, -a] : [0, 1, -b]] }),
+        slip("LOG.UNIONE_INTERSEZIONE", { points: [[a, b]] }),
+        slip("LOG.COPPIA_ORDINATA", { lines: [[1, 0, -b], [0, 1, -a]] }),
+        slip("ALG.SEGNI_FATTORI", { lines: common === "y" ? [[1, 0, -a], [0, 1, b]] : [[1, 0, a], [0, 1, -b]] }),
+      ];
+    }
+    case "squares": {
+      const { a, b } = locus;
+      return [
+        slip("ALG.RADICE_DEL_QUADRATO", { lines: [[1, -1, b - a]] }),
+        slip("LOG.UNIONE_INTERSEZIONE", { points: [[a, b]] }),
+        // y − b = −(x − a) letto y − b = −x − a.
+        slip("CALC.MENO_PARENTESI", slanted(b - a, b - a)),
+        // Il −b portato a destra senza cambiare segno.
+        slip("CALC.SEGNO_TRASPORTO", slanted(-a - b, a - b)),
+      ];
+    }
+    case "completed": {
+      const { p, q, r2 } = locus;
+      const A = p * p + q * q;
+      const c = A - r2;
+      const center: Pt = [p, q];
+      return [
+        // Il segno di r² negativo perso; il centro con i segni sbagliati.
+        r2 < 0 ? slip("GEO.CENTRO_RAGGIO", roundLocus(center, -r2)) : slip("GEO.CENTRO_RAGGIO", roundLocus([-p, -q], r2)),
+        // Il quadrato completato senza compensare: (x − p)² + (y − q)² = −c.
+        slip("ALG.QUADRATO_BINOMIO", roundLocus(center, -c)),
+        // r² = a²/4 + b²/4 + c; r² = a² + b² − c.
+        A + c > 0 ? slip("GEO.CENTRO_RAGGIO", roundLocus(center, A + c)) : null,
+        slip("GEO.CENTRO_RAGGIO", roundLocus(center, 4 * A - c)),
+        slip("GEO.CENTRO_RAGGIO", roundLocus([2 * p, 2 * q], 4 * A - c)),
+      ];
+    }
+  }
+}
+
+// — I sistemi —
+
+/** x² per la seconda ordinata, −(n + 1): se è negativo non ci sono punti. */
+const lowSquare = ({ m2, n }: Of<"system">): number => m2 - 2 * n - 1;
+
+/** Le coppie (±√x2; y): due punti, uno se x2 = 0. */
+interface Group {
+  readonly x2: number;
+  readonly y: number;
+  /** Solo la radice positiva. */
+  readonly single?: boolean;
+}
+const groupSize = ({ x2, single }: Group): number => (x2 === 0 || single ? 1 : 2);
+
+function groupLatex({ x2, y, single }: Group, swapped = false): string {
+  const x = x2 === 0 ? "0" : `${single ? "" : "\\pm "}${sl(Surd.sqrt(x2))}`;
+  return swapped ? `(${y};\\ ${x})` : `(${x};\\ ${y})`;
+}
+
+const COUNT_WORDS = ["nessuna", "una", "due", "tre", "quattro"];
+function groupsOption(groups: readonly Group[], swapped = false): TolOption {
+  const count = groups.reduce((sum, g) => sum + groupSize(g), 0);
+  const list = groups.map((g) => `$${groupLatex(g, swapped)}$`).join(" e ");
+  return { text: `${COUNT_WORDS[count]}${list ? `: ${list}` : ""}`, key: `${count}${list}` };
+}
+
+function systemGroups(model: Of<"system">): Group[] {
+  const low = lowSquare(model);
+  return [{ x2: model.m2, y: model.n }, ...(low >= 0 ? [{ x2: low, y: -model.n - 1 }] : [])];
+}
+
+function systemSlips(model: Of<"system">): TolSlip[] {
+  const { m2, n, skip } = model;
+  const low = lowSquare(model);
+  const groups = systemGroups(model);
+  const slip = (error: ErrorCode, option: TolOption): TolSlip => ({ ...option, error });
+  // Le ordinate con i segni scambiati: y = −n dà x² = m2 − 2n, y = n + 1 dà x² = m2 + 1.
+  const flipped: Group[] = [...(m2 - 2 * n >= 0 ? [{ x2: m2 - 2 * n, y: -n }] : []), { x2: m2 + 1, y: n + 1 }];
+  const swapped = slip("LOG.COPPIA_ORDINATA", groupsOption(groups, true));
+  return [
+    slip("ALG.RADICE_DEL_QUADRATO", groupsOption(groups.map((g) => ({ ...g, single: true })))),
+    // Le due soluzioni dell'equazione in y contate come soluzioni del sistema.
+    slip("FUNZ.ORDINATA_SOLUZIONE", { text: `due: $y = ${n}$ e $y = ${-n - 1}$`, key: "ordinate" }),
+    // x² negativo: il segno perso, oppure x presa uguale a 0.
+    low < 0 ? slip("COND.SOLUZIONI_ESTRANEE", groupsOption([...groups, { x2: skip ? -low : 0, y: -n - 1 }])) : null,
+    skip ? swapped : slip("ALG.FORMULA_RISOLUTIVA", groupsOption(flipped)),
+    swapped,
+    slip("ALG.FORMULA_RISOLUTIVA", groupsOption(flipped)),
+  ];
+}
+
+// — La mezza circonferenza e la retta con il parametro —
+
+/** I valori critici di k: r = √R2 (la retta passa per un estremo) e r√2 (la retta è tangente). */
+const critical = (R2: number): { r: Expr; minusR: Expr; t: Expr; minusT: Expr } => {
+  const [r, t] = [Surd.sqrt(R2), Surd.sqrt(2 * R2)];
+  return { r: surdExpr(r), minusR: surdExpr(r.neg()), t: surdExpr(t), minusT: surdExpr(t.neg()) };
+};
+
+function semicircleSet({ R2, line, ask }: Of<"semicircle">): RealSet {
+  const { r, minusR, t } = critical(R2);
+  if (line === "flat") return realSet(interval(0, r, true, false));
+  return ask === "two" ? realSet(interval(r, t, true, false)) : realSet(interval(minusR, r, true, false), points(t));
+}
+
+function semicircleWrongs(model: Of<"semicircle">): ExpectedWrong<SolutionSet>[] {
+  const { R2, line, ask, skip } = model;
+  const { r, minusR, t, minusT } = critical(R2);
+  const right = semicircleSet(model);
+  if (line === "flat")
+    return distinctWrongSets(right, [
+      { error: "COND.SOLUZIONI_ESTRANEE", value: open(minusR, r) },
+      { error: "DISEQ.ESTREMI", value: open(0, r) },
+      { error: "DISEQ.ESTREMI", value: realSet(interval(0, r, true, true)) },
+      { error: "GEO.CENTRO_RAGGIO", value: realSet(interval(0, R2, true, false)) },
+    ]);
+  const oneSolution = realSet(interval(minusR, r, true, false), points(t));
+  if (ask === "two")
+    return distinctWrongSets(right, [
+      // Δ > 0 sulla circonferenza intera.
+      { error: "COND.SOLUZIONI_ESTRANEE", value: open(minusT, t) },
+      { error: "DISEQ.ESTREMI", value: open(r, t) },
+      { error: "LOG.ALTRA_DOMANDA", value: skip ? oneSolution : realSet(interval(minusR, r, true, false)) },
+      { error: "DISEQ.ESTREMI", value: realSet(interval(r, t, true, true)) },
+    ]);
+  return distinctWrongSets(right, [
+    // Δ = 0 sulla circonferenza intera.
+    { error: "COND.SOLUZIONI_ESTRANEE", value: points(minusT, t) },
+    { error: "DISEQ.ESTREMI", value: realSet(interval(minusR, r, true, true), points(t)) },
+    { error: "LOG.ALTRA_DOMANDA", value: realSet(interval(r, t, true, false)) },
+    { error: "DISEQ.ESTREMI", value: realSet(interval(minusR, r, false, false), points(t)) },
+  ]);
+}
+
+type TolAnswer = Extract<AnswerSpec, { kind: "choice" | "set" }>;
+
+function tolAnswer(model: TolModel): TolAnswer {
+  if (model.kind === "semicircle") return { kind: "set", variable: "k", correct: semicircleSet(model), wrong: semicircleWrongs(model).slice(0, TOL_WRONG) };
+  const correct = model.kind === "locus" ? locusOption(rightLocus(model.locus)) : groupsOption(systemGroups(model));
+  return { kind: "choice", correct: correct.text, wrong: tolWrongs(correct, model.kind === "locus" ? locusSlips(model.locus) : systemSlips(model)) };
+}
+
+// — Testo —
+
+/** x − a, con il segno giusto: x + 3, y − 2. */
+const shift = (letter: string, v: number): string => (v === 0 ? letter : `${letter} ${v < 0 ? "+" : "-"} ${Math.abs(v)}`);
+/** Un coefficiente davanti a una lettera o a una parentesi: 3x, −x. */
+const front = (n: number, body: string): string => `${n === 1 ? "" : n === -1 ? "-" : n}${body}`;
+
+function locusLatex(locus: LocusModel): string {
+  switch (locus.shape) {
+    case "axisCircle":
+      return locus.axis === "y" ? `x^3 + xy^2 = ${locus.R2}x` : `x^2y + y^3 = ${locus.R2}y`;
+    case "lines": {
+      const { a, b, common } = locus;
+      const factor = common === "y" ? `\\left(${shift("y", b)}\\right)` : `\\left(${shift("x", a)}\\right)`;
+      return common === "y" ? `x${factor} = ${front(a, factor)}` : `y${factor} = ${front(b, factor)}`;
+    }
+    case "squares":
+      return `\\left(${shift("x", locus.a)}\\right)^2 = \\left(${shift("y", locus.b)}\\right)^2`;
+    case "completed": {
+      const { p, q, r2 } = locus;
+      return `${toLatex(linearCombination([[1, pow(X, 2)], [1, pow(Y, 2)], [-2 * p, X], [-2 * q, Y], [p * p + q * q - r2, null]]))} = 0`;
+    }
+  }
+}
+
+const parabola = ({ m2, n }: Of<"system">): string => `y = ${toLatex(linearCombination([[1, pow(X, 2)], [n - m2, null]]))}`;
+const secondMember = ({ line }: Of<"semicircle">): string => (line === "up" ? "x + k" : line === "down" ? "k - x" : "k");
+
+function tolPrompt(model: TolModel): string {
+  switch (model.kind) {
+    case "locus":
+      return `I punti $(x;\\ y)$ del piano che verificano l'equazione $${locusLatex(model.locus)}$ formano:`;
+    case "system":
+      return `Quante soluzioni $(x;\\ y)$ ha il sistema $\\begin{cases} x^2 + y^2 = ${model.m2 + model.n ** 2} \\\\ ${parabola(model)} \\end{cases}$?`;
+    case "semicircle":
+      return `Per quali valori di $k$ l'equazione $${toLatex(radical(model.R2))} = ${secondMember(model)}$ ha ${model.ask === "two" ? "due soluzioni distinte" : "una sola soluzione"}?`;
+  }
+}
+
+// — Passaggi —
+
+function locusSteps(locus: LocusModel): SolutionStep[] {
+  const answer = locusText(rightLocus(locus));
+  const both = (first: string, second: string): SolutionStep => step("**Prodotto nullo.** Un prodotto è zero se lo è **almeno uno** dei fattori: si prendono i punti di tutte e due le figure, non solo quelli in comune.", `${first} = 0 \\quad\\text{oppure}\\quad ${second} = 0`);
+  switch (locus.shape) {
+    case "axisCircle": {
+      const { axis, R2 } = locus;
+      const letter = axis === "y" ? "x" : "y";
+      const second = `x^2 + y^2 - ${R2}`;
+      return [
+        step(`**Non dividere per $${letter}$**: può essere zero, e quei punti andrebbero persi. Si porta tutto a sinistra e si raccoglie:`, `${letter}\\left(${second}\\right) = 0`),
+        both(letter, second),
+        step(`**Le due figure.** $${letter} = 0$ è l'asse $${axis}$ (i punti con ${axis === "y" ? "ascissa" : "ordinata"} nulla); $x^2 + y^2 = ${R2}$ è la circonferenza con centro nell'origine e raggio $${sl(Surd.sqrt(R2))}$.`),
+        step(`**La risposta:** ${answer}.`),
+      ];
+    }
+    case "lines": {
+      const { a, b, common } = locus;
+      const [kept, other] = common === "y" ? [shift("y", b), shift("x", a)] : [shift("x", a), shift("y", b)];
+      return [
+        step(`**Non dividere per $${kept}$**: può essere zero, e quei punti andrebbero persi. Si porta tutto a sinistra e si raccoglie:`, `\\left(${kept}\\right)\\left(${other}\\right) = 0`),
+        both(kept, other),
+        step(`**La risposta:** ${answer}. Il punto $${pointLatex([a, b])}$ è solo il loro incontro.`),
+      ];
+    }
+    case "squares": {
+      const { a, b } = locus;
+      const [u, v] = [shift("x", a), shift("y", b)];
+      return [
+        step("**Due casi.** Due quadrati sono uguali quando le basi sono uguali **oppure** opposte:", `${v} = ${u} \\qquad\\text{oppure}\\qquad ${v} = -\\left(${u}\\right)`),
+        step("**Le due rette.** Nella seconda il meno cambia tutti i segni della parentesi:", `${explicitLatex(1, b - a)} \\qquad ${explicitLatex(-1, a + b)}`),
+        step(`**Controllo.** Le due rette si incontrano in $${pointLatex([a, b])}$, dove i due quadrati valgono zero: ma non è l'unico punto, vanno bene tutti quelli delle due rette.`),
+      ];
+    }
+    case "completed": {
+      const { p, q, r2 } = locus;
+      const square = (letter: string, v: number): string => (v === 0 ? `${letter}^2` : `\\left(${shift(letter, v)}\\right)^2`);
+      const added = [p, q].filter((v) => v !== 0).map((v) => v * v);
+      const last =
+        r2 > 0
+          ? step(`**La figura.** Il secondo membro è positivo: è una circonferenza, con centro $${pointLatex([p, q])}$ e raggio $${sl(Surd.sqrt(r2))}$.`)
+          : r2 === 0
+            ? step(`**La figura.** Una somma di quadrati è zero solo se sono zero tutti e due: resta **il solo punto** $${pointLatex([p, q])}$. Non è una circonferenza.`)
+            : step("**La figura.** Una somma di quadrati non è mai negativa: **nessun punto** del piano verifica l'equazione.");
+      return [
+        step(`**Attento.** $x^2$ e $y^2$ hanno lo stesso coefficiente, ma non basta per dire che è una circonferenza: si completano i quadrati, aggiungendo $${added.join(" + ")}$ a tutti e due i membri.`),
+        step("**I quadrati.**", `${square("x", p)} + ${square("y", q)} = ${r2}`),
+        last,
+      ];
+    }
+  }
+}
+
+function systemSteps(model: Of<"system">): SolutionStep[] {
+  const { m2, n } = model;
+  const c = m2 - n;
+  const low = lowSquare(model);
+  const line = (x2: number, y: number): string => `y = ${y}: \\quad x^2 = ${x2}${x2 < 0 ? " \\quad\\text{(impossibile)}" : x2 === 0 ? " \\quad\\Longrightarrow\\quad x = 0" : ` \\quad\\Longrightarrow\\quad x = \\pm ${sl(Surd.sqrt(x2))}`}`;
+  const fromParabola = c === 0 ? "x^2 = y" : `x^2 = y ${c < 0 ? "-" : "+"} ${Math.abs(c)}`;
+  return [
+    step("**Una sola incognita.** Dalla seconda equazione si ricava $x^2$, non $x$, e si sostituisce nella prima:", `${fromParabola} \\quad\\Longrightarrow\\quad y^2 + y ${c - m2 - n * n < 0 ? "-" : "+"} ${Math.abs(c - m2 - n * n)} = 0`),
+    step(`**Le ordinate.** Le soluzioni sono $y = ${n}$ e $y = ${-n - 1}$. Non sono ancora le soluzioni del sistema: per ognuna si cercano le $x$.`),
+    step("**Le ascisse.**", `${line(m2, n)}`),
+    step(low === 0 ? "**Attento:** qui la $x$ è una sola." : low < 0 ? "**Attento:** un quadrato non è mai negativo." : "**E anche:**", line(low, -n - 1)),
+    step(`**La risposta.** ${groupsOption(systemGroups(model)).text.replace(/^./, (ch) => ch.toUpperCase())}. Sul piano sono i punti comuni alla circonferenza e alla parabola.`),
+  ];
+}
+
+function semicircleSteps(model: Of<"semicircle">): SolutionStep[] {
+  const { R2, line, ask } = model;
+  const { r, minusR, t } = critical(R2);
+  const [R_, T_] = [toLatex(r), toLatex(t)];
+  const first = step(`**Il primo membro sul piano.** $y = ${toLatex(radical(R2))}$ è la metà **superiore** della circonferenza con centro nell'origine e raggio $${R_}$: va da $(-${R_};\\ 0)$ a $(${R_};\\ 0)$, estremi compresi.`);
+  const answer = setToInequalityLatex(semicircleSet(model), { variable: "k" });
+  if (line === "flat")
+    return [
+      first,
+      step("**Il secondo membro.** $y = k$ è una retta orizzontale: il numero di soluzioni è il numero di punti in comune."),
+      step(`**I casi.** Per $k < 0$ la retta sta sotto: nessun punto (elevando al quadrato si troverebbero soluzioni estranee). Per $k = 0$ i punti sono i due estremi. Fino a $k = ${R_}$ escluso sono due; per $k = ${R_}$ uno solo, in cima.`),
+      step("**La risposta.**", answer),
+    ];
+  const [near, far] = line === "up" ? [`(-${R_};\\ 0)`, `(${R_};\\ 0)`] : [`(${R_};\\ 0)`, `(-${R_};\\ 0)`];
+  return [
+    first,
+    step(`**Il secondo membro.** $y = ${secondMember(model)}$ è una retta inclinata di $45^\\circ$ che incontra l'asse $y$ in $k$: al crescere di $k$ sale. Contano tre posizioni.`),
+    step(`**Le tre posizioni.** Passa per $${far}$ con $k = ${toLatex(minusR)}$; passa per $${near}$ con $k = ${R_}$; è tangente quando la sua distanza dall'origine è uguale al raggio:`, `\\frac{|k|}{\\sqrt2} = ${R_} \\quad\\Longrightarrow\\quad k = ${T_}`),
+    step(`**Quanti punti comuni.** Da $k = ${toLatex(minusR)}$ (compreso) a $k = ${R_}$ (escluso) uno; da $k = ${R_}$ (compreso, c'è anche l'estremo) a $k = ${T_}$ (escluso) due; per $k = ${T_}$ di nuovo uno. La tangente con $k = -${T_}$ tocca la metà inferiore: non conta.`),
+    step(ask === "one" ? "**La risposta**, con il caso della tangente a parte:" : "**La risposta.**", answer),
+  ];
+}
+
+const tolSteps = (model: TolModel): SolutionStep[] => (model.kind === "locus" ? locusSteps(model.locus) : model.kind === "system" ? systemSteps(model) : semicircleSteps(model));
+
+function tolHints(model: TolModel): readonly [string, string] {
+  if (model.kind === "system") return ["Conviene ricavare $x^2$ dalla seconda equazione e sostituirlo nella prima.", "Resta un'equazione di secondo grado in $y$. Per ogni $y$ trovata, quante sono le $x$? Due, una o nessuna."];
+  if (model.kind === "semicircle") return ["Disegna il primo membro: è una mezza circonferenza. Quale metà?", model.line === "flat" ? "Il secondo membro è una retta orizzontale all'altezza $k$: conta i punti comuni al variare di $k$, e guarda a parte gli estremi." : "Il secondo membro è una retta che si sposta al variare di $k$: segna quando passa per gli estremi della mezza circonferenza e quando è tangente."];
+  switch (model.locus.shape) {
+    case "axisCircle":
+    case "lines":
+      return ["C'è un fattore comune ai due membri: si può dividere?", "Porta tutto da una parte e raccogli: un prodotto è zero quando almeno un fattore è zero."];
+    case "squares":
+      return ["Due numeri con lo stesso quadrato sono per forza uguali?", "Le basi sono uguali oppure opposte: sono due equazioni di primo grado, cioè due rette."];
+    case "completed":
+      return ["Sembra una circonferenza, ma non tutte le equazioni di questo tipo lo sono: che cosa bisogna controllare?", "Completa i quadrati e guarda il segno del secondo membro."];
+  }
+}
+
+const tolDraft = (model: TolModel): ExerciseDraft => ({ prompt: tolPrompt(model), answer: tolAnswer(model), steps: tolSteps(model), hints: tolHints(model) });
+
+// — Verifica del livello 4 —
+
+/** Primo membro meno secondo, in virgola mobile, com'è scritta nel testo. */
+function locusValue(locus: LocusModel, x: number, y: number): number {
+  switch (locus.shape) {
+    case "axisCircle":
+      return locus.axis === "y" ? x ** 3 + x * y ** 2 - locus.R2 * x : x ** 2 * y + y ** 3 - locus.R2 * y;
+    case "lines":
+      return locus.common === "y" ? x * (y - locus.b) - locus.a * (y - locus.b) : y * (x - locus.a) - locus.b * (x - locus.a);
+    case "squares":
+      return (x - locus.a) ** 2 - (y - locus.b) ** 2;
+    case "completed":
+      return x * x + y * y - 2 * locus.p * x - 2 * locus.q * y + locus.p ** 2 + locus.q ** 2 - locus.r2;
+  }
+}
+
+/** Il luogo della risposta e l'equazione hanno gli stessi punti: su una griglia di mezzi, e su tanti punti presi sulle figure. */
+function sameLocus(locus: LocusModel, { circles = [], lines = [], points: isolated = [] }: Locus): boolean {
+  const zero = (v: number): boolean => Math.abs(v) < 1e-8;
+  const described = (x: number, y: number): boolean =>
+    circles.some(({ center, r2 }) => zero((x - center[0]) ** 2 + (y - center[1]) ** 2 - r2)) || lines.some(([a, b, c]) => zero(a * x + b * y + c)) || isolated.some(([p, q]) => zero(x - p) && zero(y - q));
+  for (let i = -30; i <= 30; i++) for (let j = -30; j <= 30; j++) if (zero(locusValue(locus, i / 2, j / 2)) !== described(i / 2, j / 2)) return false;
+  const on = (x: number, y: number): boolean => Math.abs(locusValue(locus, x, y)) < 1e-6;
+  const turns = Array.from({ length: 24 }, (_, i) => 0.1 + (i * Math.PI) / 12);
+  return (
+    circles.every(({ center, r2 }) => turns.every((t) => on(center[0] + Math.sqrt(r2) * Math.cos(t), center[1] + Math.sqrt(r2) * Math.sin(t)))) &&
+    lines.every(([a, b, c]) => turns.every((t) => on((-c * a) / (a * a + b * b) + b * (t - 3), (-c * b) / (a * a + b * b) - a * (t - 3)))) &&
+    isolated.every(([p, q]) => on(p, q))
+  );
+}
+
+/** Le ascisse delle soluzioni di √(R2 − x²) = ±x + k (o = k): intersezioni con la circonferenza intera, tenute se y ≥ 0. */
+function semicircleSolutions({ R2, line }: Of<"semicircle">, k: number): number {
+  const slope = line === "up" ? 1 : line === "down" ? -1 : 0;
+  // (1 + s²)x² + 2skx + k² − R2 = 0.
+  const [A, half, C] = [1 + slope * slope, slope * k, k * k - R2];
+  const delta = half * half - A * C;
+  if (delta < -1e-9) return 0;
+  const root = Math.sqrt(Math.max(0, delta));
+  const xs = root < 1e-6 ? [-half / A] : [(-half - root) / A, (-half + root) / A];
+  return xs.filter((x) => slope * x + k >= -1e-9).length;
+}
+
+function verifyTol(exercise: Exercise, model: TolModel): boolean {
+  const { answer } = exercise;
+  switch (model.kind) {
+    case "locus":
+      return answer.kind === "choice" && answer.correct === locusText(rightLocus(model.locus)) && sameLocus(model.locus, rightLocus(model.locus));
+    case "system": {
+      // Per l'altra strada: si elimina y, e resta u² + (1 − 2c)u + c² − R² = 0 con u = x².
+      const { m2, n } = model;
+      const [c, R2] = [m2 - n, m2 + n * n];
+      const root = Math.sqrt((1 - 2 * c) ** 2 - 4 * (c * c - R2));
+      const us = [(2 * c - 1 + root) / 2, (2 * c - 1 - root) / 2].filter((u) => u >= 0);
+      const groups = us.map((u) => ({ x2: Math.round(u), y: Math.round(u) - c }));
+      return answer.kind === "choice" && us.every((u) => Number.isInteger(u)) && answer.correct === groupsOption(groups).text;
+    }
+    case "semicircle": {
+      if (answer.kind !== "set" || answer.correct.kind !== "realset") return false;
+      const set = answer.correct;
+      const wanted = model.ask === "two" ? 2 : 1;
+      const [r, t] = [Surd.sqrt(model.R2), Surd.sqrt(2 * model.R2)];
+      const tests = [r, r.neg(), t, t.neg(), Surd.ZERO].flatMap((v) => [v, v.add(Rational.of(1, 50)), v.sub(Rational.of(1, 50))]);
+      const grid = Array.from({ length: 81 }, (_, i) => Surd.from(Rational.of(i - 40, 3)));
+      return [...tests, ...grid].every((k) => inSet(set, k) === (semicircleSolutions(model, k.toNumber()) === wanted));
+    }
+  }
+}
+
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 /** La figura riconosciuta contando i punti di una griglia vicini alla curva, e guardando se è limitata. */
@@ -311,6 +836,7 @@ function figureFromGrid(model: Model & { form: "recognize" }): Figure {
 }
 
 function verify(exercise: Exercise): boolean {
+  if (exercise.level === 4) return verifyTol(exercise, buildLevel4(Rng.forExercise(exercise.generator, 4, exercise.seed)));
   const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
   const { answer } = exercise;
   if (model.form === "recognize") return answer.kind === "truefalse" && answer.correct === (figureFromGrid(model) === model.claimed);
@@ -351,10 +877,10 @@ export default defineGenerator({
   skill: "V1.M12.A10",
   lesson: "V1.M12.L09",
   title: "Coniche, equazioni e sistemi",
-  levels: [1, 2, 3],
-  errors: ["ALG.RADICE_DEL_QUADRATO", "ALG.RADICE_SOMMA", "FUNZ.ORDINATA_SOLUZIONE", "COND.SOLUZIONI_ESTRANEE", "ALG.QUADRATO_BINOMIO"],
+  levels: [1, 2, 3, 4],
+  errors: ["ALG.RADICE_DEL_QUADRATO", "ALG.RADICE_SOMMA", "FUNZ.ORDINATA_SOLUZIONE", "COND.SOLUZIONI_ESTRANEE", "ALG.QUADRATO_BINOMIO", "ALG.DIVISIONE_PER_INCOGNITA", "LOG.UNIONE_INTERSEZIONE", "LOG.COPPIA_ORDINATA", "GEO.CENTRO_RAGGIO", "ALG.SEGNI_FATTORI", "CALC.MENO_PARENTESI", "CALC.SEGNO_TRASPORTO", "ALG.FORMULA_RISOLUTIVA", "DISEQ.ESTREMI", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: 200, maxDenominator: 12 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify,
 });
 

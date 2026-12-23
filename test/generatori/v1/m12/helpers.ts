@@ -6,6 +6,7 @@ import { expect } from "vitest";
 import { evaluateResponse, generateExercise, type AnswerSpec, type GeneratorDefinition, type Level, type Response } from "../../../../src/esercizi";
 import { toLatex } from "../../../../src/motore/expr";
 import type { Matrix } from "../../../../src/motore/linalg";
+import { expectTolLevel } from "../../livello4";
 import { plainText, solutionsText } from "../../scrivi";
 
 /** Le caselle di un vettore come le scrive Andrea: -13/2, 4, sqrt(5). */
@@ -29,10 +30,11 @@ function written(answer: AnswerSpec, value: unknown): Response {
 
 /**
  * Per ogni livello e seme: almeno `minWrong[livello − 1]` risposte sbagliate previste, la giusta accettata,
- * ogni sbagliata riconosciuta con il suo codice. Alla fine i codici visti sono quelli dichiarati.
+ * ogni sbagliata riconosciuta con il suo codice. Se c'è il livello 4 «TOL», cinque opzioni per ogni seme.
+ * Alla fine i codici visti sono quelli dichiarati.
  */
 export function checkAnswers(generator: GeneratorDefinition, minWrong: readonly [number, number, number], seeds = 300): void {
-  const errors = new Set<string>();
+  const errors = generator.levels.includes(4) ? expectTolLevel(generator, seeds) : new Set<string>();
   for (const level of [1, 2, 3] as const satisfies readonly Level[]) {
     for (let seed = 0; seed < seeds; seed++) {
       const exercise = generateExercise(generator, level, seed);
