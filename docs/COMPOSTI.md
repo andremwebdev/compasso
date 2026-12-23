@@ -126,7 +126,7 @@ Le modifiche le fa la prima chat dell'impalcatura (sezione 7, chat 1), anche nel
 | `LOG.ALTRA_DOMANDA` | Risposto a una domanda diversa da quella del testo | dà l'età di Marco invece di quella di Luca, o l'età tra due anni invece di oggi |
 | `CALC.RAPPORTO_PARTE_TUTTO` | Rapporto tra le parti confuso con la frazione del totale | uomini e donne in rapporto $3:5$, quindi «gli uomini sono $\frac35$ del totale» (sono $\frac38$) |
 | `GEO.RAGGIO_DIAMETRO` | Raggio e diametro confusi | il diametro di una semicirconferenza di raggio 5 preso lungo 5 |
-| `COND.AUSILIARIA_IMPOSSIBILE` | Valore impossibile dell'incognita ausiliaria non scartato | in $\sin^2 x + \sin x - 2 = 0$ il valore $\sin x = -2$ contato come soluzione. Solo se serve: per gli esponenziali `V1.M09.A02` usa già `CALC.ESPONENTE_NEGATIVO`; si decide al livello 4 di `V1.M10.A10` |
+| `COND.AUSILIARIA_IMPOSSIBILE` | Valore impossibile dell'incognita ausiliaria non scartato | in $\sin^2 x + \sin x - 2 = 0$ il valore $\sin x = -2$ contato come soluzione. **Aggiunta** con il livello 4 di `V1.M10.A10`; per gli esponenziali `V1.M09.A02` usa già `CALC.ESPONENTE_NEGATIVO` |
 
 ### 3.1 Catene tra moduli
 
@@ -466,7 +466,7 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 | 12 | `V1.M15.A07` Probabilità e conteggi da un testo, lezione L04 | Claude Sonnet 5.6 | alto | 4 | **fatta** (22 dicembre 2026) |
 | 13 | `V1.M15.A06` Problemi → equazioni e `A10` Parametri, lezione L06; chiusura di V1.M15 | Claude Sonnet 5.6 | alto | 7 | **fatta** (22 dicembre 2026) |
 | 14 | Livello 4 di V1.M05 e V1.M04 | Claude Sonnet 5.6 | alto | 5 | **fatta** (22 dicembre 2026): tutti e sette i generatori |
-| 15 | Livello 4 di V1.M10 | Claude Sonnet 5.6 | alto | 5 | da fare |
+| 15 | Livello 4 di V1.M10 | Claude Sonnet 5.6 | alto | 5 | **fatta** (23 dicembre 2026): tutti e otto i generatori |
 | 16 | Livello 4 di V1.M11 e V1.M12 | Claude Opus 5.5 | alto | 5 | da fare |
 | 17 | Livello 4 di V1.M13, V1.M14 e V1.M01 | Claude Sonnet 5.6 | alto | 5 | da fare |
 | 18 | Livello 4 di V1.M07 e V1.M08 | Claude Sonnet 5.6 | alto | 5 | da fare |

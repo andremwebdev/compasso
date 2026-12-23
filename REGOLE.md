@@ -448,6 +448,8 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
 | «quante soluzioni ha», «per quanti valori di $k$» | `src/generatori/v1/m05/a04-g1.ts`, `a08-g1.ts` | risposta `choice` con una chiave per opzione; la giusta si riconta in `verify` per un'altra strada. Se errori diversi danno lo stesso numero, l'opzione dice anche i valori |
 | un'equazione che può essere impossibile o vera per infiniti valori | `src/generatori/v1/m05/a05-g1.ts`, `a07-g1.ts` | risposta `set` con intervalli; `verify` prova l'equazione su una griglia di numeri, perché gli zeri di un polinomio non bastano |
 | una semplificazione con la condizione nascosta | `src/generatori/v1/m04/a09-g1.ts` | ogni opzione è una coppia (espressione, valori esclusi); un errore nel denominatore cambia anche le condizioni |
+| la somma o il numero delle soluzioni di un'equazione goniometrica in un intervallo | `src/generatori/v1/m10/a10-g1.ts` (esempio T2), `a09-g1.ts` | risposta `number`; le soluzioni sono multipli razionali di $\pi$ (`anglesBetween`), il valore impossibile di $t$ dà le due soluzioni che avrebbe per simmetria; `verify` cerca le radici dell'equazione del testo su una griglia |
+| «quali sono tutti gli $x$ per cui vale», con famiglie periodiche nelle opzioni | `src/generatori/v1/m10/a08-g1.ts` | ogni opzione è un insieme di angoli; la verità si ricalcola in angoli di prova esatti, e due opzioni con gli stessi angoli sono la stessa |
 | una disequazione che invita a dividere, semplificare, togliere il denominatore | `src/generatori/v1/m06/a03-g1.ts`, `a04-g1.ts`, `a06-g1.ts`, `a07-g1.ts` | la sbagliata principale è la scorciatoia, e viene per prima |
 
 **Prima di scrivere.** La domanda da farsi non è «come lo rendo più difficile» ma «**quale scorciatoia sbagliata** prende chi ha due minuti e mezzo?». Il livello 4 si costruisce intorno a quella: dividere per $x^3$, elevare senza guardare il segno, leggere $2^{x + 1}$ come $2^x + 2$. Poi:
@@ -473,6 +475,7 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
 - Attenzione a quello che si impara a scartare: se $\varnothing$ o $\mathbb{R}$ compaiono sempre e non sono mai giuste, sono un'opzione regalata. Un trinomio sbagliato senza zeri reali vale `null`, non $\varnothing$; meglio ancora se ogni tanto la risposta giusta è proprio quella.
 - Conta, su un paio di migliaia di semi, **quante volte è giusta ogni opzione quando compare** (con i numeri sostituiti da `#`): se «$\varnothing$» è giusta tre volte su quattro, o l'unico intervallo aperto lo è sempre, si aggiunge una forma o una sbagliata che pareggi il conto (`V1.M05.A05`, `A08`).
 - Guarda anche **dove** sta la giusta tra le opzioni: se è sempre quella di mezzo (due intervalli vicini, uno sopra e uno sotto) o l'unica scritta con una certa base, si riconosce senza fare il conto. In `V1.M03.A09` un campo del modello decide quali vicini mostrare.
+- In una stima («misura circa») le sbagliate devono essere lontane dalla giusta: in `V1.M10.A01` la proporzione capovolta dava $1{,}8$ radianti accanto a $1{,}7$. Un candidato troppo vicino vale `null`.
 - Le opzioni si leggono in fretta: niente radici con frazioni complicate ($\frac{4\sqrt{10}}{5}$) se si può evitare.
 
 **Testo, passaggi, indizi**

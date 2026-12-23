@@ -459,7 +459,8 @@ function tolDraft(model: TolModel): ExerciseDraft {
         const why = term.relation === "minus" ? (term.f === "cos" ? "il coseno è pari" : "il seno è dispari") : half ? "con $\\frac{\\pi}{2}$ seno e coseno si scambiano" : "la funzione resta la stessa, il segno è quello del quadrante";
         return step(`$${toLatex(symbolicExpr(term))} = ${sign < 0 ? "-" : ""}\\${f} x$: ${why}.`);
       }),
-      step("**Il conto.** Sostituisci, attento ai segni meno davanti ai termini, e somma.", `${substituted(terms)} = ${toLatex(total)}`),
+      step("**Sostituisci**, attento ai segni meno davanti ai termini.", substituted(terms)),
+      step("**Somma** i termini simili.", toLatex(total)),
       step(`**Controllo** con $x = 0$: l'espressione vale $${Math.round(evaluate(expressionOf(terms), { x: 0 }))}$, come $${toLatex(total)}$.`),
     ],
     hints: [
