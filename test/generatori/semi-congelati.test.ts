@@ -649,6 +649,8 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A10.g1", 2, 2, "Risolvi l'equazione $3\\sin x - \\sqrt{3}\\cos x = 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A10.g1", 3, 1, "Risolvi l'equazione $-\\sqrt{3}\\sin x + \\cos x = -\\sqrt{2}$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A10.g1", 3, 2, "Risolvi l'equazione $\\sin 2x + \\sqrt{3}\\cos 2x = -\\sqrt{2}$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A10.g1", 4, 1, "Quante soluzioni ha l'equazione $2\\sin^{2} 4x - \\sin 4x = 0$ nell'intervallo $[0; 2\\pi)$?"],
+  ["V1.M10.A10.g1", 4, 2, "Quante soluzioni ha l'equazione $2\\cos^{2} 3x + \\cos 3x = 0$ nell'intervallo $[0; 2\\pi)$?"],
   ["V1.M10.A11.g1", 1, 1, "Risolvi la disequazione $2\\sin x - 1 \\le 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A11.g1", 1, 2, "Risolvi la disequazione $2\\sin x - \\sqrt{3} < 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A11.g1", 2, 1, "Risolvi la disequazione $2\\sin 3x + 1 \\le 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],

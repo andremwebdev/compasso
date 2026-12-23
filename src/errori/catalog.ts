@@ -471,6 +471,14 @@ export const errorCatalog = [
     example: tex`Con $f(t) = \sqrt t$ e $g(x) = \dfrac1x$ la composta $f(g(x)) = \sqrt{\dfrac1x}$ è definita per $x>0$. Guardando solo $f$ si potrebbe scrivere $x\ge0$, includendo $x=0$, dove $g$ non è definita.`,
     reference: "V1.M08",
   },
+  {
+    code: "COND.AUSILIARIA_IMPOSSIBILE",
+    name: "Valore impossibile dell'incognita ausiliaria non scartato",
+    category: "COND",
+    explanation: tex`Dopo la sostituzione $t = \sin x$ (o $t = \cos x$) si scartano i valori di $t$ fuori da $[-1; 1]$: nessun angolo ha quel seno o quel coseno, quindi da lì non viene nessuna soluzione. Non si contano, e non si usano per la somma delle soluzioni.`,
+    example: tex`$\sin^2x+\sin x-2 = 0$: con $t = \sin x$ si trova $t = 1$ oppure $t = -2$. In $[0; 2\pi)$ la soluzione è una sola, $x = \dfrac\pi2$, perché $\sin x = -2$ è impossibile. L'errore è contarne tre, dando due soluzioni anche a $\sin x = -2$.`,
+    reference: "V1.M10.L10",
+  },
 
   // ───────────────────────────── DISEQ: disequazioni ─────────────────────────────
   {

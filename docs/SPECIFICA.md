@@ -457,6 +457,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | COND.SOLUZIONI\_ESTRANEE | Soluzioni estranee non controllate | Elevare al quadrato può aggiungere soluzioni: vanno verificate | V1.M05 |
 | COND.LOGARITMO | Condizioni del logaritmo dimenticate | Argomento > 0; base > 0 e ≠ 1 | V1.M09 |
 | COND.DOMINIO\_COMPOSTA | Dominio della composta guardando solo la funzione esterna | Serve x nel dominio di g e g(x) nel dominio di f | V1.M08 |
+| COND.AUSILIARIA\_IMPOSSIBILE | Valore impossibile dell'incognita ausiliaria non scartato | Con t = sin x i valori fuori da [−1; 1] non danno soluzioni: sin x = −2 non si conta | V1.M10.L10 |
 | DISEQ.VERSO\_NON\_INVERTITO | Verso non invertito | Moltiplicando o dividendo per un negativo il verso si inverte | V1.M06 |
 | DISEQ.SEGNO\_DENOMINATORE | Moltiplicato per il denominatore | Il suo segno non è noto: si studia il segno di numeratore e denominatore | V1.M06 |
 | DISEQ.UNIONE\_INTERSEZIONE | Unione e intersezione scambiate | Sistema: intersezione; prodotto o quoziente: tabella dei segni | V1.M06 |

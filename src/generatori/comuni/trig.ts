@@ -120,3 +120,58 @@ export const trigName = (f: TrigFunction): string => (f === "sin" ? "seno" : f =
 export function smallNumbers(expr: Expr, max: number): boolean {
   return (toLatex(expr).match(/\d+/g) ?? []).every((digits) => Number(digits) <= max);
 }
+
+// ───────────────────────────── equazioni scritte termine per termine ─────────────────────────────
+
+/** Un termine c·monomio, con il segno davanti (tranne il primo). */
+function trigTerm(coefficient: Surd, monomial: string, first: boolean): string {
+  if (coefficient.isZero()) return "";
+  const negative = coefficient.sign() < 0;
+  const abs = negative ? coefficient.neg() : coefficient;
+  const one = abs.isRational() && abs.toRational().eq(1);
+  const body = monomial === "" ? surdLatex(abs) : one ? monomial : `${needsParens(abs) ? `\\left(${surdLatex(abs)}\\right)` : surdLatex(abs)}${monomial}`;
+  if (first) return `${negative ? "-" : ""}${body}`;
+  return ` ${negative ? "-" : "+"} ${body}`;
+}
+
+const needsParens = (value: Surd): boolean => surdLatex(value).includes("+") || surdLatex(value).includes("-");
+
+/** Somma di termini (coefficiente, monomio), come 2\sin^{2} x - \sin x - 1; i termini con coefficiente zero non si scrivono. */
+export function trigSum(terms: readonly (readonly [Surd, string])[]): string {
+  let out = "";
+  for (const [c, m] of terms) out += trigTerm(c, m, out === "");
+  return out === "" ? "0" : out;
+}
+
+/**
+ * Un'equazione (o disequazione) di secondo grado in t = sin x o t = cos x, con zeri t₁ e t₂, scritta con
+ * cos 2x: «cos 2x + 3 sin x» e il numero a destra. `flipped` dice che, per tornare a 2(t − t₁)(t − t₂),
+ * i segni sono cambiati (con il seno, perché cos 2x = 1 − 2sin²x). null se i coefficienti non sono interi.
+ */
+export function doubleAngleWriting(f: "sin" | "cos", t1: Rational, t2: Rational): { readonly left: string; readonly right: Rational; readonly linear: Rational; readonly flipped: boolean } | null {
+  const b = t1.add(t2).mul(-2);
+  const c = t1.mul(t2).mul(2);
+  if (!b.isInteger() || !c.isInteger()) return null;
+  // Seno: 2t² + bt + c = (1 − cos 2x) + b sin x + c. Coseno: (1 + cos 2x) + b cos x + c.
+  const flipped = f === "sin";
+  const linear = flipped ? b.neg() : b;
+  const right = flipped ? c.add(1) : c.add(1).neg();
+  return { left: trigSum([[Surd.ONE, "\\cos 2x"], [Surd.from(linear), `\\${f} x`]]), right, linear, flipped };
+}
+
+/** Gli angoli base + k·period (tutto in multipli di π) da `from` compreso a `to`, in ordine e senza doppioni. */
+export function anglesBetween(families: readonly { readonly base: Angle; readonly period: Rational }[], from: Rational, to: Rational, toIncluded = false): Angle[] {
+  const found: Angle[] = [];
+  for (const { base, period } of families) {
+    let value = base.sub(period.mul(Math.floor(base.sub(from).div(period).toNumber())));
+    while (value.cmp(from) < 0) value = value.add(period);
+    for (; value.cmp(to) < 0 || (toIncluded && value.eq(to)); value = value.add(period)) {
+      const angle = value;
+      if (!found.some((other) => other.eq(angle))) found.push(angle);
+    }
+  }
+  return found.sort((p, q) => p.cmp(q));
+}
+
+/** La somma di angoli in multipli di π. */
+export const sumOfAngles = (angles: readonly Angle[]): Rational => angles.reduce((sum, angle) => sum.add(angle), Rational.of(0));

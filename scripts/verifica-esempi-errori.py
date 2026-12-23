@@ -294,6 +294,15 @@ def _():
     for bad in (Integer(-2), Rational(-1, 2)):
         assert f(g(bad)).is_real is False
     assert g(S.Zero) is zoo  # in x = 0 la funzione interna non è definita
+
+
+@check("COND.AUSILIARIA_IMPOSSIBILE")
+def _():
+    t, angle = symbols("t"), symbols("angle", real=True)
+    assert set(solve(t**2 + t - 2, t)) == {1, -2}
+    turn = Interval.Ropen(0, 2 * pi)
+    assert solveset(sin(angle) - 1, angle, turn) == {pi / 2}
+    assert solveset(sin(angle) + 2, angle, turn) == S.EmptySet
     assert ineq(1 / x >= 0) == Interval.open(0, oo)
 
 

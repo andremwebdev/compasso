@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m10/a10-g1";
+import { expectTolLevel, tolOptions } from "../../livello4";
 import { periodicText } from "../../scrivi";
 
 describe("V1.M10.A10.g1 — equazioni goniometriche riconducibili", () => {
@@ -14,7 +15,7 @@ describe("V1.M10.A10.g1 — equazioni goniometriche riconducibili", () => {
     expect(report.warnings, formatReport(report)).toEqual([]);
   }, 300_000);
 
-  it("la risposta scritta è accettata, le sbagliate previste sono riconosciute (almeno due, tre dal livello 2)", () => {
+  it("la risposta scritta è accettata, le sbagliate previste sono riconosciute (almeno due, tre dal livello 2, quattro al 4)", () => {
     const errors = new Set<string>();
     for (const level of [1, 2, 3] as const) {
       for (let seed = 0; seed < 300; seed++) {
@@ -30,8 +31,32 @@ describe("V1.M10.A10.g1 — equazioni goniometriche riconducibili", () => {
         }
       }
     }
+    // Livello 4 «TOL»: cinque opzioni diverse per ogni seme, ognuna riconosciuta con il suo errore.
+    for (const error of expectTolLevel(generator, 300)) errors.add(error);
     expect([...errors].sort()).toEqual([...generator.errors].sort());
   }, 60_000);
 
-  // CASI
+  it("livello 4: l'esempio T2 di docs/COMPOSTI.md, e il valore impossibile contato lo stesso", () => {
+    expect(tolOptions(generator, 8)).toEqual({
+      prompt: "La somma delle soluzioni di $2\\sin^{2} x - 3\\sin x + 1 = 0$ in $[0; 2\\pi)$ è:",
+      options: {
+        "\\frac{3\\pi}{2}": "giusta",
+        "\\frac{2\\pi}{3}": "TRIG.SOLUZIONI_PERSE",
+        "\\frac{9\\pi}{2}": "ALG.FORMULA_RISOLUTIVA",
+        "2\\pi": "TRIG.SENO_COSENO",
+        "\\frac{3}{2}": "ALG.INCOGNITA_AUSILIARIA",
+      },
+    });
+    // 2t² + 5t + 2 = 0 con t = sin x: sin x = −1/2 dà 7π/6 e 11π/6, sin x = −2 niente.
+    expect(tolOptions(generator, 12)).toEqual({
+      prompt: "La somma delle soluzioni di $2\\cos^{2} x - 5\\sin x = 4$ in $[0; 2\\pi)$ è:",
+      options: {
+        "3\\pi": "giusta",
+        "6\\pi": "COND.AUSILIARIA_IMPOSSIBILE",
+        "\\frac{11\\pi}{6}": "TRIG.SOLUZIONI_PERSE",
+        "\\pi": "ALG.FORMULA_RISOLUTIVA",
+        "2\\pi": "TRIG.SENO_COSENO",
+      },
+    });
+  });
 });

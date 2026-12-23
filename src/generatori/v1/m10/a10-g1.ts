@@ -13,6 +13,11 @@
 //            Dal livello 1 l'argomento può essere anche 2x o 3x (si divide alla fine).
 // Livello 3: lineari con c ≠ 0 e l'angolo aggiunto (sin x + √3 cos x = 1); omogenee qualsiasi
 //            (sin²x − sin x cos x = 0); secondo grado in coseno scritto con sin²x (2sin²x + 3cos x = 0).
+// Livello 4 «TOL», in [0; 2π), risposta: un numero.
+//   «somma»   la somma delle soluzioni di un'equazione di secondo grado in seno o coseno, già scritta con una
+//             funzione sola (esempio T2 di docs/COMPOSTI.md), con l'altra al quadrato (2cos²x + 3sin x = 3) o
+//             con cos 2x (cos 2x + 3sin x = 2); oppure di sin 2x = √3 cos x, che invita a dividere;
+//   «quante»  quante soluzioni ha un'equazione di secondo grado in sin 3x o cos 2x.
 //
 // Errori tipici, rifatti sugli insiemi:
 //   ALG.INCOGNITA_AUSILIARIA     i valori di t presi come soluzioni: x = 1 ∨ x = −1/2;
@@ -22,19 +27,27 @@
 //   TRIG.SENO_COSENO             le elementari risolte con l'altra funzione; per la tangente, il reciproco;
 //   TRIG.PERIODICITA             la tangente con 2kπ;
 //   CALC.SEGNO_TRASPORTO         con l'angolo aggiunto, x = u + φ invece di x = u − φ.
+// Solo al livello 4:
+//   COND.AUSILIARIA_IMPOSSIBILE  sin x = −2 non scartata: due soluzioni in più, con la somma che avrebbero per
+//                                simmetria (π o 3π per il seno, 2π per il coseno);
+//   ALG.FORMULA_RISOLUTIVA       i due valori di t con il segno opposto (b al posto di −b);
+//   TRIG.SOMMA_ARGOMENTI         sin 2x = 2sin x, cos 2x = 2cos x;
+//   FUNZ.DILATAZIONE_ORIZZONTALE da 3x = u, x = 3u;
+//   LOG.ALTRA_DOMANDA            quante sono le soluzioni, invece della loro somma.
 //
 // Verifica: in virgola mobile, sull'equazione del testo: ogni soluzione della base la soddisfa (anche
 // spostata di un periodo) e le radici contate su una griglia fitta in un periodo sono tante quante le basi.
 
 import type { ErrorCode } from "../../../errori";
-import { defineGenerator, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
-import { evaluate, num, toLatex } from "../../../motore/expr";
+import { defineGenerator, exact, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { evaluate, num, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { periodic, points, setToLatex, type SolutionSet } from "../../../motore/sets";
 import { step } from "../../comuni/equations";
-import { exactTrig, radians, surdLatex, type Angle, type TrigFunction } from "../../comuni/trig";
+import { anglesBetween, doubleAngleWriting, exactTrig, radians, sumOfAngles, surdLatex, trigSum, type Angle, type TrigFunction } from "../../comuni/trig";
+import { distinctWrong } from "../../comuni/wrong";
 
 const CODE = "V1.M10.A10.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -299,28 +312,8 @@ function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
 
 // ───────────────────────────── il testo: l'equazione sviluppata ─────────────────────────────
 
-/** Un termine c·monomio, con il segno davanti (tranne il primo). */
-function term(coefficient: Surd, monomial: string, first: boolean): string {
-  if (coefficient.isZero()) return "";
-  const negative = coefficient.sign() < 0;
-  const abs = negative ? coefficient.neg() : coefficient;
-  const one = abs.isRational() && abs.toRational().eq(1);
-  const body = monomial === "" ? surdLatex(abs) : one ? monomial : `${needsParens(abs) ? `\\left(${surdLatex(abs)}\\right)` : surdLatex(abs)}${monomial}`;
-  if (first) return `${negative ? "-" : ""}${body}`;
-  return ` ${negative ? "-" : "+"} ${body}`;
-}
-
-const needsParens = (value: Surd): boolean => surdLatex(value).includes("+") || surdLatex(value).includes("-");
-
-/** Somma di termini (coefficiente, monomio), = destra. */
-function polynomial(terms: readonly (readonly [Surd, string])[], right = "0"): string {
-  let out = "";
-  for (const [c, m] of terms) {
-    const piece = term(c, m, out === "");
-    out += piece;
-  }
-  return `${out} = ${right}`;
-}
+/** Somma di termini (coefficiente, monomio) = destra. */
+const polynomial = (terms: readonly (readonly [Surd, string])[], right = "0"): string => `${trigSum(terms)} = ${right}`;
 
 /** Il minimo moltiplicatore intero che toglie i denominatori dai coefficienti (al più 12). */
 function clearing(coefficients: readonly Surd[]): number {
@@ -437,6 +430,231 @@ function draftOf(model: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type TolEquation =
+  /** p(f − t₁)(f − t₂) = 0; `writing`: sviluppata, con l'altra funzione al quadrato, con cos 2x. */
+  | { readonly kind: "quadratic"; readonly f: SinCos; readonly t1: Rational; readonly t2: Rational; readonly writing: "plain" | "square" | "double" }
+  /** sin 2x = 2·value·g(x), cioè g(x)·(h(x) − value) = 0 con h l'altra funzione. */
+  | { readonly kind: "doubleSine"; readonly g: SinCos; readonly value: Surd };
+
+interface TolModel {
+  readonly ask: "sum" | "count";
+  /** L'argomento bx (sempre x quando si chiede la somma). */
+  readonly b: number;
+  readonly equation: TolEquation;
+}
+
+const otherOf = (f: SinCos): SinCos => (f === "sin" ? "cos" : "sin");
+const DOUBLE_VALUES: readonly Surd[] = HALF_VALUES.filter((value) => !(value.isRational() && value.toRational().abs().eq(1)));
+
+function drawTolEquation(rng: Rng_, form: "plain" | "square" | "double" | "doubleSine"): TolEquation {
+  if (form === "doubleSine") return { kind: "doubleSine", g: rng.pick(["sin", "cos"] as const), value: rng.pick(DOUBLE_VALUES) };
+  const f = rng.pick(["sin", "cos"] as const);
+  const t1 = rng.pick(POSSIBLE);
+  const t2 = rng.pick(rng.bool(0.45) ? IMPOSSIBLE : POSSIBLE.filter((t) => !t.eq(t1)));
+  return { kind: "quadratic", f, t1, t2, writing: form };
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const ask = rng.bool(0.72) ? "sum" : "count";
+  const form = ask === "count" ? "plain" : rng.pick(["plain", "plain", "square", "square", "double", "double", "doubleSine"] as const);
+  for (;;) {
+    const model: TolModel = { ask, b: ask === "sum" ? 1 : rng.pick([2, 3, 4]), equation: drawTolEquation(rng, form) };
+    if (tolEquationLatex(model) !== null && tolWrongAnswers(model).length >= TOL_WRONG) return model;
+  }
+}
+
+function tolElementaries(equation: TolEquation): [Elementary, Elementary] {
+  const at = (f: SinCos, value: Surd): Elementary => ({ f, value, shift: R(0) });
+  return equation.kind === "quadratic"
+    ? [at(equation.f, Surd.from(equation.t1)), at(equation.f, Surd.from(equation.t2))]
+    : [at(equation.g, S(0)), at(otherOf(equation.g), equation.value)];
+}
+
+const isImpossible = (eq: Elementary): boolean => principal(eq.f, eq.value) === null;
+
+/** Le soluzioni in [0; 2π), in multipli di π. */
+const turnSolutions = (eqs: readonly Elementary[], b: number, onlyFirst = false): Angle[] =>
+  anglesBetween(eqs.flatMap((eq) => familiesOf(eq, b, onlyFirst)), R(0), R(2));
+
+const tolSolutions = (model: TolModel): Angle[] => turnSolutions(tolElementaries(model.equation), model.b);
+const tolCorrect = (model: TolModel): Expr => (model.ask === "sum" ? radians(sumOfAngles(tolSolutions(model))) : num(tolSolutions(model).length));
+
+/** Un candidato per la somma: una lista di angoli (null se è vuota) o un numero senza π. */
+type TolValue = { readonly expr: Expr; readonly key: string };
+const piValue = (r: Rational): TolValue => ({ expr: radians(r), key: r.isZero() ? "0" : `${r.toString()}π` });
+const plainValue = (r: Rational): TolValue => ({ expr: num(r), key: r.toString() });
+
+function tolWrongAnswers(model: TolModel): ExpectedWrong<Expr>[] {
+  const eqs = tolElementaries(model.equation);
+  const solutions = tolSolutions(model);
+  if (solutions.length === 0) return [];
+  const slip = (error: ErrorCode, value: TolValue | null) => value && { error, value };
+  const candidates = model.ask === "sum" ? sumSlips(model.equation, eqs, solutions, slip) : countSlips(model.b, eqs, solutions, slip);
+  const correct = model.ask === "sum" ? piValue(sumOfAngles(solutions)) : plainValue(R(solutions.length));
+  return distinctWrong(correct, candidates, (a, b) => a.key === b.key)
+    .slice(0, TOL_WRONG)
+    .map(({ error, value }) => ({ error, value: value.expr }));
+}
+
+type Slip = (error: ErrorCode, value: TolValue | null) => ExpectedWrong<TolValue> | null;
+
+function sumSlips(equation: TolEquation, eqs: readonly [Elementary, Elementary], solutions: readonly Angle[], slip: Slip): (ExpectedWrong<TolValue> | null)[] {
+  const sum = (list: readonly Elementary[], onlyFirst = false): TolValue | null => {
+    const angles = turnSolutions(list, 1, onlyFirst);
+    return angles.length === 0 ? null : piValue(sumOfAngles(angles));
+  };
+  const swap = (eq: Elementary): Elementary => ({ ...eq, f: otherOf(eq.f as SinCos) });
+  const howMany = slip("LOG.ALTRA_DOMANDA", plainValue(R(solutions.length)));
+  if (equation.kind === "doubleSine") {
+    const [common, rest] = eqs;
+    return [
+      slip("ALG.DIVISIONE_PER_INCOGNITA", sum([rest])),
+      slip("TRIG.SOLUZIONI_PERSE", sum(eqs, true)),
+      slip("TRIG.SENO_COSENO", sum([common, swap(rest)])),
+      // 2 sin x = c·sin x: resta solo sin x = 0. (Con il coseno a destra resta una tangente non notevole.)
+      equation.g === "sin" ? slip("TRIG.SOMMA_ARGOMENTI", sum([common])) : null,
+      slip("CALC.SEGNO_TRASPORTO", sum([common, { ...rest, value: rest.value.neg() }])),
+      howMany,
+    ];
+  }
+  const { f, t1, t2, writing } = equation;
+  const impossible = eqs.find(isImpossible);
+  // Le due soluzioni che sin x = −2 avrebbe per simmetria: x e π − x (somma π, o 3π se il seno è negativo).
+  const phantom = impossible === undefined ? null : f === "cos" ? R(2) : impossible.value.sign() > 0 ? R(1) : R(3);
+  // cos 2x + B cos x = C con cos 2x = 2cos x: cos x = C/(2 + B).
+  const written = writing === "double" && f === "cos" ? doubleAngleWriting(f, t1, t2) : null;
+  const slope = written?.linear.add(2);
+  const linear = written && slope && !slope.isZero() ? written.right.div(slope) : null;
+  return [
+    phantom && slip("COND.AUSILIARIA_IMPOSSIBILE", piValue(sumOfAngles(solutions).add(phantom))),
+    // cos x = c con |c| < 1 ha due soluzioni di somma 2π, anche se c non è un valore notevole.
+    linear && linear.abs().cmp(1) < 0 ? slip("TRIG.SOMMA_ARGOMENTI", piValue(R(2))) : null,
+    slip("TRIG.SOLUZIONI_PERSE", sum(eqs, true)),
+    slip("ALG.FORMULA_RISOLUTIVA", sum(eqs.map((eq) => ({ ...eq, value: eq.value.neg() })))),
+    slip("TRIG.SENO_COSENO", sum(eqs.map(swap))),
+    // Il segno perso: sin x = −1/2 risolta come sin x = 1/2.
+    slip("TRIG.SEGNO_QUADRANTE", sum(eqs.map((eq) => (eq.value.sign() < 0 ? { ...eq, value: eq.value.neg() } : eq)))),
+    slip("ALG.INCOGNITA_AUSILIARIA", plainValue(t1.add(t2))),
+    howMany,
+  ];
+}
+
+function countSlips(b: number, eqs: readonly [Elementary, Elementary], solutions: readonly Angle[], slip: Slip): (ExpectedWrong<TolValue> | null)[] {
+  const families = eqs.flatMap((eq) => familiesOf(eq, 1));
+  const count = (list: readonly Family[]): TolValue | null => {
+    const n = anglesBetween(list, R(0), R(2)).length;
+    return n === 0 ? null : plainValue(R(n));
+  };
+  return [
+    eqs.some(isImpossible) ? slip("COND.AUSILIARIA_IMPOSSIBILE", plainValue(R(solutions.length + 2 * b))) : null,
+    // Il periodo non diviso per b.
+    slip("TRIG.PERIODICITA", count(families.map(({ base, period }) => ({ base: base.div(b), period })))),
+    slip("TRIG.SOLUZIONI_PERSE", plainValue(R(turnSolutions(eqs, b, true).length))),
+    slip("FUNZ.DILATAZIONE_ORIZZONTALE", count(families.map(({ base, period }) => ({ base: base.mul(b), period: period.mul(b) })))),
+    // kπ al posto di 2kπ in tutte le famiglie.
+    slip("TRIG.PERIODICITA", count(families.map(({ base }) => ({ base: base.div(b), period: R(1, b) })))),
+    // Una soluzione per ogni valore di t.
+    slip("ALG.INCOGNITA_AUSILIARIA", plainValue(R(2))),
+  ];
+}
+
+/** L'equazione del testo; null se in quella scrittura i coefficienti non sono puliti. */
+function tolEquationLatex(model: TolModel): string | null {
+  const { equation } = model;
+  if (equation.kind === "doubleSine") return `\\sin 2x = ${trigSum([[equation.value.mul(2), `\\${equation.g} x`]])}`;
+  const { f, t1, t2, writing } = equation;
+  if (writing === "double") {
+    const written = doubleAngleWriting(f, t1, t2);
+    return written && `${written.left} = ${toLatex(num(written.right))}`;
+  }
+  const [A, B, C] = quadraticCoefficients(t1, t2);
+  if (writing === "plain") return equationLatex({ kind: "quadratic", f, t1, t2, viaSine: false, b: model.b });
+  // A(1 − g²) + B f + C = 0, con i segni cambiati perché cominci con un termine positivo.
+  return polynomial([[S(A), `\\${otherOf(f)}^{2} x`], [Surd.from(B.neg()), `\\${f} x`]], toLatex(num(C.add(A))));
+}
+
+/** I coefficienti interi di A(t − t₁)(t − t₂). */
+function quadraticCoefficients(t1: Rational, t2: Rational): readonly [number, Rational, Rational] {
+  const s = t1.add(t2);
+  const q = t1.mul(t2);
+  const p = clearing([Surd.from(s), Surd.from(q)]);
+  return [p, s.mul(-p), q.mul(p)];
+}
+
+/** Le soluzioni di un'elementare in [0; 2π), scritte in fila. */
+const listed = (angles: readonly Angle[]): string => angles.map((angle) => `$${toLatex(radians(angle))}$`).join(angles.length === 2 ? " e " : ", ");
+
+function tolSteps(model: TolModel): SolutionStep[] {
+  const { equation, b } = model;
+  const eqs = tolElementaries(equation);
+  const X = b === 1 ? "x" : `${b}x`;
+  const steps: SolutionStep[] = [];
+  if (equation.kind === "doubleSine") {
+    const { g, value } = equation;
+    const h = otherOf(g);
+    const factor = polynomial([[S(2), `\\${h} x`], [value.mul(-2), ""]]).replace(" = 0", "");
+    steps.push(step(`**Raccogli.** $\\sin 2x = 2\\sin x\\cos x$: porta tutto a sinistra e raccogli $\\${g} x$. Non dividere per $\\${g} x$: può essere zero, e quelle soluzioni sparirebbero.`, `\\${g} x\\left(${factor}\\right) = 0`));
+  } else {
+    const { f, t1, t2, writing } = equation;
+    const [A, B, C] = quadraticCoefficients(t1, t2);
+    const g = otherOf(f);
+    const identity = writing === "square" ? `Sostituisci $\\${g}^{2} x = 1 - \\${f}^{2} x$: resta solo $\\${f} x$. ` : writing === "double" ? `Sostituisci $\\cos 2x = ${f === "sin" ? "1 - 2\\sin^{2} x" : "2\\cos^{2} x - 1"}$: resta solo $\\${f} x$. ` : "";
+    steps.push(step(`**Una sola funzione.** ${identity}Con $t = \\${f} ${X}$ l'equazione diventa`, polynomial([[S(A), "t^{2}"], [Surd.from(B), "t"], [Surd.from(C), ""]])));
+    const impossible = eqs.find(isImpossible);
+    const discarded = impossible ? ` Il secondo si scarta: $\\${f} ${X} = ${surdLatex(impossible.value)}$ è impossibile, perché $${surdLatex(impossible.value)}$ è fuori da $[-1; 1]$. Da lì non viene **nessuna** soluzione.` : " Sono tutti e due tra $-1$ e $1$.";
+    steps.push(step(`**I valori di $t$.** $t = ${toLatex(num(t1))}$ oppure $t = ${toLatex(num(t2))}$.${discarded}`));
+  }
+  const possible = eqs.filter((eq) => !isImpossible(eq));
+  if (model.ask === "sum") {
+    const solutions = tolSolutions(model);
+    steps.push(step(`**Le soluzioni in $[0; 2\\pi)$.** ${possible.map((eq) => `$${elementaryLatex(eq, 1)}$: ${listed(turnSolutions([eq], 1))}`).join("; ")}.`));
+    steps.push(step("**La somma.**", `${solutions.map((angle) => toLatex(radians(angle))).join(" + ")} = ${toLatex(tolCorrect(model))}`));
+    return steps;
+  }
+  const perTurn = possible.map((eq) => turnSolutions([eq], 1).length);
+  const said = (n: number): string => (n === 1 ? "una soluzione" : "due soluzioni");
+  steps.push(step(`**In un giro.** Mentre l'argomento $u = ${X}$ fa un giro, ${possible.map((eq, i) => `$\\${eq.f} u = ${surdLatex(eq.value)}$ ha ${said(perTurn[i] as number)}`).join(" e ")}.`));
+  steps.push(step(`**Quanti giri.** Se $x$ va da $0$ a $2\\pi$, $${X}$ va da $0$ a $${2 * b}\\pi$: fa $${b}$ giri.`, `${b} \\cdot ${perTurn.length === 1 ? perTurn[0] : `\\left(${perTurn.join(" + ")}\\right)`} = ${tolSolutions(model).length}`));
+  return steps;
+}
+
+function tolDraft(model: TolModel): ExerciseDraft {
+  const equation = tolEquationLatex(model) as string;
+  const first = model.equation.kind === "doubleSine" ? "Con la duplicazione i due membri hanno un fattore in comune: che cosa si fa con un fattore che può essere zero?" : model.equation.writing === "plain" ? "C'è una sola funzione goniometrica: che sostituzione rende l'equazione di secondo grado?" : "Compaiono funzioni diverse: quale identità ne lascia una sola?";
+  return {
+    prompt: model.ask === "sum" ? `La somma delle soluzioni di $${equation}$ in $[0; 2\\pi)$ è:` : `Quante soluzioni ha l'equazione $${equation}$ nell'intervallo $[0; 2\\pi)$?`,
+    answer: { kind: "number", correct: tolCorrect(model), wrong: tolWrongAnswers(model), mode: exact },
+    steps: tolSteps(model),
+    hints: [
+      first,
+      model.ask === "sum"
+        ? "Riduci a equazioni elementari, scarta quelle impossibili e segna sulla circonferenza **tutte** le soluzioni di un giro, prima di sommarle."
+        : `Trova i valori possibili della funzione, conta le soluzioni in un giro dell'argomento, poi chiediti quanti giri fa $${model.b}x$ quando $x$ ne fa uno.`,
+    ],
+  };
+}
+
+/** Il ricalcolo: le radici dell'equazione com'è scritta nel testo, cercate su una griglia fitta in [0; 2π). */
+function tolVerify(model: TolModel, exercise: Exercise): boolean {
+  if (exercise.answer.kind !== "number") return false;
+  const { equation, b } = model;
+  const at = (x: number): number => {
+    const value = (f: SinCos): number => (f === "sin" ? Math.sin(b * x) : Math.cos(b * x));
+    if (equation.kind === "doubleSine") return Math.sin(2 * x) - 2 * equation.value.toNumber() * value(equation.g);
+    const square = equation.writing === "plain" ? value(equation.f) ** 2 : equation.writing === "square" ? 1 - value(otherOf(equation.f)) ** 2 : (1 + (equation.f === "cos" ? 1 : -1) * Math.cos(2 * x)) / 2;
+    return square - equation.t1.add(equation.t2).toNumber() * value(equation.f) + equation.t1.mul(equation.t2).toNumber();
+  };
+  const steps = 24_000;
+  const h = (2 * Math.PI) / steps;
+  const g = (i: number): number => Math.abs(at((i - 0.3) * h));
+  const roots: number[] = [];
+  for (let i = 0; i < steps; i++) if (g(i) < 2e-3 && g(i) <= g(i - 1) && g(i) < g(i + 1)) roots.push(i * h);
+  const answer = evaluate(exercise.answer.correct);
+  return model.ask === "count" ? roots.length === answer : Math.abs(roots.reduce((sum, x) => sum + x, 0) - answer) < 5e-3;
+}
+
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 /** Il primo membro meno il secondo, in virgola mobile, rifatto dal modello (non dal testo). */
@@ -477,6 +695,7 @@ function countRoots(model: Model, from: number, length: number): number {
 }
 
 function verify(exercise: Exercise): boolean {
+  if (exercise.level === 4) return tolVerify(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
   if (exercise.answer.kind !== "set") return false;
   const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
   const set = exercise.answer.correct;
@@ -492,10 +711,10 @@ export default defineGenerator({
   skill: "V1.M10.A10",
   lesson: "V1.M10.L10",
   title: "Equazioni goniometriche riconducibili",
-  levels: [1, 2, 3],
-  errors: ["ALG.INCOGNITA_AUSILIARIA", "ALG.RADICE_DEL_QUADRATO", "ALG.DIVISIONE_PER_INCOGNITA", "TRIG.SOLUZIONI_PERSE", "TRIG.SENO_COSENO", "TRIG.PERIODICITA", "TRIG.SEGNO_QUADRANTE", "CALC.SEGNO_TRASPORTO"],
+  levels: [1, 2, 3, 4],
+  errors: ["ALG.INCOGNITA_AUSILIARIA", "ALG.RADICE_DEL_QUADRATO", "ALG.DIVISIONE_PER_INCOGNITA", "TRIG.SOLUZIONI_PERSE", "TRIG.SENO_COSENO", "TRIG.PERIODICITA", "TRIG.SEGNO_QUADRANTE", "CALC.SEGNO_TRASPORTO", "COND.AUSILIARIA_IMPOSSIBILE", "ALG.FORMULA_RISOLUTIVA", "TRIG.SOMMA_ARGOMENTI", "FUNZ.DILATAZIONE_ORIZZONTALE", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: 60, maxDenominator: 36 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify,
 });
 
