@@ -1,196 +1,223 @@
 # Controllo generale, parte 8 — App e dati: provare a romperla
 
-Stato: in corso, fatto fino a: tutti e sette i punti provati; restano il ricontrollo dei difetti, lo script delle prove e l'elenco per l'iPhone.
+Stato: **finita** (23 dicembre 2026). Difetti: **7 di gravità A, 8 di gravità B, 8 di gravità C**. L'app non è stata cambiata.
 
-Versione provata: commit `56f4f8f` (23 dicembre 2026), compilata e aperta in Chrome 159 con misure e tocco da iPhone XR (414 × 896), fuso Europe/Rome; dove serve, anche in WebKitGTK 2.52 (stesso motore di Safari). I numeri dei codici sono provvisori finché lo stato non è «finita».
+Versione provata: commit `56f4f8f`, compilata e usata con tocchi veri in Chrome 159 con misure da iPhone XR (414 × 896, fuso Europe/Rome). Dove serviva, anche in WebKitGTK 2.52, che ha lo stesso motore di Safari ma non è Safari: l'iPhone XR è fermo a iOS 18, che ha un motore più vecchio.
 
-## Difetti
+Per rifare le prove: `node scripts/controllo-08-prove.mjs` (circa un minuto) dice, difetto per difetto, «C'È» o «non si vede più». È una seconda strada, scritta a parte dalle prime prove. Provata anche su una copia corretta dell'app: lì i difetti corretti spariscono e gli altri restano.
 
-### D08-01 — Se il sistema chiude l'archivio mentre l'app è aperta, l'app si blocca e perde tutto senza dirlo (A)
+## Che cosa è stato controllato
 
-- **Dove**: qualunque schermata che salva (`write` in `src/dati/store.ts`, `record…`/`save…` in `src/app/state.ts`). Passi: apri un esercizio; il collegamento a IndexedDB si chiude (su iPhone lo fa iOS quando l'app resta in secondo piano; qui: ucciso il processo dell'archivio in WebKitGTK, oppure in Chrome una seconda scheda apre la base di dati con una versione più alta); tocca «Conferma» o «Non lo so».
-- **Che cosa si vede**: niente. L'esito non compare, l'esercizio resta lì, nessun avviso. Ogni tocco in più conta un altro tentativo in «Tu» (3 tocchi = 3 tentativi), dove c'è ancora scritto «Salvati nella memoria del browser». Dopo la ricarica quei tentativi non ci sono. Nella simulazione del TOL: «Sì, consegna» non fa niente, e a tempo scaduto la prova non si consegna; alla riapertura mancano le risposte date dopo la chiusura.
-- **Perché è sbagliato**: `db.transaction` su un collegamento chiuso lancia subito un'eccezione (`InvalidStateError`), prima che esista la promessa su cui sta il `.catch(reportSaveProblem)`; l'eccezione interrompe anche il resto della funzione che stava rispondendo al tocco.
-- **Diffusione**: tutta l'app. Riprodotto in due motori diversi.
+| Che cosa | Quanto | Esito |
+| --- | --- | --- |
+| Chiusura a metà | app chiusa durante un esercizio; Chrome ucciso subito dopo una risposta | nessun tentativo a metà; quello dato si perde solo se l'app muore nello stesso istante |
+| Dati vecchi | versioni 1, 2, 3 e 4 create con l'app di allora, poi aggiornata; backup 2, 3 e 4 veri e 1 scritto a mano (quell'app non esportava), importati e poi uniti due volte | niente perso, niente doppio |
+| Backup rifiutati | vuoto, troncato, non JSON, di un'altra app, con un tentativo nullo, di versione futura | rifiutati con un messaggio, dati intatti |
+| Backup rovinati in altro modo | 12 casi, con «Importa» e con «Unisci» | D08-05 |
+| Orologio | ora legale nei due versi, un mese avanti e poi indietro, mezzanotte | serie e giorni giusti; mezzanotte: D08-04, D08-07 |
+| Memoria piena o negata, archivio chiuso o illeggibile | Chrome e motore di Safari, anche con il disco davvero pieno | D08-01, D08-02, D08-03 |
+| Due schede insieme | lezione, esercizi, simulazione | D08-06, D08-09 |
+| Simulazione, punteggio | dieci prove intere (tutte giuste, tutte sbagliate, tutte in bianco, 13 e 12, una giusta, una sbagliata, a caso con dubbi, tutte dubbio, risposta cambiata tre volte, saltando tra le domande), punti, aree e strategia ricalcolati a parte | sempre uguali |
+| Simulazione, interruzioni | ripresa dopo 12 minuti, scaduta con l'app chiusa, scaduta mentre si risponde, app chiusa a metà della consegna, consegna doppia, orologio indietro, «Unisci» e «Importa» a metà prova, abbandono | tutto giusto, sempre 25 righe |
+| Doppio tocco | «Conferma» e «Non lo so» in tutte le 145 abilità, flashcard, dimostrazioni, domande lampo, «Consegna» | sempre un solo tentativo; «Avanti»: D08-15 |
+| Testi strani | 263 testi (vuoti, incompleti, lunghissimi, simboli) in ogni esercizio con risposta scritta: 92.576 prove | nessun blocco, nessuna schermata rotta |
+| Tasti in fretta | 30 tasti in meno di due secondi con il processore sei volte più lento | tutti, nell'ordine |
+| Senza rete | dopo una sola apertura: prima lezione di 15 moduli, primo esercizio di 25, simulazione | tutto si apre |
+| Rete lenta | cambi rapidi di schermata mentre un modulo si carica | vince l'ultima scelta |
+| Versione nuova | durante un esercizio, durante la simulazione, con due schede, scaricamento interrotto | risposte e cronometro restano; D08-13 |
+| Aspetto | 45 schermate per tema guardate a 414 px, più orizzontale, 320 px e testo al 130%; tutte le figure delle lezioni in chiaro e in scuro; versione PC a 1280 px; dodici schermate nel motore di Safari | leggibili, salvo i difetti qui sotto |
+| Larghezza | 124 lezioni intere e 932 esercizi a 414 px | niente fuori schermo, nessuna formula in rosso |
+| Testo ingrandito | 150% e 200%, su 20 schermate | a 150% tutto dentro; a 200% escono le schede di Esercizi, la tabella dell'esito e il diario |
+| Contrasto | 96 schermate nei due temi | nessuna coppia sotto il livello AA (la soglia consigliata per leggere bene) |
+| Velocità, processore quattro volte più lento | riapertura 0,25 s; esercizio nuovo 0,03 s, al massimo 0,14; lezione intera circa 1 s; simulazione pronta in 0,8 s | bene |
+| Registro con 20.000 tentativi (5,2 MB), stesso processore | apertura 1,3 s; esito di una risposta al massimo 0,2 s; «Tu» 0,13 s; diario 1,5 s; esportazione 1,5 s; unione 3,2 s | bene; il diario è il più lento |
+| Tocchi a caso | 12.300 passi, con testi a caso, ricariche, rete che va e viene, orologio che salta | nessuna eccezione, tentativi mostrati uguali a quelli salvati |
+
+## Che cosa NON è stato controllato
+
+- **Un iPhone vero**, e Safari vero: vedi l'elenco in fondo.
+- Firefox; la versione PC solo in Chrome e, per il salvataggio, nel motore di Safari.
+- Un lettore di schermo in uso (guardati solo i nomi che riceve).
+- La matematica di esercizi e lezioni, Oggi e la padronanza giorno per giorno: sono delle altre chat.
+- Lezioni con il testo al 150% e 200% (vista una sola). Nel motore di Safari le 124 lezioni sono state misurate, non guardate, salvo tre.
+
+## Difetti di gravità A
+
+### D08-01 — Se il telefono chiude l'archivio mentre l'app è aperta, l'app si blocca e perde le risposte senza dirlo (A)
+
+- **Dove**: ogni schermata che salva. Passi: apri un esercizio; il collegamento all'archivio si chiude (in WebKitGTK: ucciso il suo processo; in Chrome: un'altra scheda chiede una versione più alta dei dati); tocca «Conferma» o «Non lo so».
+- **Che cosa si vede**: niente. Nessun esito, nessun avviso, l'esercizio resta lì. Tre tocchi contano tre tentativi in «Tu», dove c'è ancora scritto «Salvati nella memoria del browser»; alla riapertura non ce n'è nessuno. Nella simulazione «Sì, consegna» non fa niente, e nemmeno la consegna a tempo scaduto; le risposte date dopo la chiusura si perdono.
+- **Perché è sbagliato**: l'avviso esiste (`reportSaveProblem`), ma `db.transaction` su un collegamento chiuso lancia l'errore prima che ci sia la promessa a cui l'avviso è attaccato, e l'errore ferma anche il resto del tocco. Causa: `write` in `src/dati/store.ts`.
+- **Diffusione**: tutta l'app. Sugli iPhone la chiusura è un difetto noto di Safari: i rapporti [277615](https://bugs.webkit.org/show_bug.cgi?id=277615) e [197050](https://bugs.webkit.org/show_bug.cgi?id=197050) la descrivono per app riprese dopo ore in secondo piano, anche con iOS 18. Da confermare sul telefono di Andrea.
 - **Stato**: aperto.
 
-### D08-02 — Memoria del telefono piena: i progressi non si salvano e l'app non lo dice (A)
+### D08-02 — Memoria piena: i progressi non si salvano e l'app non lo dice (A)
 
-- **Dove**: ogni salvataggio su IndexedDB (`done(request)` in `src/dati/store.ts`). Provato in WebKitGTK con il disco davvero pieno e in Chrome con lo spazio del sito ridotto.
-- **Che cosa si vede**: tutto sembra normale. 40 risposte date a disco pieno: nessun avviso, «Tu» dice 41 tentativi «Salvati nella memoria del browser»; alla riapertura ne resta 1.
-- **Perché è sbagliato**: la specifica vuole che Andrea non perda progressi in silenzio, e l'avviso esiste (`reportSaveProblem`) ma non scatta: il codice considera riuscita la scrittura quando risponde la *richiesta*, mentre lo spazio finito fa fallire dopo la *transazione* (verificato con IndexedDB da solo: «richiesta riuscita», poi «transazione annullata, QuotaExceededError»).
-- **Diffusione**: tutta l'app.
+- **Dove**: ogni salvataggio. Provato nel motore di Safari con il disco davvero pieno e in Chrome con lo spazio del sito ridotto.
+- **Che cosa si vede**: tutto sembra normale. Con il disco pieno, 40 risposte e nessun avviso; «Tu» dice 41 tentativi, alla riapertura ne resta 1. Anche «Importa» → «Sostituisci» non fa niente e non dice niente. Se il browser nega del tutto l'archivio, l'unico segno è una riga in fondo a «Tu».
+- **Perché è sbagliato**: il codice crede riuscita la scrittura quando la *richiesta* risponde sì, ma con lo spazio finito fallisce subito dopo la *transazione* (il blocco di scritture di cui fa parte), e nessuno la ascolta. Causa: `done(request)` in `src/dati/store.ts`.
+- **Diffusione**: tutta l'app, quando lo spazio finisce.
 - **Stato**: aperto.
 
-### D08-03 — Se l'archivio non si apre una volta sola, i progressi «spariscono» e quelli nuovi vanno persi (A)
+### D08-03 — Se l'archivio non si apre una volta, i progressi «spariscono» e quelli nuovi si perdono (A)
 
-- **Dove**: apertura dell'app (`openStore` in `src/dati/store.ts`). Provato in WebKitGTK con il file dell'archivio illeggibile per una sola apertura, e in Chrome con un errore passeggero.
-- **Che cosa si vede**: l'app si apre vuota (0 esercizi, 0 lezioni, serie a zero) senza nessun avviso; solo in fondo a «Tu» c'è scritto «localStorage» invece di «IndexedDB». Gli esercizi fatti in quella sessione finiscono in un secondo archivio; alla riapertura tornano i dati vecchi e quelli nuovi non si vedono più.
-- **Perché è sbagliato**: il ripiego su localStorage è pensato per i browser senza IndexedDB, ma scatta anche per un errore passeggero, e i due archivi non si uniscono mai. Andrea può credere di aver perso tutto e importare un backup vecchio sopra i dati buoni.
+- **Dove**: apertura dell'app. Provato nel motore di Safari con il file dell'archivio illeggibile per una sola apertura, e in Chrome con un errore passeggero.
+- **Che cosa si vede**: app vuota (0 esercizi, 0 lezioni, serie a zero) senza avvisi; solo in fondo a «Tu» si legge «localStorage» al posto di «IndexedDB». Gli esercizi di quella volta finiscono in un secondo archivio, che alla riapertura non si vede più.
+- **Perché è sbagliato**: Andrea può credere di aver perso tutto e importare un backup vecchio sopra i dati buoni. Il ripiego serve ai browser senza IndexedDB, ma scatta per qualunque errore (`openStore`), e i due archivi non si uniscono mai.
 - **Diffusione**: raro, ma tocca tutti i dati.
+- **Stato**: aperto. Il test «se IndexedDB c'è ma non si apre, ripiega su localStorage» fissa proprio questo comportamento: va cambiato insieme.
+
+### D08-04 — La sessione di Oggi che passa la mezzanotte si perde (A)
+
+- **Dove**: Oggi. Passi: comincia alle 23:50; dopo mezzanotte conferma un esercizio, oppure finisci la lezione e tocca «Vai agli esercizi».
+- **Che cosa si vede**: torna «Quanto tempo hai oggi?», senza l'esito della risposta appena data. Il giorno non si segna, né ieri né oggi, e la serie si può interrompere.
+- **Perché è sbagliato**: un giorno conta se si completa la sessione (specifica, sezione 9), ma dopo mezzanotte non si può più completare. Causa: `session.date === t` in `Oggi.tsx`.
+- **Diffusione**: ogni sessione che passa la mezzanotte. Tentativi e lezione restano salvati.
 - **Stato**: aperto.
 
-### D08-04 — Una sessione di Oggi a cavallo della mezzanotte si perde (A)
+### D08-05 — Un backup rovinato cancella i dati del telefono, e a volte l'app non si usa più (A)
 
-- **Dove**: Oggi (`src/app/schermate/Oggi.tsx`, confronto `session.date === today()`). Passi: comincia la sessione alle 23:50; dopo mezzanotte conferma un esercizio, oppure finisci la lezione e tocca «Vai agli esercizi».
-- **Che cosa si vede**: al primo tocco dopo mezzanotte la sessione sparisce e torna «Quanto tempo hai oggi?»; l'esito dell'esercizio appena fatto non si vede. Il giorno non viene segnato, né per ieri né per oggi: la serie si può interrompere.
-- **Perché è sbagliato**: la sessione è stata fatta; «un giorno conta se Andrea completa la sessione di Oggi» (specifica, sezione 9), ma dopo mezzanotte non si può più completare.
-- **Diffusione**: ogni sessione che passa la mezzanotte. I tentativi restano nel registro.
-- **Stato**: aperto.
-
-### D08-05 — Un backup rovinato cancella i dati del telefono, e a volte l'app non si apre più (A)
-
-- **Dove**: Tu → Backup → «Importa» e «Unisci» (`replaceAll` in `store.ts`, `readBackupFile` e `mergeData`). Dispositivo con 5 tentativi, 1 lezione finita, 1 giorno.
+- **Dove**: Tu → Backup, su un telefono con 5 tentativi, 1 lezione, 1 giorno.
 - **Che cosa si vede**:
-  - file con un tentativo senza identificatore (o una lezione senza codice): «Sostituisci» non dice niente, ma nell'archivio resta 1 tentativo su 5; con «Unisci» ne restano 3 su 5 (due tentativi del telefono cancellati). Nessun messaggio.
-  - file con una data illeggibile in un tentativo, o un controllo «Lo so già» senza abilità: «Dati importati» (o «Dati uniti»), poi ogni sezione resta bianca, anche dopo la riapertura: non si arriva più a «Tu» per rimediare.
-  - file con un tentativo senza data: «Dati importati», e dalla riapertura «Non riesco ad aprire i dati salvati».
-  - file di Compasso senza la parte `data` o senza versione: accettato come backup vuoto («contiene 0 tentativi e 0 lezioni completate»); se si conferma, cancella tutto.
-- **Perché è sbagliato**: il codice promette «o si sostituisce tutto, o niente», ma l'errore a metà dell'elenco non annulla la transazione, che si chiude con la cancellazione già fatta. E nessuno controlla che le righe del file siano leggibili prima di scriverle.
-- **Diffusione**: solo con un file rovinato in quel modo (un file troncato, vuoto o di un'altra app viene invece rifiutato bene).
+  - un tentativo senza identificatore: nessun messaggio, ma restano 1 tentativo su 5 («Importa») o 3 su 5 («Unisci»). Con una lezione senza codice sparisce la lezione, sempre senza messaggio;
+  - una data illeggibile, o un controllo «Lo so già» senza abilità: «Dati importati»; poi Oggi si apre, ma toccando un'altra sezione lo schermo resta bianco, anche dopo la riapertura. Non si arriva più a «Tu» per rimediare;
+  - un tentativo senza data: «Dati importati», e dalla riapertura «Non riesco ad aprire i dati salvati»;
+  - manca la parte `data`, l'elenco dei tentativi o il numero di versione: accettato come backup vuoto («contiene 0 tentativi»); se si conferma, cancella tutto.
+- **Perché è sbagliato**: il codice promette «o si sostituisce tutto, o niente», ma un errore a metà non annulla la cancellazione già fatta (`replaceAll`). E nessuno controlla le righe del file prima di scriverle (`readBackupFile`).
+- **Diffusione**: solo con un file rovinato in quel modo; quelli esportati dall'app sono buoni.
 - **Stato**: aperto.
 
-### D08-06 — Due schede aperte: una lezione completata torna «da finire» (A)
+### D08-06 — Due schede: una lezione completata torna «da finire» (A)
 
-- **Dove**: stessa lezione aperta in due schede (`save` in `LessonView.tsx`). Passi: scheda A al tratto 2; scheda B finisce la lezione; in A tocca «Continua».
-- **Che cosa si vede**: salvato `reached: 3, completed: false`; alla riapertura «Lezioni completate: 0».
-- **Perché è sbagliato**: A salva il punto della lezione come lo ricordava all'apertura, sopra quello più avanzato di B. L'unione dei backup invece tiene il punto più avanti.
-- **Diffusione**: solo con due schede (nell'app installata sull'iPhone la finestra è una sola). I tentativi, che sono righe separate, non si perdono. Senza IndexedDB (ripiego su localStorage) si perdono anche i tentativi: 3 esercizi in una scheda e 1 nell'altra, salvato solo l'ultimo.
+- **Dove**: stessa lezione in due schede. Passi: scheda A al tratto 2; in B finisci la lezione; in A tocca «Continua».
+- **Che cosa si vede**: alla riapertura «Lezioni completate: 0» (salvato: tratto 3, non completata).
+- **Perché è sbagliato**: A scrive il punto che ricordava, sopra quello più avanti di B. L'unione dei backup invece tiene il più avanti.
+- **Diffusione**: solo con due schede, quindi sul PC o in Safari; l'app installata sull'iPhone ha una finestra sola. I tentativi non si perdono, tranne nel ripiego su localStorage.
 - **Stato**: aperto.
+
+### D08-09 — Due schede: una simulazione già consegnata viene riscritta con zero punti (A)
+
+- **Dove**: simulazione aperta in due schede. È il problema noto «vale l'ultima che salva», ma più grave di come è descritto.
+- **Che cosa si vede**: A consegna, 25 punti. B, dimenticata senza risposte, a tempo scaduto consegna da sola: il risultato diventa 0 punti, anche riaprendo A. Rifatto con 6 risposte: diventano 0.
+- **Perché è sbagliato**: dopo la consegna non deve cambiare più niente. B guarda i tentativi che ricordava all'apertura, non quelli salvati, e riscrive le stesse 25 righe (`handIn` in `Simulazione.tsx`).
+- **Diffusione**: come D08-06.
+- **Stato**: aperto.
+
+## Difetti di gravità B
 
 ### D08-07 — App lasciata aperta fino al giorno dopo: «Inizia la sessione» non risponde (B)
 
-- **Dove**: Oggi. Passi: la sera lascia l'app aperta su «Oggi»; la mattina riaprila (l'app installata su iPhone resta sospesa, non si chiude) e tocca «Inizia la sessione».
-- **Che cosa si vede**: non succede niente, quante volte si voglia; anche toccare «Oggi» nella barra non cambia niente. Bisogna passare da un'altra sezione e tornare. Se la sera la sessione era finita, la mattina si vede ancora «Sessione completata» di ieri.
-- **Perché è sbagliato**: la data si legge solo quando la schermata si ridisegna; il pulsante crea una sessione con la data di ieri, che viene subito scartata.
-- **Diffusione**: ogni volta che l'app resta aperta oltre la mezzanotte su «Oggi».
+- **Dove**: Oggi. Passi: la sera lascia l'app aperta su «Oggi»; la mattina tocca «Inizia la sessione».
+- **Che cosa si vede**: non succede niente, quante volte si voglia; nemmeno toccando «Oggi» nella barra. Bisogna passare da un'altra sezione e tornare. Se la sera la sessione era finita, la mattina c'è ancora «Sessione completata».
+- **Perché è sbagliato**: la data si legge quando la schermata si disegna, non al tocco: nasce una sessione di ieri, scartata subito.
+- **Diffusione**: ogni mattina dopo una sera così. L'app installata su iPhone di solito resta sospesa, non si chiude.
 - **Stato**: aperto.
 
 ### D08-08 — «Lo so già» si supera sbagliando quanto si vuole (B)
 
-- **Dove**: Esercizi → «Lo so già» (`Practice.tsx`, `ExerciseSeries.tsx`). Passi: nel controllo di V1.M01, dopo ogni risposta tocca «Esercizio simile» invece di «Avanti».
-- **Che cosa si vede**: «Controllo superato. Giuste 4 su 10», tutte e quattro sul primo esercizio (vero o falso, risposto sempre «Vero»); gli altri quattro lasciati in bianco. Le nove abilità diventano «consolidato» e Oggi salta le nove lezioni del modulo.
-- **Perché è sbagliato**: il controllo è di 5 esercizi con 4 giuste; gli esercizi simili si aggiungono al conto invece di restarne fuori.
+- **Dove**: Esercizi → «Lo so già», V1.M01. Passi: a ogni risposta tocca «Esercizio simile» invece di «Avanti».
+- **Che cosa si vede**: «Controllo superato. Giuste 4 su 10», tutte sul primo esercizio (vero o falso, risposto sempre «Vero»), con gli altri quattro in bianco. Nove abilità diventano «consolidato» e Oggi salta nove lezioni.
+- **Perché è sbagliato**: servono 4 giuste su 5 esercizi; quelli simili si aggiungono al conto (`ExerciseSeries.tsx`).
 - **Diffusione**: tutti i moduli.
 - **Stato**: aperto.
 
-### D08-09 — Una simulazione già consegnata si riscrive da sola se la prova è aperta anche in un'altra scheda (A)
+### D08-10 — Tabelle delle lezioni senza righe né spazi: due colonne si leggono come una formula sola (B)
 
-- **Dove**: Test, simulazione del TOL aperta in due schede (`handIn` e `save` in `Simulazione.tsx`). È il problema noto «vale l'ultima che salva», ma più grave di come è descritto.
-- **Che cosa si vede**: scheda A consegna, 25 punti. La scheda B, dimenticata aperta sulla stessa prova senza risposte, dopo pochi secondi rimette la prova «in corso» nell'archivio e a tempo scaduto la consegna da sola: il risultato diventa 0 punti, anche riaprendo la scheda A.
-- **Perché è sbagliato**: «Dopo la consegna non si cambia più niente» (testo dell'app). B guarda i tentativi che ricordava all'apertura, non quelli salvati, e riscrive le 25 righe con lo stesso codice.
-- **Diffusione**: solo con due schede (versione PC, o Safari con due pannelli).
+- **Dove**: tutte le 31 tabelle, in 28 lezioni.
+- **Che cosa si vede**: in 23 tabelle due colonne stanno a meno di 8 px, in 17 a 4 px (uno spazio tra due parole). `V1.M09.L01`: «2 ≈ 2,5937 ≈ 2,7048 ≈ 2,7169» sembra una catena di uguaglianze: sono i valori per n = 1, 10, 100, 1000. `V1.M06.L02`, riassunto delle disequazioni di secondo grado: «Δ > 0 x < x₁ ∨ x > x₂ x₁ < x < x₂». `V1.M14.L01`: «0,35 35%».
+- **Perché è sbagliato**: si leggono formule che non esistono. Manca lo stile delle tabelle dentro `.rich` in `styles.css`.
+- **Diffusione**: tutte, una correzione sola.
 - **Stato**: aperto.
 
-### D08-10 — Le tabelle delle lezioni non hanno righe né spazi: i numeri di due colonne si leggono attaccati (B)
+### D08-11 — Formule lunghe tagliate senza nessun segno: la parte che si vede sembra finita (B)
 
-- **Dove**: tutte le 31 tabelle delle lezioni; manca lo stile delle tabelle dentro `.rich` in `styles.css` (resta quello del browser: 1 px di margine, nessuna linea).
-- **Che cosa si vede**: a 414 px in 20 tabelle su 31 due colonne stanno a circa 4 px l'una dall'altra. `V1.M09.L01`: «2 ≈ 2,5937 ≈ 2,7048 ≈ 2,7169» sembra una catena di uguaglianze approssimate (sono i valori per n = 1, 10, 100, 1000); «1 ½ ¼» si legge «1½». `V1.M14.L01`: «0,35 35%». `V1.M06.L02`: «Δ > 0 x < x₁ ∨ x > x₂ x₁ < x < x₂», la tabella che riassume le disequazioni di secondo grado. Le intestazioni sono centrate e i valori a sinistra.
-- **Perché è sbagliato**: si leggono numeri e formule che non esistono.
-- **Diffusione**: 31 tabelle, 25 lezioni circa; una sola correzione nel CSS.
+- **Dove**: formule a centro pagina a 414 px. Lezioni: 108 scorrono di lato, e in 30 il taglio cade tra un simbolo e l'altro (113 e 38 nel motore di Safari). Soluzioni: 110 in 932 esercizi (39 generatori), 34 sembrano finite.
+- **Che cosa si vede**: `V1.M04.L03`: «(3a + 2b)(3a − 2b) = (3a)² − (2b)² = 9a²», manca «− 4b²». `V1.M04.L10`: condizione «x ≠ 0», mancano «x ≠ 1, x ≠ −1». `V1.M10.L10`: «cos x = ½» senza le soluzioni. `V1.M11.L10`: manca «V = B · h». `V1.M12.A05`, livello 3, seme 1001: una sola delle due tangenti.
+- **Perché è sbagliato**: far scorrere è previsto, ma niente dice che c'è altro (nessuna sfumatura, nessuna barra), e la parte visibile a volte è falsa. `REGOLE.md` chiede «Una riga, uno schermo». Il problema noto parla solo delle disequazioni fratte.
+- **Diffusione**: una decina di casi davvero ingannevoli nelle lezioni, a mio giudizio; gli altri sono solo scomodi.
 - **Stato**: aperto.
 
-### D08-11 — Formule lunghe tagliate senza nessun segno: la parte che si vede sembra finita, a volte è falsa (B)
+### D08-12 — Teoremi e termini sottolineati che, toccati, non aprono niente (B)
 
-- **Dove**: formule a centro pagina (`.formula-display`) su iPhone XR. Lezioni: 108 scorrono di lato, in 30 nessun simbolo è tagliato al bordo. Soluzioni degli esercizi: 110 formule in 932 esercizi (39 generatori), 34 sembrano finite.
-- **Che cosa si vede**: `V1.M04.L03`: «(3a + 2b)(3a − 2b) = (3a)² − (2b)² = 9a²» (manca «− 4b²»). `V1.M04.L10`: condizione «x ≠ 0» (mancano «x ≠ 1, x ≠ −1»). `V1.M10.L10`: «cos x = ½» senza le soluzioni. `V1.M11.L10`: manca «V = B · h». `V1.M10.L06`: manca la tangente. `V1.M12.A05.g1` livello 3, seme 1001: una sola delle due tangenti.
-- **Perché è sbagliato**: far scorrere è una scelta della specifica, ma niente dice che c'è altro (nessuna sfumatura, nessuna barra). Il problema noto cita solo le disequazioni fratte.
-- **Diffusione**: 108 formule nelle lezioni, 39 generatori.
-- **Stato**: aperto.
-
-### D08-12 — Termini e teoremi sottolineati che, toccati, non aprono niente (B)
-
-- **Dove**: rimandi `[[…]]`. Toccati tutti i 630 delle 124 lezioni: 149 non aprono niente (126 teoremi e 23 definizioni citati per codice), in 62 lezioni. In più non risponde nessun termine dentro la scheda del glossario, nelle flashcard (34 delle 124 provate ne hanno), nelle dimostrazioni e nelle soluzioni di 13 generatori di V1.M11, V1.M12 e V1.M14.
-- **Che cosa si vede**: «Il motivo è una regola che conosci già (V1.M06.T01, terzo principio)»: il codice è sottolineato come un termine toccabile, ma toccandolo non succede niente e non si sa quale teorema sia.
-- **Perché è sbagliato**: `loadGlossaryItem` conosce solo i termini del glossario, non i codici di teoremi e definizioni; fuori dalle lezioni nessuno ascolta il tocco. La specifica promette che un tocco apre la definizione.
+- **Dove**: rimandi `[[…]]`. Lezioni: 149 su 630 non aprono niente, in 62 lezioni su 124 (126 teoremi e 23 definizioni; contati anche nei file: 150 su 637, uno è nascosto). Non risponde nessun rimando nella scheda del glossario, nelle flashcard, nelle dimostrazioni e nelle soluzioni di 13 generatori (V1.M11 `A01`-`A06`, V1.M12 `A01` e `A03`-`A06`, V1.M14 `A04`-`A05`).
+- **Che cosa si vede**: «una regola che conosci già (V1.M06.T01, terzo principio)»: il codice è sottolineato come un termine, ma non dice quale teorema è e non apre niente.
+- **Perché è sbagliato**: un tocco deve aprire la definizione (specifica). `loadGlossaryItem` conosce i termini, non i codici; fuori dalle lezioni nessuno ascolta il tocco.
 - **Diffusione**: metà delle lezioni.
 - **Stato**: aperto.
 
 ### D08-13 — L'avviso «Versione nuova disponibile» sposta la pagina sotto il dito (B)
 
-- **Dove**: ogni schermata, anche durante un esercizio o la simulazione. L'avviso compare in cima da uno a pochi secondi dopo l'apertura o il ritorno all'app.
-- **Che cosa si vede**: tutto scende di 139 px in Chrome e 112 px nel motore di Safari, che lo fa anche a pagina già scorsa. Le opzioni sono alte 56 px: chi sta toccando la terza ne prende un'altra, chi tocca «Conferma» sceglie un'opzione diversa. Nella simulazione l'avviso resta anche coperto in basso dalla barra del cronometro.
-- **Perché è sbagliato**: può cambiare una risposta a una prova a tempo.
+- **Dove**: ogni schermata, anche esercizi e simulazione, da uno a pochi secondi dopo aver aperto l'app o esserci tornati.
+- **Che cosa si vede**: tutto scende di 139 px (112 nel motore di Safari, anche a pagina già scorsa). Un tocco dato dov'era la terza opzione sceglie la prima, dov'era la quarta la seconda; dov'era «Conferma» cambia l'opzione già scelta. Succede anche nella simulazione.
+- **Perché è sbagliato**: può cambiare una risposta in una prova a tempo.
 - **Diffusione**: a ogni pubblicazione, che in questo periodo sono molte al giorno.
 - **Stato**: aperto.
 
-### D08-14 — Su Safari «Riprova» non funziona mai (B)
+### D08-14 — Nel motore di Safari «Riprova» non funziona mai (B)
 
-- **Dove**: «Non riesco a caricare questa parte dell'app» → «Riprova» (`caricamento.tsx`, `ensureModules`). Succede se la rete manca prima che la copia per l'uso offline sia completa.
-- **Che cosa si vede**: in WebKitGTK, tornata la rete, «Riprova» ridà lo stesso messaggio all'infinito, anche uscendo e rientrando; gli altri moduli si aprono. In Chrome invece funziona.
-- **Perché è sbagliato**: il motore di Safari ricorda che quell'`import()` è fallito e non richiede più il file; bisogna chiudere e riaprire l'app, ma l'app non lo dice.
+- **Dove**: «Non riesco a caricare questa parte dell'app» → «Riprova». Passi: togli la rete prima che la copia per l'uso senza rete sia completa, apri un modulo, rimetti la rete.
+- **Che cosa si vede**: sempre lo stesso messaggio, anche uscendo e rientrando; gli altri moduli si aprono. In Chrome «Riprova» funziona.
+- **Perché è sbagliato**: quel motore ricorda che il caricamento è fallito e non richiede più il file ([rapporto 319492](https://bugs.webkit.org/show_bug.cgi?id=319492)). Bisogna chiudere e riaprire l'app, ma l'app non lo dice.
 - **Diffusione**: prima apertura con rete debole. Da confermare sull'iPhone.
 - **Stato**: aperto.
 
-### D08-15 — Riordino: un doppio tocco su «Avanti» registra sbagliato un esercizio mai guardato (B)
+### D08-15 — Riordino: un doppio tocco su «Avanti» registra come sbagliato un esercizio mai guardato (B)
 
-- **Dove**: `V1.M11.A08.g1`, l'unico riordino. Passi: doppio tocco (150 ms) su «Avanti».
-- **Che cosa si vede**: il secondo tocco cade su «Conferma» dell'esercizio nuovo, e l'ordine di partenza vale come risposta: tentativo «sbagliata» in 133 ms. È successo 11 volte su 48.
-- **Perché è sbagliato**: finisce nel diario e abbassa la padronanza. Negli altri 144 generatori il secondo tocco non registra niente.
-- **Diffusione**: un generatore.
+- **Dove**: `V1.M11.A08`, l'unico riordino.
+- **Che cosa si vede**: il secondo tocco cade su «Conferma» dell'esercizio nuovo e l'ordine di partenza vale come risposta: «sbagliata» in 133 ms. Con «Avanti» in fondo allo schermo, dove si trova dopo aver letto la soluzione, 27 volte su 60; a metà schermo mai.
+- **Perché è sbagliato**: finisce nel diario e abbassa la padronanza.
+- **Diffusione**: un generatore; negli altri 144 il secondo tocco non registra niente.
 - **Stato**: aperto.
 
-### D08-16 — «Versione NaN» quando i dati sono di una versione più nuova (C)
+## Difetti di gravità C
 
-- **Dove**: apertura con l'archivio di una versione futura (`openIndexedDbStore`).
-- **Che cosa si vede**: «I dati salvati sono della versione NaN, ma questa app conosce solo fino alla versione 5». Il resto è giusto: i dati non si toccano. Con un backup della versione 6 il numero invece c'è.
-- **Stato**: aperto.
+Tutti aperti.
 
-### D08-17 — Durata delle lezioni diversa tra elenco e lezione (C)
+| Codice | Dove | Che cosa si vede | Quanto |
+| --- | --- | --- | --- |
+| D08-16 | apertura con dati di una versione futura | «I dati salvati sono della versione NaN» (al posto del numero). I dati restano intatti; con un backup il numero c'è | sempre |
+| D08-17 | Oggi e Teoria | la durata è quella della scaletta, non quella scritta nella lezione: `V1.M06.L03` «15 min», poi «circa 19 minuti» | 84 lezioni su 124, in media 3 minuti, al più 5 |
+| D08-18 | Tu → «Per modulo, lezione e abilità», e l'esito di «Lo so già» | segni di formattazione non trasformati e note di lavoro: «\*\*Esiste\*\*: \`V1.M06.A04.g1\`», «prova della lettura degli insiemi, \`STATO.md\`»; il livello incollato al titolo («Segno di un prodotto▬▭▭») | 15 abilità, tre nel Volume 1: `V1.M04.A07`, `V1.M06.A04`, `V1.M09.A07` |
+| D08-19 | scheda del glossario | Esc non la chiude; «indietro» del telefono lascia la lezione; trascinando sul velo scorre la pagina dietro; con la tastiera ci si arriva solo dopo tutti i pulsanti che la precedono | ogni termine |
+| D08-20 | etichette, e versione PC con la tastiera | le opzioni fatte di una sola formula non hanno nome per il lettore di schermo; le frecce non cambiano opzione; in «Tu» il Tab si ferma su due campi invisibili; da «Esercizi» la barra delle sezioni arriva dopo 197 Tab | tutte le schermate con opzioni |
+| D08-21 | risposta scritta, telefono in orizzontale | campo e tastiera occupano 561 px, ce ne sono 358: toccando le ultime file di tasti non si vede che cosa si scrive | tutti gli esercizi scritti |
+| D08-22 | schermi più stretti dell'XR | la pagina scorre di lato e «Tu» esce dallo schermo. 375 px: `V1.M04.L05` (23 px), nel motore di Safari anche `V1.M13.L02` e `L07`. 320 px: nove lezioni (`V1.M04.L05`, `V1.M06.L02`, `L05`, `V1.M12.L01`, `V1.M13.L03`, `L07`, `V1.M14.L01`, `L02`, `L05`) e `V1.M03.A01` livello 3 seme 1001 | a 414 px mai, salvo sei lezioni con il testo al 130% |
+| D08-23 | ritocchi | vedi sotto | |
 
-- **Dove**: Oggi e Teoria mostrano la durata della scaletta, la lezione quella vera: diverse in 84 lezioni su 124, in media 3 minuti, al più 5 (`V1.M06.L03`: «15 min» e «circa 19 minuti»).
-- **Stato**: aperto.
+Ritocchi (D08-23):
 
-### D08-18 — Padronanza: segni di Markdown a vista e livello attaccato al titolo (C)
+- Una virgola o un punto da soli a inizio riga dopo una formula non breve (`V1.M08.L08`: «y = (x + 1)² − 3 / , con il vertice»): 43 volte in 37 lezioni, e in 36 esercizi su 932 con la soluzione aperta. Un apostrofo o una parentesi a fine riga, staccati dal termine sottolineato («un' / incognita»): 70 volte in 47 lezioni.
+- Grafici: i punti sul bordo destro sono tagliati, con la lettera coperta (`V1.M08.L07`, `V1.M08.L09`, `V1.M10.L04`, `V1.M12.L03`). In `V1.M10.L05` le coordinate si leggono «−arcsin 1» e «arccos(−1)» invece di −π/2 e π.
+- Dopo «Avanti» l'inizio del testo nuovo resta sopra lo schermo in 9 abilità su 133 (`V1.M14.A02`: 171 px; `V1.M11.A08`: tutto fuori vista).
+- Oggi: se si chiude l'app dopo l'ultimo esercizio di una fase, alla ripresa c'è di nuovo «Esercizio 2 di 2», da fare. «Serie in corso…» è attaccata alla scheda sopra. L'avviso della versione nuova ha il bordo in basso coperto dalla barra della simulazione.
 
-- **Dove**: Tu → «Per modulo, lezione e abilità», e l'esito di «Lo so già».
-- **Che cosa si vede**: «disequazioni fratte con la tabella dei segni. \*\*Esiste\*\*: \`V1.M06.A04.g1\`.»; lo stesso in `V1.M04.A07`, e apici inversi in `V1.M09.A07`. Il livello della lezione è incollato al titolo («Segno di un prodotto▬▭▭ In apprendimento»).
-- **Stato**: aperto.
+## Sospetti non risolti
 
-### D08-19 — Scheda del glossario: non si chiude con Esc né con «indietro» (C)
+- «Esporta» segna il backup come fatto appena parte lo scaricamento: se sull'iPhone il file non si salva, «Ultimo backup» dice lo stesso oggi. Letto nel codice, da guardare sul telefono.
+- «Condividi il backup» legge i dati prima di aprire il foglio di condivisione: Safari può rifiutare un foglio che non nasce subito dal tocco. Se compare «Condivisione annullata» senza che si sia aperto niente, è questo.
+- L'app non chiede mai al browser di tenere i dati al sicuro dalle pulizie automatiche (`navigator.storage.persist()`). Non è un difetto: è una protezione in più che si potrebbe avere.
 
-- **Dove**: lezione, termine toccato (`GlossarySheet`).
-- **Che cosa si vede**: Esc non fa niente; «indietro» del telefono lascia la lezione invece di chiudere la scheda; trascinando sul velo scorre la pagina dietro; con la tastiera il fuoco resta nella lezione e si arriva alla scheda solo dopo tutti i pulsanti che la precedono.
-- **Stato**: aperto.
+## Per la chat 11
 
-### D08-20 — Etichette e tastiera nella versione PC (C)
+Provato su una copia, non salvata, solo per capire se la causa è quella giusta. Non sono correzioni finite.
 
-- **Che cosa si vede**: le opzioni fatte di una sola formula hanno il nome vuoto per il lettore di schermo (l'albero di accessibilità di Chrome dà «radio: »; lo segnala anche axe); le frecce non cambiano l'opzione scelta; in «Tu» il giro dei Tab passa da due campi invisibili (i file di «Importa» e «Unisci»); da «Esercizi» la barra delle sezioni arriva dopo 197 Tab, perché sta in fondo.
-- **Stato**: aperto.
+- D08-01 e D08-02: basta che `write` aspetti la fine della transazione dentro una promessa, e l'avviso che c'è già compare. La risposta però resta solo in memoria: serve anche riaprire l'archivio e riscriverla.
+- D08-03: senza ripiego per gli errori passeggeri compare «Non riesco ad aprire i dati salvati».
+- D08-05: annullare la transazione al primo errore, e rifiutare un file con righe senza identificatore o con date illeggibili.
+- D08-04 e D08-07: tenere valida la sessione cominciata poche ore prima; leggere la data al tocco.
+- D08-10: due righe di CSS. D08-13: avviso fisso in basso, sopra la barra.
 
-### D08-21 — In orizzontale si scrive senza vedere il campo (C)
+## Prove che si possono fare solo su un iPhone vero (per Andrea)
 
-- **Dove**: esercizi con risposta scritta, telefono ruotato (896 × 414). Dal campo alla fine della tastiera ci sono 561 px, lo spazio utile è 358.
-- **Che cosa si vede**: toccando le ultime file di tasti, campo e anteprima sono fuori dallo schermo.
-- **Stato**: aperto.
+In più rispetto alla lista di `STATO.md`, in ordine di importanza:
 
-### D08-22 — Sotto i 400 px alcune formule e tabelle allargano tutta la pagina (C)
-
-- **Dove**: a 375 px una lezione (`V1.M04.L05`, 23 px); a 320 px nove lezioni (`V1.M04.L05`, `V1.M06.L02`, `L05`, `V1.M12.L01`, `V1.M13.L03`, `L07`, `V1.M14.L01`, `L02`, `L05`) e `V1.M03.A01.g1` livello 3 seme 1001; a 414 px con il testo ingrandito del 30% sei lezioni.
-- **Che cosa si vede**: la pagina scorre di lato e la barra in basso esce dallo schermo («Tu» tagliato).
-- **Stato**: aperto. Su iPhone XR alla misura normale non succede mai.
-
-### D08-23 — Ritocchi (C)
-
-- Grafici: i punti sul bordo destro sono tagliati a metà con la lettera coperta (`V1.M08.L07`, `V1.M08.L09`, `V1.M10.L04`, `V1.M12.L03`); in `V1.M10.L05` le coordinate si leggono «−arcsin 1» e «arccos(−1)» invece di −π/2 e π.
-- Lezioni: 70 volte, in 47 lezioni, un apostrofo o una parentesi resta a fine riga staccato dalla parola sottolineata («un' / incognita»).
-- Suggerimento per gli insiemi, dentro Oggi: il punto finale va a capo da solo.
-- Oggi: «Serie in corso…» è attaccata alla scheda sopra.
-- **Stato**: aperto.
-
-## Controllato e a posto (finora)
-
-- Chiusura a metà di un esercizio: nessun tentativo a metà nel registro. Chrome ucciso 300 ms dopo «Non lo so»: il tentativo c'è (ucciso nello stesso istante, no: inevitabile).
-- Dati delle versioni 1, 2, 3 e 4, creati con l'app vera di allora (ricompilata dai commit `d8f0813`, `43b19fa`, `c9327f8`, `455af77`) e poi aggiornata: tentativi, lezioni, giorni, ripassi e tema identici. Backup delle versioni 2, 3 e 4 importati e poi uniti due volte: nessun doppione, niente perso.
-- Backup vuoto, troncato, non JSON, di un'altra app, della versione 6: rifiutati con un messaggio, dati intatti.
-- Ora legale (28 marzo e 31 ottobre 2027) e orologio avanti di un mese e poi rimesso giusto: serie e giorni corretti.
-- Doppio tocco su «Conferma»/«Non lo so» in tutte le 145 abilità, su flashcard, dimostrazioni, domande lampo, «Consegna»: sempre un solo tentativo.
-- 263 testi strani in ogni esercizio con risposta scritta (92.576 prove): nessun blocco, nessuna eccezione visibile. 30 tasti in meno di due secondi con il processore sei volte più lento: tutti e nell'ordine.
-- Simulazione: dieci prove intere fatte toccando lo schermo (tutte giuste, tutte sbagliate, tutte in bianco, 13 e 12, una giusta, una sbagliata, a caso con dubbi, tutte dubbio, risposta cambiata tre volte, saltando tra le domande): punteggio, contributo al TOL, tabella delle aree e strategia della penalità ricalcolati a parte, sempre uguali.
-- Simulazione interrotta e ripresa (stessa domanda, stesse opzioni, cronometro andato avanti); tempo scaduto con l'app chiusa per tre giorni; tempo che finisce mentre si risponde; app chiusa a metà della consegna; orologio indietro di due ore; «Unisci» a metà prova: tutto corretto, sempre 25 righe.
-- Senza rete, dopo una sola apertura: prima lezione di 15 moduli su 15, primo esercizio di 25 su 25, simulazione.
-- Versione nuova durante una simulazione: risposte e cronometro restano; scaricamento interrotto: resta la versione vecchia intera; scheda rimasta alla versione vecchia: continua a funzionare.
-- Aspetto a 414 px, chiaro e scuro: 45 schermate per tema guardate; 124 lezioni intere e 932 esercizi senza niente fuori schermo e senza formule in rosso. Guardate anche in orizzontale, a 320 px e con il testo al 130%, e dodici schermate nel motore di Safari.
-- Contrasto misurato su 96 schermate nei due temi: nessuna coppia sotto il livello AA.
-- Prestazioni con il processore quattro volte più lento: riapertura 0,25 s, esercizio nuovo 32 ms (massimo 139), lezione intera circa 1 s, simulazione pronta in 0,8 s. Con 20.000 tentativi (5,2 MB): apertura 1,3 s, esito di una risposta 0,06-0,18 s, «Tu» 0,13 s, esportazione 1,5 s, unione 3,2 s; il più lento è il diario, 1,5 s.
-- Tocchi a caso per migliaia di passi, con testi a caso, ricariche, rete che va e viene, orologio che salta: nessuna schermata vuota, nessuna eccezione, tentativi mostrati uguali a quelli salvati.
+1. **App in secondo piano per ore** (D08-01): lascia aperto un esercizio, usa altre app per mezza giornata, torna e rispondi. L'esito compare? Chiudi l'app del tutto e riaprila: in «Tu» i tentativi sono gli stessi di prima?
+2. **La mattina dopo** (D08-07): la sera lascia l'app su «Oggi»; la mattina tocca «Inizia la sessione».
+3. **Backup dall'app installata**: dopo «Esporta», trova davvero il file. Con «Condividi il backup» annulla una volta, poi salvalo su File e prova a importarlo.
+4. **Versione nuova** (D08-13): quando compare l'avviso, la pagina salta mentre stai per toccare?
+5. **Rete debole** (D08-14): la prima volta apri l'app e metti subito la modalità aereo; apri un modulo, rimetti la rete e tocca «Riprova».
+6. **Tocchi veloci**: due tocchi rapidi su «Conferma», su «Avanti» e sui tasti dell'app. Lo schermo non deve ingrandirsi e la tastiera dell'iPhone non deve comparire.
+7. **Gesti**: trascina i punti delle visualizzazioni senza che la pagina scorra; scorri dal bordo sinistro (indietro) dentro un esercizio, nella simulazione e con la scheda del glossario aperta.
+8. **Orizzontale**: la tacca non copre testo o pulsanti? La barra in basso si tocca bene?
+9. **Formule lunghe** (D08-11): si capisce che continuano oltre il bordo?
+10. **Memoria quasi piena** (D08-02), solo se ti capita: dopo qualche esercizio chiudi, riapri e controlla il numero dei tentativi in «Tu».
