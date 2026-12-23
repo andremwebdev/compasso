@@ -1,6 +1,6 @@
 # Controllo generale, parte 3 — Matematica alla cieca, V1.M06-M10
 
-Stato: in corso, fatto fino a V1.M09
+Stato: in corso, fatto fino a V1.M10 (manca la rilettura finale)
 
 Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un caso: `npm run esporta -- V1.M06.A01 --livelli 3 --semi 2001`.
 
@@ -17,6 +17,7 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 | V1.M07 | 84 | 84 | 2520 esercizi (120 semi per livello): sistemi rifatti da capo, ogni frase delle opzioni provata su tutti i valori di k | 0 |
 | V1.M08 | 188 | 188 | 3720 esercizi (120 semi per livello), più 800 di A06 livello 4 letti per forma | 0 |
 | V1.M09 | 57 | 57 | 3120 esercizi (120 semi per livello): soluzioni, domini e intervalli rifatti dal testo, con basi tra 0 e 1 | 0 |
+| V1.M10 | 380 | 380 | 5640 esercizi (120 semi per livello): soluzioni periodiche contate su quattro giri, estremi compresi; più 14.198 formule dei passaggi, 3.679 famiglie ed equazioni elementari, 360 elenchi di bordi e 180 controesempi | 0 |
 
 ## Difetti di gravità A
 
@@ -35,6 +36,14 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 - **Che cosa si vede**: «Trova il dominio naturale di f(x) = (x + 5)/(x² − 36)». Risposta `x ≠ ±6`: sbagliata, «Denominatore nullo non escluso» (`COND.DENOMINATORE`).
 - **Perché è sbagliato**: è il modo più comune di scrivere quel dominio, ed è giusto. L'app lo legge «x ≠ 6 oppure x ≠ −6», cioè ℝ, che è proprio la risposta sbagliata prevista: conta un errore e nel diario scrive il contrario di quello che Andrea ha fatto. `STATO.md` cita la lettura di «x ≠ ±3» solo per V1.M04.A09 e A10; qui i casi sono molti di più e l'errore registrato è falso.
 - **Diffusione**: 39 esercizi su 120 in A02 livello 1, 17 su 120 in A04 livello 3. Sulla tastiera del telefono «≠» e «±» sono vicini, mentre «e» tra due condizioni non c'è.
+- **Stato**: aperto.
+
+### D03-18 — «Quanto misura β in gradi?» «30»: sbagliato (A)
+
+- **Dove**: V1.M10.A12 livello 1 (29%, seme 5006), A13 livello 3 (tutti, seme 2001), A05 livelli 1 e 2 con «scrivi il risultato in gradi» (13% e 26%, seme 5000).
+- **Che cosa si vede**: «Sai che a = 6 e b = 3. Quanto misura β in gradi?». Chi scrive `30` è **sbagliato**, con «Gradi e radianti confusi: 180° corrispondono a π radianti…».
+- **Perché è sbagliato**: l'unità è già nella domanda, e 30 gradi è la risposta giusta. Il testo non chiede il simbolo; quello di V1.M10.A01 invece sì («Scrivi il simbolo del grado»). La spiegazione parla di conversioni e non dice che manca il «°»: chi legge cerca un errore di conto che non c'è. Per la risposta `π/6` l'app ha già un messaggio chiaro («va scritta in gradi, con il simbolo °»), qui no.
+- **Diffusione**: 202 esercizi su 202 provati, in tre generatori.
 - **Stato**: aperto.
 
 ## Difetti di gravità B
@@ -107,6 +116,7 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 - **Dove**: V1.M09.A02 (livello 2: 61%, livello 3: 71%, livello 4: tutti), A06 (livello 3: 68%, livello 4: 22%), A07 (livello 3: 74%, livello 4: 54%). Semi 2002 (A02 livello 2), 5000 (A06 livello 3).
 - **Che cosa si vede**: in un'equazione con t = 2ˣ chi risponde con i valori di t legge: «Con la sostituzione **t = x²** (o t = xⁿ) si trovano i valori di t: poi si torna alla x risolvendo **x² = t**», con l'esempio x⁴ − 5x² + 4 = 0.
 - **Perché è sbagliato**: qui si torna alla x risolvendo 2ˣ = t (o ln x = t). Chi segue la spiegazione risolve x² = t e trova altri numeri sbagliati. È lo stesso difetto di D02-15: un solo testo per codice, scritto per il primo caso.
+- **Anche in V1.M10.A10**, dove t = sin x (livello 1: 60%, livello 4: 66%).
 - **Nella stessa famiglia**: V1.M09.A03, base e argomento scambiati (log₂ 8 = 1/3): l'app spiega «Da ax = b si dividono i due membri per a». Nel 63% del livello 1 e nell'89% del 3 la soluzione finisce con c = 3 o −c = −3, e non c'è niente da dividere.
 - **Stato**: aperto.
 
@@ -117,11 +127,71 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 - **Perché è sbagliato**: è la prima volta che si inverte. L'esercizio serve a contare le inversioni (base tra 0 e 1, numero negativo), e la frase giusta solo per le basi tra 0 e 1 fa credere che anche la base 5 l'abbia già girato. La risposta finale è giusta.
 - **Stato**: aperto.
 
-### D03-15 — V1.M09.A03 e A04: basta ricopiare la domanda (B)
+### D03-15 — Basta ricopiare la domanda, anche in goniometria e nei logaritmi (B)
 
-- **Dove**: V1.M09.A03 e A04, livelli 1-3. Semi 2001.
-- **Che cosa si vede**: «Calcola log₉(1/3)»: la risposta `log_9(1/3)` è **giusta**. «Calcola 2 log₃ 6 + log₃(1/4)»: `2log_3(6)+log_3(1/4)` è **giusta**. Lo stesso per i valori di funzione: V1.M08.A01 e A04, `3*(-4)^2-4*(-4)+4` al posto di 68.
-- **Perché è sbagliato**: è il difetto D02-09 della parte 2, qui su altri quattro generatori: il testo chiede di calcolare e l'app non controlla che il conto sia stato fatto.
+- **Dove**: V1.M09.A03 e A04; V1.M10.A05, A06, A07 e le domande «Calcola…» di A02 e A03. Livelli 1-3.
+- **Che cosa si vede**: «Calcola tan 240° riconducendoti al primo quadrante»: `tan(240°)` è **giusta**. «Calcola arcsin(sin 11π/6)»: `arcsin(sin(11π/6))` è **giusta**. «Calcola log₉(1/3)»: `log_9(1/3)` è **giusta**.
+- **Perché è sbagliato**: è il difetto D02-09 della parte 2, ma qui l'esercizio è tutto lì: si completano le abilità senza fare un conto, e la padronanza sale. Valgono anche i conti lasciati a metà: `14cos(45°)` in A12, `17sin(60°)/sin(45°)` in A13, `3*(-4)^2-4*(-4)+4` in V1.M08.A01.
+- **Diffusione**: ho ricopiato la domanda in tutti gli esercizi di un campione: accettata 715 volte su 720 in V1.M09 e 876 su 923 in V1.M10. Fanno eccezione solo le risposte in gradi e quelle con i decimali.
+- **Nella stessa famiglia**: «Calcola … **in radianti**» (V1.M10.A05) accetta anche i gradi: `90°` per π/2 (seme 2001, livello 1). In V1.M10.A01 invece i gradi sono rifiutati con un messaggio.
+- **Stato**: aperto.
+
+### D03-19 — Dimenticare «+ 2kπ» non è riconosciuto (B)
+
+- **Dove**: V1.M10.A09 e A10, livelli 1-3, tutte le domande «Scrivi tutte le soluzioni, con k ∈ ℤ». Semi 5000 (A09), 2001 (A09 livello 2).
+- **Che cosa si vede**: 2 sin x − √3 = 0. Chi scrive `x = π/3 ∨ x = 2π/3` legge «sbagliato, non classificato», senza spiegazione.
+- **Perché è sbagliato**: è l'errore più comune delle equazioni goniometriche, e il catalogo ha la voce giusta: `TRIG.PERIODICITA`, «scrivere solo x = π/3 perde tutte le altre». I due generatori la usano solo per il periodo sbagliato (kπ al posto di 2kπ, o non diviso). Le disequazioni (A11) il periodo dimenticato lo riconoscono.
+- **Diffusione**: 635 esercizi su 635.
+- **Stato**: aperto.
+
+### D03-20 — Altri errori tipici non riconosciuti, o chiamati con il nome sbagliato (B)
+
+- **Area senza il ½** (V1.M10.A12 livello 3, A13 livello 1). Seme 5001 di A12: b = 9, β = 60°, area 27√3/2. Chi dimentica il ½ e scrive 27√3 legge «Seno e coseno scambiati»: succede nel 32% del livello, negli altri casi «non classificato». Il livello 4 dello stesso generatore quell'errore lo riconosce, con la voce giusta.
+- **sin(α/2) preso come metà di sin α** (A07 livello 3, 33%). Seme 5000: cos α = 1/9. La voce «sin(a + b) = sin a + sin b» scatta con 1/18, che è metà del **coseno**, un numero che nessuno scrive; con metà del seno, 2√5/9, «non classificato».
+- **Lunghezze e aree negative** (A13). Le sbagliate previste per «calcola l'area» sono sempre due numeri negativi (68 su 68; seme 5001: −6√3 e −6, area giusta 6); una lunghezza negativa c'è nel 60% del livello 2 e nel 54% dei lati del livello 1. Chi usa il coseno e scrive 6√3 non è riconosciuto.
+- **arccos fuori da [0; π]** (A05 livelli 1 e 2). arccos(−√3/2) preso 7π/6 invece di 5π/6: non riconosciuto 96 volte su 100. È previsto solo −5π/6, lo stesso angolo scritto in modo meno naturale.
+- **Perché è sbagliato**: il diario degli errori serve proprio a questi casi; così resta vuoto o registra l'errore di un altro.
+- **Stato**: aperto.
+
+### D03-21 — «Seconda soluzione persa»: per il coseno la spiegazione è falsa (B)
+
+- **Dove**: V1.M10.A09 (equazioni con il coseno: 33%, 23%, 27% e 36% dei livelli 1-4) e A10 (29%, 20% e 19% dei livelli 1, 2 e 4). Semi 5005 (A09 livello 1), 2001 (A09 livello 3).
+- **Che cosa si vede**: 2 cos x + √2 = 0; chi trova solo 3π/4 legge: «se x₁ è una soluzione, lo è anche **π − x₁**».
+- **Perché è sbagliato**: vale per il seno. Con il coseno l'altra soluzione è −x₁, cioè 2π − x₁. Applicando la spiegazione si trova π/4, che non risolve l'equazione. La soluzione passo passo e gli indizi lo dicono giusto.
+- **Nella stessa famiglia**: V1.M10.A01 livello 3 (70%): chi non toglie il giro (−2π/3 al posto di 4π/3) legge «un'equazione goniometrica ha infinite soluzioni: si aggiunge 2kπ», ma lì non c'è nessuna equazione. Causa comune: un solo testo per codice (D02-15, D03-13).
+- **Stato**: aperto.
+
+### D03-22 — L'indizio fa buttare via le soluzioni di tan² x = 3 (B)
+
+- **Dove**: V1.M10.A10, livello 1, equazioni con la tangente. Semi 5013 (tan² x = 3), 5010 (tan² 2x = 1).
+- **Che cosa si vede**: indizio 2: «Risolvi in t, **scarta i valori fuori da [−1; 1]**, poi torna a x».
+- **Perché è sbagliato**: vale per seno e coseno. Con tan² x = 3 si trova t = ±√3, circa ±1,73: seguendo l'indizio si scartano tutti e due e si risponde ∅. Le soluzioni sono ±π/3 + kπ.
+- **Diffusione**: l'indizio c'è in tutte le equazioni con la tangente (17 su 120 del livello 1); porta a ∅ nelle 5 in cui il secondo membro è 3.
+- **Stato**: aperto.
+
+### D03-23 — I passaggi scrivono sin x dove l'equazione ha sin 3x (B)
+
+- **Dove**: V1.M10.A10, passaggio 1 (e indizio 2): livello 1 (12%), livello 2 (48%, cioè tutte quelle con 2x o 3x). Semi 5010 (livello 1), 5001 e 5003 (livello 2).
+- **Che cosa si vede**: tan² 2x = 1: «Da tan² x = 1: tan x = 1 oppure tan x = −1». 3 sin 3x − √3 cos 3x = 0: «Dividi per cos x: si può, perché dove cos x = 0 il seno vale ±1».
+- **Perché è sbagliato**: da tan x = 1 segue x = π/4 + kπ, che qui non è una soluzione. Il passaggio 2 torna di colpo a tan 2x = 1. L'argomento multiplo è la difficoltà dell'esercizio (lì si dividono angolo e periodo), e proprio lì il testo è scritto per un altro caso.
+- **Stato**: aperto.
+
+### D03-24 — Equazioni e disequazioni: i passaggi si fermano prima del punto difficile (B)
+
+- **Dove**: V1.M10.A10 e A11, livelli 1-3 (tutti). Semi 2001, 5000 (A10 livello 3), 5000 (A11 livello 1).
+- **Che cosa si vede**:
+  - A10: «Le equazioni elementari: sin(x − π/3) = −√2/2. Risolvi ciascuna e metti insieme le famiglie: x = π/12 + 2kπ ∨ x = −5π/12 + 2kπ». Mancano x − π/3 = −π/4 e x − π/3 = 5π/4, cioè i due conti in cui nascono gli errori previsti. Al livello 3 manca anche come si trova l'angolo aggiunto: «il primo membro è 2 sin(x − π/3)», e basta.
+  - A11: 2 sin x + √3 < 0. «I bordi sono 4π/3; 5π/3. […] basta un punto di prova per arco. […] −2π/3 + 2kπ < x < −π/3 + 2kπ». Non dice come si trovano i bordi, non prova nessun punto, non dice quali archi vanno bene; e nel risultato compaiono due numeri che non sono tra i bordi.
+- **Perché è sbagliato**: chi ha sbagliato non ritrova il suo errore. In A11 gli estremi non sono tra i bordi elencati nel 62% degli esercizi, e in uno su quattro di questi lo spostamento non serviva (qui bastava 4π/3 + 2kπ < x < 5π/3 + 2kπ). A09, sullo stesso argomento, scrive tutti i passaggi; la lezione L11 anche.
+- **Più leggero**: V1.M10.A06 livelli 2 e 3, «Il conto. Sostituisci i valori: 2 cos(5π/3) − 2 sin(−19π/6) = 0», senza i valori sostituiti.
+- **Stato**: aperto.
+
+### D03-25 — «La somma delle soluzioni è»: le opzioni senza π non sono mai giuste (B)
+
+- **Dove**: V1.M10.A10 livello 4 e A09 livello 4, domande sulla somma. Semi 5003 (A10), 5003 (A09).
+- **Che cosa si vede**: «La somma delle soluzioni di cos² x − 3 cos x = 0 in [0; 2π) è: 2π, 4π, π, 3, 2».
+- **Perché è sbagliato**: una somma di angoli notevoli ha sempre π (o è 0): 3 e 2 si scartano guardando le opzioni, senza risolvere. È la stessa cosa di D01-06, che non cita questi due generatori.
+- **Diffusione**: in A10 almeno un'opzione così nell'85% delle somme, due nel 29%; in A09 una nel 49%.
 - **Stato**: aperto.
 
 ## Difetti di gravità C
@@ -151,4 +221,15 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 - «**Verso.** la base 2 è maggiore di 1…»: minuscola dopo il punto. A07 livello 3, 25% (seme 5001).
 - «lì **log**(x + 3) non esiste» in un'equazione con ln. A06 livello 4, 8% (seme 5003).
 - «2 = ln e² = ln e²». A07 livello 2, 3% (semi 2001, 5087).
+- **Stato**: aperto.
+
+### D03-26 — Piccole cose in V1.M10 (C)
+
+- A10, livelli 1 (7%) e 2 (32%): «x = 2kπ ∨ x = π + 2kπ» al posto di «x = kπ» (semi 2001 e 5003). Chi scrive kπ è accettato, ma nella soluzione vede una riga in più e deve capire da solo che è la stessa cosa.
+- A08 livello 4 (4%): «Il **primo** membro è 1 − sin 2α» quando l'equazione è scritta al contrario, 1 = (sin 2x − cos 2x)² (seme 5018).
+- A07 livello 3 (23%): «Sai che cos α = −5/7 e che 0 < α < 2π **e α è** nel II quadrante» (seme 2002). A07 livello 1 (54%): «Il seno di una somma non è la somma dei seni» come indizio per un coseno (seme 5002).
+- A06 livello 4 (7%): «con quale simmetria si passa da un punto all'altro?» quando β = α + π/2, che è una rotazione, non una simmetria (seme 2003).
+- A12 livello 4: il triangolo isoscele ha sempre gli angoli alla base di 30° (24 su 24), quindi la base è sempre il lato per √3.
+- A01 livello 4 (29%), «Quale angolo è il maggiore?»: chi sceglie 90° quando tra le opzioni c'è 100° legge «Gradi e radianti confusi» (seme 5004).
+- Messaggi: per `(−π/2+2kπ≤x≤π/2+2kπ) ∨ (…)` l'app dice «C'è una parentesi chiusa in più», e non è vero; per `x = π/3 + 2hπ` dice «Gli estremi devono essere numeri», senza dire che la lettera deve essere k. Il tentativo non viene contato.
 - **Stato**: aperto.
