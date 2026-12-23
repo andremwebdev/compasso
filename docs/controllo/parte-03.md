@@ -1,6 +1,6 @@
 # Controllo generale, parte 3 — Matematica alla cieca, V1.M06-M10
 
-Stato: in corso, fatto fino a V1.M08
+Stato: in corso, fatto fino a V1.M09
 
 Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un caso: `npm run esporta -- V1.M06.A01 --livelli 3 --semi 2001`.
 
@@ -16,6 +16,7 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 | V1.M06 | 54 | 54 | 3000 esercizi (120 semi per livello), 3810 disequazioni e 5848 affermazioni dei passaggi, nessuna falsa | 0 |
 | V1.M07 | 84 | 84 | 2520 esercizi (120 semi per livello): sistemi rifatti da capo, ogni frase delle opzioni provata su tutti i valori di k | 0 |
 | V1.M08 | 188 | 188 | 3720 esercizi (120 semi per livello), più 800 di A06 livello 4 letti per forma | 0 |
+| V1.M09 | 57 | 57 | 3120 esercizi (120 semi per livello): soluzioni, domini e intervalli rifatti dal testo, con basi tra 0 e 1 | 0 |
 
 ## Difetti di gravità A
 
@@ -93,6 +94,36 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 - **Diffusione**: 170 esercizi su 800 del livello 4 (21%).
 - **Stato**: aperto.
 
+### D03-12 — «log₂(x − 4)(x − 7)»: il logaritmo del prodotto scritto senza parentesi (B)
+
+- **Dove**: V1.M09.A06, livello 2, passaggio 2 (semi 2001, 5000); V1.M09.A07, livello 3, passaggio 2 (seme 5001).
+- **Che cosa si vede**: «La somma dei logaritmi è il logaritmo del **prodotto**: log₂(x − 4)(x − 7) = 2»; «log₂ x(x − 4) > log₂ 32».
+- **Perché è sbagliato**: scritto così è log₂(x − 4) moltiplicato per (x − 7), cioè proprio quello che la regola non dice. Lo legge così anche l'app, se lo scrive chi risponde. La lezione L06 usa le parentesi: log₂(x(x − 2)).
+- **Diffusione**: tutto il livello 2 di A06 (400 su 400) e un quarto del livello 3 di A07 (100 su 400).
+- **Stato**: aperto.
+
+### D03-13 — Chi dimentica di tornare da t alla x legge la spiegazione di un altro esercizio (B)
+
+- **Dove**: V1.M09.A02 (livello 2: 61%, livello 3: 71%, livello 4: tutti), A06 (livello 3: 68%, livello 4: 22%), A07 (livello 3: 74%, livello 4: 54%). Semi 2002 (A02 livello 2), 5000 (A06 livello 3).
+- **Che cosa si vede**: in un'equazione con t = 2ˣ chi risponde con i valori di t legge: «Con la sostituzione **t = x²** (o t = xⁿ) si trovano i valori di t: poi si torna alla x risolvendo **x² = t**», con l'esempio x⁴ − 5x² + 4 = 0.
+- **Perché è sbagliato**: qui si torna alla x risolvendo 2ˣ = t (o ln x = t). Chi segue la spiegazione risolve x² = t e trova altri numeri sbagliati. È lo stesso difetto di D02-15: un solo testo per codice, scritto per il primo caso.
+- **Nella stessa famiglia**: V1.M09.A03, base e argomento scambiati (log₂ 8 = 1/3): l'app spiega «Da ax = b si dividono i due membri per a». Nel 63% del livello 1 e nell'89% del 3 la soluzione finisce con c = 3 o −c = −3, e non c'è niente da dividere.
+- **Stato**: aperto.
+
+### D03-14 — «Il verso si inverte di nuovo», ma prima non si era invertito (B)
+
+- **Dove**: V1.M09.A07, livello 1 (29 su 400) e livello 2 (10 su 400). Semi 2001 e 5043 (livello 1), 5023 (livello 2).
+- **Che cosa si vede**: 5^(−x − 3) ≤ 25. Passaggio 2: «la base 5 è maggiore di 1: il verso **resta**». Passaggio 3: «dividendo per −1, negativo, il verso si inverte **di nuovo**».
+- **Perché è sbagliato**: è la prima volta che si inverte. L'esercizio serve a contare le inversioni (base tra 0 e 1, numero negativo), e la frase giusta solo per le basi tra 0 e 1 fa credere che anche la base 5 l'abbia già girato. La risposta finale è giusta.
+- **Stato**: aperto.
+
+### D03-15 — V1.M09.A03 e A04: basta ricopiare la domanda (B)
+
+- **Dove**: V1.M09.A03 e A04, livelli 1-3. Semi 2001.
+- **Che cosa si vede**: «Calcola log₉(1/3)»: la risposta `log_9(1/3)` è **giusta**. «Calcola 2 log₃ 6 + log₃(1/4)»: `2log_3(6)+log_3(1/4)` è **giusta**. Lo stesso per i valori di funzione: V1.M08.A01 e A04, `3*(-4)^2-4*(-4)+4` al posto di 68.
+- **Perché è sbagliato**: è il difetto D02-09 della parte 2, qui su altri quattro generatori: il testo chiede di calcolare e l'app non controlla che il conto sia stato fatto.
+- **Stato**: aperto.
+
 ## Difetti di gravità C
 
 ### D03-04 — «x ≤ 0, cioè x ≤ 0» (C)
@@ -106,4 +137,18 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 - «−3/2 = −3/2» tra le moltiplicazioni, quando il coefficiente della x è 1: V1.M08.A01, 18% dei livelli 1 e 2, 9% del 3 (seme 2003, livello 3); lo stesso in A08 livello 3 (19%).
 - «Sugli x del dominio |x − (−1)|» quando il testo scrive |x + 1|: V1.M08.A03, 18% del livello 2, 33% del 3 (seme 2001).
 - «x(y) = −y − 7»: V1.M08.A05 livello 3, 14% (seme 2001). «(5)² = 25»: V1.M08.A09 livello 1, 72%.
+- **Stato**: aperto.
+
+### D03-16 — «∅» spiegato con un errore che non porta a ∅ (C)
+
+- **Dove**: V1.M09.A02, livello 4, equazioni come 3ˣ − 3^(4 − x) = 24. Semi 6070, 5005.
+- **Che cosa si vede**: chi sceglie «∅» legge che ha scritto a^(x + y) come aˣ + aʸ. Ma con quell'errore 3^(4 − x) diventa 81 − 3ˣ, si trova 3ˣ = 52,5 e una soluzione c'è (log₃ 52,5). Il programma scrive ∅ quando il numero gli viene troppo complicato.
+- **Diffusione**: 25 esercizi su 800 del livello 4.
+- **Stato**: aperto.
+
+### D03-17 — Piccole cose di scrittura in V1.M09 (C)
+
+- «**Verso.** la base 2 è maggiore di 1…»: minuscola dopo il punto. A07 livello 3, 25% (seme 5001).
+- «lì **log**(x + 3) non esiste» in un'equazione con ln. A06 livello 4, 8% (seme 5003).
+- «2 = ln e² = ln e²». A07 livello 2, 3% (semi 2001, 5087).
 - **Stato**: aperto.
