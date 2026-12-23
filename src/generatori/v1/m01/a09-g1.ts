@@ -437,7 +437,7 @@ function tolPlan(m: TolModel): TolPlan {
         m.form === "iff"
           ? `**Passo 2. In altre parole.** Servono tutti e due i versi: «${claimText(m, rule)}» Una frase che comincia con «chi» e basta ne dice uno solo.`
           : `**Passo 2. La contronominale.** «${claimText(m, rule).replace(/\.$/, "")}» si può dire anche al contrario, negando e scambiando le due parti: «${claimText(m, actionFirst(m.form) ? implication(amountIs(OPPOSITE[bound]), action(false)) : implication(action(false), amountIs(OPPOSITE[bound])))}» Tra le opzioni c'è una di queste due frasi.`,
-        `**Attenzione al $${k}$.** La negazione di «${bound} $${k}$» è «${OPPOSITE[bound]} $${k}$»: chi ha proprio $${k}$ sta da una parte sola.`,
+        `**Attenzione alla soglia.** La negazione di «${bound} $${k}$» è «${OPPOSITE[bound]} $${k}$»: chi ha proprio $${k}$ sta da una parte sola.`,
       ],
       hints: ["La frase dice che cosa succede a tutti, o solo a una parte delle persone?", "Scrivila come «chi… di sicuro…» (in uno o in tutti e due i versi), poi cerca la stessa frase o la sua contronominale."],
     };

@@ -885,7 +885,7 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M13.A05.g1", 2, 2, "Un'urna contiene $2$ palline rosse e $4$ blu. Se ne estraggono $2$ insieme. Qual è la probabilità che almeno una sia rossa? Scrivi il risultato come frazione."],
   ["V1.M13.A05.g1", 3, 1, "Si lancia un dado $3$ volte. Qual è la probabilità che esca un numero maggiore di $4$ almeno due volte? Scrivi il risultato come frazione."],
   ["V1.M13.A05.g1", 3, 2, "Un'urna contiene $4$ palline rosse e $8$ blu. Si estrae una pallina, se ne guarda il colore e la si rimette nell'urna; si fa così $4$ volte in tutto. Qual è la probabilità di estrarre una pallina rossa almeno due volte? Scrivi il risultato come frazione."],
-  ["V1.M13.A05.g1", 4, 1, "Tre persone salgono in ascensore e ognuna scende, a caso e per conto suo, a uno dei $6$ piani. La probabilità che almeno due scendano allo stesso piano è:"],
+  ["V1.M13.A05.g1", 4, 1, "Tre persone salgono in ascensore e ognuna scende, a caso e per conto suo, a un piano da $1$ a $6$. La probabilità che almeno due scendano allo stesso piano è:"],
   ["V1.M13.A05.g1", 4, 2, "Si lanciano tre dadi. La probabilità che almeno due mostrino lo stesso numero è:"],
   ["V1.M13.A06.g1", 1, 1, "Un'urna contiene $5$ palline gialle e $6$ verdi. Se ne estraggono $2$, una dopo l'altra, senza rimettere nell'urna le palline estratte. Qual è la probabilità che la prima sia gialla e la seconda verde? Scrivi il risultato come frazione."],
   ["V1.M13.A06.g1", 1, 2, "Un'urna contiene $8$ palline bianche e $5$ nere. Se ne estraggono $2$, una dopo l'altra, senza rimettere nell'urna la prima. Sapendo che la prima è nera, qual è la probabilità che la seconda sia bianca? Scrivi il risultato come frazione."],

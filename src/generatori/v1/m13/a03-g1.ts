@@ -300,7 +300,7 @@ const COUPLES: readonly { readonly text: (c: number) => string; readonly act: st
 ];
 
 const BOARDS: readonly { readonly text: (n: number, k: number) => string; readonly roles: string; readonly others: string }[] = [
-  { roles: "Il presidente e il segretario", others: "consiglieri", text: (n, k) => `Tra i $${n}$ soci di un club si eleggono un presidente, un segretario e $${k}$ consiglieri, tutti diversi; i consiglieri hanno lo stesso ruolo. I modi possibili sono:` },
+  { roles: "Il presidente e il segretario", others: "consiglieri", text: (n, k) => `In un club di $${n}$ soci si eleggono un presidente, un segretario e $${k}$ consiglieri, tutti diversi; i consiglieri hanno lo stesso ruolo. I modi possibili sono:` },
   { roles: "Il capitano e il suo vice", others: "giocatori", text: (n, k) => `Da un gruppo di $${n}$ giocatori si scelgono un capitano, un vicecapitano e altri $${k}$ giocatori senza ruolo, tutti diversi. I modi possibili sono:` },
   { roles: "Il primo e il secondo premio", others: "vincitori dei premi uguali", text: (n, k) => `Tra $${n}$ concorrenti si assegnano il primo premio, il secondo premio e $${k}$ premi di consolazione uguali, a persone tutte diverse. I modi possibili sono:` },
 ];

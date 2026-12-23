@@ -401,7 +401,7 @@ const MIXTURES: readonly { readonly text: (p: number, a: Rational, t: Rational) 
 ];
 
 const HIDDEN_DRAWS: readonly { readonly text: (red: number, blue: number, skipped: 1 | 2) => string; readonly red: string; readonly it: string }[] = [
-  { red: "rossa", it: "la pallina", text: (red, blue, skipped) => `Un'urna contiene $${red}$ palline rosse e $${blue}$ blu. ${skipped === 1 ? "Se ne estrae una e, senza guardarla, la si mette da parte" : "Se ne estraggono due e, senza guardarle, le si mette da parte"}. Poi se ne estrae un'altra. La probabilità che quest'ultima sia rossa è:` },
+  { red: "rossa", it: "la pallina", text: (red, blue, skipped) => `Un'urna contiene $${red}$ palline rosse e $${blue}$ blu. ${skipped === 1 ? "Se ne estrae una e, senza guardarla, la si mette da parte" : "Se ne estraggono due e, senza guardarle, si mettono da parte"}. Poi se ne estrae un'altra. La probabilità che quest'ultima sia rossa è:` },
   { red: "al limone", it: "la caramella", text: (red, blue, skipped) => `Un sacchetto contiene $${red}$ caramelle al limone e $${blue}$ alla menta. ${skipped === 1 ? "Un bambino ne prende una a caso e la mangia" : "Un bambino ne prende due a caso e le mangia"}, senza dire di che gusto ${skipped === 1 ? "era" : "erano"}. Poi se ne prende un'altra a caso. La probabilità che sia al limone è:` },
   { red: "vincente", it: "il biglietto", text: (red, blue, skipped) => `In una lotteria ci sono $${red + blue}$ biglietti, di cui $${red}$ vincenti. ${skipped === 1 ? "Una persona ne compra uno a caso" : "Una persona ne compra due a caso"} e non dice se ha vinto. Poi ne compra uno Marta. La probabilità che il biglietto di Marta sia vincente è:` },
 ];
@@ -549,8 +549,8 @@ function unseenPlan(m: Extract<TolModel, { kind: "unseen" }>): TolPlan {
             `**Perché.** È la stessa probabilità della prima estrazione: senza sapere che cosa è uscito, ogni posto della fila vale quanto gli altri.`,
           ]
         : [
-            `**Passo 1. Metti tutto in fila.** Estrarre una alla volta è come mettere in fila a caso tutti i $${n}$. Quello che è uscito nei primi due posti non si sa: la domanda riguarda solo il terzo posto.`,
-            `**Passo 2. Il terzo posto.** Ognuno dei $${n}$ ha la stessa probabilità di trovarsi lì, e $${red}$ vanno bene: $${fracChain(red, n)}$.`,
+            `**Passo 1. Metti tutto in fila.** Estrarre una alla volta è come mettere tutto in fila a caso: in totale $${n}$ posti. Quello che è uscito nei primi due posti non si sa: la domanda riguarda solo il terzo posto.`,
+            `**Passo 2. Il terzo posto.** Tutti hanno la stessa probabilità di trovarsi lì; in totale sono $${n}$, e $${red}$ vanno bene: $${fracChain(red, n)}$.`,
             `**Controllo.** Con l'albero, sommando i percorsi per zero, uno o due già usciti, si ottiene lo stesso numero.`,
           ],
     hints: ["Se non sai che cosa è uscito prima, quali strade devi considerare?", "Fai l'albero con le due possibilità per la prima estrazione, oppure immagina di mettere tutto in fila a caso."],
@@ -578,7 +578,7 @@ function transferPlan(m: Extract<TolModel, { kind: "transfer" }>): TolPlan {
     ],
     steps: [
       `**Passo 1. Le due strade.** La pallina spostata è rossa con probabilità $${fracChain(r1, n1)}$, blu con probabilità $${fracChain(b1, n1)}$.`,
-      `**Passo 2. La seconda urna.** Ora ha $${n2}$ palline. Se è arrivata una rossa, le rosse sono $${r2 + 1}$; se è arrivata una blu, sono $${r2}$.`,
+      `**Passo 2. La seconda urna.** Ora ha $${n2}$ palline. Numero di rosse: $${r2 + 1}$ se è arrivata una rossa, $${r2}$ se è arrivata una blu.`,
       `**Passo 3. I percorsi.** $${rawFrac(r1, n1)} \\cdot ${rawFrac(r2 + 1, n2)} = ${rawFrac(r1 * (r2 + 1), n1 * n2)}$ e $${rawFrac(b1, n1)} \\cdot ${rawFrac(r2, n2)} = ${rawFrac(b1 * r2, n1 * n2)}$.`,
       `**Passo 4. La somma.** $${fracChain(r1 * (r2 + 1) + b1 * r2, n1 * n2)}$.`,
     ],

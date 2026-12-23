@@ -372,16 +372,17 @@ const SURVEYS: readonly {
   readonly intro: (n: number) => string;
   readonly label: string;
   readonly of: string;
-  readonly units: string;
+  /** «studente», «studenti». */
+  readonly units: readonly [one: string, many: string];
   readonly verb: readonly [one: string, many: string];
   /** Dopo il numero: « figlio», « figli»; niente per i voti. */
   readonly things: readonly [one: string, many: string];
   readonly lows: readonly number[];
 }[] = [
-  { intro: (n) => `Si sono raccolti i voti di $${n}$ studenti in una verifica.`, label: "voto", of: "degli studenti", units: "studenti", verb: ["ha preso", "hanno preso"], things: ["", ""], lows: [3, 4, 5] },
-  { intro: (n) => `Si è contato il numero di figli di $${n}$ famiglie.`, label: "figli", of: "delle famiglie", units: "famiglie", verb: ["ha", "hanno"], things: [" figlio", " figli"], lows: [0] },
-  { intro: (n) => `Si è chiesto a $${n}$ persone quanti libri hanno letto in un anno.`, label: "libri", of: "delle persone", units: "persone", verb: ["ha letto", "hanno letto"], things: [" libro", " libri"], lows: [0, 1] },
-  { intro: (n) => `Si sono contate le assenze di $${n}$ studenti in un mese.`, label: "assenze", of: "degli studenti", units: "studenti", verb: ["ha fatto", "hanno fatto"], things: [" assenza", " assenze"], lows: [0, 1] },
+  { intro: (n) => `Si sono raccolti i voti di $${n}$ studenti in una verifica.`, label: "voto", of: "degli studenti", units: ["studente", "studenti"], verb: ["ha preso", "hanno preso"], things: ["", ""], lows: [3, 4, 5] },
+  { intro: (n) => `Si è contato il numero di figli di $${n}$ famiglie.`, label: "figli", of: "delle famiglie", units: ["famiglia", "famiglie"], verb: ["ha", "hanno"], things: [" figlio", " figli"], lows: [0] },
+  { intro: (n) => `Si è chiesto a $${n}$ persone quanti libri hanno letto in un anno.`, label: "libri", of: "delle persone", units: ["persona", "persone"], verb: ["ha letto", "hanno letto"], things: [" libro", " libri"], lows: [0, 1] },
+  { intro: (n) => `Si sono contate le assenze di $${n}$ studenti in un mese.`, label: "assenze", of: "degli studenti", units: ["studente", "studenti"], verb: ["ha fatto", "hanno fatto"], things: [" assenza", " assenze"], lows: [0, 1] },
 ];
 
 const surveyOf = (m: TolModel) => SURVEYS[m.ctx] as (typeof SURVEYS)[number];
@@ -502,7 +503,8 @@ function amount(m: TolModel, { style, i, j }: Pick<Claim, "style" | "i" | "j">):
 function claimText(m: TolModel, c: Claim): string {
   const { of, units, verb } = surveyOf(m);
   if (c.percent) return `${il(c.value)} ${of} ${verb[0]} ${amount(m, c)}`;
-  return `$${statLatex(c.value)}$ ${units} ${verb[1]} ${amount(m, c)}`;
+  const form = c.value.eq(1) ? 0 : 1;
+  return `$${statLatex(c.value)}$ ${units[form]} ${verb[form]} ${amount(m, c)}`;
 }
 
 /** Quanto vale davvero, con il conto: «$80 - 35 = 45$». */

@@ -428,7 +428,7 @@ type TolModel =
 const SAME: readonly { readonly text: (k: string, m: number) => string; readonly ms: readonly number[]; readonly who: string; readonly what: string }[] = [
   { ms: [5, 6, 7, 8, 9, 10], who: "amici", what: "gusti diversi", text: (k, m) => `${cap(k)} amici scelgono un gelato, ognuno a caso e per conto suo, tra $${m}$ gusti. La probabilità che almeno due scelgano lo stesso gusto è:` },
   { ms: [6], who: "dadi", what: "numeri diversi", text: (k) => `Si lanciano ${k} dadi. La probabilità che almeno due mostrino lo stesso numero è:` },
-  { ms: [5, 6, 7, 8, 9, 10], who: "persone", what: "piani diversi", text: (k, m) => `${cap(k)} persone salgono in ascensore e ognuna scende, a caso e per conto suo, a uno dei $${m}$ piani. La probabilità che almeno due scendano allo stesso piano è:` },
+  { ms: [5, 6, 7, 8, 9, 10], who: "persone", what: "piani diversi", text: (k, m) => `${cap(k)} persone salgono in ascensore e ognuna scende, a caso e per conto suo, a un piano da $1$ a $${m}$. La probabilità che almeno due scendano allo stesso piano è:` },
   { ms: [10], who: "cifre", what: "cifre diverse", text: (k) => `Un codice è formato da ${k} cifre da $0$ a $9$, scelte a caso. La probabilità che almeno due cifre siano uguali è:` },
 ];
 const HOW_MANY = ["", "", "due", "tre", "quattro"];
@@ -604,7 +604,7 @@ function hiddenPlan(m: Extract<TolModel, { kind: "hidden" }>): TolPlan {
         ],
     steps: [
       `**Passo 1. Traduci.** ${why} ${none ? "Il testo chiede il contrario: **nessuno**." : "Il contrario è «nessuno»."}`,
-      `**Passo 2. Uno alla volta.** I numeri ${rule === "product" ? `multipli di $${v}$` : `che valgono ${single}`} sono $${good}$ su $${N}$, gli altri $${bad}$. La probabilità di uno degli altri è $${fracChain(bad, N)}$.`,
+      `**Passo 2. Uno alla volta.** I numeri ${rule === "product" ? `multipli di $${v}$` : `che valgono ${single}`} su $${N}$: $${good}$; gli altri: $${bad}$. La probabilità di uno degli altri è $${fracChain(bad, N)}$.`,
       `**Passo 3. Nessuno.** ${dice ? "I dadi sono indipendenti" : "Il numero si rimette, quindi le estrazioni sono indipendenti"}: $\\left(${latexOf(q)}\\right)^{${k}} = ${latexOf(nobody)}$.`,
       ...(none ? [] : [`**Passo 4. Almeno uno.** $1 - ${latexOf(nobody)} = ${latexOf(right)}$.`]),
     ],
