@@ -49,7 +49,17 @@ Tutte le chat con **Claude Opus 5.6**, ognuna in una chat nuova del Progetto Com
 | 12 | Correzioni di gravità B | alto | 11 | da fare |
 | 13 | Correzioni di gravità C, ricontrollo a campione e chiusura | alto | 12 | da fare |
 
-**Ordine.** La 1 per prima. Le chat 2-10 sono indipendenti tra loro: si possono fare in qualunque ordine, anche due alla volta. La 11 solo quando le prime dieci sono finite.
+**Ordine.** La 1 per prima. Le chat 2-10 sono indipendenti tra loro. La 11 solo quando le prime dieci sono finite.
+
+**Chat in contemporanea.**
+
+| Quando | Quali insieme |
+| --- | --- |
+| Mentre la 1 è in corso | 5, 6, 7, 8, 9 (non hanno bisogno del suo script) |
+| Dopo la 1 | qualunque combinazione tra 2 e 10 |
+| Mai insieme ad altre | 11, 12, 13: correggono il codice, una alla volta |
+
+Sotto il messaggio di ognuna delle chat 2-10 c'è una **parte in più**: se la chat gira insieme a un'altra, si incolla in fondo al messaggio, nello stesso invio. La chat 1 non ne ha bisogno. Nelle chat in contemporanea la colonna «Stato» qui sopra non si aggiorna subito: lo stato è in cima al loro file in `docs/controllo/`, e la tabella la sistema la chat 11.
 
 **Se una chat finisce la capacità a metà**, si incolla lo stesso messaggio in una chat nuova: riprende dal suo file in `docs/controllo/`. Vale anche per la 12, se i difetti B sono tanti.
 
@@ -105,6 +115,17 @@ Prima di ogni push fai git pull --rebase: altre chat possono lavorare insieme a 
 Finito quando: docs/controllo/parte-02.md è su GitHub, con in cima che cosa hai controllato e che cosa no. In chat: quanti difetti per gravità e i cinque peggiori, spiegati in parole semplici.
 ```
 
+**Parte in più, solo se gira insieme ad altre chat** (da incollare in fondo al messaggio):
+
+```
+Questa chat lavora in contemporanea con altre sullo stesso repository. Queste regole valgono più di quelle scritte sopra e delle istruzioni del Progetto, dove dicono altro:
+- Scrivi solo in docs/controllo/parte-02.md e in file nuovi tuoi. Non modificare nessun altro file, nemmeno STATO.md, REGOLE.md e docs/CONTROLLO.md: la tua riga della tabella la aggiorna la chat 11.
+- In cima a docs/controllo/parte-02.md tieni una riga «Stato: in corso, fatto fino a …» oppure «Stato: finita».
+- Lavora sul ramo principale. Prima di ogni push fai git pull --rebase; se il push viene rifiutato, ripeti pull e push. Mai push forzati, mai annullare o cambiare commit di altre chat.
+- Se il controllo su GitHub del tuo commit risulta «annullato», è perché un'altra chat ha salvato dopo di te: guarda l'ultimo controllo del ramo. Se è rosso per un file non tuo, scrivilo nella risposta e non correggerlo.
+- Se lo script di esportazione della chat 1 ha un difetto, non correggerlo nel repository: usane una copia tua fuori dal repository e scrivi il difetto nel tuo file.
+```
+
 ### Chat 3 — Matematica alla cieca, V1.M06-M10
 
 Impegno: **max**.
@@ -129,6 +150,17 @@ Salva dopo ogni modulo.
 Prima di ogni push fai git pull --rebase: altre chat possono lavorare insieme a te. Non toccare STATO.md: aggiorna solo la tua riga in docs/CONTROLLO.md.
 
 Finito quando: docs/controllo/parte-03.md è su GitHub, con in cima che cosa hai controllato e che cosa no. In chat: quanti difetti per gravità e i cinque peggiori, spiegati in parole semplici.
+```
+
+**Parte in più, solo se gira insieme ad altre chat** (da incollare in fondo al messaggio):
+
+```
+Questa chat lavora in contemporanea con altre sullo stesso repository. Queste regole valgono più di quelle scritte sopra e delle istruzioni del Progetto, dove dicono altro:
+- Scrivi solo in docs/controllo/parte-03.md e in file nuovi tuoi. Non modificare nessun altro file, nemmeno STATO.md, REGOLE.md e docs/CONTROLLO.md: la tua riga della tabella la aggiorna la chat 11.
+- In cima a docs/controllo/parte-03.md tieni una riga «Stato: in corso, fatto fino a …» oppure «Stato: finita».
+- Lavora sul ramo principale. Prima di ogni push fai git pull --rebase; se il push viene rifiutato, ripeti pull e push. Mai push forzati, mai annullare o cambiare commit di altre chat.
+- Se il controllo su GitHub del tuo commit risulta «annullato», è perché un'altra chat ha salvato dopo di te: guarda l'ultimo controllo del ramo. Se è rosso per un file non tuo, scrivilo nella risposta e non correggerlo.
+- Se lo script di esportazione della chat 1 ha un difetto, non correggerlo nel repository: usane una copia tua fuori dal repository e scrivi il difetto nel tuo file.
 ```
 
 ### Chat 4 — Matematica alla cieca, V1.M11-M15
@@ -157,6 +189,17 @@ Prima di ogni push fai git pull --rebase: altre chat possono lavorare insieme a 
 Finito quando: docs/controllo/parte-04.md è su GitHub, con in cima che cosa hai controllato e che cosa no. In chat: quanti difetti per gravità e i cinque peggiori, spiegati in parole semplici.
 ```
 
+**Parte in più, solo se gira insieme ad altre chat** (da incollare in fondo al messaggio):
+
+```
+Questa chat lavora in contemporanea con altre sullo stesso repository. Queste regole valgono più di quelle scritte sopra e delle istruzioni del Progetto, dove dicono altro:
+- Scrivi solo in docs/controllo/parte-04.md e in file nuovi tuoi. Non modificare nessun altro file, nemmeno STATO.md, REGOLE.md e docs/CONTROLLO.md: la tua riga della tabella la aggiorna la chat 11.
+- In cima a docs/controllo/parte-04.md tieni una riga «Stato: in corso, fatto fino a …» oppure «Stato: finita».
+- Lavora sul ramo principale. Prima di ogni push fai git pull --rebase; se il push viene rifiutato, ripeti pull e push. Mai push forzati, mai annullare o cambiare commit di altre chat.
+- Se il controllo su GitHub del tuo commit risulta «annullato», è perché un'altra chat ha salvato dopo di te: guarda l'ultimo controllo del ramo. Se è rosso per un file non tuo, scrivilo nella risposta e non correggerlo.
+- Se lo script di esportazione della chat 1 ha un difetto, non correggerlo nel repository: usane una copia tua fuori dal repository e scrivi il difetto nel tuo file.
+```
+
 ### Chat 5 — Lezioni, V1.M01-M05
 
 Impegno: **max**.
@@ -177,6 +220,16 @@ Le proposte di stile senza un problema vero non sono difetti: lasciale fuori. Sa
 Prima di ogni push fai git pull --rebase: altre chat possono lavorare insieme a te. Non toccare STATO.md: aggiorna solo la tua riga in docs/CONTROLLO.md.
 
 Finito quando: docs/controllo/parte-05.md è su GitHub, con in cima che cosa hai controllato e che cosa no. In chat: quanti difetti per gravità e i cinque peggiori, spiegati in parole semplici.
+```
+
+**Parte in più, solo se gira insieme ad altre chat** (da incollare in fondo al messaggio):
+
+```
+Questa chat lavora in contemporanea con altre sullo stesso repository. Queste regole valgono più di quelle scritte sopra e delle istruzioni del Progetto, dove dicono altro:
+- Scrivi solo in docs/controllo/parte-05.md e in file nuovi tuoi. Non modificare nessun altro file, nemmeno STATO.md, REGOLE.md e docs/CONTROLLO.md: la tua riga della tabella la aggiorna la chat 11.
+- In cima a docs/controllo/parte-05.md tieni una riga «Stato: in corso, fatto fino a …» oppure «Stato: finita».
+- Lavora sul ramo principale. Prima di ogni push fai git pull --rebase; se il push viene rifiutato, ripeti pull e push. Mai push forzati, mai annullare o cambiare commit di altre chat.
+- Se il controllo su GitHub del tuo commit risulta «annullato», è perché un'altra chat ha salvato dopo di te: guarda l'ultimo controllo del ramo. Se è rosso per un file non tuo, scrivilo nella risposta e non correggerlo.
 ```
 
 ### Chat 6 — Lezioni, V1.M06-M10
@@ -201,6 +254,16 @@ Prima di ogni push fai git pull --rebase: altre chat possono lavorare insieme a 
 Finito quando: docs/controllo/parte-06.md è su GitHub, con in cima che cosa hai controllato e che cosa no. In chat: quanti difetti per gravità e i cinque peggiori, spiegati in parole semplici.
 ```
 
+**Parte in più, solo se gira insieme ad altre chat** (da incollare in fondo al messaggio):
+
+```
+Questa chat lavora in contemporanea con altre sullo stesso repository. Queste regole valgono più di quelle scritte sopra e delle istruzioni del Progetto, dove dicono altro:
+- Scrivi solo in docs/controllo/parte-06.md e in file nuovi tuoi. Non modificare nessun altro file, nemmeno STATO.md, REGOLE.md e docs/CONTROLLO.md: la tua riga della tabella la aggiorna la chat 11.
+- In cima a docs/controllo/parte-06.md tieni una riga «Stato: in corso, fatto fino a …» oppure «Stato: finita».
+- Lavora sul ramo principale. Prima di ogni push fai git pull --rebase; se il push viene rifiutato, ripeti pull e push. Mai push forzati, mai annullare o cambiare commit di altre chat.
+- Se il controllo su GitHub del tuo commit risulta «annullato», è perché un'altra chat ha salvato dopo di te: guarda l'ultimo controllo del ramo. Se è rosso per un file non tuo, scrivilo nella risposta e non correggerlo.
+```
+
 ### Chat 7 — Lezioni, V1.M11-M15
 
 Impegno: **max**.
@@ -221,6 +284,16 @@ Le proposte di stile senza un problema vero non sono difetti: lasciale fuori. Sa
 Prima di ogni push fai git pull --rebase: altre chat possono lavorare insieme a te. Non toccare STATO.md: aggiorna solo la tua riga in docs/CONTROLLO.md.
 
 Finito quando: docs/controllo/parte-07.md è su GitHub, con in cima che cosa hai controllato e che cosa no. In chat: quanti difetti per gravità e i cinque peggiori, spiegati in parole semplici.
+```
+
+**Parte in più, solo se gira insieme ad altre chat** (da incollare in fondo al messaggio):
+
+```
+Questa chat lavora in contemporanea con altre sullo stesso repository. Queste regole valgono più di quelle scritte sopra e delle istruzioni del Progetto, dove dicono altro:
+- Scrivi solo in docs/controllo/parte-07.md e in file nuovi tuoi. Non modificare nessun altro file, nemmeno STATO.md, REGOLE.md e docs/CONTROLLO.md: la tua riga della tabella la aggiorna la chat 11.
+- In cima a docs/controllo/parte-07.md tieni una riga «Stato: in corso, fatto fino a …» oppure «Stato: finita».
+- Lavora sul ramo principale. Prima di ogni push fai git pull --rebase; se il push viene rifiutato, ripeti pull e push. Mai push forzati, mai annullare o cambiare commit di altre chat.
+- Se il controllo su GitHub del tuo commit risulta «annullato», è perché un'altra chat ha salvato dopo di te: guarda l'ultimo controllo del ramo. Se è rosso per un file non tuo, scrivilo nella risposta e non correggerlo.
 ```
 
 ### Chat 8 — App e dati: provare a romperla
@@ -248,6 +321,17 @@ Prima di ogni push fai git pull --rebase: altre chat possono lavorare insieme a 
 Finito quando: docs/controllo/parte-08.md è su GitHub, con in cima che cosa hai controllato e che cosa no. In chat: quanti difetti per gravità e i cinque peggiori, spiegati in parole semplici.
 ```
 
+**Parte in più, solo se gira insieme ad altre chat** (da incollare in fondo al messaggio):
+
+```
+Questa chat lavora in contemporanea con altre sullo stesso repository. Queste regole valgono più di quelle scritte sopra e delle istruzioni del Progetto, dove dicono altro:
+- Scrivi solo in docs/controllo/parte-08.md e in file nuovi tuoi. Non modificare nessun altro file, nemmeno STATO.md, REGOLE.md e docs/CONTROLLO.md: la tua riga della tabella la aggiorna la chat 11.
+- In cima a docs/controllo/parte-08.md tieni una riga «Stato: in corso, fatto fino a …» oppure «Stato: finita».
+- Lavora sul ramo principale. Prima di ogni push fai git pull --rebase; se il push viene rifiutato, ripeti pull e push. Mai push forzati, mai annullare o cambiare commit di altre chat.
+- Se il controllo su GitHub del tuo commit risulta «annullato», è perché un'altra chat ha salvato dopo di te: guarda l'ultimo controllo del ramo. Se è rosso per un file non tuo, scrivilo nella risposta e non correggerlo.
+- Le prove e gli script che vuoi tenere vanno in file nuovi tuoi (nome che comincia con controllo-08). I difetti si provano su copie: non salvare modifiche all'app.
+```
+
 ### Chat 9 — Uno studente finto per 60 giorni: Oggi, padronanza, ripasso
 
 Impegno: **alto**.
@@ -268,6 +352,17 @@ Compito: uno script nel repository che simula studenti finti usando le funzioni 
 Prima di ogni push fai git pull --rebase: altre chat possono lavorare insieme a te. Non toccare STATO.md: aggiorna solo la tua riga in docs/CONTROLLO.md.
 
 Finito quando: docs/controllo/parte-09.md è su GitHub, con in cima che cosa hai controllato e che cosa no. In chat: quanti difetti per gravità e i cinque peggiori, spiegati in parole semplici.
+```
+
+**Parte in più, solo se gira insieme ad altre chat** (da incollare in fondo al messaggio):
+
+```
+Questa chat lavora in contemporanea con altre sullo stesso repository. Queste regole valgono più di quelle scritte sopra e delle istruzioni del Progetto, dove dicono altro:
+- Scrivi solo in docs/controllo/parte-09.md e in file nuovi tuoi. Non modificare nessun altro file, nemmeno STATO.md, REGOLE.md e docs/CONTROLLO.md: la tua riga della tabella la aggiorna la chat 11.
+- In cima a docs/controllo/parte-09.md tieni una riga «Stato: in corso, fatto fino a …» oppure «Stato: finita».
+- Lavora sul ramo principale. Prima di ogni push fai git pull --rebase; se il push viene rifiutato, ripeti pull e push. Mai push forzati, mai annullare o cambiare commit di altre chat.
+- Se il controllo su GitHub del tuo commit risulta «annullato», è perché un'altra chat ha salvato dopo di te: guarda l'ultimo controllo del ramo. Se è rosso per un file non tuo, scrivilo nella risposta e non correggerlo.
+- Lo script dello studente finto va in un file nuovo tuo (nome che comincia con controllo-09). Il comando per lanciarlo scrivilo nel tuo file dei difetti, non in REGOLE.md né in package.json.
 ```
 
 ### Chat 10 — Confronto con il TOL vero (allegare i 5 file del Politecnico)
@@ -294,6 +389,17 @@ Prima di ogni push fai git pull --rebase: altre chat possono lavorare insieme a 
 Finito quando: docs/controllo/parte-10.md è su GitHub, con in cima che cosa hai controllato e che cosa no. In chat: quanti difetti per gravità e i cinque peggiori, spiegati in parole semplici.
 ```
 
+**Parte in più, solo se gira insieme ad altre chat** (da incollare in fondo al messaggio):
+
+```
+Questa chat lavora in contemporanea con altre sullo stesso repository. Queste regole valgono più di quelle scritte sopra e delle istruzioni del Progetto, dove dicono altro:
+- Scrivi solo in docs/controllo/parte-10.md e in file nuovi tuoi. Non modificare nessun altro file, nemmeno STATO.md, REGOLE.md e docs/CONTROLLO.md: la tua riga della tabella la aggiorna la chat 11.
+- In cima a docs/controllo/parte-10.md tieni una riga «Stato: in corso, fatto fino a …» oppure «Stato: finita».
+- Lavora sul ramo principale. Prima di ogni push fai git pull --rebase; se il push viene rifiutato, ripeti pull e push. Mai push forzati, mai annullare o cambiare commit di altre chat.
+- Se il controllo su GitHub del tuo commit risulta «annullato», è perché un'altra chat ha salvato dopo di te: guarda l'ultimo controllo del ramo. Se è rosso per un file non tuo, scrivilo nella risposta e non correggerlo.
+- Se lo script di esportazione della chat 1 ha un difetto, non correggerlo nel repository: usane una copia tua fuori dal repository e scrivi il difetto nel tuo file.
+```
+
 ### Chat 11 — Riordino dei difetti e correzioni di gravità A
 
 Impegno: **max**.
@@ -301,7 +407,8 @@ Impegno: **max**.
 ```
 Compasso, controllo generale 11: riordino dei difetti e correzioni di gravità A.
 Repository: andremwebdev/compasso. Leggi docs/CONTROLLO.md (sezioni 2 e 3), REGOLE.md e STATO.md («Problemi noti»). Poi tutti i file di docs/controllo/. Dalla specifica: le sezioni che servono ai difetti da correggere.
-Se manca il file di una delle chat 1-10, dillo in cima alla risposta e vai avanti con gli altri.
+Se manca il file di una delle chat 1-10, o in cima dice «in corso», dillo in cima alla risposta e vai avanti con gli altri.
+Le chat fatte in contemporanea non hanno aggiornato la tabella di docs/CONTROLLO.md: sistema tu le righe 1-10 guardando lo stato in cima ai loro file.
 
 Compito:
 1. Crea docs/controllo/RIEPILOGO.md: tutti i difetti in un elenco unico, senza doppioni, con gravità rivista, causa comune se c'è, e stato. Aggiungi quelli scritti da Andrea in fondo a questo messaggio. Salvalo prima di correggere.
