@@ -659,6 +659,8 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M10.A11.g1", 2, 2, "Risolvi la disequazione $-\\sin x \\ge 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A11.g1", 3, 1, "Risolvi la disequazione $2\\cos^{2} x + 5\\cos x + 2 < 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
   ["V1.M10.A11.g1", 3, 2, "Risolvi la disequazione $\\sin^{2} x - 2\\sin x \\ge 0$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$."],
+  ["V1.M10.A11.g1", 4, 1, "L'insieme delle soluzioni di $\\sin 2x \\ge -\\sqrt{3}\\sin x$ in $[0; 2\\pi)$ è:"],
+  ["V1.M10.A11.g1", 4, 2, "L'insieme delle soluzioni di $\\sin 2x \\ge -\\sqrt{2}\\cos x$ in $[0; 2\\pi)$ è:"],
   ["V1.M10.A12.g1", 1, 1, "In un triangolo rettangolo $a$ è l'ipotenusa, $b$ il cateto opposto all'angolo acuto $\\beta$ e $c$ il cateto adiacente. Sai che $a = 22$ e $\\beta = 60^{\\circ}$. Quanto è lungo il cateto $b$, opposto a $\\beta$? Scrivi il valore esatto."],
   ["V1.M10.A12.g1", 1, 2, "In un triangolo rettangolo $a$ è l'ipotenusa, $b$ il cateto opposto all'angolo acuto $\\beta$ e $c$ il cateto adiacente. Sai che $a = 6$ e $b = 3$. Quanto misura $\\beta$ in gradi?"],
   ["V1.M10.A12.g1", 2, 1, "In un triangolo rettangolo $a$ è l'ipotenusa, $b$ il cateto opposto all'angolo acuto $\\beta$ e $c$ il cateto adiacente. Sai che $b = 24$ e $\\beta = 60^{\\circ}$. Quanto è lungo l'ipotenusa $a$? Scrivi il valore esatto."],
