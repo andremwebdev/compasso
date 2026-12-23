@@ -1,6 +1,6 @@
 # Controllo generale, parte 2 — Matematica alla cieca, V1.M01-M05
 
-Stato: in corso, fatto fino a V1.M02
+Stato: in corso, fatto fino a V1.M03
 
 I semi citati danno gli esercizi descritti al commit `3e1ff98`. Per rivederne uno: `npm run esporta -- V1.M01.A09 --livelli 3 --semi 2094`.
 
@@ -10,6 +10,7 @@ I semi citati danno gli esercizi descritti al commit `3e1ff98`. Per rivederne un
 | --- | --- | --- | --- |
 | V1.M01 | 63 esercizi (semi 1001-1003) | 11.600 (semi 2000-2399, tutti i livelli) | 0 |
 | V1.M02 | 63 esercizi (semi 1001-1003) | 12.000 (semi 2000-2399), più 15.500 uguaglianze e disuguaglianze dei passaggi | 0 |
+| V1.M03 | 78 esercizi (semi 1001-1003) | 14.800 (semi 2000-2399), più 30.000 uguaglianze e disuguaglianze e 2.500 arrotondamenti dei passaggi | 0 |
 
 ## Difetti di gravità B
 
@@ -29,20 +30,27 @@ I semi citati danno gli esercizi descritti al commit `3e1ff98`. Per rivederne un
 - **Diffusione**: 12% del livello 4 (50 semi su 400: tutte le frasi «c'è almeno un… che ha A e/o B»).
 - **Stato**: aperto.
 
-### D02-03 — Indizi di un altro esercizio nelle deduzioni a catena (B)
+### D02-03 — Indizi che parlano di un altro esercizio (B)
 
-- **Dove**: V1.M01.A08, livello 2, esercizi con due implicazioni. Semi 1002, 2002, 2003, 2009.
-- **Che cosa si vede**: «Per ogni n sono vere «se n > 25, allora n > 20» e «se n > 20, allora n > 18». Ne deduci che è vera anche…». Indizio 1: «Che cosa si sa: che l'ipotesi è vera, che è falsa, che la tesi è vera o che è falsa?».
-- **Perché è sbagliato**: qui di n non si sa niente, si mettono in fila due implicazioni. Tutti e due gli indizi parlano dell'altro tipo di esercizio (una sola implicazione e un fatto su n) e nessuno dice di concatenarle. Costano merito e non servono.
-- **Diffusione**: 47% del livello 2 (189 semi su 400). Lo stesso in V1.M02.A09 livello 3 (30%: semi 1001, 2000), da base 2 a base 8 o 16 e ritorno: la soluzione e l'indizio 1 convertono a gruppi di cifre, l'indizio 2 dice «il primo resto è la cifra delle unità», ma lì di resti non ce ne sono.
+- **Dove e che cosa si vede**:
+  - V1.M03.A08 livello 3, somme (43% del livello; semi 1001, 1003, 2000). «Calcola 1·10⁻³ + 1·10⁻⁴». Indizio 2: «Nei prodotti gli esponenti di 10 si sommano, nei quozienti si sottraggono». Nessuno dei due indizi parla della somma (serve la stessa potenza di 10), e «gli esponenti si sommano» è proprio lo sbaglio previsto: 2·10⁻⁷.
+  - V1.M01.A08 livello 2, deduzioni a catena (47%; semi 1002, 2002, 2003). «Sono vere «se n > 25, allora n > 20» e «se n > 20, allora n > 18». Ne deduci che è vera anche…». Indizio 1: «Che cosa si sa: che l'ipotesi è vera, che è falsa, che la tesi è vera o che è falsa?». Qui di n non si sa niente: si mettono in fila due implicazioni, e nessun indizio lo dice.
+  - V1.M02.A09 livello 3, da base 2 a base 8 o 16 e ritorno (30%; semi 1001, 2000). La soluzione converte a gruppi di cifre; l'indizio 2 parla di resti, che lì non ci sono.
+  - V1.M03.A04 livello 3, 10⁻² : (2⁻¹ · 5⁻¹) (4%; seme 2016). L'indizio 1 dice «porta tutte le potenze alla stessa base»: 2 e 5 non si possono portare alla stessa base, serve lo stesso **esponente**.
+- **Perché è sbagliato**: un indizio costa merito. Questi non servono, e il primo porta all'errore.
+- **Diffusione**: quattro generatori. Causa comune: gli indizi sono uno per generatore o per livello, non per forma dell'esercizio.
 - **Stato**: aperto.
 
-### D02-09 — Un conto lasciato a metà vale come risposta giusta (B)
+### D02-09 — Ricopiare la domanda vale come risposta giusta (B)
 
-- **Dove**: V1.M02.A01 (tutti i livelli), A02 (il resto), A04, A09 (verso la base 10). Semi 1001 di ognuno.
-- **Che cosa si vede**: «Calcola il valore dell'espressione −5² + (−2)·(−8) − (−6). Rispondi con un numero intero». L'app accetta come giusti `-25+16+6`, `-9+6` e anche il testo ricopiato, `-5^2+(-2)*(-8)-(-6)`. Per mcm(36, 42) accetta `36*42/6`.
-- **Perché è sbagliato**: il testo chiede un numero, non un'espressione che vale quel numero. L'esercizio conta come riuscito senza aver fatto il conto. Causa: per queste risposte non è dichiarato nessun vincolo di forma, e nel motore non ce n'è uno per «un numero intero» (i «Problemi noti» lo dicono solo per «come numero decimale» in A05).
-- **Diffusione**: più generatori (vedi in fondo l'elenco completo per i cinque moduli).
+- **Dove**: V1.M02.A01, V1.M03.A01, A03 e A04 (tutti i livelli), V1.M03.A07 (livelli 1 e 2), V1.M03.A08 livello 1 («scrivi per esteso»).
+- **Che cosa si vede** (provato con la valutazione vera dell'app, 60 semi per livello: accettata sempre):
+  - «Calcola il valore dell'espressione −5² + (−2)·(−8) − (−6). Rispondi con un numero intero» → `-5^2+(-2)*(-8)-(-6)` è **giusta** (V1.M02.A01, seme 1001);
+  - «Calcola 4/3 + 3/2 : 2/3 e scrivi il risultato come frazione ridotta ai minimi termini» → `4/3+3/2:2/3` è **giusta** (V1.M03.A03, seme 1001): il controllo «ridotta» guarda le frazioni una per una, e sono già ridotte;
+  - «Scrivi ∛4·√2 come un solo radicale» → `∛4*√2` è **giusta** (V1.M03.A07, seme 1001);
+  - «Scrivi 5·10⁻³ come numero per esteso, senza potenze di 10» → `5*10^-3` è **giusta** (V1.M03.A08, seme 2003).
+- **Perché è sbagliato**: il testo chiede un numero o una forma precisa, e l'app non la controlla. Valgono come giusti anche i conti a metà: `-25+16+6`; `36*42/6` per mcm(36, 42) (V1.M02.A04); `2^-2` o `2/8` per 1/4 (V1.M03.A04); `√8` per 2√2 (V1.M03.A07); `(8+2√7)/6` dove il testo dice «semplifica il risultato» (V1.M03.A06). I «Problemi noti» lo dicono solo per V1.M02.A05 («come numero decimale»).
+- **Diffusione**: sei generatori accettano la domanda ricopiata, altri sei i conti a metà. Dove il vincolo c'è funziona: «notazione scientifica», «porta fuori dalla radice», «razionalizza».
 - **Stato**: aperto.
 
 ### D02-10 — Un indizio falso sui numeri irrazionali (B)
@@ -61,6 +69,20 @@ I semi citati danno gli esercizi descritti al commit `3e1ff98`. Per rivederne un
 - **Diffusione**: tutti gli esercizi dei livelli 1 e 2, l'85% del 3, il 62% del 4.
 - **Stato**: aperto.
 
+### D02-17 — Un segno sbagliato preso per un errore sulle radici (B)
+
+- **Dove**: V1.M03.A05, livello 1 (15%), 2 (8%) e 3 (6%); V1.M03.A06 livelli 2 e 3 (2%). Semi 2006, 2011, 2008; per A06 1002, 2036.
+- **Che cosa si vede**: seme 2006: √18 − √72 = −3√2. A chi scrive 3√2 l'app dice «Fattore portato fuori dalla radice senza estrarne la radice: √48 = 4√3, non 16√3».
+- **Perché è sbagliato**: chi scrive 3√2 ha portato fuori benissimo (3√2 e 6√2) e ha sbagliato il segno. L'app ci arriva da un'altra strada, 9√2 − 6√2, che dà per caso lo stesso numero. La spiegazione non c'entra e nel diario entra l'errore sbagliato. In A06 lo stesso con «Frazione moltiplicata solo al numeratore» quando il denominatore diventa −1.
+- **Stato**: aperto.
+
+### D02-18 — Dal computer: «2,5%» e «6.528» segnate sbagliate (B)
+
+- **Dove**: V1.M03.A10, risposte in percentuale (livelli 1 e 2: semi 2000, 1001); tutte le risposte da 1000 in su (V1.M02.A04 seme 2002, V1.M03.A08 livello 1 seme 2005). Solo con la tastiera del computer: sul telefono i tasti `%`, punto e spazio non ci sono.
+- **Che cosa si vede**: «Che percentuale di 400 è 10?»: `2,5%` è **sbagliata**, con «Percentuale applicata male». «Qual è la variazione percentuale?»: `-37%` è sbagliata, «non classificato». `6.528` per 6528 e `160.000` per 160000 sono sbagliate; `160 000`, scritto come lo scrive l'app nei testi, non viene letto («Tra due numeri manca un'operazione»).
+- **Perché è sbagliato**: la risposta è giusta, e finisce nel registro come errore. Il testo avvisa di non mettere `%`, ma allora la risposta andrebbe fatta correggere («scrivi solo il numero»), non bocciata. Il punto delle migliaia è l'uso comune in Italia: l'app lo legge come virgola (6,528) senza dirlo.
+- **Stato**: aperto.
+
 ## Difetti di gravità C
 
 Le percentuali sono su 400 semi del livello. Tutti aperti.
@@ -75,5 +97,7 @@ Le percentuali sono su 400 semi del livello. Tutti aperti.
 | D02-12 | V1.M02.A01 livello 3 (1002, 2004), passaggio 4 | «Il meno davanti alla parentesi cambia il segno: −26 = −26». Voleva dire −(26) = −26 | 17% |
 | D02-13 | V1.M02.A07 livello 3 (1002, 1003) | √0,64 scritto senza le graffe della virgola: si legge «0, 64», con uno spazio in mezzo. È l'unico punto dei moduli M01-M02 | 48% |
 | D02-14 | V1.M02.A05 livelli 2 e 3 (1001) | 3,375 → 3/8 è di chi dimentica la parte intera; l'app dice «Potenza di 10 sbagliata da decimale a frazione» | 100% e 75% |
-| D02-15 | V1.M02.A02 livelli 2 e 3 (1001) | la spiegazione dell'errore elenca i criteri per 2, 3, 4, 5, 9 e 10: non dice niente per 11, né per 15, 36, 45, dove servono due criteri insieme | 31% e 100% |
+| D02-15 | V1.M02.A02 livelli 2 e 3 (1001); V1.M03.A11 livelli 3 e 4, potenze (1001) | la spiegazione dell'errore non parla dell'esercizio. A02: elenca i criteri per 2, 3, 4, 5, 9 e 10, niente per 11 né per 15, 36, 45, dove servono due criteri insieme. A11: per 7²⁰ e 2⁵⁰ parla di decimali, frazioni e radici, non dello stesso esponente | 31% e 100%; 65% e oltre |
 | D02-16 | V1.M02.A06 livello 3 (2000) | «Il periodo è 9: il numero è il decimale limitato 571/100»: quella è una frazione, il decimale è 5,71 | 17% |
+| D02-19 | V1.M03.A10 livello 4 (2008, 2059), passaggio 2 | (100 − 120)/120 ≈ −0,166 e 2/3 ≈ 0,666: troncati, non arrotondati (−0,167 e 0,667). L'abilità A09 insegna proprio che non è la stessa cosa; una riga dopo c'è «circa il 16,7%» | 4% |
+| D02-20 | passaggi di V1.M03.A11 livelli 1 e 3 (1001, 2002), V1.M03.A07 livelli 1 (1001) e 2 (1002) | «(2)² = 4»; «11¹⁰ = (11¹)¹⁰ = 11¹⁰»; il passaggio «L'esponente. Resta 3¹», che ripete il precedente; √ con l'indice 2 scritto | 35%, 57%, 100%, 1% |
