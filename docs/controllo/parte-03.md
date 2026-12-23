@@ -1,6 +1,6 @@
 # Controllo generale, parte 3 — Matematica alla cieca, V1.M06-M10
 
-Stato: in corso, fatto fino a V1.M06
+Stato: in corso, fatto fino a V1.M07
 
 Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un caso: `npm run esporta -- V1.M06.A01 --livelli 3 --semi 2001`.
 
@@ -14,6 +14,18 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 | Modulo | Alla cieca a mano | Concordi | Seconda strada | Risposte giuste sbagliate |
 | --- | --- | --- | --- | --- |
 | V1.M06 | 54 | 54 | 3000 esercizi (120 semi per livello), 3810 disequazioni e 5848 affermazioni dei passaggi, nessuna falsa | 0 |
+| V1.M07 | 84 | 84 | 2520 esercizi (120 semi per livello): sistemi rifatti da capo, ogni frase delle opzioni provata su tutti i valori di k | 0 |
+
+## Difetti di gravità A
+
+### D03-05 — «12.000» è letto come 12 (A, solo dal PC)
+
+- **Dove**: V1.M07.A06, livello 2 (tutti gli esercizi: le risposte sono euro in migliaia). Seme 2001, risposta 12000 e 11000. Vale per ogni risposta sopra il mille, in tutta l'app.
+- **Che cosa si vede**: chi scrive `12.000` e `11.000`, come si scrive in italiano, riceve «sbagliato, non classificato», senza un messaggio.
+- **Perché è sbagliato**: l'app usa la virgola per i decimali, quindi il punto non può essere un decimale: `12.000` è dodicimila. Il lettore lo prende per 12 con tre decimali. Lo stesso esercizio accetta `−6/2` per −3 ma non il numero giusto scritto con il punto.
+- **Diffusione**: solo con la tastiera del computer; quella dell'app ha la virgola e non il punto.
+- **Nella stessa famiglia**: «12000 euro» in una casella è letto come 12000·e·u·r·o e contato come errore. Per le risposte di tipo numero l'app avvisa («Qui serve un numero, senza lettere») e non conta il tentativo; nelle caselle no.
+- **Stato**: aperto.
 
 ## Difetti di gravità B
 
