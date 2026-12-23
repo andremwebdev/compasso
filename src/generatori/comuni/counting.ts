@@ -118,3 +118,61 @@ export function countArrangements(groups: readonly number[]): number {
   };
   return go(groups);
 }
+
+/** Le sequenze di k elementi diversi tra 0, 1, …, n − 1 che passano la prova, contate una per una (verifiche del livello 4). */
+export function countSequences(n: number, k: number, ok: (sequence: readonly number[]) => boolean): number {
+  let count = 0;
+  const sequence: number[] = [];
+  const go = (): void => {
+    if (sequence.length === k) {
+      if (ok(sequence)) count++;
+      return;
+    }
+    for (let x = 0; x < n; x++) {
+      if (sequence.includes(x)) continue;
+      sequence.push(x);
+      go();
+      sequence.pop();
+    }
+  };
+  go();
+  return count;
+}
+
+/** I gruppi (senza ordine) di k elementi tra 0, 1, …, n − 1 che passano la prova, uno per uno. */
+export function countSubsets(n: number, k: number, ok: (chosen: readonly number[]) => boolean): number {
+  let count = 0;
+  const go = (from: number, chosen: readonly number[]): void => {
+    if (chosen.length === k) {
+      if (ok(chosen)) count++;
+      return;
+    }
+    for (let x = from; x <= n - (k - chosen.length); x++) go(x + 1, [...chosen, x]);
+  };
+  go(0, []);
+  return count;
+}
+
+/** Le file diverse di oggetti a gruppi uguali (`groups[g]` oggetti del tipo g) che passano la prova, una per una. */
+export function countRows(groups: readonly number[], ok: (row: readonly number[]) => boolean): number {
+  const left = [...groups];
+  const total = groups.reduce((s, g) => s + g, 0);
+  const row: number[] = [];
+  let count = 0;
+  const go = (): void => {
+    if (row.length === total) {
+      if (ok(row)) count++;
+      return;
+    }
+    left.forEach((x, g) => {
+      if (x === 0) return;
+      left[g] = x - 1;
+      row.push(g);
+      go();
+      row.pop();
+      left[g] = x;
+    });
+  };
+  go();
+  return count;
+}

@@ -15,15 +15,25 @@
 // Livello 1: due insiemi; almeno uno dei due, solo uno dei due insiemi, nessuno dei due (con il totale).
 // Livello 2: tre insiemi; solo il primo, almeno uno dei tre.
 // Livello 3: tre insiemi con il totale; nessuno dei tre, esattamente due dei tre.
+// Livello 4 «TOL» (scelta multipla, risposta `choice`): tre insiemi in percentuale, senza dire quante sono le
+//   persone (esempio T3 di docs/COMPOSTI.md); nessuno dei tre, uno solo, almeno due, almeno uno dei primi due
+//   ma non il terzo. La trappola è chi sta in tutti e tre: è compreso in ogni coppia, e va rimesso. Errori in
+//   più: STAT.EVENTI_NON_DISGIUNTI (100 meno la somma delle tre percentuali), LOG.COMPLEMENTARE (chi ne ha
+//   almeno uno), LOG.DIFFERENZA_INSIEMI (il terzo tolto per intero, o non tolto), LOG.ALTRA_DOMANDA (almeno
+//   uno al posto di uno solo, esattamente due al posto di almeno due).
 //
 // Verifica: costruisce le persone una per una (con le zone a cui appartengono), ricava i dati del testo
-// contandole e conta direttamente quelle che rispondono alla domanda.
+// contandole e conta direttamente quelle che rispondono alla domanda. Al livello 4 le persone sono 100, i
+// dati si rileggono dal testo e si prova ogni opzione: solo la giusta deve tornare.
 
 import { defineGenerator, exact, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type Level } from "../../../esercizi";
 import type { ErrorCode } from "../../../errori";
 import { num } from "../../../motore/expr";
 import { Rng } from "../../../motore/random/rng";
 import { basicLevel } from "../../comuni/levels";
+import type { TolSlip } from "../../comuni/tol";
+import { drawPlanned, onlyCorrectHolds, percentOption, planDraft, type TolPlan } from "../../comuni/tol-plan";
+import { cap, il } from "../../comuni/word-problems";
 
 type Rng_ = GeneratorContext["rng"];
 
@@ -384,18 +394,229 @@ function verifyModel(model: Model, exercise: Exercise): boolean {
   return exercise.answer.kind === "number" && exercise.answer.correct.kind === "num" && exercise.answer.correct.value.eq(expected);
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+/** none: nessuno; one: uno solo; twoPlus: almeno due; notThird: almeno uno dei primi due, ma non il terzo. */
+type TolQuestion = "none" | "one" | "twoPlus" | "notThird";
+
+interface TolModel {
+  readonly ctx: number;
+  readonly question: TolQuestion;
+  readonly zones: Zones;
+  /** Quali errori mostrare per primi: senza, la giusta sarebbe sempre allo stesso posto tra le cinque in ordine. */
+  readonly tilt: 0 | 1 | 2;
+}
+
+/** Un'indagine in percentuale: «In una città il 45% legge il giornale A, il 30% il B…». */
+interface Survey {
+  readonly where: string;
+  readonly verb: string;
+  /** Le tre cose, come si dicono la prima volta. */
+  readonly items: readonly [string, string, string];
+  /** Come si dicono nelle coppie: «A e B». */
+  readonly short: readonly [string, string, string];
+  readonly all: string;
+  readonly ask: Readonly<Record<TolQuestion, string>>;
+}
+
+const SURVEYS: readonly Survey[] = [
+  {
+    where: "In una città",
+    verb: "legge",
+    items: ["il giornale A", "il B", "il C"],
+    short: ["A", "B", "C"],
+    all: "tutti e tre",
+    ask: { none: "non legge nessun giornale", one: "legge uno solo dei tre giornali", twoPlus: "legge almeno due dei tre giornali", notThird: "legge almeno uno tra A e B, ma non C" },
+  },
+  {
+    where: "In una scuola",
+    verb: "studia",
+    items: ["inglese", "francese", "spagnolo"],
+    short: ["inglese", "francese", "spagnolo"],
+    all: "tutte e tre le lingue",
+    ask: { none: "non studia nessuna delle tre lingue", one: "studia una sola delle tre lingue", twoPlus: "studia almeno due delle tre lingue", notThird: "studia almeno una lingua tra inglese e francese, ma non spagnolo" },
+  },
+  {
+    where: "Tra gli iscritti a una palestra",
+    verb: "fa",
+    items: ["yoga", "nuoto", "pugilato"],
+    short: ["yoga", "nuoto", "pugilato"],
+    all: "tutte e tre le attività",
+    ask: { none: "non fa nessuna delle tre attività", one: "fa una sola delle tre attività", twoPlus: "fa almeno due delle tre attività", notThird: "fa almeno un'attività tra yoga e nuoto, ma non pugilato" },
+  },
+  {
+    where: "Tra le famiglie di un quartiere",
+    verb: "ha",
+    items: ["un'auto", "una bicicletta", "uno scooter"],
+    short: ["auto", "bicicletta", "scooter"],
+    all: "tutti e tre i mezzi",
+    ask: { none: "non ha nessuno dei tre mezzi", one: "ha uno solo dei tre mezzi", twoPlus: "ha almeno due dei tre mezzi", notThird: "ha almeno un mezzo tra auto e bicicletta, ma non uno scooter" },
+  },
+  {
+    where: "Tra i visitatori di un parco",
+    verb: "visita",
+    items: ["il lago", "il castello", "la grotta"],
+    short: ["lago", "castello", "grotta"],
+    all: "tutti e tre i luoghi",
+    ask: { none: "non visita nessuno dei tre luoghi", one: "visita uno solo dei tre luoghi", twoPlus: "visita almeno due dei tre luoghi", notThird: "visita almeno un luogo tra lago e castello, ma non la grotta" },
+  },
+];
+
+const surveyOf = (m: TolModel): Survey => SURVEYS[m.ctx] as Survey;
+
+/** Percentuali multiple di 5 per i tre insiemi, dalla più grande; le coppie anche loro in ordine. */
+function drawTol(question: TolQuestion, rng: Rng_): TolModel | null {
+  const [A, B, C] = rng.sample([15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 3).sort((x, y) => y - x) as [number, number, number];
+  const [AB, AC, BC] = rng.sample([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], 3).sort((x, y) => y - x) as [number, number, number];
+  const abc = rng.int(2, 5);
+  const zones = { a: A - AB - AC + abc, b: B - AB - BC + abc, c: C - AC - BC + abc, ab: AB - abc, ac: AC - abc, bc: BC - abc, abc };
+  const out = 100 - Object.values(zones).reduce((sum, n) => sum + n, 0);
+  if (out < 3 || Object.values(zones).some((n) => n < 1)) return null;
+  return { ctx: rng.int(0, SURVEYS.length - 1), question, zones: { ...zones, out }, tilt: rng.pick([0, 1, 2] as const) };
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const question = rng.pick(["none", "none", "none", "one", "one", "twoPlus", "twoPlus", "notThird", "notThird"] as const);
+  return drawPlanned(() => drawTol(question, rng), tolPlan);
+}
+
+function tolPlan(m: TolModel): TolPlan {
+  const { zones: z, question, tilt } = m;
+  const s = surveyOf(m);
+  const [x, y, w] = s.short;
+  const d = data(z);
+  const sum = d.sizeA + d.sizeB + d.sizeC;
+  const pairs = d.AB + d.AC + d.BC;
+  const inside = 100 - z.out;
+  const one = z.a + z.b + z.c;
+  const slip = (value: number, error: ErrorCode): TolSlip => (value > 0 ? { ...percentOption(value), error } : null);
+
+  const prompt =
+    `${s.where} ${il(d.sizeA)} ${s.verb} ${s.items[0]}, ${il(d.sizeB)} ${s.items[1]}, ${il(d.sizeC)} ${s.items[2]}; ` +
+    `${il(d.AB)} ${s.verb} ${x} e ${y}, ${il(d.AC)} ${x} e ${w}, ${il(d.BC)} ${y} e ${w}, ${il(d.ABC)} ${s.all}. Che percentuale ${s.ask[question]}?`;
+  const centre = `**Passo 1. Dal centro.** ${cap(s.all)}: $${z.abc}\\%$. Ogni coppia del testo comprende anche loro: togliendo il centro restano solo ${x} e ${y} $${d.AB} - ${z.abc} = ${z.ab}$, solo ${x} e ${w} $${d.AC} - ${z.abc} = ${z.ac}$, solo ${y} e ${w} $${d.BC} - ${z.abc} = ${z.bc}$.`;
+  const only = (name: string, size: number, p: number, q: number, value: number): string => `solo ${name} $${size} - ${p} - ${q} - ${z.abc} = ${value}$`;
+  const alone = `**Passo 2. Uno solo.** ${cap(only(x, d.sizeA, z.ab, z.ac, z.a))}, ${only(y, d.sizeB, z.ab, z.bc, z.b)}, ${only(w, d.sizeC, z.ac, z.bc, z.c)}.`;
+
+  switch (question) {
+    case "none":
+      return {
+        prompt,
+        correct: percentOption(z.out),
+        slips: [
+          // Il centro rimesso due volte.
+          tilt === 2 ? slip(z.out - z.abc, COUNTED_TWICE) : null,
+          // Le coppie tolte, il centro mai rimesso; oppure tolto ancora.
+          slip(100 - (sum - pairs), COUNTED_TWICE),
+          slip(100 - (sum - pairs - z.abc), COUNTED_TWICE),
+          slip(100 - sum, "STAT.EVENTI_NON_DISGIUNTI"),
+          slip(inside, "LOG.COMPLEMENTARE"),
+          slip(100 - one, EXCLUSIVE),
+        ],
+        steps: [
+          centre,
+          alone,
+          `**Passo 3. Almeno uno.** Si sommano le sette zone: $${z.a} + ${z.b} + ${z.c} + ${z.ab} + ${z.ac} + ${z.bc} + ${z.abc} = ${inside}$. È lo stesso di $${sum} - ${pairs} + ${z.abc}$: chi sta in tutti e tre i gruppi è stato contato tre volte e tolto tre volte, quindi va rimesso.`,
+          `**Passo 4. Nessuno.** È quello che manca a $100$: $100 - ${inside} = ${z.out}$, cioè ${il(z.out)}.`,
+        ],
+        hints: ["Se sommi le tre percentuali, quante volte conti chi sta in due gruppi? E chi sta in tutti e tre?", "Disegna i tre insiemi e riempi le zone partendo dal centro; alla fine guarda quanto manca a $100$."],
+      };
+    case "one":
+      return {
+        prompt,
+        correct: percentOption(one),
+        slips: [
+          // Le coppie tolte una volta sola; tolte due volte, senza rimettere il centro (o rimesso una volta).
+          slip(sum - pairs, COUNTED_TWICE),
+          slip(sum - 2 * pairs, COUNTED_TWICE),
+          tilt === 2 ? slip(sum - 2 * pairs + 2 * z.abc, COUNTED_TWICE) : slip(inside, "LOG.ALTRA_DOMANDA"),
+          tilt === 1 ? slip(100 - one, "LOG.COMPLEMENTARE") : slip(sum - 2 * pairs + z.abc, COUNTED_TWICE),
+          slip(sum - 2 * pairs + z.abc, COUNTED_TWICE),
+        ],
+        steps: [
+          centre,
+          alone,
+          `**Passo 3. La somma.** $${z.a} + ${z.b} + ${z.c} = ${one}$, cioè ${il(one)}. «Uno solo» non è «almeno uno», che comprende anche chi sta in due o tre gruppi ed è ${il(inside)}.`,
+        ],
+        hints: ["«Uno solo» comprende chi sta in due gruppi?", "Disegna i tre insiemi e riempi le zone partendo dal centro: servono solo le tre zone più esterne."],
+      };
+    case "twoPlus": {
+      const two = pairs - 2 * z.abc;
+      return {
+        prompt,
+        correct: percentOption(two),
+        slips: [
+          slip(pairs, COUNTED_TWICE),
+          slip(pairs - z.abc, COUNTED_TWICE),
+          tilt === 0 ? null : slip(pairs - 3 * z.abc, "LOG.ALTRA_DOMANDA"),
+          tilt === 2 ? slip(z.abc, "LOG.ALTRA_DOMANDA") : slip(pairs + z.abc, COUNTED_TWICE),
+          slip(100 - two, "LOG.COMPLEMENTARE"),
+        ],
+        steps: [
+          centre,
+          `**Passo 2. Almeno due.** Vuol dire due oppure tre: le tre zone delle coppie e il centro, una volta sola: $${z.ab} + ${z.ac} + ${z.bc} + ${z.abc} = ${two}$, cioè ${il(two)}.`,
+          `**Passo 3. Controllo.** Sommando le tre coppie del testo, $${d.AB} + ${d.AC} + ${d.BC} = ${pairs}$, il centro è contato tre volte: se ne tolgono due, $${pairs} - 2 \\cdot ${z.abc} = ${two}$.`,
+        ],
+        hints: ["«Almeno due» comprende chi sta in tutti e tre i gruppi? E quante volte lo conti sommando le tre coppie?", "Togli il centro da ogni coppia, poi somma le tre zone e il centro una volta sola."],
+      };
+    }
+    case "notThird": {
+      const either = d.sizeA + d.sizeB - d.AB;
+      const right = z.a + z.b + z.ab;
+      return {
+        prompt,
+        correct: percentOption(right),
+        slips: [
+          // Il terzo tolto per intero, anche chi non ha né il primo né il secondo; il centro tolto due volte.
+          slip(either - d.sizeC, "LOG.DIFFERENZA_INSIEMI"),
+          tilt === 0 ? null : slip(d.sizeA + d.sizeB - d.sizeC, COUNTED_TWICE),
+          slip(either - d.AC - d.BC, COUNTED_TWICE),
+          slip(either, "LOG.DIFFERENZA_INSIEMI"),
+          slip(z.a + z.b, EXCLUSIVE),
+          slip(d.sizeA + d.sizeB - d.sizeC, COUNTED_TWICE),
+        ],
+        steps: [
+          centre,
+          `**Passo 2. Uno solo.** ${cap(only(x, d.sizeA, z.ab, z.ac, z.a))}, ${only(y, d.sizeB, z.ab, z.bc, z.b)}.`,
+          `**Passo 3. Le zone giuste.** Almeno uno dei primi due, ma non il terzo: solo ${x}, solo ${y}, e tutti e due senza ${w}. In tutto $${z.a} + ${z.b} + ${z.ab} = ${right}$, cioè ${il(right)}.`,
+          `**Attenzione.** Non basta togliere ${il(d.sizeC)}: una parte di loro non era mai stata contata, perché non sta né nel primo gruppo né nel secondo.`,
+        ],
+        hints: ["Quali zone del diagramma stanno nei primi due insiemi e fuori dal terzo?", "Riempi le zone partendo dal centro: ne servono tre, e nessuna tocca il terzo insieme."],
+      };
+    }
+  }
+}
+
+/** Le 100 persone, una per punto percentuale: i dati riletti dal testo, e ogni opzione provata. */
+function checkTol(m: TolModel, exercise: Exercise): boolean {
+  const crowd = people(m.zones);
+  const count = (test: (p: readonly [boolean, boolean, boolean]) => boolean): number => crowd.filter(test).length;
+  const shown = [...exercise.prompt.matchAll(/\$(\d+)\\%\$/g)].map((match) => Number(match[1]));
+  const counted = [count((p) => p[0]), count((p) => p[1]), count((p) => p[2]), count((p) => p[0] && p[1]), count((p) => p[0] && p[2]), count((p) => p[1] && p[2]), count((p) => p[0] && p[1] && p[2])];
+  if (crowd.length !== 100 || shown.length !== 7 || shown.some((value, i) => value !== counted[i])) return false;
+  const how = (p: readonly [boolean, boolean, boolean]): number => p.filter(Boolean).length;
+  const tests: Record<TolQuestion, (p: readonly [boolean, boolean, boolean]) => boolean> = {
+    none: (p) => how(p) === 0,
+    one: (p) => how(p) === 1,
+    twoPlus: (p) => how(p) >= 2,
+    notThird: (p) => (p[0] || p[1]) && !p[2],
+  };
+  return onlyCorrectHolds(exercise, tolPlan(m), (option) => option === `$${count(tests[m.question])}\\%$`);
+}
+
 export default defineGenerator({
   code: "V1.M01.A03.g1",
   skill: "V1.M01.A03",
   lesson: "V1.M01.L03",
   title: "Contare con i diagrammi di Venn",
-  levels: [1, 2, 3],
-  errors: [COUNTED_TWICE, EXCLUSIVE],
+  levels: [1, 2, 3, 4],
+  errors: [COUNTED_TWICE, EXCLUSIVE, "STAT.EVENTI_NON_DISGIUNTI", "LOG.COMPLEMENTARE", "LOG.DIFFERENZA_INSIEMI", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: 120, maxDenominator: 1 },
   generate({ level, rng }) {
-    return draftOf(buildModel(level, rng));
+    return level === 4 ? planDraft(tolPlan(buildLevel4(rng))) : draftOf(buildModel(level, rng));
   },
   verify(exercise: Exercise) {
-    return verifyModel(buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
+    const rng = Rng.forExercise(exercise.generator, exercise.level, exercise.seed);
+    return exercise.level === 4 ? checkTol(buildLevel4(rng), exercise) : verifyModel(buildModel(exercise.level, rng), exercise);
   },
 });

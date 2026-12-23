@@ -8,6 +8,10 @@
 // Livello 2: anagrammi (o file di palline) con due gruppi di oggetti uguali di grandezza diversa; parole o
 //            numeri di k elementi tutti diversi.
 // Livello 3: file di oggetti con tre gruppi di oggetti uguali (almeno due gruppi con più di un oggetto).
+// Livello 4 «TOL» (scelta multipla, risposta `choice`): un vincolo da mettere per primo. Bandierine e anagrammi
+//            con il primo posto deciso; segnali di una, due o tre bandierine (casi separati, che si sommano);
+//            numeri pari, dispari o maggiori di 500; un posto che possono occupare solo alcuni (chi guida);
+//            due gruppi alternati. Oltre agli errori qui sotto, il vincolo dimenticato (LOG.ALTRA_DOMANDA).
 //
 // Errori tipici, rifatti sui numeri:
 //   STAT.RIPETIZIONE      n^k al posto di D(n, k), o D(n, k) al posto di n^k; n^n al posto di n!;
@@ -16,15 +20,19 @@
 //   STAT.ELEMENTI_UGUALI  n! senza dividere, o diviso per il fattoriale di un gruppo solo (o di due su tre).
 //
 // Verifica: per un'altra strada. Disposizioni come n!/(n − k)!, potenze come prodotto ripetuto, file con
-// oggetti uguali contate per ricorsione sul primo posto (countArrangements), senza la formula.
+// oggetti uguali contate per ricorsione sul primo posto (countArrangements), senza la formula. Al livello 4 le
+// file, le sigle e i numeri si elencano uno per uno e si contano quelli che rispettano il vincolo.
 
 import type { ErrorCode } from "../../../errori";
 import { defineGenerator, exact, type Exercise, type ExerciseDraft, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { num } from "../../../motore/expr";
 import type { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
-import { binomial, countArrangements, dispositions, factorialOf, latexOf, multinomial, numberWrongs, R, rationalOf, withinLimits } from "../../comuni/counting";
+import { binomial, countArrangements, countRows, countSequences, dispositions, factorialOf, latexOf, multinomial, numberWrongs, R, rationalOf, withinLimits } from "../../comuni/counting";
 import { step } from "../../comuni/equations";
+import type { TolSlip } from "../../comuni/tol";
+import { drawPlanned, onlyCorrectHolds, plainOption, planDraft, type TolPlan } from "../../comuni/tol-plan";
+import { cap } from "../../comuni/word-problems";
 
 const CODE = "V1.M13.A02.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -305,6 +313,7 @@ function draftOf(model: Model): ExerciseDraft {
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 function verify(exercise: Exercise): boolean {
+  if (exercise.level === 4) return checkTol(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
   if (exercise.answer.kind !== "number") return false;
   const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
   const answer = rationalOf(exercise.answer.correct);
@@ -319,14 +328,333 @@ function verify(exercise: Exercise): boolean {
   return answer.eq(expected);
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type TolModel =
+  /** File di oggetti a gruppi uguali, con il gruppo `lead` al primo posto (`ends`: anche all'ultimo). */
+  | { readonly kind: "flags"; readonly show: Show; readonly ctx: number; readonly groups: readonly number[]; readonly lead: number; readonly ends: boolean; readonly tilt: 0 | 1 }
+  /** Sequenze di `from`, …, `to` elementi scelti tra n, tutti diversi o anche ripetuti. */
+  | { readonly kind: "signals"; readonly ctx: number; readonly n: number; readonly from: number; readonly to: number; readonly repeat: boolean }
+  /** Numeri di k cifre diverse, con le cifre da 1 a m, e una condizione su una cifra sola. */
+  | { readonly kind: "digits"; readonly m: number; readonly k: number; readonly rule: "even" | "odd" | "above"; readonly from: number; readonly tilt: 0 | 1 }
+  /** n in fila (o a sedere), un posto riservato a uno dei d che possono occuparlo. */
+  | { readonly kind: "seat"; readonly ctx: number; readonly n: number; readonly d: number; readonly tilt: 0 | 1 }
+  /** a di un tipo e b dell'altro, tutti diversi, alternati. */
+  | { readonly kind: "alternate"; readonly ctx: number; readonly a: number; readonly b: number };
+
+const TOL_ROWS: readonly { readonly text: (list: string, color: string) => string; readonly one: string; readonly many: string; readonly masculine: boolean }[] = [
+  { one: "bandierina", many: "bandierine", masculine: false, text: (list, color) => `Su un'asta si appendono, una sotto l'altra, ${list}; quelle dello stesso colore sono uguali. I segnali diversi con una bandierina ${color} in cima sono:` },
+  { one: "perlina", many: "perline", masculine: false, text: (list, color) => `Su un filo si infilano ${list}; quelle dello stesso colore sono uguali. Le file diverse che cominciano, da sinistra, con una perlina ${color} sono:` },
+  { one: "gettone", many: "gettoni", masculine: true, text: (list, color) => `Si mettono in fila, da sinistra a destra, ${list}; quelli dello stesso colore sono uguali. Le file diverse con un gettone ${color} al primo posto sono:` },
+];
+/** I colori al maschile: rosso, rossi. */
+const masculine = (color: string): string => (color === "verde" || color === "verdi" || color === "blu" ? color : color.replace(/a$/, "o").replace(/che$/, "chi").replace(/e$/, "i"));
+
+const SIGNALS: readonly { readonly text: (n: number, lengths: string, repeat: boolean) => string; readonly what: string; readonly nMin: number; readonly nMax: number }[] = [
+  { what: "bandierine", nMin: 4, nMax: 7, text: (n, lengths, repeat) => `Con bandierine di $${n}$ colori si fanno segnali, appendendone in fila ${lengths}; ${repeat ? "i colori si possono ripetere" : "i colori devono essere tutti diversi"}. I segnali possibili sono:` },
+  { what: "lettere", nMin: 4, nMax: 8, text: (n, lengths, repeat) => `Una sigla è formata da ${lengths} lettere, scelte tra $${n}$; ${repeat ? "una lettera si può ripetere" : "le lettere devono essere tutte diverse"}. Le sigle possibili sono:` },
+  { what: "tasti", nMin: 4, nMax: 9, text: (n, lengths, repeat) => `Una tastiera ha $${n}$ tasti. Un codice si compone premendone, uno dopo l'altro, ${lengths}; ${repeat ? "lo stesso tasto si può premere più volte" : "ogni tasto si può premere una volta sola"}. I codici possibili sono:` },
+];
+const NUMBER_WORDS = ["zero", "uno", "due", "tre", "quattro"];
+
+const SEATS: readonly { readonly text: (n: number, d: number) => string; readonly place: string; readonly who: string; readonly ns: readonly number[] }[] = [
+  { ns: [5], place: "al volante", who: "chi ha la patente", text: (n, d) => `$${n}$ amici partono in un'auto con $${n}$ posti; solo $${d}$ di loro hanno la patente. I modi diversi di occupare i posti, con qualcuno che possa guidare, sono:` },
+  { ns: [6, 7], place: "al volante", who: "chi ha la patente", text: (n, d) => `Una squadra di $${n}$ persone parte in un pulmino con $${n}$ posti; solo $${d}$ di loro possono guidarlo. I modi diversi di occupare i posti, con qualcuno che possa guidare, sono:` },
+  { ns: [5, 6, 7], place: "all'inizio", who: "un romanzo", text: (n, d) => `Su uno scaffale si mettono in fila $${n}$ libri diversi, di cui $${d}$ romanzi. I modi di disporli con un romanzo al primo posto a sinistra sono:` },
+  { ns: [5, 6, 7], place: "all'inizio", who: "un bambino", text: (n, d) => `Per una foto si mettono in fila $${n}$ persone, di cui $${d}$ bambini. I modi di disporsi con un bambino al primo posto a sinistra sono:` },
+  { ns: [5, 6, 7], place: "all'inizio", who: "un brano allegro", text: (n, d) => `In un concerto si suonano $${n}$ brani diversi, di cui $${d}$ allegri. Gli ordini possibili, se il primo brano deve essere allegro, sono:` },
+];
+
+const ALTERNATES: readonly {
+  readonly text: (a: number, b: number) => string;
+  /** Come si chiama uno di loro, e tutti: «un ragazzo», «i ragazzi». */
+  readonly one: readonly [string, string];
+  readonly names: readonly [string, string];
+}[] = [
+  { one: ["un ragazzo", "una ragazza"], names: ["i ragazzi", "le ragazze"], text: (a, b) => `$${a}$ ragazzi e $${b}$ ragazze si siedono in fila su $${a + b}$ sedie, alternati: mai due ragazzi o due ragazze vicini. I modi possibili sono:` },
+  { one: ["un romanzo", "un manuale"], names: ["i romanzi", "i manuali"], text: (a, b) => `Su uno scaffale si mettono in fila $${a}$ romanzi e $${b}$ manuali, tutti diversi, alternati: mai due romanzi o due manuali vicini. I modi possibili sono:` },
+  { one: ["un brano lento", "un brano veloce"], names: ["i brani lenti", "i brani veloci"], text: (a, b) => `In un concerto si suonano $${a}$ brani lenti e $${b}$ veloci, tutti diversi, alternati: mai due lenti o due veloci di seguito. Gli ordini possibili sono:` },
+  { one: ["un'auto", "una moto"], names: ["le auto", "le moto"], text: (a, b) => `$${a}$ auto e $${b}$ moto, tutte diverse, parcheggiano in fila in $${a + b}$ posti, alternate: mai due auto o due moto vicine. I modi possibili sono:` },
+];
+
+function drawTol(kind: TolModel["kind"], rng: Rng_): TolModel | null {
+  const tilt = rng.pick([0, 1] as const);
+  switch (kind) {
+    case "flags": {
+      if (rng.bool(0.35)) {
+        const word = rng.pick([...WORDS2, ...WORDS3, "CAVALLO", "PALLINA", "MATTINA", "SETTETTO"]);
+        const { groups } = groupsOfWord(word);
+        const lead = rng.int(0, groups.length - 1);
+        const ends = (groups[lead] ?? 0) >= 2 && rng.bool();
+        return { kind, show: { as: "word", word }, ctx: 0, groups, lead, ends, tilt };
+      }
+      const groups = [rng.int(1, 4), rng.int(1, 4), rng.int(1, 3)];
+      const total = groups.reduce((s, g) => s + g, 0);
+      if (total < 5 || total > 8 || groups.filter((g) => g > 1).length < 2) return null;
+      return { kind, show: { as: "balls", colors: rng.sample([0, 1, 2, 3, 4, 5], 3) }, ctx: rng.int(0, TOL_ROWS.length - 1), groups, lead: rng.int(0, 2), ends: false, tilt };
+    }
+    case "signals": {
+      const ctx = rng.int(0, SIGNALS.length - 1);
+      const { nMin, nMax } = SIGNALS[ctx] as (typeof SIGNALS)[number];
+      const to = rng.int(2, 4);
+      return { kind, ctx, n: rng.int(nMin, nMax), from: rng.int(Math.max(1, to - 2), to - 1), to, repeat: rng.bool(0.35) };
+    }
+    case "digits": {
+      const m = rng.int(5, 9);
+      return { kind, m, k: rng.int(3, 4), rule: rng.pick(["even", "odd", "above"] as const), from: rng.int(3, m - 1), tilt };
+    }
+    case "seat": {
+      const ctx = rng.int(0, SEATS.length - 1);
+      const n = rng.pick((SEATS[ctx] as (typeof SEATS)[number]).ns);
+      return { kind, ctx, n, d: rng.int(2, n - 2), tilt };
+    }
+    case "alternate": {
+      const [a, b] = rng.pick([[2, 3], [3, 2], [3, 3], [4, 3], [3, 4], [4, 4]] as const);
+      return { kind, ctx: rng.int(0, ALTERNATES.length - 1), a, b };
+    }
+  }
+}
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["flags", "flags", "flags", "signals", "signals", "digits", "digits", "seat", "alternate"] as const);
+  return drawPlanned(() => drawTol(kind, rng), tolPlan);
+}
+
+const OTHER_QUESTION: ErrorCode = "LOG.ALTRA_DOMANDA";
+
+/** Un errore con il suo valore; quelli non interi, o troppo grandi per una riga, si scartano. */
+const wrongCount = (value: number, error: ErrorCode): TolSlip => (value > 0 && Number.isInteger(value) && value <= 100_000 ? { ...plainOption(value), error } : null);
+const sumOf = (xs: readonly number[]): number => xs.reduce((s, x) => s + x, 0);
+/** «una, due o tre» (femminile) o «uno, due o tre». */
+const lengthsText = (from: number, to: number, feminine: boolean): string => {
+  const words = Array.from({ length: to - from + 1 }, (_, i) => (feminine && from + i === 1 ? "una" : (NUMBER_WORDS[from + i] ?? "")));
+  return `${words.slice(0, -1).join(", ")} o ${words[words.length - 1]}`;
+};
+
+function flagsPlan(m: Extract<TolModel, { kind: "flags" }>): TolPlan {
+  const { groups, lead, ends, show } = m;
+  const total = sumOf(groups);
+  const fixed = ends ? 2 : 1;
+  const own = groups[lead] ?? 1;
+  const rest = groups.map((g, i) => (i === lead ? g - fixed : g));
+  const right = multinomial(rest);
+  const left = total - fixed;
+  const divisor = (gs: readonly number[]): number => gs.reduce((p, g) => p * factorialOf(g), 1);
+  const biggest = Math.max(...rest);
+  const letter = show.as === "word" ? (groupsOfWord(show.word).letters[lead] ?? "") : "";
+  const rowText = TOL_ROWS[m.ctx] as (typeof TOL_ROWS)[number];
+  const gender = (color: string): string => (rowText.masculine ? masculine(color) : color);
+  const colorOf = (i: number) => COLORS[show.as === "balls" ? (show.colors[i] ?? 0) : 0] as (typeof COLORS)[number];
+  const list = groups.map((g, i) => `$${g}$ ${i === 0 ? `${g === 1 ? rowText.one : rowText.many} ` : ""}${gender(g === 1 ? colorOf(i).one : colorOf(i).many)}`);
+  const names = show.as === "word" ? groupsOfWord(show.word).letters.map((l) => `lettere ${l}`) : groups.map((_, i) => `${rowText.many} ${gender(colorOf(i).many)}`);
+  const big = rest.map((g, i) => ({ g, i })).filter(({ g }) => g > 1);
+  const fraction = big.length ? `\\frac{${left}!}{${big.map(({ g }) => `${g}!`).join(" \\cdot ")}} = \\frac{${factorialOf(left)}}{${divisor(rest)}}` : `${left}!`;
+  return {
+    prompt:
+      show.as === "word"
+        ? `Gli anagrammi della parola ${show.word} (anche senza senso) che cominciano ${ends ? "e finiscono " : ""}con la lettera ${letter} sono:`
+        : rowText.text(`${list.slice(0, -1).join(", ")} e ${list[list.length - 1]}`, gender(colorOf(lead).one)),
+    correct: plainOption(right),
+    slips: [
+      // Il vincolo dimenticato; oggetti uguali contati come diversi: tutti, quello fissato, o un gruppo solo.
+      wrongCount(multinomial(groups), OTHER_QUESTION),
+      // Le file che il vincolo esclude.
+      m.tilt === 1 && !ends ? wrongCount(multinomial(groups) - right, OTHER_QUESTION) : null,
+      m.tilt === 0 ? wrongCount(right * own * (ends ? own - 1 : 1), "STAT.ELEMENTI_UGUALI") : wrongCount(factorialOf(left) / divisor(groups), "STAT.ELEMENTI_UGUALI"),
+      wrongCount(factorialOf(left), "STAT.ELEMENTI_UGUALI"),
+      wrongCount(right * factorialOf(biggest), "STAT.ELEMENTI_UGUALI"),
+      wrongCount(factorialOf(left) / divisor(groups), "STAT.ELEMENTI_UGUALI"),
+      wrongCount(factorialOf(left) / factorialOf(biggest), "STAT.ELEMENTI_UGUALI"),
+      wrongCount(right * own, "STAT.ELEMENTI_UGUALI"),
+    ],
+    steps: [
+      show.as === "word"
+        ? `**Passo 1. Prima il vincolo.** ${ends ? `Al primo e all'ultimo posto c'è una ${letter}` : `Al primo posto c'è una ${letter}`}: un modo solo, perché le ${letter} sono uguali. Restano $${left}$ lettere per $${left}$ posti.`
+        : `**Passo 1. Prima il vincolo.** Il primo posto è fissato: un modo solo, perché ${rowText.masculine ? "i" : "le"} ${rowText.many} dello stesso colore sono uguali. Restano $${left}$ ${rowText.many} per $${left}$ posti.`,
+      `**Passo 2. Che cosa resta.** ${big.length ? `Tra gli oggetti rimasti ci sono gruppi di uguali: ${big.map(({ g, i }) => `$${g}$ ${names[i]}`).join(", ")}. Attenzione: ${show.as === "word" ? `le ${letter}` : `${rowText.masculine ? "i" : "le"} ${names[lead]}`} erano $${own}$ e ora ${own - fixed === 1 ? "ne resta $1$" : own === fixed ? "non ce ne sono più" : `sono $${own - fixed}$`}.` : `Gli oggetti rimasti, $${left}$, sono tutti diversi tra loro.`}`,
+      `**Passo 3. Il conto.** Permutazioni ${big.length ? "con ripetizione" : "semplici"}: $${fraction} = ${right}$.`,
+    ],
+    hints: [`${ends ? "Due posti sono già decisi" : "Un posto è già deciso"}: quanti oggetti restano da mettere in fila, e quali?`, `Fissa ${ends ? "i due posti" : "il posto"} del vincolo, poi conta le file di quello che resta dividendo per ogni gruppo di oggetti uguali.`],
+  };
+}
+
+function signalsPlan(m: Extract<TolModel, { kind: "signals" }>): TolPlan {
+  const { n, from, to, repeat } = m;
+  const c = SIGNALS[m.ctx] as (typeof SIGNALS)[number];
+  const lengths = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const with_ = lengths.map((k) => n ** k);
+  const without = lengths.map((k) => dispositions(n, k));
+  const good = repeat ? with_ : without;
+  const right = sumOf(good);
+  const feminine = c.what !== "tasti";
+  const factors = (k: number): string => Array.from({ length: k }, (_, i) => (repeat ? n : n - i)).join(" \\cdot ");
+  return {
+    prompt: c.text(n, lengthsText(from, to, feminine), repeat),
+    correct: plainOption(right),
+    slips: [
+      // Solo i più lunghi; ripetizione sì o no; senza ordine; casi separati moltiplicati invece che sommati.
+      wrongCount(good[good.length - 1] ?? 0, OTHER_QUESTION),
+      wrongCount(sumOf(repeat ? without : with_), "STAT.RIPETIZIONE"),
+      wrongCount(sumOf(lengths.map((k) => binomial(n, k))), "STAT.ORDINE_CONTA"),
+      wrongCount(good.reduce((p, x) => p * x, 1), "STAT.SCELTE_SOMMATE"),
+      wrongCount(sumOf(lengths.map((k) => (repeat ? n * k : sumOf(Array.from({ length: k }, (_, i) => n - i))))), "STAT.SCELTE_SOMMATE"),
+    ],
+    steps: [
+      `**Passo 1. Casi separati.** ${lengths.map((k) => `$${k}$`).join(", ").replace(/, ([^,]*)$/, " oppure $1")} ${c.what}: sono casi che non hanno niente in comune, quindi si contano uno per uno e si **sommano**.`,
+      `**Passo 2. Ogni caso.** L'ordine conta e ${repeat ? "si può ripetere: ogni posto ha sempre le stesse scelte" : "non si ripete: le scelte calano di uno a ogni posto"}. ${lengths.map((k, i) => `${i === 0 ? "Con" : "con"} $${k}$: ${k === 1 ? `$${n}$` : `$${factors(k)} = ${repeat ? n ** k : dispositions(n, k)}$`}`).join("; ")}.`,
+      `**Passo 3. La somma.** $${good.join(" + ")} = ${right}$. Dentro un caso le scelte si moltiplicano, tra un caso e l'altro si sommano.`,
+    ],
+    hints: ["Puoi dividere il problema in casi, secondo la lunghezza: i casi hanno qualcosa in comune?", "Conta le sequenze di ogni lunghezza, poi somma."],
+  };
+}
+
+function digitsPlan(m: Extract<TolModel, { kind: "digits" }>): TolPlan {
+  const { m: top, k, rule, tilt } = m;
+  const allowed = Array.from({ length: top }, (_, i) => i + 1).filter((x) => (rule === "even" ? x % 2 === 0 : rule === "odd" ? x % 2 === 1 : x >= m.from));
+  const c = allowed.length;
+  const others = dispositions(top - 1, k - 1);
+  const right = c * others;
+  const rest = Array.from({ length: k - 1 }, (_, i) => top - 1 - i);
+  const limit = m.from * 10 ** (k - 1);
+  const kindText = rule === "even" ? "I numeri pari" : rule === "odd" ? "I numeri dispari" : "I numeri";
+  return {
+    prompt: `${kindText} di $${k}$ cifre, tutte diverse, che si possono scrivere usando solo le cifre da $1$ a $${top}$${rule === "above" ? ` e che sono maggiori di $${limit}$` : ""} sono:`,
+    correct: plainOption(right),
+    slips: [
+      wrongCount(dispositions(top, k), OTHER_QUESTION),
+      // La cifra del vincolo ancora disponibile per gli altri posti; cifre ripetute; altri posti senza ordine.
+      wrongCount(c * dispositions(top, k - 1), "STAT.RIPETIZIONE"),
+      tilt === 0 ? wrongCount(c * binomial(top - 1, k - 1), "STAT.ORDINE_CONTA") : wrongCount(c * top ** (k - 1), "STAT.RIPETIZIONE"),
+      tilt === 0 ? wrongCount(c + others, "STAT.SCELTE_SOMMATE") : wrongCount(others, OTHER_QUESTION),
+      wrongCount(c * binomial(top - 1, k - 1), "STAT.ORDINE_CONTA"),
+      wrongCount(c * top ** (k - 1), "STAT.RIPETIZIONE"),
+    ],
+    steps: [
+      rule === "above"
+        ? `**Passo 1. Prima il vincolo.** Un numero di $${k}$ cifre è maggiore di $${limit}$ se la prima cifra è ${allowed.map((x) => `$${x}$`).join(", ").replace(/, ([^,]*)$/, " o $1")} (lo zero non c'è, quindi $${limit}$ stesso non si può scrivere): $${c}$ scelte.`
+        : `**Passo 1. Prima il vincolo.** Un numero è ${rule === "even" ? "pari" : "dispari"} se lo è l'ultima cifra: ${allowed.map((x) => `$${x}$`).join(", ").replace(/, ([^,]*)$/, " o $1")}, $${c}$ scelte.`,
+      `**Passo 2. Gli altri posti.** Una cifra è già usata: ne restano $${top - 1}$ per $${k - 1}$ posti, tutte diverse e in ordine: $${rest.join(" \\cdot ")} = ${others}$.`,
+      `**Passo 3. Il prodotto.** Sono scelte successive: $${c} \\cdot ${others} = ${right}$.`,
+    ],
+    hints: ["Quale cifra decide se il numero va bene? Conviene sceglierla per prima.", "Conta le scelte per la cifra del vincolo; per gli altri posti ricordati che una cifra è già usata."],
+  };
+}
+
+function seatPlan(m: Extract<TolModel, { kind: "seat" }>): TolPlan {
+  const { n, d, tilt } = m;
+  const c = SEATS[m.ctx] as (typeof SEATS)[number];
+  const others = factorialOf(n - 1);
+  const right = d * others;
+  return {
+    prompt: c.text(n, d),
+    correct: plainOption(right),
+    slips: [
+      wrongCount(factorialOf(n), OTHER_QUESTION),
+      wrongCount(d * factorialOf(n), "STAT.RIPETIZIONE"),
+      wrongCount(d + others, "STAT.SCELTE_SOMMATE"),
+      // I d messi in ordine tra loro, come se occupassero d posti.
+      tilt === 0 ? wrongCount(factorialOf(d) * others, "STAT.ORDINE_CONTA") : null,
+      wrongCount(others, OTHER_QUESTION),
+    ],
+    steps: [
+      `**Passo 1. Prima il vincolo.** ${cap(c.place)} può esserci ${c.who}: $${d}$ scelte.`,
+      `**Passo 2. Gli altri.** Restano $${n - 1}$ posti per $${n - 1}$, tutti diversi e senza altri vincoli: $${n - 1}! = ${others}$ modi.`,
+      `**Passo 3. Il prodotto.** Le due scelte si fanno una dopo l'altra: $${d} \\cdot ${others} = ${right}$. Senza vincolo sarebbero $${n}! = ${factorialOf(n)}$.`,
+    ],
+    hints: ["Un posto non può essere di chiunque: conviene riempirlo per primo.", "Scegli chi occupa il posto con il vincolo, poi metti gli altri nei posti che restano."],
+  };
+}
+
+function alternatePlan(m: Extract<TolModel, { kind: "alternate" }>): TolPlan {
+  const { a, b } = m;
+  const c = ALTERNATES[m.ctx] as (typeof ALTERNATES)[number];
+  const starts = a === b ? 2 : 1;
+  const [fa, fb] = [factorialOf(a), factorialOf(b)];
+  const right = starts * fa * fb;
+  return {
+    prompt: c.text(a, b),
+    correct: plainOption(right),
+    slips: [
+      // Chi comincia: dimenticato, oppure contato quando non si può scegliere.
+      wrongCount(a === b ? fa * fb : 2 * fa * fb, "STAT.ORDINE_CONTA"),
+      wrongCount(factorialOf(a + b), OTHER_QUESTION),
+      wrongCount(factorialOf(a + b) / (fa * fb), "STAT.ELEMENTI_UGUALI"),
+      wrongCount(starts * (fa + fb), "STAT.SCELTE_SOMMATE"),
+      wrongCount(starts * a ** a * b ** b, "STAT.RIPETIZIONE"),
+    ],
+    steps: [
+      a === b
+        ? `**Passo 1. Chi comincia.** I due gruppi sono uguali: la fila può cominciare con ${c.one[0]} o con ${c.one[1]}, $2$ possibilità. Dopo, i posti dei due gruppi sono decisi.`
+        : `**Passo 1. Chi comincia.** ${cap(a > b ? c.names[0] : c.names[1])} sono di più, quindi occupano il primo e l'ultimo posto. Non si può scegliere: $1$ possibilità.`,
+      `**Passo 2. Dentro ogni gruppo.** Gli elementi sono tutti diversi: $${a}! = ${fa}$ modi per ${c.names[0]}, $${b}! = ${fb}$ per ${c.names[1]}.`,
+      `**Passo 3. Il prodotto.** $${starts === 2 ? "2 \\cdot " : ""}${fa} \\cdot ${fb} = ${right}$.`,
+    ],
+    hints: ["Da quale gruppo può cominciare la fila?", "Decidi quali posti toccano a ciascun gruppo, poi metti in ordine ogni gruppo nei suoi posti."],
+  };
+}
+
+function tolPlan(m: TolModel): TolPlan {
+  switch (m.kind) {
+    case "flags":
+      return flagsPlan(m);
+    case "signals":
+      return signalsPlan(m);
+    case "digits":
+      return digitsPlan(m);
+    case "seat":
+      return seatPlan(m);
+    case "alternate":
+      return alternatePlan(m);
+  }
+}
+
+/** Il conteggio rifatto elencando le file una per una. */
+function countTol(m: TolModel): number {
+  switch (m.kind) {
+    case "flags": {
+      const groups = m.show.as === "word" ? groupsOfWord(m.show.word).groups : m.groups;
+      return countRows(groups, (row) => row[0] === m.lead && (!m.ends || row[row.length - 1] === m.lead));
+    }
+    case "signals": {
+      let count = 0;
+      for (let k = m.from; k <= m.to; k++) {
+        // Ogni sequenza è un numero di k cifre in base n: con cifre tutte diverse, o qualsiasi.
+        for (let code = 0; code < m.n ** k; code++) {
+          const digits = Array.from({ length: k }, (_, i) => Math.floor(code / m.n ** i) % m.n);
+          if (m.repeat || new Set(digits).size === k) count++;
+        }
+      }
+      return count;
+    }
+    case "digits": {
+      let count = 0;
+      for (let x = 10 ** (m.k - 1); x < 10 ** m.k; x++) {
+        const digits = [...String(x)].map(Number);
+        if (digits.some((y) => y < 1 || y > m.m) || new Set(digits).size < m.k) continue;
+        if (m.rule === "above" ? x > m.from * 10 ** (m.k - 1) : (x % 2 === 0) === (m.rule === "even")) count++;
+      }
+      return count;
+    }
+    case "seat":
+      return countSequences(m.n, m.n, ([first = 0]) => first < m.d);
+    case "alternate":
+      return countSequences(m.a + m.b, m.a + m.b, (row) => row.every((x, i) => i === 0 || x < m.a !== (row[i - 1] ?? 0) < m.a));
+  }
+}
+
+function checkTol(m: TolModel, exercise: Exercise): boolean {
+  const expected = `$${countTol(m)}$`;
+  return onlyCorrectHolds(exercise, tolPlan(m), (option) => option === expected);
+}
+
 export default defineGenerator({
   code: CODE,
   skill: "V1.M13.A02",
   lesson: "V1.M13.L02",
   title: "Disposizioni e permutazioni",
-  levels: [1, 2, 3],
-  errors: ["STAT.RIPETIZIONE", "STAT.ORDINE_CONTA", "STAT.SCELTE_SOMMATE", "STAT.ELEMENTI_UGUALI"],
+  levels: [1, 2, 3, 4],
+  errors: ["STAT.RIPETIZIONE", "STAT.ORDINE_CONTA", "STAT.SCELTE_SOMMATE", "STAT.ELEMENTI_UGUALI", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: LIMIT, maxDenominator: 1 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? planDraft(tolPlan(buildLevel4(rng))) : draftOf(buildModel(level, rng))),
   verify,
 });

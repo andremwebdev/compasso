@@ -9,6 +9,11 @@
 // Livello 2: tabella con 5-6 modalità; anche «almeno v».
 // Livello 3: i dati in un elenco disordinato da contare (20 o 25 dati), con le domande del livello 2;
 //            oppure dalla tabella la percentuale dei dati «al più v» o «almeno v» (relativa cumulata).
+// Livello 4 «TOL» (scelta multipla, risposta `choice`): dalla tabella delle frequenze cumulate (percentuali o
+//            assolute) «si deduce che…», con cinque affermazioni: una modalità sola, «almeno», «più di», «meno
+//            di», «da… a…», dette in percentuale o con quanti sono. Ogni falsa è una lettura sbagliata della
+//            tabella: la cumulata presa per la frequenza, una colonna in più o in meno, una percentuale letta
+//            come numero di persone (o il contrario).
 //
 // Errori tipici, rifatti sui numeri:
 //   STAT.FREQUENZA_RELATIVA    frequenza divisa per il numero delle modalità; frequenza assoluta letta
@@ -18,7 +23,7 @@
 //                              semplice.
 //
 // Verifica: per un'altra strada, contando i dati scritti uno per uno (o quelli dell'elenco) che hanno
-// la proprietà chiesta, e dividendo per il loro numero.
+// la proprietà chiesta, e dividendo per il loro numero. Al livello 4 così per tutte e cinque le frasi.
 
 import type { ErrorCode } from "../../../errori";
 import { defineGenerator, exact, type Exercise, type ExerciseDraft, type GeneratorContext, type SolutionStep } from "../../../esercizi";
@@ -26,6 +31,9 @@ import type { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
 import { asExpected, expand, frequencyTableLatex, R, rationalOf, statExpr, statLatex, statWrongs, withinLimits, type StatCandidate } from "../../comuni/statistics";
+import type { TolOption } from "../../comuni/tol";
+import { drawPlanned, onlyCorrectHolds, planDraft, type TolPlan } from "../../comuni/tol-plan";
+import { cap, il, numberIn } from "../../comuni/word-problems";
 
 const CODE = "V1.M14.A01.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -306,6 +314,7 @@ function draftOf(m: Model): ExerciseDraft {
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 function verify(exercise: Exercise): boolean {
+  if (exercise.level === 4) return checkTol(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
   if (exercise.answer.kind !== "number") return false;
   const m = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
   const answer = rationalOf(exercise.answer.correct);
@@ -330,14 +339,243 @@ function verify(exercise: Exercise): boolean {
   }
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+type Style = "exact" | "atMost" | "lessThan" | "atLeast" | "moreThan" | "between";
+
+/** Un'affermazione: «il 35% degli studenti ha preso almeno 7». Le modalità sono indici della tabella. */
+interface Claim {
+  readonly style: Style;
+  readonly i: number;
+  /** L'ultima modalità, per «da … a …». */
+  readonly j: number;
+  /** Detta in percentuale, oppure con quanti sono. */
+  readonly percent: boolean;
+  readonly value: Rational;
+  readonly error: ErrorCode | null;
+}
+
+interface TolModel {
+  readonly ctx: number;
+  readonly n: number;
+  readonly values: readonly number[];
+  /** Quanti dati per ogni modalità. */
+  readonly freqs: readonly number[];
+  /** La tabella dà le cumulate percentuali, oppure quelle assolute. */
+  readonly percentTable: boolean;
+  /** La prima è vera, le altre false. */
+  readonly claims: readonly Claim[];
+}
+
+/** Un'indagine: chi, che cosa fa (al singolare e al plurale), e che cosa si conta. */
+const SURVEYS: readonly {
+  readonly intro: (n: number) => string;
+  readonly label: string;
+  readonly of: string;
+  readonly units: string;
+  readonly verb: readonly [one: string, many: string];
+  /** Dopo il numero: « figlio», « figli»; niente per i voti. */
+  readonly things: readonly [one: string, many: string];
+  readonly lows: readonly number[];
+}[] = [
+  { intro: (n) => `Si sono raccolti i voti di $${n}$ studenti in una verifica.`, label: "voto", of: "degli studenti", units: "studenti", verb: ["ha preso", "hanno preso"], things: ["", ""], lows: [3, 4, 5] },
+  { intro: (n) => `Si è contato il numero di figli di $${n}$ famiglie.`, label: "figli", of: "delle famiglie", units: "famiglie", verb: ["ha", "hanno"], things: [" figlio", " figli"], lows: [0] },
+  { intro: (n) => `Si è chiesto a $${n}$ persone quanti libri hanno letto in un anno.`, label: "libri", of: "delle persone", units: "persone", verb: ["ha letto", "hanno letto"], things: [" libro", " libri"], lows: [0, 1] },
+  { intro: (n) => `Si sono contate le assenze di $${n}$ studenti in un mese.`, label: "assenze", of: "degli studenti", units: "studenti", verb: ["ha fatto", "hanno fatto"], things: [" assenza", " assenze"], lows: [0, 1] },
+];
+
+const surveyOf = (m: TolModel) => SURVEYS[m.ctx] as (typeof SURVEYS)[number];
+const sumFrom = (freqs: readonly number[], from: number, to: number): number => freqs.slice(Math.max(from, 0), to + 1).reduce((s, f) => s + f, 0);
+
+/** Quanti dati rendono vera l'affermazione, dalle frequenze. */
+function sizeOf(freqs: readonly number[], { style, i, j }: Pick<Claim, "style" | "i" | "j">): number {
+  const last = freqs.length - 1;
+  switch (style) {
+    case "exact":
+      return sumFrom(freqs, i, i);
+    case "atMost":
+      return sumFrom(freqs, 0, i);
+    case "lessThan":
+      return sumFrom(freqs, 0, i - 1);
+    case "atLeast":
+      return sumFrom(freqs, i, last);
+    case "moreThan":
+      return sumFrom(freqs, i + 1, last);
+    case "between":
+      return sumFrom(freqs, i, j);
+  }
+}
+
+/** Lo stesso numero letto male dalla riga delle cumulate. */
+function misread(freqs: readonly number[], { style, i, j }: Pick<Claim, "style" | "i" | "j">): number {
+  const F = (index: number): number => sumFrom(freqs, 0, index);
+  const n = F(freqs.length - 1);
+  switch (style) {
+    // La cumulata presa per la frequenza della modalità.
+    case "exact":
+      return F(i);
+    // Una colonna in più o in meno.
+    case "atMost":
+      return F(i - 1);
+    case "lessThan":
+      return F(i);
+    case "atLeast":
+      return n - F(i);
+    case "moreThan":
+      return n - F(i - 1);
+    case "between":
+      return F(j) - F(i);
+  }
+}
+
+const STYLES: readonly Style[] = ["exact", "atMost", "lessThan", "atLeast", "moreThan", "between"];
+
+function drawTol(percentTable: boolean, rng: Rng_): TolModel | null {
+  const ctx = rng.int(0, SURVEYS.length - 1);
+  const k = 5;
+  const n = percentTable ? rng.pick([20, 40, 50, 200, 400] as const) : rng.pick([20, 25, 40, 50, 80] as const);
+  const low = rng.pick((SURVEYS[ctx] as (typeof SURVEYS)[number]).lows);
+  // Con la tabella in percentuale ogni frequenza è un numero intero di punti percentuali.
+  const parts = percentTable ? ({ 20: 20, 40: 20, 50: 50 } as Record<number, number>)[n] ?? 100 : n;
+  const freqs = composition(rng, parts, k).map((f) => (f * n) / parts);
+  // Niente modalità quasi vuote.
+  if (freqs.some((f) => 100 * f < 4 * n)) return null;
+
+  const claim = (style: Style, wrong: "cumulated" | "relative" | null): Claim => {
+    const i = rng.int(1, style === "between" ? k - 3 : k - 2);
+    const j = style === "between" ? rng.int(i + 1, k - 2) : i;
+    const where = { style, i, j };
+    const share = (size: number, percent: boolean): Rational => (percent ? R(100 * size, n) : R(size));
+    // Il numero della tabella con l'unità sbagliata: 35% letto come 35 studenti, o il contrario.
+    if (wrong === "relative") return { ...where, percent: !percentTable, value: share(sizeOf(freqs, where), percentTable), error: "STAT.FREQUENZA_RELATIVA" };
+    if (wrong === "cumulated") return { ...where, percent: rng.bool(0.8) === percentTable, ...{ value: R(0) }, error: "STAT.FREQUENZA_CUMULATA" };
+    // Vera: «al più» nella stessa unità della tabella si legge e basta, quindi si cambia unità.
+    const percent = style === "atMost" ? !percentTable : rng.bool(0.7) === percentTable;
+    return { ...where, percent, value: share(sizeOf(freqs, where), percent), error: null };
+  };
+  const [right, relative, ...others] = [rng.pick(STYLES), rng.pick(STYLES), ...rng.sample(STYLES, 3)] as [Style, Style, Style, Style, Style];
+  const claims = [
+    claim(right, null),
+    claim(relative, "relative"),
+    ...others.map((style) => {
+      const c = claim(style, "cumulated");
+      const size = misread(freqs, c);
+      return { ...c, value: c.percent ? R(100 * size, n) : R(size) };
+    }),
+  ];
+  const model = { ctx, n, values: Array.from({ length: k }, (_, index) => low + index), freqs, percentTable, claims };
+  const truth = (c: Claim): Rational => (c.percent ? R(100 * sizeOf(freqs, c), n) : R(sizeOf(freqs, c)));
+  // Una lettura sbagliata può dare per caso il numero giusto, o più persone di quante sono; e due affermazioni
+  // non parlano delle stesse modalità.
+  const subject = (c: Claim): string => `${c.style} ${c.i} ${c.j}`;
+  const sound = claims.every((c, index) => truth(c).eq(c.value) === (index === 0) && c.value.sign() > 0 && (c.percent || c.value.cmp(n) <= 0));
+  return sound && new Set(claims.map(subject)).size === claims.length ? model : null;
+}
+
+/** Il tipo di tabella si sceglie una volta: in percentuale si scarta di più, e uscirebbe meno. */
+function buildLevel4(rng: Rng_): TolModel {
+  const percentTable = rng.bool(0.6);
+  return drawPlanned(() => drawTol(percentTable, rng), tolPlan);
+}
+
+/** «almeno $2$ figli», «da $5$ a $7$», «$2$ o $3$ libri», «esattamente $1$ libro». */
+function amount(m: TolModel, { style, i, j }: Pick<Claim, "style" | "i" | "j">): string {
+  const { things } = surveyOf(m);
+  const v = m.values[i] ?? 0;
+  const thing = things[style !== "between" && v === 1 ? 0 : 1];
+  switch (style) {
+    case "exact":
+      return `esattamente $${v}$${thing}`;
+    case "atMost":
+      return `al più $${v}$${thing}`;
+    case "lessThan":
+      return `meno di $${v}$${thing}`;
+    case "atLeast":
+      return `almeno $${v}$${thing}`;
+    case "moreThan":
+      return `più di $${v}$${thing}`;
+    case "between":
+      return j === i + 1 ? `$${v}$ o $${m.values[j] ?? 0}$${thing}` : `da $${v}$ a $${m.values[j] ?? 0}$${thing}`;
+  }
+}
+
+function claimText(m: TolModel, c: Claim): string {
+  const { of, units, verb } = surveyOf(m);
+  if (c.percent) return `${il(c.value)} ${of} ${verb[0]} ${amount(m, c)}`;
+  return `$${statLatex(c.value)}$ ${units} ${verb[1]} ${amount(m, c)}`;
+}
+
+/** Quanto vale davvero, con il conto: «$80 - 35 = 45$». */
+function truthText(m: TolModel, c: Claim): string {
+  const unit = (size: number): Rational => (m.percentTable ? R(100 * size, m.n) : R(size));
+  const F = (index: number): Rational => unit(sumFrom(m.freqs, 0, index));
+  const all = unit(m.n);
+  const [from, to] = ((): [Rational | null, Rational] => {
+    switch (c.style) {
+      case "exact":
+        return [F(c.i - 1), F(c.i)];
+      case "atMost":
+        return [null, F(c.i)];
+      case "lessThan":
+        return [null, F(c.i - 1)];
+      case "atLeast":
+        return [F(c.i - 1), all];
+      case "moreThan":
+        return [F(c.i), all];
+      case "between":
+        return [F(c.i - 1), F(c.j)];
+    }
+  })();
+  const value = from ? to.sub(from) : to;
+  const sign = m.percentTable ? "\\%" : "";
+  const read = from ? `$${statLatex(to)} - ${statLatex(from)} = ${statLatex(value)}${sign}$` : `$${statLatex(value)}${sign}$`;
+  if (c.percent === m.percentTable) return read;
+  return m.percentTable
+    ? `${read}, cioè $${statLatex(value.div(100))} \\cdot ${m.n} = ${sizeOf(m.freqs, c)}$`
+    : `${read} su $${m.n}$, cioè ${il(R(100 * sizeOf(m.freqs, c), m.n))}`;
+}
+
+function tolPlan(m: TolModel): TolPlan {
+  const s = surveyOf(m);
+  const [right, ...wrong] = m.claims as [Claim, ...Claim[]];
+  const option = (c: Claim): TolOption => ({ text: claimText(m, c), key: claimText(m, c) });
+  const cells = m.values.map((_, i) => (m.percentTable ? `${statLatex(R(100 * sumFrom(m.freqs, 0, i), m.n))}\\%` : sumFrom(m.freqs, 0, i)));
+  return {
+    prompt: `${s.intro(m.n)} La tabella dà le frequenze ${m.percentTable ? "percentuali " : ""}cumulate:\n\n$$${frequencyTableLatex(s.label, m.values, cells, "\\text{cumulata}")}$$\n\nDalla tabella si deduce che:`,
+    correct: option(right),
+    slips: wrong.map((c) => ({ ...option(c), error: c.error ?? "STAT.FREQUENZA_CUMULATA" })),
+    steps: [
+      `**Come si legge.** Ogni colonna conta i dati con quella modalità **o una minore**. Per una modalità sola, o per un tratto, si fa la differenza tra due colonne; per «almeno» e «più di» si parte dal totale, ${m.percentTable ? "$100\\%$" : `$${m.n}$`}.`,
+      `**L'affermazione giusta.** «${cap(claimText(m, right))}»: ${truthText(m, right)}.`,
+      ...wrong.map((c) => `**Non** «${claimText(m, c)}»: ${c.style === "atMost" || c.style === "lessThan" ? "si legge" : "il conto è"} ${truthText(m, c)}.`),
+    ],
+    hints: ["La colonna di una modalità comprende anche tutte quelle prima: come trovi quanti dati ha lei sola?", `Per ogni affermazione chiediti quali modalità comprende («più di» esclude il numero, «almeno» lo comprende) e se parla di una percentuale o di quanti sono.`],
+  };
+}
+
+/** I dati scritti uno per uno: quelli che rendono vera ogni frase si contano, e il numero si rilegge dalla frase. */
+function checkTol(m: TolModel, exercise: Exercise): boolean {
+  const data = expand(m.values, m.freqs);
+  if (data.length !== m.n) return false;
+  return onlyCorrectHolds(exercise, tolPlan(m), (option) => {
+    const claim = m.claims.find((c) => claimText(m, c) === option);
+    const shown = numberIn(option);
+    if (!claim || !shown) return false;
+    const [u, v] = [m.values[claim.i] ?? 0, m.values[claim.j] ?? 0];
+    const tests: Record<Style, (x: number) => boolean> = { exact: (x) => x === u, atMost: (x) => x <= u, lessThan: (x) => x < u, atLeast: (x) => x >= u, moreThan: (x) => x > u, between: (x) => x >= u && x <= v };
+    const hits = data.filter(tests[claim.style]).length;
+    return option.includes("%") ? shown.eq(R(100 * hits, m.n)) : shown.eq(hits);
+  });
+}
+
 export default defineGenerator({
   code: CODE,
   skill: "V1.M14.A01",
   lesson: "V1.M14.L01",
   title: "Frequenze relative, percentuali e cumulate",
-  levels: [1, 2, 3],
+  levels: [1, 2, 3, 4],
   errors: ["STAT.FREQUENZA_RELATIVA", "STAT.FREQUENZA_CUMULATA"],
   limits: { maxInteger: MAX_INT, maxDenominator: MAX_DEN },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? planDraft(tolPlan(buildLevel4(rng))) : draftOf(buildModel(level, rng))),
   verify,
 });
