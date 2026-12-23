@@ -469,7 +469,7 @@ In ordine di utilità per il TOL: prima l'impalcatura, poi la famiglia più freq
 | 15 | Livello 4 di V1.M10 | Claude Sonnet 5.6 | alto | 5 | **fatta** (23 dicembre 2026): tutti e otto i generatori |
 | 16 | Livello 4 di V1.M11 e V1.M12 | Claude Opus 5.5 | alto | 5 | **fatta** (23 dicembre 2026): tutti e otto i generatori |
 | 17 | Livello 4 di V1.M13, V1.M14 e V1.M01 | Claude Sonnet 5.6 | alto | 5 | da fare |
-| 18 | Livello 4 di V1.M07 e V1.M08 | Claude Sonnet 5.6 | alto | 5 | da fare |
+| 18 | Livello 4 di V1.M07 e V1.M08 | Claude Opus 5.6 | alto | 5 | **fatta** (23 dicembre 2026): tutti e sette i generatori |
 
 Se la prima finestra del TOL si avvicina prima della chat 11, la simulazione si può anticipare subito dopo la chat 5: userà al livello 3 i generatori che hanno già almeno quattro sbagliate e diventerà più completa da sola, man mano che arrivano i livelli 4 e i composti.
 

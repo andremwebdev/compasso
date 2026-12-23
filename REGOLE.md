@@ -452,6 +452,9 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
 | «quali sono tutti gli $x$ per cui vale», con famiglie periodiche nelle opzioni | `src/generatori/v1/m10/a08-g1.ts` | ogni opzione è un insieme di angoli; la verità si ricalcola in angoli di prova esatti, e due opzioni con gli stessi angoli sono la stessa |
 | un problema di geometria in cui le misure non sono date, o vanno preparate | `src/generatori/v1/m11/a05-g1.ts`, `a11-g1.ts` | rapporti che non dipendono dalle misure; `verify` inventa le misure e calcola le figure a fette sottili |
 | «quale figura formano i punti che verificano…» | `src/generatori/v1/m12/a10-g1.ts` | la figura è un dato (`Locus`: circonferenze, rette, punti) e il testo dell'opzione nasce dai dati; `verify` confronta equazione e figura su una griglia e su punti presi sulla figura |
+| «per quali valori di $k$», quando la risposta è uno o due numeri, tutti o nessuno | `src/generatori/v1/m07/a02-g1.ts`, `a04-g1.ts` | i valori speciali con il loro esito sono dati, e ogni errore li cambia (`parameterSlips`, `comuni/parameter-values.ts`); gli esiti si scelgono prima e i termini noti si ricavano, altrimenti si estrae a vuoto |
+| «quante soluzioni ha», lette da due grafici o da un sistema | `src/generatori/v1/m07/a05-g1.ts`, `src/generatori/v1/m08/a09-g1.ts` | opzioni «due: … e …» con `countedOption` (`comuni/counted.ts`); `verify` riconta le radici per eliminazione o cercando i cambi di segno |
+| «quale affermazione è vera» su funzioni, anche senza formula | `src/generatori/v1/m08/a06-g1.ts`, `a07-g1.ts` | ogni affermazione è un dato del catalogo dei livelli 1-3; senza formula, è sicuro solo quello che vale per molte funzioni di prova |
 | una disequazione che invita a dividere, semplificare, togliere il denominatore | `src/generatori/v1/m06/a03-g1.ts`, `a04-g1.ts`, `a06-g1.ts`, `a07-g1.ts` | la sbagliata principale è la scorciatoia, e viene per prima |
 
 **Prima di scrivere.** La domanda da farsi non è «come lo rendo più difficile» ma «**quale scorciatoia sbagliata** prende chi ha due minuti e mezzo?». Il livello 4 si costruisce intorno a quella: dividere per $x^3$, elevare senza guardare il segno, leggere $2^{x + 1}$ come $2^x + 2$. Poi:
@@ -479,6 +482,7 @@ Vale per i generatori di `docs/COMPOSTI.md`, sezione 3.5. I riferimenti sono i n
 - Conta, su un paio di migliaia di semi, **quante volte è giusta ogni opzione quando compare** (con i numeri sostituiti da `#`): se «$\varnothing$» è giusta tre volte su quattro, o l'unico intervallo aperto lo è sempre, si aggiunge una forma o una sbagliata che pareggi il conto (`V1.M05.A05`, `A08`).
 - Guarda anche **dove** sta la giusta tra le opzioni: se è sempre quella di mezzo (due intervalli vicini, uno sopra e uno sotto) o l'unica scritta con una certa base, si riconosce senza fare il conto. In `V1.M03.A09` un campo del modello decide quali vicini mostrare.
 - In una stima («misura circa») le sbagliate devono essere lontane dalla giusta: in `V1.M10.A01` la proporzione capovolta dava $1{,}8$ radianti accanto a $1{,}7$. Un candidato troppo vicino vale `null`.
+- Un'affermazione vera per ogni esercizio (una funzione monotona ha «al più una» soluzione) sarebbe sempre l'opzione giusta quando compare: se ne aggiunge una falsa con le stesse parole ($|f(x)| = 3$ ha «al più una» soluzione, `V1.M08.A06`).
 - Le opzioni si leggono in fretta: niente radici con frazioni complicate ($\frac{4\sqrt{10}}{5}$) se si può evitare.
 
 **Testo, passaggi, indizi**
