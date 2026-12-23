@@ -47,6 +47,7 @@ La specifica completa è in `docs/SPECIFICA.md`: è la fonte di verità su cosa 
 | `npm test` | esegue tutti i test (Vitest); il test di build ricostruisce le due versioni, apre la PC in jsdom e la telefono in Chrome senza finestra (schermo di iPhone XR, anche offline) |
 | `npm run icone` | rigenera le icone PNG in `public/icons/` |
 | `npm run esporta -- V1.M06.A04 --livelli 3,4 --semi 1000-1002` | scrive gli esercizi come li vede Andrea: testo, opzioni, giusta, sbagliate con il loro errore, passaggi, indizi (vedi sotto) |
+| `npm run setaccio` (oppure `-- V1.M06 --semi 1000`) | cerca sospetti che la verifica automatica non guarda: giusta riconoscibile dalla forma, forme che non escono mai, esercizi ripetuti, italiano, simulazioni (vedi sotto) |
 | `python3 scripts/verifica-esempi-errori.py` | verifica con sympy la matematica degli esempi del catalogo errori (serve `pip install sympy`; non fa parte del controllo su GitHub) |
 
 **Esportare gli esercizi** (`scripts/esporta-esercizi.mjs`, logica in `test/strumenti/esporta.ts`). Serve a leggerli e a controllarli senza aprire il codice.
@@ -56,6 +57,8 @@ La specifica completa è in `docs/SPECIFICA.md`: è la fonte di verità su cosa 
 - **`--cieco`** lascia solo il testo e le opzioni mescolate, con **le stesse lettere** della versione completa: si risolve, si scrivono le risposte, poi si rilancia lo stesso comando senza `--cieco` e si confronta.
 - `--simulazione 7` (o `7,8,9`): i 25 quesiti della prova con quel seme, numerati; i codici compaiono solo senza `--cieco`.
 - `--opzioni` mostra le opzioni anche ai livelli 1-3 (come nelle domande lampo); `--json` per uno script; `--file percorso` per non riempire lo schermo.
+
+**Setaccio** (`scripts/setaccio.mjs`, logica in `test/strumenti/setaccio.ts`). Senza codici passa tutto il Volume 1 con 300 semi per livello (circa 5 minuti) e 200 simulazioni; `--semi`, `--dal` e `--prove` cambiano i numeri. Stampa **sospetti**, non difetti: ognuno si guarda con `npm run esporta`. I risultati di partenza sono in `docs/controllo/parte-01.md`.
 
 ## Convenzioni del codice
 

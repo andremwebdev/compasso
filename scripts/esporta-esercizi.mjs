@@ -4,12 +4,8 @@
 //   npm run esporta -- --simulazione 7 --cieco
 // La logica è in test/strumenti/esporta.ts; qui si leggono le opzioni e si compila al volo con esbuild.
 
-import { build } from "esbuild";
-import { mkdir, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+import { writeFile } from "node:fs/promises";
+import { loadTool } from "./carica-strumento.mjs";
 
 const HELP = `Uso: npm run esporta -- <codici> [opzioni]
 
@@ -60,40 +56,13 @@ function readArguments(args) {
   return { codes, options };
 }
 
-/** Compila test/strumenti/esporta.ts e lo carica. */
-async function loadTool() {
-  const result = await build({
-    entryPoints: [path.join(root, "test/strumenti/esporta.ts")],
-    tsconfig: path.join(root, "tsconfig.json"),
-    bundle: true,
-    platform: "node",
-    format: "esm",
-    target: "node20",
-    write: false,
-    logLevel: "warning",
-    packages: "external",
-    loader: { ".md": "text", ".svg": "text" },
-    define: { __TARGET__: '"pc"', __CONTENT_INDEX__: "[]" },
-  });
-  // Dentro node_modules, così le librerie lasciate fuori si trovano.
-  const dir = path.join(root, "node_modules", ".cache", "compasso");
-  await mkdir(dir, { recursive: true });
-  const file = path.join(dir, `esporta-${process.pid}.mjs`);
-  await writeFile(file, result.outputFiles[0].text);
-  try {
-    return await import(pathToFileURL(file).href);
-  } finally {
-    await rm(file, { force: true });
-  }
-}
-
 async function main() {
   const { codes, options } = readArguments(process.argv.slice(2));
   if (options.aiuto || (codes.length === 0 && options.simulazione === undefined)) {
     console.log(HELP);
     return;
   }
-  const tool = await loadTool();
+  const tool = await loadTool("esporta");
   const exercises = [];
   if (options.simulazione !== undefined) {
     for (const seed of numbers(options.simulazione, "--simulazione")) exercises.push(...(await tool.exportExam(seed)));
