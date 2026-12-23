@@ -2,16 +2,16 @@
 
 Stato: finita
 
-**In breve.** 26 difetti: **A 3, B 18, C 5**. Le risposte dell'app sono giuste: nessuna sbagliata in 763 esercizi risolti a mano e in 18.000 ricalcolati dal testo. I difetti sono altrove: risposte giuste scritte in un modo che l'app conta come errore, spiegazioni che parlano di un altro esercizio, errori tipici non riconosciuti, indizi e passaggi che portano fuori strada. I peggiori: D03-06, D03-18, D03-15, D03-21, D03-19.
+**In breve.** 29 difetti: **A 3, B 20, C 6**. Le risposte dell'app sono giuste: nessuna sbagliata in 763 esercizi risolti a mano e in 18.000 ricalcolati dal testo. I difetti sono altrove: risposte giuste scritte in un modo che l'app conta come errore, spiegazioni che parlano di un altro esercizio, errori tipici non riconosciuti, indizi e passaggi che portano fuori strada. I peggiori: D03-06, D03-18, D03-15, D03-21, D03-19.
 
 Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un caso: `npm run esporta -- V1.M06.A01 --livelli 3 --semi 2001`.
 
 ## Come è stato controllato
 
 1. Tutti i 42 generatori, tutti i livelli. Esportazione **alla cieca** (`--cieco --quanti 1,2,3,3,3 --dal 2001`), soluzione a mano dal solo testo, risposte scritte in un file **prima** di vedere quelle dell'app, poi confronto con la valutazione vera dell'app. Un secondo giro, sempre alla cieca, sui semi 5000-5119 per le forme di domanda non ancora viste.
-2. Lettura di soluzione, indizi e risposte sbagliate degli stessi esercizi: ogni sbagliata è stata rifatta commettendo l'errore dichiarato.
+2. Lettura di soluzione, indizi e risposte sbagliate degli stessi esercizi, più un esempio per **ogni frase diversa** dei passaggi e degli indizi e almeno un caso per **ogni errore previsto**, in ogni generatore e livello: la sbagliata è stata rifatta commettendo l'errore dichiarato.
 3. Seconda strada, su molti più semi (5000 in su): un lettore di formule scritto apposta, senza codice del repository, legge solo il testo mostrato, rifà il conto (60 cifre; 16 dove prova griglie di punti) e controlla che la risposta sia giusta, che nessuna sbagliata lo sia, e le formule dei passaggi. Per prova gli ho dato 680 risposte sbagliate di V1.M10: le ha scoperte tutte.
-4. Risposte scritte in altri modi, provate con la valutazione vera dell'app: circa 330 scelte a mano (giuste, quasi giuste, con gli errori tipici), più 17.798 riscritture **giuste** fatte da un programma (frazioni non ridotte, pezzi in altro ordine, intervalli o disuguaglianze, k spostato) e 12.596 **quasi giuste** (un estremo incluso al contrario, un pezzo in meno, un segno, un centesimo in più, il periodo raddoppiato). Nessuna quasi giusta è accettata. Le giuste rifiutate lo sono solo dove il testo chiede una forma precisa. I casi veri trovati a mano sono D03-05, D03-06, D03-07 e D03-18.
+4. Risposte scritte in altri modi, provate con la valutazione vera dell'app: circa 330 scelte a mano (giuste, quasi giuste, con gli errori tipici), più 17.798 riscritture **giuste** fatte da un programma (frazioni non ridotte, pezzi in altro ordine, intervalli o disuguaglianze, k spostato) e 12.596 **quasi giuste** (un estremo incluso al contrario, un pezzo in meno, un segno, un centesimo in più, il periodo raddoppiato). Nessuna quasi giusta è accettata. Delle riscritture, l'app rifiuta solo quelle in cui il testo chiede una forma precisa. Le risposte giuste rifiutate senza un buon motivo le ho trovate a mano: D03-05, D03-06, D03-07 e D03-18. In V1.M06, M08 e M09 il programma ha dato anche circa 29.000 risposte sbagliate «tipiche» (estremi scambiati, verso girato, un pezzo in meno), per vedere quale errore nomina l'app.
 
 | Modulo | Alla cieca a mano | Concordi | Seconda strada | Risposte dell'app sbagliate |
 | --- | --- | --- | --- | --- |
@@ -23,9 +23,9 @@ Semi citati: danno gli esercizi descritti al commit `3e1ff98`. Per rivedere un c
 
 ## Che cosa non è stato controllato
 
-- **I testi di tutti gli esercizi.** A occhio ho letto soluzioni, indizi e sbagliate dei campioni e, in V1.M10, un esempio per ogni frase diversa. Negli altri semi le formule sono ricalcolate, le parole no.
-- **Tutte le risposte sbagliate previste.** L'errore dichiarato è stato rifatto a mano nei campioni (in V1.M09 e M10 almeno un caso per ogni errore, generatore e livello), non in ogni seme.
-- **Gli errori tipici che l'app non prevede.** Cercati uno per uno solo in V1.M10; negli altri moduli ho annotato quelli incontrati (D03-01, D03-20).
+- **I testi di tutti gli esercizi.** A occhio ho letto i campioni e un esempio per ogni frase diversa. Negli altri semi le formule sono ricalcolate, le parole no.
+- **Tutte le risposte sbagliate previste.** L'errore dichiarato è stato rifatto a mano su almeno un caso per errore, generatore e livello, non in ogni seme.
+- **Tutti gli errori tipici che l'app non prevede.** Cercati uno per uno in V1.M10 e nelle risposte con insiemi e intervalli degli altri moduli; altrove (V1.M07, formule di V1.M08, logaritmi) ho annotato solo quelli incontrati.
 - **Lo schermo.** Le risposte sono state date alla funzione che le valuta, non digitate nell'app: tastiera, formule sul telefono e grafici non sono provati.
 - **Le lezioni** di V1.M06-M10 (chat 6): lette solo dove serviva un confronto con un esercizio.
 - **Posto della giusta, forme rare, somiglianza con il TOL**: sono delle chat 1 e 10. D03-25 e l'ultima parte di D03-26 li ho trovati di passaggio.
@@ -76,6 +76,7 @@ Sospetti non risolti: nessuno.
 - **Che cosa si vede**: `√(−2x) ≤ x`. L'indizio dice: «Radice minore di B → un sistema (A ≥ 0, **B > 0**, A < B²)». Seguendolo alla lettera si trova ∅; la soluzione è `{0}`.
 - **Perché è sbagliato**: con «≤» serve `B ≥ 0`. Dove radicando e secondo membro si annullano nello stesso punto, l'indizio fa perdere proprio quel punto, ed è la risposta sbagliata che l'esercizio prevede (`DISEQ.ESTREMI`). La soluzione passo passo e la lezione L06 lo scrivono giusto.
 - **Diffusione**: 30 esercizi su 480 danno la risposta sbagliata (livello 3: 15 su 120); l'indizio è lo stesso per tutto il generatore.
+- **Nella stessa famiglia**: V1.M06.A03, livello 4, primo indizio: «viene voglia di dividere. Il divisore ha sempre lo stesso segno?». Quando il divisore è una potenza pari (41 esercizi su 120) la risposta è sì, e l'indizio sembra dare il via libera. In (x + 2)⁴ ≥ 4(x + 2)² (seme 5011) chi divide perde x = −2, che è la sbagliata prevista: succede in 7 esercizi. La domanda giusta è se il divisore può valere zero.
 - **Stato**: aperto.
 
 ### D03-03 — «x ≥ −1» al posto di «x ≤ −1» scambiato per una divisione rovesciata (B)
@@ -84,6 +85,7 @@ Sospetti non risolti: nessuno.
 - **Che cosa si vede**: seme 2002: `8x ≤ −8`. A chi risponde `x ≥ −1` l'app dice «Divisione per il coefficiente rovesciata: 4x = 6 dà 3/2, non 2/3».
 - **Perché è sbagliato**: −8/8 e 8/(−8) fanno lo stesso numero: l'unico errore visibile è il verso, girato senza motivo.
 - **Diffusione**: 13 esercizi su 360.
+- **E l'errore vero non viene riconosciuto**: con 6x < −18 (seme 5004, livello 1) chi rovescia la frazione scrive x < −1/3, ma l'app aspetta x > −1/3. Quando coefficiente e termine noto hanno segni diversi non lo riconosce 84 volte su 86; con segni uguali lo riconosce 102 volte su 103.
 - **Stato**: aperto.
 
 ### D03-07 — ℝ ∖ {4} non si può scrivere, e il messaggio dice una cosa falsa (B)
@@ -123,6 +125,7 @@ Sospetti non risolti: nessuno.
 - **Che cosa si vede**: «La somma dei logaritmi è il logaritmo del **prodotto**: log₂(x − 4)(x − 7) = 2»; «log₂ x(x − 4) > log₂ 32».
 - **Perché è sbagliato**: scritto così è log₂(x − 4) moltiplicato per (x − 7), cioè proprio quello che la regola non dice. Lo legge così anche l'app, se lo scrive chi risponde. La lezione L06 usa le parentesi: log₂(x(x − 2)).
 - **Diffusione**: tutto il livello 2 di A06 (400 su 400) e un quarto del livello 3 di A07 (100 su 400).
+- **Nella stessa famiglia**: «guarda i grafici di y = 3ˣ e y = 3/2ˣ», con la frazione senza parentesi: la base è tutto 3/2. V1.M09.A01, 8% del livello 3 e 3% del 4 (seme 5031).
 - **Stato**: aperto.
 
 ### D03-13 — Chi dimentica di tornare da t alla x legge la spiegazione di un altro esercizio (B)
@@ -131,7 +134,7 @@ Sospetti non risolti: nessuno.
 - **Che cosa si vede**: in un'equazione con t = 2ˣ chi risponde con i valori di t legge: «Con la sostituzione **t = x²** (o t = xⁿ) si trovano i valori di t: poi si torna alla x risolvendo **x² = t**», con l'esempio x⁴ − 5x² + 4 = 0.
 - **Perché è sbagliato**: qui si torna alla x risolvendo 2ˣ = t (o ln x = t). Chi segue la spiegazione risolve x² = t e trova altri numeri sbagliati. È lo stesso difetto di D02-15: un solo testo per codice, scritto per il primo caso.
 - **Anche in V1.M10.A10**, dove t = sin x (livello 1: 60%, livello 4: 66%).
-- **Più leggero**: chi scambia x e y nella soluzione di un sistema (V1.M07.A01, A05, A06 in tutti i livelli, A03 livello 1) legge del prodotto cartesiano A × B, con l'esempio A = {1; 2}, B = {5}.
+- **Coppie ordinate** (`LOG.COPPIA_ORDINATA`): la spiegazione parla del prodotto cartesiano A × B, con l'esempio A = {1; 2}, B = {5}. La legge chi scambia x e y in un sistema (V1.M07.A01, A05, A06 in tutti i livelli, A03 livello 1, A04 livelli 1-3) o le coordinate di un punto (V1.M08.A08), dove almeno «l'ordine conta» c'entra. Ma la legge anche chi scambia m e q in una retta (V1.M08.A07, 35%, 41% e 43% dei livelli 1-3, seme 5001) e chi usa l'ascissa del vertice al posto dell'ordinata (V1.M08.A09, 58% del livello 2 e 50% del 3, seme 5000), dove non c'entra.
 - **Nella stessa famiglia**: V1.M09.A03, base e argomento scambiati (log₂ 8 = 1/3): l'app spiega «Da ax = b si dividono i due membri per a». Nel 63% del livello 1 e nell'89% del 3 la soluzione finisce con c = 3 o −c = −3, e non c'è niente da dividere.
 - **Stato**: aperto.
 
@@ -166,6 +169,8 @@ Sospetti non risolti: nessuno.
 - **Lunghezze e aree negative** (A13). Le sbagliate previste per «calcola l'area» sono sempre due numeri negativi (68 su 68; seme 5001: −6√3 e −6, area giusta 6); una lunghezza negativa c'è nel 60% del livello 2 e nel 54% dei lati del livello 1. Chi usa il coseno e scrive 6√3 non è riconosciuto.
 - **arccos fuori da [0; π]** (A05 livelli 1 e 2). arccos(−√3/2) preso 7π/6 invece di 5π/6: non riconosciuto 96 volte su 100. È previsto solo −5π/6, lo stesso angolo scritto in modo meno naturale.
 - **1 preso per a¹** (V1.M09.A02 livello 1, 12%). 5^(x + 3) = 1 risolta con x + 3 = 1 (seme 5000): non classificato.
+- **Punto isolato dimenticato** (V1.M06.A03 e A04, livello 3). (x − 6)²(x + 6)(x − 5) ≤ 0 (seme 5004 di A03): chi scrive −6 ≤ x ≤ 5 e perde x = 6, cioè fa l'errore per cui esiste l'esercizio, non è classificato 10 volte su 13. Nelle altre 3, e in 3 su 5 di A04 (x²/(x − 4) ≥ 0, seme 5040), legge «Unione e intersezione scambiate».
+- **Segno letto al contrario nella tabella** (V1.M06.A04 livello 1). (x − 3)/(x − 5) < 0 (seme 5000): x < 3 ∨ x > 5 non è classificato, 120 volte su 120. In V1.M06.A03 lo stesso errore è riconosciuto.
 - **Perché è sbagliato**: il diario degli errori serve proprio a questi casi; così resta vuoto o registra un altro errore.
 - **Stato**: aperto.
 
@@ -208,21 +213,44 @@ Sospetti non risolti: nessuno.
 - **Che cosa si vede**: «La somma delle soluzioni di cos² x − 3 cos x = 0 in [0; 2π) è: 2π, 4π, π, 3, 2».
 - **Perché è sbagliato**: una somma di angoli notevoli ha sempre π (o è 0): 3 e 2 si scartano guardando le opzioni, senza risolvere. È la stessa cosa di D01-06, che non cita questi due generatori.
 - **Diffusione**: in A10 almeno un'opzione così nell'85% delle somme, due nel 29%; in A09 una nel 49%.
+- **Nella stessa famiglia** (1000 semi, da 6000): in V1.M09.A02 livello 4 l'82% degli esercizi ha un'opzione con un logaritmo, come {log₂ ((3 + √97)/2)}, che non è mai giusta; in V1.M09.A06 livello 4 il 28% ne ha una con la radice, mai giusta.
+- **Stato**: aperto.
+
+### D03-27 — «Porta l'altro termine a destra con il segno cambiato», ma il segno non cambia (B)
+
+- **Dove**: V1.M07.A05, livelli 1-3, passaggio 2, quando l'incognita da isolare ha il meno davanti. Semi 5000 (livelli 1 e 2), 5002 (livello 3).
+- **Che cosa si vede**: 5x − y = 6: «Isola y […], portando l'altro termine a destra **con il segno cambiato**: y = −6 + 5x».
+- **Perché è sbagliato**: 5x era +5x ed è rimasto +5x; a cambiare è il 6. Manca il passaggio di mezzo: −y = 6 − 5x, poi si cambia segno a tutto. Chi segue la frase alla lettera scrive y = 6 − 5x e trova (−6; 36) e (1; 1), sbagliate. Nello stesso caso V1.M07.A04 lo scrive bene: «−y = 11 + 2x, cioè y = −2x − 11».
+- **Diffusione**: 49% del livello 1, 46% del 2, 18% del 3.
+- **Stato**: aperto.
+
+### D03-28 — «Il grafico della radice non va mai sotto l'asse x», ma l'equazione ha −√x (B)
+
+- **Dove**: V1.M08.A09, livello 4, primo indizio. Semi 5001 (−√x = x − 30), 5004 (−2√x = x − 15).
+- **Che cosa si vede**: «Il grafico della radice esiste solo per x ≥ 0 e non va mai sotto l'asse x. Dove lo taglia la retta?»
+- **Perché è sbagliato**: il grafico da disegnare è y = −√x (lo dice il passaggio 1), che non va mai **sopra** l'asse x. Chi segue l'indizio disegna √x e trova x = 36, che è una delle opzioni sbagliate; la soluzione è x = 25.
+- **Diffusione**: 56 esercizi su 920 del livello 4 (6%), un terzo di quelli con la radice.
 - **Stato**: aperto.
 
 ## Difetti di gravità C
 
-### D03-04 — «x ≤ 0, cioè x ≤ 0» (C)
+### D03-04 — «x ≤ 0, cioè x ≤ 0» e altre piccole cose in V1.M06 (C)
 
 - **Dove**: V1.M06.A05, passaggio 1, quando la disequazione è già risolta. Semi 2001 (livello 1), 2003 (livello 3). Anche V1.M06.A06, passaggio 3: «x² − 5x + 4 ≤ 0, cioè x² − 5x + 4 ≤ 0» (livello 3, seme 2003).
 - **Diffusione**: in A05 il 24% del livello 1, il 28% del 2, il 6% del 3.
+- **Anche**: «x > 0 per x > 0» nello studio dei fattori, V1.M06.A03, passaggio 2: 24% del livello 1, 7% del 2, 21% del 3, 16% del 4 (seme 5000).
+- **Anche**: in V1.M06.A07 livello 3 (39%) l'indizio parla di «numero a destra» e di «a > 0», ma a destra c'è un'espressione con la x: |x − 6| ≤ −2x − 5 (seme 5000).
 - **Stato**: aperto.
 
-### D03-11 — Uguaglianze che non dicono niente nei passaggi di V1.M08 (C)
+### D03-11 — Piccole cose di scrittura in V1.M08 (C)
 
 - «−3/2 = −3/2» tra le moltiplicazioni, quando il coefficiente della x è 1: V1.M08.A01, 18% dei livelli 1 e 2, 9% del 3 (seme 2003, livello 3); lo stesso in A08 livello 3 (19%).
 - «Sugli x del dominio |x − (−1)|» quando il testo scrive |x + 1|: V1.M08.A03, 18% del livello 2, 33% del 3 (seme 2001).
 - «x(y) = −y − 7»: V1.M08.A05 livello 3, 14% (seme 2001). «(5)² = 25»: V1.M08.A09 livello 1, 72%.
+- «−−3 = 3» e «(x₂ + x₁ − −2)», due segni di fila senza parentesi: A01, passaggio 3, 8% del livello 1 e 11% del 2 (seme 5001); A06, 13% del livello 2 e 8% del 3 (seme 5001).
+- «1x = 6y + 4. Dividi per 1»: A05, 12% del livello 2 e 6% del 3 (seme 5009). «Moltiplicando per 1 […] 1x₁ < 1x₂»: A06 livello 1, 8% (seme 5006). «f(x) = −1|x| − 3x²» nel testo della domanda: A06 livello 3, 3% (seme 5002).
+- «Per quali valori di k l'equazione … **ha nessuna** soluzione?»: A09 livello 3, 15% (seme 5002).
+- «f(x) = −x³ − x: il dominio non è simmetrico», senza ricordare che quell'opzione aveva un dominio suo, [−1; 3]: A06 livello 4, 19% (seme 5009).
 - **Stato**: aperto.
 
 ### D03-16 — «∅» spiegato con un errore che non porta a ∅ (C)
@@ -238,6 +266,8 @@ Sospetti non risolti: nessuno.
 - «lì **log**(x + 3) non esiste» in un'equazione con ln. A06 livello 4, 8% (seme 5003).
 - «2 = ln e² = ln e²». A07 livello 2, 3% (semi 2001, 5087).
 - «log» del testo diventa «log₁₀» nei passaggi. A06 livello 2, 42% (seme 5002).
+- «3² = (3¹)² = 3²»: A01 livello 2, 29% (seme 5000). «x² − 1x − 30 > 0»: A07 livello 3, 10% (seme 5002).
+- Uno spazio prima della virgola o della parentesi, «il loro prodotto 4 , come chiedono…»: A02, 61% del livello 2 e 71% del 3 (seme 5000).
 - **Stato**: aperto.
 
 ### D03-26 — Piccole cose in V1.M10 (C)
@@ -249,4 +279,13 @@ Sospetti non risolti: nessuno.
 - A12 livello 4: il triangolo isoscele ha sempre gli angoli alla base di 30° (24 su 24), quindi la base è sempre il lato per √3.
 - A01 livello 4 (29%), «Quale angolo è il maggiore?»: chi sceglie 90° quando tra le opzioni c'è 100° legge «Gradi e radianti confusi» (seme 5004).
 - Messaggi: per `(−π/2+2kπ≤x≤π/2+2kπ) ∨ (…)` l'app dice «C'è una parentesi chiusa in più», e non è vero; per `x = π/3 + 2hπ` dice «Gli estremi devono essere numeri», senza dire che la lettera deve essere k. Il tentativo non viene contato.
+- **Stato**: aperto.
+
+### D03-29 — Piccole cose di scrittura in V1.M07 (C)
+
+- «Il secondo **il 1%**» e «si paga **il 80%** del prezzo»: servono «l'1%» e «l'80%». A06, 28% del livello 2 (seme 5000) e 26% del 3 (seme 5010).
+- «Elimini la y **e sottraendo** la seconda equazione dalla prima»: A03 livelli 2 e 3, 16% (semi 5001 e 5000), quando non c'è niente da moltiplicare.
+- «Il primo membro della seconda è **1 volte** quello della prima»: A02 livelli 1-3, 19% (seme 5002).
+- «2x + **1**(79 − x) = 119, cioè 2x + 79 − **1x** = 119»: A06, 42% del livello 1 (seme 5001) e 28% del 2.
+- Prezzi poco credibili: «20 euro per una bicicletta e 140 euro per un casco» (A06 livello 3, seme 5002); la bicicletta costa meno del casco 17 volte su 32, il tablet meno della custodia 18 su 45.
 - **Stato**: aperto.
