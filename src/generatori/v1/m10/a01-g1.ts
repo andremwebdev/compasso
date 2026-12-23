@@ -9,6 +9,10 @@
 //            10, 12, 18, 36 (7π/12 → 105°).
 // Livello 3: con i primi (25°30′ → 17π/120), oppure l'angolo in [0; 2π) con lo stesso lato finale di un
 //            angolo orientato negativo o di più giri (750° → π/6), come nella lezione V1.M10.L01.
+// Livello 4 «TOL», senza calcolatrice (risposta `choice`):
+//   «stima»      quanti gradi sono circa 4 radianti, quanti radianti circa 100° (un radiante è poco meno di 60°);
+//   «confronto»  il più grande (o il più piccolo) tra angoli scritti in gradi, in multipli di π e con un numero;
+//   «arco»       l'angolo al centro da arco e raggio, con la definizione di radiante.
 //
 // Errori tipici, rifatti sui numeri (d gradi, r·π radianti):
 //   TRIG.GRADI_RADIANTI       verso i radianti moltiplica solo per π (dπ), oppure dimentica π (d/180),
@@ -16,16 +20,22 @@
 //                             (225 invece di 225°), prende π = 360° (450°) oppure non toglie π (225π°);
 //   ALG.COEFFICIENTE_INVERTITO capovolge la proporzione: (180/d)·π, oppure 180°/r;
 //   TRIG.PERIODICITA          nel livello 3 non toglie i giri: l'angolo convertito ma non ridotto.
+// Solo al livello 4:
+//   TRIG.GRADI_RADIANTI       anche 2 radianti presi per 2°, e un numero confrontato con i gradi senza convertire;
+//   CALC.CONFRONTO_NUMERI     un multiplo di π confrontato male con gli altri angoli;
+//   GEO.RAGGIO_DIAMETRO       l'arco diviso per il diametro invece che per il raggio;
+//   LOG.ALTRA_DOMANDA         l'angolo dell'altro arco, quello che completa la circonferenza.
 //
 // Verifica: il motore valuta i gradi in radianti (30° vale π/6): testo e risposta devono valere lo stesso
 // numero; per la riduzione, la differenza è un multiplo di 2π e la risposta sta in [0; 2π).
 
 import type { ErrorCode } from "../../../errori";
-import { defineGenerator, exact, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, exact, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type RichText, type SolutionStep } from "../../../esercizi";
 import { degrees, evaluate, fn, mul, neg, num, pi, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
+import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
 import { degreesExpr, degreeValue, radians, reduceTurn, type Angle } from "../../comuni/trig";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 
@@ -215,6 +225,263 @@ function draftOf(model: Model): ExerciseDraft {
   };
 }
 
+// ───────────────────────────── livello 4 «TOL» ─────────────────────────────
+
+/** Un angolo da confrontare: scritto in gradi, come multiplo di π, oppure con un numero decimale di radianti. */
+type Written = { readonly kind: "degrees"; readonly d: number } | { readonly kind: "pi"; readonly r: Angle } | { readonly kind: "number"; readonly tenths: number };
+
+type TolModel =
+  /** Circa quanti gradi (o radianti) è l'angolo; `skip`: quale dei cinque errori non si mostra. */
+  | { readonly kind: "estimate"; readonly to: "degrees"; readonly halves: number; readonly skip: number }
+  | { readonly kind: "estimate"; readonly to: "radians"; readonly d: number; readonly skip: number }
+  | { readonly kind: "compare"; readonly ask: "maggiore" | "minore"; readonly angles: readonly Written[] }
+  /** Arco lungo numerator/denominator·raggio (per π, se withPi). */
+  | { readonly kind: "arc"; readonly radius: number; readonly ratio: Rational; readonly withPi: boolean };
+
+const RADIAN = 180 / Math.PI;
+
+function buildLevel4(rng: Rng_): TolModel {
+  const kind = rng.pick(["estimate", "estimate", "compare", "compare", "arc", "arc"] as const);
+  for (;;) {
+    const model = drawTol(rng, kind);
+    if (model !== null && tolOptionsOf(model).wrong.length >= TOL_WRONG) return model;
+  }
+}
+
+function drawTol(rng: Rng_, kind: TolModel["kind"]): TolModel | null {
+  switch (kind) {
+    case "estimate":
+      return rng.bool() ? { kind, to: "degrees", halves: rng.int(2, 16), skip: rng.int(0, 4) } : { kind, to: "radians", d: 10 * rng.int(4, 35), skip: rng.int(0, 4) };
+    case "compare": {
+      // Cinque angoli in una finestra di circa un radiante, a distanza di almeno 8° l'uno dall'altro.
+      const low = rng.int(25, 220);
+      const inside = (d: number): boolean => d >= low && d <= low + 75;
+      const degreesPool = Array.from({ length: 34 }, (_, k) => 10 * (k + 1)).filter(inside);
+      const piPool = [[1, 6], [1, 5], [1, 4], [1, 3], [2, 5], [1, 2], [3, 5], [2, 3], [3, 4], [4, 5], [5, 6], [1, 1], [7, 6], [6, 5], [5, 4], [4, 3], [7, 5], [3, 2], [5, 3], [7, 4]]
+        .map(([n, d]) => R(n as number, d as number))
+        .filter((r) => inside(degreeValue(r).toNumber()));
+      const numberPool = Array.from({ length: 11 }, (_, k) => 5 * (k + 2)).filter((tenths) => inside((tenths / 10) * RADIAN));
+      if (degreesPool.length < 2 || piPool.length < 2 || numberPool.length < 1) return null;
+      const angles: Written[] = [
+        ...rng.sample(degreesPool, 2).map((d): Written => ({ kind: "degrees", d })),
+        ...rng.sample(piPool, 2).map((r): Written => ({ kind: "pi", r })),
+        { kind: "number", tenths: rng.pick(numberPool) },
+      ];
+      const sorted = angles.map(degreesWritten).sort((a, b) => a - b);
+      if (sorted.some((d, i) => i > 0 && d - (sorted[i - 1] as number) < 8)) return null;
+      return { kind, ask: rng.pick(["maggiore", "maggiore", "minore"] as const), angles };
+    }
+    case "arc": {
+      const withPi = rng.bool(0.6);
+      const radius = rng.int(2, 15);
+      if (withPi) {
+        const ratio = R(rng.pick([20, 24, 30, 36, 40, 45, 54, 60, 72, 80, 90, 100, 108, 120, 135, 144, 150]), 180);
+        return ratio.mul(radius).d <= 2n ? { kind, radius, ratio, withPi } : null;
+      }
+      const length = rng.int(2, 24);
+      const ratio = R(length, radius);
+      return ratio.isInteger() || ratio.cmp(5) > 0 || ratio.d > 6n ? null : { kind, radius, ratio, withPi };
+    }
+  }
+}
+
+/** La misura in gradi, in virgola mobile. */
+const degreesWritten = (angle: Written): number => (angle.kind === "degrees" ? angle.d : angle.kind === "pi" ? degreeValue(angle.r).toNumber() : (angle.tenths / 10) * RADIAN);
+
+function decimalText(value: number, digits: number): string {
+  const text = value.toFixed(digits);
+  // Gli zeri finali si tolgono solo dopo la virgola: 430 resta 430.
+  return digits === 0 ? text : text.replace(/\.?0+$/, "").replace(".", "{,}");
+}
+
+const writtenLatex = (angle: Written): string => (angle.kind === "degrees" ? `${angle.d}^{\\circ}` : angle.kind === "pi" ? toLatex(radians(angle.r)) : decimalText(angle.tenths / 10, 1));
+
+const degreeOption = (value: number): TolOption => {
+  const shown = `${decimalText(value, value < 1 ? 2 : 0)}^{\\circ}`;
+  return { text: `$${shown}$`, key: shown };
+};
+const radianOption = (value: number): TolOption => {
+  const shown = decimalText(value, value < 10 ? 1 : 0);
+  return { text: `$${shown}$ radianti`, key: shown };
+};
+
+function tolOptionsOf(model: TolModel): { readonly correct: TolOption; readonly wrong: ExpectedWrong<RichText>[] } {
+  const slip = (error: ErrorCode, option: TolOption): TolSlip => ({ error, ...option });
+  switch (model.kind) {
+    case "estimate": {
+      if (model.to === "degrees") {
+        const n = model.halves / 2;
+        const value = n * RADIAN;
+        const slips = [
+          slip("TRIG.GRADI_RADIANTI", degreeOption(2 * value)), // π preso per 360°
+          slip("TRIG.GRADI_RADIANTI", degreeOption(value / 2)), // π preso per 90°
+          slip("TRIG.GRADI_RADIANTI", degreeOption(180 * n)), // non diviso per π
+          { error: "TRIG.GRADI_RADIANTI" as const, text: `$${decimalText(n, 1)}^{\\circ}$`, key: `${decimalText(n, 1)}^{\\circ}` },
+          slip("ALG.COEFFICIENTE_INVERTITO", degreeOption(n / RADIAN)),
+        ];
+        return { correct: degreeOption(value), wrong: tolWrongs(degreeOption(value), slips.filter((_, i) => i !== model.skip)) };
+      }
+      const value = model.d / RADIAN;
+      const slips = [
+        slip("TRIG.GRADI_RADIANTI", radianOption(value / 2)), // π preso per 360°
+        slip("TRIG.GRADI_RADIANTI", radianOption(2 * value)), // π preso per 90°
+        slip("TRIG.GRADI_RADIANTI", radianOption(model.d * Math.PI)), // non diviso per 180
+        slip("TRIG.GRADI_RADIANTI", radianOption(model.d / 180)), // senza π
+        // Capovolta (e senza π); vicino a 100° sarebbe quasi uguale alla giusta: con una stima non si distingue.
+        Math.abs(180 / model.d - value) > 0.25 * value ? slip("ALG.COEFFICIENTE_INVERTITO", radianOption(180 / model.d)) : null,
+      ];
+      return { correct: radianOption(value), wrong: tolWrongs(radianOption(value), slips.filter((_, i) => i !== model.skip)) };
+    }
+    case "compare": {
+      const right = comparedAnswer(model.ask, model.angles);
+      const option = (angle: Written): TolOption => ({ text: `$${writtenLatex(angle)}$`, key: writtenLatex(angle) });
+      return {
+        correct: option(right),
+        // Un multiplo di π si confronta male perché π è stimato male; negli altri casi si guardano i numeri senza le unità.
+        wrong: tolWrongs(option(right), model.angles.filter((angle) => angle !== right).map((angle) => slip(angle.kind === "pi" ? "CALC.CONFRONTO_NUMERI" : "TRIG.GRADI_RADIANTI", option(angle)))),
+      };
+    }
+    case "arc": {
+      const { ratio, withPi } = model;
+      if (withPi) {
+        const d = degreeValue(ratio);
+        const option = (value: Rational): TolOption => ({ text: `$${value.toNumber() < 1 ? `${l(value)}$ di grado` : `${decimalText(value.toNumber(), 1)}^{\\circ}$`}`, key: value.toString() });
+        const inverted = R(180 * 180).div(d);
+        return {
+          correct: option(d),
+          wrong: tolWrongs(option(d), [
+            slip("GEO.RAGGIO_DIAMETRO", option(d.div(2))),
+            d.mul(2).cmp(360) < 0 ? slip("TRIG.GRADI_RADIANTI", option(d.mul(2))) : null, // π preso per 360°
+            slip("LOG.ALTRA_DOMANDA", option(R(360).sub(d))),
+            inverted.isInteger() && inverted.cmp(360) < 0 ? slip("ALG.COEFFICIENTE_INVERTITO", option(inverted)) : null,
+            slip("TRIG.GRADI_RADIANTI", option(ratio)), // 3π/5 radianti letti come 3/5 di grado
+          ]),
+        };
+      }
+      const option = (value: Rational): TolOption => ({ text: `$${l(value)}$ radianti`, key: value.toString() });
+      return {
+        correct: option(ratio),
+        wrong: tolWrongs(option(ratio), [
+          slip("ALG.COEFFICIENTE_INVERTITO", option(ratio.inv())),
+          slip("GEO.RAGGIO_DIAMETRO", option(ratio.div(2))),
+          { error: "TRIG.GRADI_RADIANTI", text: `$${l(ratio)}$ di grado`, key: `${ratio.toString()}°` },
+          { error: "TRIG.GRADI_RADIANTI", text: `$${toLatex(radians(ratio))}$ radianti`, key: `${ratio.toString()}π` },
+        ]),
+      };
+    }
+  }
+}
+
+function comparedAnswer(ask: "maggiore" | "minore", angles: readonly Written[]): Written {
+  const sign = ask === "maggiore" ? 1 : -1;
+  return angles.reduce((best, angle) => (sign * (degreesWritten(angle) - degreesWritten(best)) > 0 ? angle : best));
+}
+
+/** La lunghezza dell'arco: raggio per angolo in radianti. */
+const arcLength = (model: Extract<TolModel, { kind: "arc" }>): string => {
+  const length = model.ratio.mul(model.radius);
+  return model.withPi ? toLatex(radians(length)) : l(length);
+};
+
+function tolPrompt(model: TolModel): string {
+  switch (model.kind) {
+    case "estimate":
+      return model.to === "degrees" ? `Un angolo di $${decimalText(model.halves / 2, 1)}$ ${model.halves === 2 ? "radiante" : "radianti"} misura circa:` : `Un angolo di $${model.d}^{\\circ}$ misura circa:`;
+    case "compare":
+      return `Le misure senza il simbolo del grado sono in radianti. Quale dei seguenti angoli è il **${model.ask}**?`;
+    case "arc":
+      return `Su una circonferenza di raggio $${model.radius}$ cm un arco è lungo $${arcLength(model)}$ cm. L'angolo al centro corrispondente misura${model.withPi ? ", in gradi" : ""}:`;
+  }
+}
+
+function tolSteps(model: TolModel): SolutionStep[] {
+  const { correct } = tolOptionsOf(model);
+  switch (model.kind) {
+    case "estimate": {
+      if (model.to === "degrees") {
+        const n = decimalText(model.halves / 2, 1);
+        return [
+          step("**Quanto vale un radiante.** $\\pi$ radianti sono $180^\\circ$, quindi un radiante è $\\frac{180^\\circ}{\\pi}$: poco meno di $\\frac{180^\\circ}{3} = 60^\\circ$, circa $57^\\circ$."),
+          step(`**La stima.** $${n} \\cdot 60^\\circ = ${decimalText((model.halves / 2) * 60, 0)}^\\circ$: la misura è un po' meno.`, `${n} \\cdot \\frac{180^\\circ}{\\pi} \\approx ${correct.key}`),
+        ];
+      }
+      return [
+        step("**Quanto vale un radiante.** $180^\\circ$ sono $\\pi \\approx 3{,}14$ radianti, quindi un radiante è circa $57^\\circ$, poco meno di $60^\\circ$."),
+        step(`**La stima.** $\\frac{${model.d}}{60} ${model.d % 60 === 0 || model.d % 30 === 0 ? "=" : "\\approx"} ${decimalText(model.d / 60, 1)}$: la misura in radianti è un po' di più.`, `${model.d}^\\circ \\cdot \\frac{\\pi}{180^\\circ} \\approx ${correct.key}`),
+      ];
+    }
+    case "compare": {
+      const sorted = [...model.angles].sort((a, b) => degreesWritten(a) - degreesWritten(b));
+      const shown = (angle: Written): string => {
+        if (angle.kind === "degrees") return `$${angle.d}^\\circ$ è già in gradi`;
+        if (angle.kind === "pi") return `$${writtenLatex(angle)} = ${l(degreeValue(angle.r))}^\\circ$`;
+        return `$${writtenLatex(angle)}$ radianti sono circa $${writtenLatex(angle)} \\cdot 57{,}3^\\circ \\approx ${Math.round(degreesWritten(angle))}^\\circ$`;
+      };
+      return [
+        step(`**Tutti in gradi.** $\\pi$ radianti sono $180^\\circ$, un radiante circa $57{,}3^\\circ$. ${model.angles.map(shown).join("; ")}.`),
+        step("**In ordine**, dal più piccolo:", sorted.map(writtenLatex).join(" < ")),
+        step(`Il ${model.ask} è ${correct.text}.`),
+      ];
+    }
+    case "arc":
+      return [
+        step("**La definizione.** La misura in radianti è l'arco diviso il **raggio** (non il diametro).", `\\alpha = \\frac{\\ell}{r} = \\frac{${arcLength(model)}}{${model.radius}}${toLatex(radians(model.ratio)) === `\\frac{${arcLength(model)}}{${model.radius}}` || !model.withPi && l(model.ratio) === `\\frac{${arcLength(model)}}{${model.radius}}` ? "" : ` = ${model.withPi ? toLatex(radians(model.ratio)) : l(model.ratio)}`}`),
+        model.withPi
+          ? step("**In gradi.** $\\pi$ radianti sono $180^\\circ$.", `${l(model.ratio)} \\cdot 180^\\circ = ${l(degreeValue(model.ratio))}^\\circ`)
+          : step(`**L'unità.** Il rapporto tra due lunghezze è già la misura in radianti: ${correct.text}, senza $\\pi$ e senza il simbolo del grado.`),
+      ];
+  }
+}
+
+function tolHints(model: TolModel): [string, string] {
+  switch (model.kind) {
+    case "estimate":
+      return ["Quanti gradi è un solo radiante, più o meno?", "$180^\\circ$ sono $\\pi$ radianti, poco più di tre: un radiante è poco meno di $60^\\circ$."];
+    case "compare":
+      return ["Per confrontarli servono tutti nella stessa unità: quale è più comoda?", "Porta tutto in gradi: $\\pi$ vale $180^\\circ$, e un radiante è circa $57^\\circ$."];
+    case "arc":
+      return ["Come è definita la misura in radianti di un angolo al centro?", "Dividi la lunghezza dell'arco per il raggio."];
+  }
+}
+
+function tolDraft(model: TolModel): ExerciseDraft {
+  const { correct, wrong } = tolOptionsOf(model);
+  return { prompt: tolPrompt(model), answer: { kind: "choice", correct: correct.text, wrong }, steps: tolSteps(model), hints: tolHints(model) };
+}
+
+/** Un'opzione riletta dal testo, in radianti: gradi, multipli di π, frazioni e decimali. */
+function optionRadians(text: RichText): number {
+  const latex = text.replace(/\$| radianti/g, "").replace(/\{,\}/g, ".");
+  const isDegrees = latex.endsWith("^{\\circ}") || latex.endsWith(" di grado");
+  const body = latex.replace("^{\\circ}", "").replace(" di grado", "");
+  const fraction = /^\\frac\{(.*)\}\{(\d+)\}$/.exec(body);
+  const [top, bottom] = fraction ? [fraction[1] as string, Number(fraction[2])] : [body, 1];
+  const withPi = top.endsWith("\\pi");
+  const factor = top.replace("\\pi", "");
+  const value = ((factor === "" ? 1 : Number(factor)) * (withPi ? Math.PI : 1)) / bottom;
+  return isDegrees ? value / RADIAN : value;
+}
+
+/** Il ricalcolo dal testo delle opzioni: la giusta è l'angolo del testo, e nessun'altra ci va vicino (o la supera, nei confronti). */
+function tolVerify(model: TolModel, exercise: Exercise): boolean {
+  const { answer } = exercise;
+  if (answer.kind !== "choice") return false;
+  const right = optionRadians(answer.correct);
+  const others = answer.wrong.map((wrong) => optionRadians(wrong.value));
+  switch (model.kind) {
+    case "estimate": {
+      const value = model.to === "degrees" ? model.halves / 2 : (model.d * Math.PI) / 180;
+      return Math.abs(right - value) < 0.06 && others.every((other) => Math.abs(other - value) > 0.12 * value);
+    }
+    case "compare":
+      return others.every((other) => (model.ask === "maggiore" ? right - other : other - right) > 0.1);
+    case "arc": {
+      const value = (model.ratio.toNumber() * (model.withPi ? Math.PI : 1) * model.radius) / model.radius;
+      return Math.abs(right - value) < 1e-9 && others.every((other) => Math.abs(other - value) > 1e-3);
+    }
+  }
+}
+
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 /** L'angolo del testo in radianti, calcolato dal motore (i gradi valgono in radianti). */
@@ -234,11 +501,12 @@ export default defineGenerator({
   skill: "V1.M10.A01",
   lesson: "V1.M10.L01",
   title: "Gradi e radianti",
-  levels: [1, 2, 3],
-  errors: ["TRIG.GRADI_RADIANTI", "ALG.COEFFICIENTE_INVERTITO", "TRIG.PERIODICITA"],
+  levels: [1, 2, 3, 4],
+  errors: ["TRIG.GRADI_RADIANTI", "ALG.COEFFICIENTE_INVERTITO", "TRIG.PERIODICITA", "CALC.CONFRONTO_NUMERI", "GEO.RAGGIO_DIAMETRO", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: 1500, maxDenominator: 360 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify: (exercise: Exercise) => {
+    if (exercise.level === 4) return tolVerify(buildLevel4(Rng.forExercise(exercise.generator, exercise.level, exercise.seed)), exercise);
     if (exercise.answer.kind !== "number") return false;
     const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
     const given = promptValue(model);
