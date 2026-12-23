@@ -1,6 +1,8 @@
 # Controllo generale, parte 2 — Matematica alla cieca, V1.M01-M05
 
-Stato: in corso, fatto fino a V1.M05 (manca la rilettura finale)
+Stato: finita
+
+**In breve**: 34 difetti, 4 di gravità A, 14 di gravità B, 16 di gravità C (il codice D02-14 è confluito in D02-17). Le **risposte giuste sono tutte giuste**: 0 sbagliate su 333 esercizi risolti a mano alla cieca e su 62.800 rifatti da un programma. I difetti stanno in quello che c'è intorno: passaggi, indizi, spiegazioni degli errori, scritture accettate o rifiutate.
 
 I semi citati danno gli esercizi descritti al commit `3e1ff98`. Per rivederne uno: `npm run esporta -- V1.M01.A09 --livelli 3 --semi 2094`.
 
@@ -36,7 +38,7 @@ I semi citati danno gli esercizi descritti al commit `3e1ff98`. Per rivederne un
 
 - **Dove**: V1.M05.A06, livelli 2 e 3, ultimo passaggio. Semi 2000, 2001, 2008.
 - **Che cosa si vede**: seme 2000: √(x + 3) − 2 = x + 1. «Verifica nell'equazione di partenza: con x = −3 **il secondo membro vale 0** ≥ 0 e la radice vale lo stesso: va bene».
-- **Perché è sbagliato**: nell'equazione di partenza, con x = −3, il secondo membro vale −2. Lo 0 è il secondo membro di √(x + 3) = x + 3, cioè dopo aver isolato la radice. Non è solo un nome: due righe sotto la regola è «secondo membro negativo → soluzione estranea». Chi la applica dove dice il testo trova −2, negativo, e scarta −3, che è una soluzione giusta.
+- **Perché è sbagliato**: nell'equazione di partenza, con x = −3, il secondo membro vale −2. Lo 0 è il secondo membro di √(x + 3) = x + 3, cioè dopo aver isolato la radice. Non è solo un nome: la regola usata nello stesso passaggio è «il secondo membro è negativo, mentre una radice non è mai negativa: è estranea» (seme 2008). Chi la applica dove dice il testo trova −2, negativo, e scarta −3, che è una soluzione giusta.
 - **Diffusione**: tutto il livello 2 e il 77% del 3 (tutti gli esercizi in cui c'è una radice da isolare). Nel 43% e nel 37% dei semi il segno cambia, quindi la regola applicata all'equazione di partenza dà il risultato contrario. Al livello 1 la radice è già sola e la frase è giusta.
 - **Stato**: aperto.
 
@@ -78,8 +80,8 @@ I semi citati danno gli esercizi descritti al commit `3e1ff98`. Per rivederne un
   - «Calcola e scrivi il risultato come una sola frazione ridotta ai minimi termini: 4/(x − 5) + 4/(x + 4)» → `4/(x-5)+4/(x+4)` è **giusta** (V1.M04.A10, seme 1001), per lo stesso motivo;
   - «Scrivi ∛4·√2 come un solo radicale» → `∛4*√2` è **giusta** (V1.M03.A07, seme 1001);
   - «Scrivi 5·10⁻³ come numero per esteso, senza potenze di 10» → `5*10^-3` è **giusta** (V1.M03.A08, seme 2003).
-- **Perché è sbagliato**: il testo chiede un numero o una forma precisa, e l'app non la controlla. Valgono come giusti anche i conti a metà: `-25+16+6`; `36*42/6` per mcm(36, 42) (V1.M02.A04); `2^-2` o `2/8` per 1/4 (V1.M03.A04); `√8` per 2√2 (V1.M03.A07); `(8+2√7)/6` dove il testo dice «semplifica il risultato» (V1.M03.A06); `3*(-1)^3-3*(-1)^2+3*(-1)` per il resto −9 (V1.M04.A05, livello 1). `REGOLE.md`, trappole di V1.M04, chiede già il vincolo e un test con il testo ricopiato; i «Problemi noti» ne parlano solo per V1.M02.A05 («come numero decimale»).
-- **Diffusione**: sette generatori accettano la domanda ricopiata, altri sette i conti a metà. Dove il vincolo c'è funziona: «notazione scientifica», «porta fuori dalla radice», «razionalizza», «sviluppa», «scomponi», «semplifica la frazione algebrica».
+- **Perché è sbagliato**: il testo chiede un numero o una forma precisa, e l'app non la controlla. Senza vincolo ogni scrittura equivalente è giusta (specifica, sezione 7): qui il vincolo manca, o non basta. `REGOLE.md`, trappole di V1.M04, chiede già il vincolo e un test con il testo ricopiato.
+- **Diffusione**: la domanda ricopiata vale in questi sette generatori. Un **conto lasciato a metà** vale in tutti i 21 generatori di V1.M02-M05 con risposta numerica o «frazione ridotta»: V1.M02.A01, A02, A04, A05, A06, A09; V1.M03.A01-A10; V1.M04.A05, A09, A10; V1.M05.A03, A08 (provato con la risposta giusta più «+3−3», 15 semi per livello). Esempi veri: `36*42/6` per mcm(36, 42); `2^-2` per 1/4; `(8+2√7)/6` dove si chiede di semplificare; `3*(-1)^3-3*(-1)^2+3*(-1)` per il resto −9. I «Problemi noti» ne parlano solo per V1.M02.A05. Funzionano «sviluppato», «scomposto» e «notazione scientifica».
 - **Stato**: aperto.
 
 ### D02-10 — Un indizio falso sui numeri irrazionali (B)
@@ -120,7 +122,7 @@ I semi citati danno gli esercizi descritti al commit `3e1ff98`. Per rivederne un
   - V1.M04.A06, livello 2 (18%; seme 2001): 9x² − 4y² scomposto in (9x + 4y)(9x − 4y), cioè senza fare le radici: detto «(a + b)² = a² + b²», «dimentica il doppio prodotto».
   - V1.M02.A05, livelli 2 e 3 (100% e 75%; seme 1001): 3,375 → 3/8 è di chi dimentica la parte intera: detto «Potenza di 10 sbagliata».
   - V1.M04.A09, livello 4 (11%; seme 2000): «tranne x = −6 e x = −3», dove −6 annulla solo il numeratore: detto «Denominatore nullo non escluso», ma il denominatore è stato escluso, e anche troppo.
-  - V1.M05.A02 livelli 1-3 (37%, 44%, 43%; seme 1002 del livello 3), A04 livello 2 (42%), A07 livello 3 (24%), dal computer: `x = -4 e x = 6` è letto «tutte e due insieme», cioè ∅ (questo è nei «Problemi noti»), ma poi l'app dice «Segno non cambiato nel trasporto» o «Regola dei segni sbagliata», perché ∅ è una delle sbagliate previste. Le soluzioni dell'app elencano proprio così: «le candidate sono x = −5 **e** x = 5».
+  - V1.M05.A02 livelli 1-3 (37%, 44%, 16%; seme 1002 del livello 3), A04 livello 2 (42%), A06 livello 2 (18%), A07 livello 3 (17%), solo dal computer: `x = -4 e x = 6` è letto «tutte e due insieme», cioè ∅ (questo è nei «Problemi noti»), ma poi l'app dice «Segno non cambiato nel trasporto» o «Regola dei segni sbagliata», perché ∅ è una delle sbagliate previste. Le soluzioni dell'app elencano proprio così: «le candidate sono x = −5 **e** x = 5».
 - **Perché è sbagliato**: chi legge corregge una cosa che sapeva fare, e nel diario entra l'errore sbagliato.
 - **Stato**: aperto.
 
@@ -160,14 +162,15 @@ I semi citati danno gli esercizi descritti al commit `3e1ff98`. Per rivederne un
 
 - **Dove**: V1.M05, livello 3: A01 (∅ è giusta nel 64% dei semi), A05 (61%), A07 (45%), A06 (31%).
 - **Che cosa si vede**: due tipi di equazione sono impossibili **sempre**: |A| + c = d (129 semi su 129, A07: 2000-2399) e √A = √B (93 su 93, A06). In A05 le soluzioni si scartano tutte e due in 244 semi su 400.
-- **Perché è sbagliato**: chi risponde ∅ senza fare conti ha ragione due volte su tre, e basta riconoscere la forma: «c'è un numero sommato al valore assoluto, quindi è impossibile». È falso: |x| + 1 = 3 ha due soluzioni. Le forme con soluzione sono tra quelle che non escono mai (D01-10).
+- **Perché è sbagliato**: chi risponde ∅ senza fare conti ha ragione due volte su tre, e basta riconoscere la forma: «c'è un numero sommato al valore assoluto, quindi è impossibile». È falso: |x| + 1 = 3 ha due soluzioni, e √(2x + 1) = √(x + 3) ha x = 2. |A| + c = d con soluzione, prevista al livello 2, è tra le forme che non escono mai (D01-10).
 - **Stato**: aperto.
 
-### D02-30 — 1,25 al posto di 5/4: rifiutato senza che il testo lo dica (B)
+### D02-30 — L'app pretende una forma che il testo non chiede (B)
 
-- **Dove**: V1.M05, risposte scritte con una frazione che è un decimale finito: A02 livelli 2 e 3 (39%, 15%), A03 livelli 2 e 3 (43%, 26%), A08 livello 2 (26%), A07 livello 2 (15%), A01 livello 3 (10%). Semi 2000 (A02), 1002 (A03, livello 2: 3,75).
-- **Che cosa si vede**: «Risolvi 4x² − 6x − 5 = −9x + 5» → `{-2;1,25}` è **sbagliata**: «Valore giusto, ma serve la forma esatta». La spiegazione dell'errore: «un valore decimale **approssimato** non è accettato: √2, non 1,414».
-- **Perché è sbagliato**: la regola è voluta (specifica, sezione 7; `STATO.md`, decisione 12), ma la stessa sezione chiede che il testo di ogni esercizio dica quale forma vale. In V1.M05 non lo dice mai, e nemmeno le lezioni di V1.M01-M05. E 1,25 non è approssimato: è proprio 5/4, quindi la spiegazione è falsa. In V1.M03 il testo lo dice («come numero intero o frazione»).
+- **Dove e che cosa si vede**:
+  - V1.M05, frazioni che sono decimali finiti: A02 livelli 2 e 3 (39%, 15%), A03 livelli 2 e 3 (43%, 26%), A08 livello 2 (26%), A07 livello 2 (15%), A01 livello 3 (10%). «Risolvi 4x² − 6x − 5 = −9x + 5» → `{-2;1,25}` è **sbagliata**: «Valore giusto, ma serve la forma esatta» (A02, seme 2000).
+  - V1.M04.A04 livelli 1-3 (20%, 7%, 30%) e A05 livello 2 (6%): «Scrivi il quoziente Q(x)» → `2(x+1)` per 2x + 2 è **sbagliata**: «C'è ancora un prodotto o una potenza da sviluppare: x + 1» (A04, seme 2018). Il messaggio indica pure il pezzo sbagliato: x + 1 non è un prodotto.
+- **Perché è sbagliato**: la risposta è giusta e la condizione non è scritta. Sui decimali la regola è voluta (specifica, sezione 7; `STATO.md`, decisione 12), ma la stessa sezione chiede che il testo dica quale forma vale: in V1.M05 non lo dice mai, e non lo dicono le lezioni di V1.M01-M05. In più la spiegazione dell'errore dice «un valore decimale **approssimato** non è accettato: √2, non 1,414»: ma 1,25 è proprio 5/4, come insegna V1.M02.L04. In V1.M03 il testo lo dice («come numero intero o frazione»), in V1.M05.A03 livello 3 anche («sviluppato»).
 - **Stato**: aperto.
 
 ### D02-31 — Insiemi scritti in modo normale: messaggio falso o nessun messaggio (B)
@@ -201,3 +204,25 @@ Le percentuali sono su 400 semi del livello. Tutti aperti.
 | D02-33 | V1.M05.A05 livelli 1 e 2 (2003), A08 livello 3 (2001), A03 livello 1 (2013, 2019), A06 (2003) | scritture lasciate a metà: «denominatore comune (x)(x + 5)», «2(x)», «(x)²»; «Δ = 0 − 4k»; «x² − 1x + (−20)», «x² − 0x + (−16)» | 10%, 10%; 6%; 8%; 3% |
 | D02-34 | V1.M05.A08 livello 1, indizio 2 (2014) | «Scrivi la risposta come k ≤ 4»: è un esempio di scrittura, ma a volte è proprio la risposta giusta | 6% |
 | D02-35 | V1.M05.A05 livello 2, passaggio 1 (2001) | «Il denominatore 2x − 12 = 2(x − 6).»: manca il verbo («si scompone») | 42% |
+
+## Che cosa NON è stato controllato
+
+- **Come si vede sullo schermo**: formule, tabelle e tastiera del telefono. Tutto è stato letto come testo; le risposte sono state provate con la valutazione dell'app, non toccando i tasti.
+- **Il codice dei generatori**: non è stato letto. Le cause scritte nei difetti vengono da quello che si vede. Letti solo il catalogo degli errori, il lettore delle risposte e i tasti.
+- **Le lezioni**: aperte solo dove serviva una convenzione o il metodo insegnato (⊂, ℕ, «a meno che», ordine di grandezza, irriducibile, MCD, scomposizione). Le controlla la chat 5.
+- **Errore dichiarato e risposta sbagliata**: rifatti con un programma per V1.M01.A02, V1.M04.A05 e le condizioni di esistenza di V1.M04.A09 e A10 (tutti giusti); per gli altri letti a campione, 2-6 casi per ogni errore e livello.
+- **Opzioni**: controllate la verità di ognuna e i doppioni (nessuno). Posizione, forma e frequenza erano compito della chat 1; qui c'è solo D02-29.
+- **Semi**: 1001-1003 e 2000-2399. Un difetto più raro di 1 su 400 può essere sfuggito.
+
+## Sospetti esaminati
+
+Guardati e **non** contati come difetti, per non rifare il lavoro:
+
+- V1.M01.A03: «solo quei due» si può leggere in due modi, ma la lezione L03 fissa quale vale.
+- V1.M04.A06: x² − 5 dato come non scomponibile. Va bene: la lezione L06 definisce «irriducibile» con i coefficienti razionali, e l'app accetta anche i fattori con le radici.
+- Risposte scritte `k = 6`, `Q(x) = 3x + 1`, `x = 3/5` dove serve solo il numero o l'espressione: l'app avvisa e non conta il tentativo.
+- V1.M05.A07 livello 4, √(x² + 18x + 81) = −x − 9 e simili: le soluzioni sono giuste, estremo compreso.
+
+Da decidere, non risolto:
+
+- «x = −4 e x = 6»: in logica la «e» dà ∅, in italiano è il modo normale di elencare due soluzioni, e l'app stessa lo usa nelle soluzioni. Accettarlo, o avvisare senza contare l'errore, è una scelta di Andrea.
