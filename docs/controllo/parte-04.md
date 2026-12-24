@@ -1,6 +1,6 @@
 # Controllo generale, parte 4 — Matematica alla cieca, V1.M11-M15
 
-Stato: in corso, fatto fino a V1.M12
+Stato: in corso, fatto fino a V1.M13
 
 Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un caso: `npm run esporta -- V1.M11.A03 --livelli 3 --semi 5132`.
 
@@ -15,6 +15,7 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 | --- | --- | --- | --- | --- |
 | V1.M11 | 78 | 78 | 11.100 esercizi (300 semi per livello), più 5000 di A03 livello 3; 8.277 uguaglianze dei passaggi | 3, tutte di A03 (D04-01) |
 | V1.M12 | 78 | 78 | 11.100 esercizi (300 semi per livello), con tutte le opzioni del livello 4; 9.597 uguaglianze dei passaggi | 0 (ma vedi D04-09) |
+| V1.M13 | 54 | 54 | 7500 esercizi (300 semi per livello): casi contati uno per uno, senza formule; tutte le opzioni del livello 4; 20.316 uguaglianze dei passaggi | 0 |
 
 ## Difetti di gravità A
 
@@ -48,6 +49,10 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 - **In V1.M12**:
   - coordinate scambiate (`LOG.COPPIA_ORDINATA`): la spiegazione parla del prodotto cartesiano A × B e dell'esempio {1; 2} × {5}. La legge chi scambia x e y in una retta, un fascio, un centro: A03 livello 3, A09 livello 3 e A11 livello 2 (tutti), A02 livello 1 (50%), A10 livello 4 (48%), A03 e A04 livello 4 (18%, 10%). È il caso di D03-13 per le rette.
   - eccentricità capovolta, 5/3 al posto di 3/5 (A08 livelli 2 e 3, A09 livello 2, tutti): «da ax = b si dividono i due membri per a». Quello che serve sapere, che nell'ellisse e è sempre minore di 1, non c'è.
+- **In V1.M13**:
+  - A02 livello 4, «4 romanzi e 3 manuali, tutti diversi, alternati» (8% del livello; seme 5004). Chi tratta i romanzi come uguali trova 7!/(4!·3!) = 35 e legge «si divide n! per il fattoriale di ogni gruppo di oggetti uguali»: è proprio quello che ha fatto. L'errore è il contrario di quello spiegato (`STAT.ELEMENTI_UGUALI`).
+  - A03 livello 4, due persone che non possono stare insieme (10%; semi 5005, 5045): 20 + 4 = 24, le scelte vietate **sommate** al totale invece che tolte. La spiegazione dice «elementi comuni contati due volte» (`LOG.INCLUSIONE_ESCLUSIONE`). In più 24 è maggiore di 20, che è il totale senza vincoli e sta tra le opzioni.
+  - A01 livello 3, codice con 2 cifre diverse «la prima delle quali non è 0» (22%; seme 5004): chi lascia lo 0 davanti trova 10 · 9 = 90 e legge «con e senza ripetizione confusi».
 - **Perché è sbagliato**: è il difetto D02-15: un solo testo per codice, scritto per il caso più frequente. Nei primi tre casi la spiegazione conferma l'errore o porta a un altro.
 - **Stato**: aperto.
 
@@ -61,6 +66,11 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
   - A09 livello 2, iperboli con −1 a destra (31%): il trabocchetto è dividere c per il semiasse giusto. Per x² − y²/9 = −1 (seme 3001) chi divide per l'altro scrive √10 al posto di √10/3: «non classificato».
   - raggio, distanza e semidistanza focale senza la radice: A06 livelli 1 e 3 (33 per √33), A11, A01, A08, A09. In A04 lo stesso errore è riconosciuto.
   - A03 livelli 1 e 2: la retta parallela al posto della perpendicolare, e il contrario; A06 livello 3: la retta del raggio al posto della tangente.
+- **In V1.M13** (il caso più grave del gruppo: sono gli errori su cui il livello è costruito):
+  - «almeno uno»: chi si ferma a P(nessuno) e dimentica l'ultimo «1 −». A05 livelli 1, 2 e 3 (48%, 89%, 12%), A07 livello 2 (18%); lo stesso con «almeno due», A05 livello 3 e A07 livello 3 (29%, 41%). Esempio: A05 livello 1, seme 5003, 125/216 al posto di 91/216: «non classificato». Nel livello 4 la stessa svista è un'opzione, con il codice `STAT.CONTRARIO`.
+  - A05 livello 3, «né A né B»: P(A ∪ B) senza il complemento (54%). Se poi la giusta è 1/2 (9 semi su 300, per esempio 5049) la svista dà il numero giusto e non si vede.
+  - A01 livello 3: numeri pari o dispari contati senza guardare la parità (47%; seme 5002, 120 per 60); codici con lo 0 ammesso davanti, o escluso anche dopo (53%; seme 5001, 30240 e 21168 per 27216).
+  - A04 livello 1, due dadi (28%): i casi favorevoli senza ordine, su 36: 2/36 per la somma 10. È l'errore di cui parla il secondo indizio.
 - **Perché è sbagliato**: il diario degli errori serve proprio a questi casi, e resta vuoto (come D03-20).
 - **Stato**: aperto.
 
@@ -95,6 +105,22 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 - **Perché è sbagliato**: 0,5 è esattamente ½, e in questi testi la frase «valore esatto» non c'è (negli esercizi con risposta numerica sì). È il difetto D02-30, più diffuso qui che in V1.M05.
 - **Stato**: aperto.
 
+### D04-17 — «Poi ogni cifra ha una possibilità in meno», ma il conto è 9 · 9 · 8 (B)
+
+- **Dove**: V1.M13.A01, livello 3, passaggio 2 dei codici con cifre tutte diverse «la prima delle quali non è 0». Semi 3002, 5001, 5004.
+- **Che cosa si vede**: «la prima cifra non è 0, quindi ha 9 possibilità; **poi ogni cifra ha una possibilità in meno** (lo 0 ora è ammesso, le cifre già usate no). In tutto 9 · 9 · 8 = 648».
+- **Perché è sbagliato**: la seconda cifra ha ancora 9 possibilità, non una in meno: esce la cifra già usata ma entra lo 0. È il punto difficile dell'esercizio, e la frase dice il contrario del conto. Chi segue la frase scrive 9 · 8 · 7.
+- **Diffusione**: 160 esercizi su 300 del livello 3 (53%).
+- **Stato**: aperto.
+
+### D04-18 — «Con qualcuno che possa guidare»: non dice dove (B)
+
+- **Dove**: V1.M13.A02, livello 4, auto e pulmini. Semi 5041, 5073.
+- **Che cosa si vede**: «5 amici partono in un'auto con 5 posti; solo 2 di loro hanno la patente. I modi diversi di occupare i posti, con qualcuno che possa guidare, sono:». Giusta 48 (= 2 · 4!), e tra le opzioni c'è 120 (= 5!).
+- **Perché è sbagliato**: manca «al posto di guida». Alla lettera, in macchina c'è sempre qualcuno che può guidare (i due con la patente partono comunque), quindi ogni disposizione va bene e i modi sono 120.
+- **Diffusione**: 15 esercizi su 300 del livello 4 (5%).
+- **Stato**: aperto.
+
 ## Difetti di gravità C
 
 Le percentuali sono su 300 semi del livello. Tutti aperti.
@@ -109,3 +135,5 @@ Le percentuali sono su 300 semi del livello. Tutti aperti.
 | D04-14 | V1.M12.A07 livelli 1 e 2 (5011, 5001) | «**La distanza** dal vertice: 1/(4a) = −1/6»: una distanza negativa, quando la parabola è rivolta in giù | 9%, 54% |
 | D04-15 | V1.M12.A03 livello 3 (5001), indizio 1 | «La retta del fascio che passa per P è quella **le cui coordinate di P** rendono vera l'equazione» | 100% |
 | D04-16 | V1.M12.A01 livelli 1 e 2 (5001, 5003) e, in pochi casi, A02 e A03 livello 3 | «√(16 + 25) = √41 = √41»: il risultato scritto due volte (come D04-06) | 70%, 23% |
+| D04-19 | V1.M13.A02 livello 4 (5013, 5017); A05 livello 2, monete (5008) | «le I **erano 1** e ora non ce ne sono più»; «1⁴ = **1 sequenze**» | 8%, 11% |
+| D04-20 | V1.M13.A06 livello 1 (3001, 5005) | «la probabilità che **la prima sia bianca e la seconda bianca**»: «che siano tutte e due bianche» | 17% |
