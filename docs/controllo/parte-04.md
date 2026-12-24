@@ -8,7 +8,7 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 
 ## Come è stato controllato
 
-1. Tutti i generatori, tutti i livelli. Esportazione **alla cieca** (`--cieco --quanti 1,2,3,3,3 --dal 3001`), soluzione a mano dal solo testo, risposte scritte in un file **prima** di vedere quelle dell'app, poi confronto con la valutazione vera dell'app.
+1. Tutti i generatori, tutti i livelli. Esportazione **alla cieca** (`--cieco --quanti 1,2,3,3,3 --dal 3001`; per i dieci composti di V1.M15 2, 3, 6 e 6 esercizi ai livelli 2-5), soluzione a mano dal solo testo, risposte scritte in un file **prima** di vedere quelle dell'app, poi confronto con la valutazione vera dell'app.
 2. Lettura di soluzione, indizi e risposte sbagliate degli stessi esercizi, più un esempio per ogni frase diversa dei passaggi e degli indizi e uno per ogni errore previsto, forma di domanda e livello.
 3. Seconda strada: un programma scritto apposta, senza codice del repository, legge solo il testo mostrato, rifà il conto e lo confronta con la risposta dell'app (semi dal 5001).
 4. Risposte scritte in altri modi, provate con la valutazione vera dell'app. Numeri: 42.051 riscritture giuste fatte da un programma (frazioni non ridotte, radici non semplificate, addendi scambiati, spazi, π prima o dopo), tutte accettate, e 29.123 quasi giuste (più uno, segno, reciproco, doppio), nessuna accettata. Equazioni, insiemi e disuguaglianze a mano. Poi gli errori tipici, contati su 300 semi.
