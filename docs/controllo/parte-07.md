@@ -1,6 +1,6 @@
 # Controllo generale, parte 7 — Lezioni di V1.M11-M15
 
-Stato: in corso, fatto fino a V1.M13 (compreso)
+Stato: in corso, fatto fino a V1.M14 (compreso)
 
 Righe citate: quelle dei file al commit `fb92be2`. Gli esercizi citati si rivedono con `npm run esporta -- V1.M11.A05 --livelli 4 --semi 10`.
 
@@ -25,8 +25,11 @@ Cose chieste dagli esercizi e non spiegate nella loro lezione né in un prerequi
 | V1.M13.A05 livello 4, A07 livelli 2-4 | 28%; 26%, 20%, 10% | probabilità date dal testo: la definizione vale solo per esiti ugualmente probabili | D07-10 |
 | V1.M13.A06 livelli 2, 3 | 51%, 44% | il teorema del prodotto con tre estrazioni | D07-12 |
 | V1.M13.A07 livello 4 | 49% | percentuali contate su un «numero comodo» di casi; il metodo è in V1.M15.L04 | D07-12 |
+| V1.M14.A04 livello 4 | 78% | tutti i dati moltiplicati per lo stesso numero: è il teorema della lezione dopo | D07-14 |
+| V1.M14.A01 livello 4 | tutti | tabella delle cumulate letta all'indietro, per differenza | D07-15 |
+| V1.M14.A03 livello 4 | 27% | mediana di quattro dati di cui uno è x | D07-15 |
 
-Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09, A11; V1.M13.A01, A04.
+Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09, A11; V1.M13.A01, A04; V1.M14.A02, A05.
 
 ## Difetti di gravità A
 
@@ -54,6 +57,8 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 | V1.M11.L10 | parallelepipedo, parallelepipedo rettangolo, cubo | il titolo «Prismi e parallelepipedi» e l'esempio |
 | V1.M11.L09 | piani paralleli | «stanno su piani paralleli» |
 | V1.M13.L04 | esperimento aleatorio, evento certo, evento impossibile | la prima sezione comincia con «I risultati possibili si chiamano esiti»: risultati di che cosa? Più sotto «L'evento certo ha probabilità P(Ω) = 1, l'evento impossibile…», nominati lì per la prima volta e senza rimando |
+
+  Altre tre sono nascoste ma non fanno danno, perché il testo accanto basta: fuoco e direttrice (V1.M12.L06), frequenza percentuale (V1.M14.L01), diagramma a barre (V1.M14.L02).
 
 - **Perché è sbagliato**: chi studia da solo non sa che la definizione c'è. Due di queste servono agli esercizi: «inscritto» è già nel 32% del livello 1 di V1.M11.A06, cioè una lezione prima; e il 21% del livello 4 di `A11` chiede proprio quale lato diventa l'altezza quando un rettangolo gira.
 - **Stato**: aperto.
@@ -116,6 +121,14 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 - **Percentuali** (`A07` livello 4, 49%; semi 1, 7): le soluzioni cominciano tutte con «Scegli un numero comodo» e contano su 1000 o 10 000 casi. L07 usa l'albero con le frazioni; il metodo delle soluzioni è in V1.M15.L04. In un esercizio su cinque (semi 7, 9) si va anche all'indietro: si sa il totale e si cerca un ramo.
 - **Stato**: aperto.
 
+### D07-14 — Il livello 4 della varianza chiede la lezione dopo (B)
+
+- **Dove**: V1.M14.A04, livello 4 (lezione L04); il teorema è in L05.
+- **Che cosa si vede**: «I dati 9, 5, 4, 10, 7 vengono tutti moltiplicati per 4. La varianza dei nuovi dati è:», «I dati di un insieme quadruplicano tutti […]. Dopo, la loro varianza è 1296. Prima, la loro varianza era:». Semi 5, 2.
+- **Perché è un problema**: che la varianza si moltiplica per il quadrato del fattore, e la deviazione standard per il fattore, è il teorema V1.M14.T03 di **L05**. In L04 non c'è niente sui dati che si trasformano. Il livello si apre appena si padroneggia `A04`, cioè di solito prima di leggere L05.
+- **Diffusione**: 782 esercizi su 1000 del livello 4. I livelli 1-3 non lo chiedono mai.
+- **Stato**: aperto.
+
 ## Difetti di gravità C
 
 ### D07-06 — Piccole cose in V1.M11 (C)
@@ -163,4 +176,14 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 - L02 e L03 scrivono le sequenze con la virgola, (a, b) e (b, a); L01, L04, V1.M01.L02 e tutte le coordinate con il punto e virgola, (1; 2).
 - L03, tabella «Disposizioni o combinazioni?»: incrociando le due domande viene fuori anche «combinazioni con ripetizione». Non sono spiegate da nessuna parte, e non c'è scritto che restano fuori.
 - L01, riga 66: «quale cifra manca dipende dalla prima scelta, ma **ne mancano** sempre e solo una»: ne manca.
+- **Stato**: aperto.
+
+### D07-15 — Piccole cose in V1.M14 (C)
+
+- L04, riga 130: «σ ≈ 1,17: **in media** i voti si allontanano da 6,2 di poco più di un voto». La distanza media dei venti voti da 6,2 è 0,94, cioè poco **meno** di un voto. La deviazione standard non è la media delle distanze (qui sono 0,94 e 1,17), e la frase fa credere che lo sia.
+- L05, righe 59 e 186: un dato uguale alla media «fa diminuire la varianza». Non se i dati sono tutti uguali: la varianza è 0 e resta 0.
+- L02, riga 76: se le classi hanno la stessa ampiezza «l'altezza si può prendere uguale alla frequenza». Ma per la definizione di tre righe prima l'**area** è la frequenza, e per quella di tre righe dopo l'altezza è la densità: con classi larghe 10 le due cose non vanno d'accordo. Manca «area proporzionale alla frequenza».
+- L02, figura dell'istogramma: sopra i rettangoli c'è scritto 10, 20, 12, 8, e sull'asse la densità va da 0 a 2. Sono le frequenze, ma né la didascalia né il disegno lo dicono, proprio dove si impara che altezza e frequenza sono due cose diverse.
+- L03, riga 112: «La moda è l'unico dei tre indici che ha senso anche per un carattere qualitativo». La flashcard F03 dice che la mediana ha senso «quando le modalità si possono ordinare»: anche con parole, per esempio insufficiente, buono, ottimo.
+- **Esercizi di livello 4 senza un esempio vicino**: `A01`, tutti: dalle cumulate alle frequenze si torna con una differenza (semi 1, 2); L01 fa solo la strada in avanti. `A03`, 27%: la mediana di quattro dati di cui uno è x (semi 3, 5).
 - **Stato**: aperto.
