@@ -1,12 +1,55 @@
 # Controllo generale, parte 7 — Lezioni di V1.M11-M15
 
-Stato: in corso, fatto fino a V1.M15 (compreso); manca il secondo controllo dei difetti
+Stato: finita
+
+**In breve.** 18 difetti: **A 1, B 11, C 6**. La matematica delle lezioni tiene: 120 esempi svolti, 60 domande scritte a mano e 27 dimostrazioni rifatti, nessun risultato sbagliato e nessuna domanda con due risposte difendibili. L'unico difetto grave è una risposta giusta rifiutata, in due dimostrazioni da riordinare. Il problema più diffuso è la copertura: il livello 4 chiede idee che nessuna lezione spiega (D07-03, D07-07, D07-12), o che si imparano nella lezione dopo (D07-14). Da guardare per primi: D07-01, D07-02, D07-03, D07-04, D07-11.
 
 Righe citate: quelle dei file al commit `fb92be2`. Gli esercizi citati si rivedono con `npm run esporta -- V1.M11.A05 --livelli 4 --semi 10`.
 
+## Come è stato controllato
+
+1. **Lettura** per intero delle 39 lezioni, nell'ordine in cui le trova Andrea; 94 definizioni e 35 teoremi.
+2. **Conti rifatti** a mano: tutti gli esempi, e tutte le opzioni delle domande scritte a mano. Seconda strada con programmi scritti apposta: 293 controlli per V1.M12-M15 (con sympy, con i dati, o contando i casi uno per uno) e 591 uguaglianze tra soli numeri. Nessun errore, oltre alle due uguaglianze di V1.M15.L06 scritte apposta come false.
+3. **Dimostrazioni**: i 144 passaggi; le 78 versioni sbagliate (sono false lì dove stanno?); l'ordine per «Riordina» (è uno solo?). Gli ordini di D07-01 provati con il codice dell'esercizio.
+4. **Disegni**: le 25 figure, i 5 grafici e le 2 visualizzazioni guardati nell'app e confrontati con il testo.
+5. **Copertura**: 134.000 esercizi (semi 1-1000, per V1.M15 1-400; tutti i livelli dei 44 generatori) divisi per forma, con testo e soluzione confrontati con la lezione e con i suoi prerequisiti. Ogni percentuale contata due volte, con due criteri.
+6. **Collegamenti**: i 226 rimandi, ognuno con la sua destinazione: nessuno porta nel posto sbagliato.
+7. **Come si vedono nell'app**: le 39 lezioni aperte in Chrome, larghe come un telefono. Confrontato con il file, il testo c'è tutto tranne i blocchi `glossario` (D07-02); 6402 formule, nessuna in errore.
+
+| Modulo | Lezioni | Esempi | Domande a mano | Dimostrazioni | Disegni | Esercizi per la copertura | Difetti |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| V1.M11 | 11 | 26 | 17 | 11 | 14 | 37.000 | A 1 (con V1.M13), B 4, C 1 |
+| V1.M12 | 10 | 27 | 13 | 4 | 11 | 37.000 | B 1, C 2 |
+| V1.M13 | 7 | 17 | 9 | 9 | 2 | 25.000 | B 3, C 1 |
+| V1.M14 | 5 | 10 | 9 | 3 | 3 | 19.000 | B 1, C 1 |
+| V1.M15 | 6 | 40 | 12 | 0 | 2 | 16.000 | B 2, C 1 |
+
+## Che cosa non è stato controllato
+
+- **Le visualizzazioni in movimento** (due, in V1.M12): guardate solo come si aprono.
+- **L'aspetto sul telefono.** A occhio ho guardato i disegni e poche altre parti, a 414 px e con il tema chiaro. Niente tema scuro, schermi stretti, iPhone vero.
+- **Le dimostrazioni nell'app.** «Trova lo sbagliato» e «Completa» giudicati leggendo il testo, non facendo gli esercizi con il dito.
+- **Le risposte degli esercizi, gli indizi, la spiegazione degli errori**: sono delle parti 1 e 4. Qui gli esercizi servono solo per la copertura e per il confronto dei metodi.
+- **Le forme rare.** Una domanda che esce meno di una volta su cento può essermi sfuggita.
+- **Il tempo vero di lettura**: stimato dalla lunghezza, nessuno l'ha cronometrato.
+- **Un manuale accanto.** Definizioni e dimostrazioni sono controllate per logica, non confrontate con un libro.
+
+Sospetti non risolti: nessuno.
+
+**Sospetto esaminato, non è un difetto**: V1.M11.T05, passaggio 2, versione sbagliata «AB ≅ AC, BH ≅ HC e il lato AH in comune». La frase è vera, ma in quel punto non è ancora dimostrata: è il ragionamento a non reggere, e il motivo lo dice.
+
+## Difetti di altre parti che valgono anche qui
+
+Già contati altrove; qui solo i punti di V1.M11-M15, per chi corregge.
+
+- **D05-25**, riquadri «Attenzione» che hanno per titolo la formula falsa: 4 su 88. V1.M12.L01 (riga 80) e L10 (61) con «√(a+b) = √a+√b», V1.M12.L04 (42) con «(a+b)² = a²+b²», V1.M15.L02 (149) con «√(x²) = x anche per x negativo».
+- **D05-23**, durata troppo bassa: V1.M12.L02, V1.M12.L03 e V1.M15.L02 dichiarano 20 minuti e, al ritmo delle altre lezioni, sono di circa 27. Le tre più lontane sono in D07-17.
+- **D06-24**: insiemi di numeri con la virgola, {2, 4, 6}, in V1.M13.L04-L07; la parola «(punto)» sotto i grafici di V1.M12.L02, L03 e L09.
+- **D04-09**, la circonferenza che per V1.M12.L07 è un'ellisse e per la tabella di L09 no: nelle lezioni la contraddizione è lì.
+
 ## Copertura: che cosa manca
 
-Cose chieste dagli esercizi e non spiegate nella loro lezione né in un prerequisito. Percentuali sui semi 1-1000.
+Cose chieste dagli esercizi e non spiegate nella loro lezione né in un prerequisito. Percentuali sui semi 1-1000 (per V1.M15, 1-400).
 
 | Esercizio | Quanti | Che cosa manca | Difetto |
 | --- | --- | --- | --- |
@@ -17,7 +60,7 @@ Cose chieste dagli esercizi e non spiegate nella loro lezione né in un prerequi
 | V1.M11.A11 livello 4 | 21% | rettangolo o triangolo che gira: quale lato è l'altezza e quale il raggio | D07-02, D07-03 |
 | V1.M11.A11 livello 4 | 41% | sfera fusa o immersa: il volume resta uguale | D07-03 |
 | V1.M12.A06 livello 4 | 48% | come stanno due circonferenze tra loro, e quante tangenti hanno in comune | D07-07 |
-| V1.M12.A03 livello 4 | 41% | il valore di k per cui l'equazione non è più una retta | D07-07 |
+| V1.M12.A03 livello 4 | 41% | i valori di k a parte: non c'è più una retta (16%), o una retta diventa verticale (26%) | D07-07 |
 | V1.M12.A10 livello 4 | 26% | la retta inclinata che si sposta con k, e la mezza circonferenza | D07-07 |
 | V1.M13.A03 livello 4 | 49% | «mai due vicini» (20%) e «due che non vanno insieme» (29%) | D07-12 |
 | V1.M13.A02 livello 4 | 11% | due gruppi alternati | D07-12 |
@@ -28,11 +71,11 @@ Cose chieste dagli esercizi e non spiegate nella loro lezione né in un prerequi
 | V1.M14.A04 livello 4 | 78% | tutti i dati moltiplicati per lo stesso numero: è il teorema della lezione dopo | D07-14 |
 | V1.M14.A01 livello 4 | tutti | tabella delle cumulate letta all'indietro, per differenza | D07-15 |
 | V1.M14.A03 livello 4 | 27% | mediana di quattro dati di cui uno è x | D07-15 |
-| V1.M15.A01 livello 4 | tutti | disuguaglianze, valori assoluti e radici tra numeri reali: nella lezione ci sono due frasi | D07-16 |
+| V1.M15.A01 livello 4 | tutti | disuguaglianze, valori assoluti e radici tra numeri reali: nella lezione c'è solo un capoverso | D07-16 |
 | V1.M15.A01 livello 5 | 66% | per quali k una deduzione vale per ogni x, cioè un intervallo dentro un altro | D07-16 |
 | V1.M15.A09 livello 5 | tutti | problemi con il teorema dei seni o del coseno: una frase, nessun esempio | D07-18 |
 
-Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09, A11; V1.M13.A01, A04; V1.M14.A02, A05; V1.M15.A02-A08, A10.
+Spiegate per intero, o ricavabili in un passo da quello che la lezione dice: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09, A11; V1.M13.A01, A04; V1.M14.A02, A05; V1.M15.A02-A08, A10.
 
 ## Difetti di gravità A
 
@@ -41,7 +84,7 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 - **V1.M11.L07, T15 (area del triangolo)**: i passaggi 2 («ABDC è un parallelogramma») e 3 (gli angoli alterni interni) vengono tutti e due dalla costruzione del passaggio 1, e non dipendono l'uno dall'altro. Il 2 serve soltanto al 6 («base per altezza»). Sono giuste anche 1-3-2-4-5-6-7, 1-3-4-2-5-6-7 e 1-3-4-5-2-6-7: prima si dimostra che i due triangoli sono congruenti, poi si dice che la figura è un parallelogramma.
 - **V1.M13.L07, T09 (k successi in n prove)**: i passaggi 3 («queste sequenze […] sono n su k») e 4 («l'evento è l'unione di queste sequenze […], quindi la sua probabilità è la somma») non dipendono l'uno dall'altro. 1-2-4-3-5 è una dimostrazione giusta, e forse la più naturale: prima si somma, poi si conta quanti sono gli addendi.
 - **Che cosa si vede**: l'app accetta solo l'ordine scritto nella lezione. I quattro ordini qui sopra, provati con il codice dell'esercizio, sono respinti.
-- **Diffusione**: due dimostrazioni su 24 (11 in V1.M11, 4 in V1.M12, 9 in V1.M13); nelle altre l'ordine è davvero uno. È la famiglia di D05-01 e D06-25. Il tentativo non pesa sulla padronanza.
+- **Diffusione**: due dimostrazioni su 27; nelle altre 25 l'ordine è davvero uno. È la famiglia di D05-01 e D06-25. Il tentativo non pesa sulla padronanza.
 - **Stato**: aperto.
 
 ## Difetti di gravità B
@@ -69,7 +112,7 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 ### D07-03 — Geometria, livello 4: idee che le lezioni non fanno vedere (B)
 
 - **La corona circolare** (`A07`, tutto il livello 4; semi 1, 2): la zona tra due circonferenze con lo stesso centro, la sua area, un suo pezzo. V1.M11.L07 non la nomina; la prima volta è dentro una dimostrazione di L11.
-- **Base e altezza che cambiano in modo diverso** (`A05`, 51%; semi 2, 4): «Il raggio di base di un cilindro raddoppia e l'altezza diventa il quadruplo. Il volume:». Le formule dei volumi arrivano cinque e sei lezioni dopo, e nessuna lezione dice che qui la regola del cubo non vale.
+- **Base e altezza che cambiano in modo diverso** (`A05`, 51%; semi 2, 4): «Il raggio di base di un cilindro si dimezza e l'altezza triplica. Il volume:». Le formule dei volumi arrivano cinque e sei lezioni dopo, e nessuna lezione dice che qui la regola del cubo non vale.
 - **Il taglio parallelo alla base** (`A05`, 24%; semi 10, 11): un cono, una piramide o un triangolo tagliati a una frazione dell'altezza. Che la parte sopra è simile al tutto, e quella sotto si trova per differenza, si legge solo in V1.M15.L05.
 - **Che cosa resta uguale** (`A11`, 41%; semi 4, 30): sfera fusa in un cilindro, sfera immersa nell'acqua. L'idea, il volume non cambia, non è in nessuna lezione.
 - **Più leggero**: due rapporti che si ricavano in un passo da quello che la lezione dice. `A04`, 26%: le proiezioni stanno nel rapporto dei quadrati dei cateti. `A11`, 38%: due solidi con lo stesso raggio.
@@ -95,8 +138,8 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 
 - **Due circonferenze** (`A06`, 48%; semi 1, 12, 32): «La circonferenza di equazione […] e la circonferenza con centro nell'origine e raggio r hanno esattamente due rette tangenti in comune. L'insieme dei valori possibili di r è:». Bisogna sapere che i casi sono cinque (esterne, tangenti da fuori, che si tagliano, tangenti da dentro, una dentro l'altra), che si riconoscono confrontando la distanza dei centri con la somma e la differenza dei raggi, e quante tangenti comuni ha ognuno. Non c'è in nessuna lezione: né in V1.M11.L06 né in V1.M12.L05 si parla mai di due circonferenze insieme. Arriva tutto insieme nel passaggio 4 della soluzione.
 - **Una mezza circonferenza e la retta y = x + k** (`A10`, 26%; semi 4, 9): V1.M12.L09 fa muovere solo la retta orizzontale y = k. Con quella inclinata servono tre posizioni (due per gli estremi, una tangente), e la tangente «di sotto» da scartare.
-- **Il parametro nei coefficienti** (`A03`, 41%; semi 3, 4): kx + (k² − 6k)y + 2 = 0 per k = 0 non è una retta. V1.M12.L02 dice che a e b non sono entrambi nulli, ma nessun esempio mostra che cosa succede quando un parametro li annulla tutti e due.
-- **Più leggero**: `A10`, 50%, x²y + y³ = 2y, cioè due figure insieme. In L09 l'idea c'è solo per x² − y² = 0. `A03`, 19%: il fascio da raccogliere rispetto a k; la lezione lo scrive sempre già separato.
+- **Un valore di k da trattare a parte** (`A03`, 41%): nel 16% dei casi kx + (k² − 6k)y + 2 = 0 per k = 0 non è più una retta (semi 3, 25); nel 26% per k = 0 una delle due rette diventa verticale, la regola m · m′ = −1 non vale e si guarda a occhio (semi 4, 5). V1.M12.L02 dice che a e b non sono entrambi nulli, e L03 che il teorema esclude le verticali; ma nessun esempio mostra un parametro che ci finisce dentro.
+- **Più leggero**: `A10`, 22% (semi 1, 7): x²y + y³ = 2y è y = 0 oppure una circonferenza, cioè due figure insieme; in L09 l'idea c'è solo per x² − y² = 0. `A03`, 19%: il fascio da raccogliere rispetto a k; la lezione lo scrive sempre già separato.
 - **Stato**: aperto.
 
 ### D07-10 — La probabilità è definita solo per esiti ugualmente probabili, ma poi si usa anche dove non lo sono (B)
@@ -135,7 +178,7 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 ### D07-16 — Deduzioni: la lezione parla di numeri naturali, il livello 4 solo di numeri reali (B)
 
 - **Dove**: V1.M15.L01 e il suo generatore `A01`, livelli 4 e 5.
-- **Che cosa si vede**: metodo, esempi e domande della lezione sono sui naturali (multipli, resti, pari e dispari). Dei numeri reali parlano due frasi, alle righe 85 e 152. Il livello 4 è fatto **tutto** così: «Sia x un numero reale con x < 1. Quale deduzione è corretta?», con opzioni come √((x − 1)²) = x − 1 e −4x < −4 (400 esercizi su 400; il valore assoluto è in 330, la radice in 310). Al livello 5, due volte su tre: «Per quali valori reali di k esiste almeno un controesempio reale x alla deduzione «se |x − k| ≤ 2, allora |x − 2| < 7»?» (semi 2, 4): bisogna guardare quando un intervallo sta dentro un altro, e non c'è un esempio.
+- **Che cosa si vede**: per le deduzioni, il metodo, gli esempi e le domande della lezione sono sui numeri interi (multipli, resti, pari e dispari). Dei numeri reali parlano solo mezza riga alla 85 e un capoverso di tre frasi alla 152. Il livello 4 è fatto **tutto** così: «Sia x un numero reale con x < 1. Quale deduzione è corretta?», con opzioni come √((x − 1)²) = x − 1 e −4x < −4 (400 esercizi su 400; il valore assoluto è in 330, la radice in 310). Al livello 5, due volte su tre: «Per quali valori reali di k esiste almeno un controesempio reale x alla deduzione «se |x − k| ≤ 2, allora |x − 2| < 7»?» (semi 2, 4): bisogna guardare quando un intervallo sta dentro un altro, e non c'è un esempio.
 - **Perché è un problema**: le trappole sono altre. Non «prova 10 al posto di 4», ma √(a²) = |a|, il quadrato di due numeri negativi, il verso che si inverte. Stanno in V1.M03.L09 e V1.M05.L07, che non sono prerequisiti di questa lezione: dichiara solo V1.M01.L08 e V1.M02.L02, quindi l'app non avvisa chi non le ha fatte.
 - **Quanto pesa**: `A01` livello 4 è in tutte le simulazioni del TOL (D01-13). Che manchino gli interi l'ha già scritto D10-02.
 - **Stato**: aperto.
@@ -172,15 +215,16 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
   - «Coniugati esterni»: 19% del livello 1 e 32% del 2 di `A02`. La tabella di L02 ha solo gli interni.
   - «LAL, ALA, LLL» compaiono solo nel riepilogo di L03. Â e BÂH (tutti gli esercizi di `A03`) non sono spiegati.
   - L05: «fascio di rette parallele» nel teorema di Talete; il fascio si definisce in V1.M12.L03. La definizione di figure simili è per i poligoni, ma il 36% del livello 1 di `A05` parla di coni, cilindri e cubi simili.
+  - Le lunghezze: L01 le scrive con la lineetta sopra; L03 (riga 54) scrive «AB = 6» e L04 (riga 120) «BH = p», senza.
   - Il perimetro è p in L07 (p · a / 2) e 2p in L10 (2p · a / 2): è la stessa formula, e le due flashcard tornano insieme nel ripasso.
-  - L01, riga 71: «il retto viene prima del piatto come la c viene prima della s». In ordine alfabetico è il piatto che viene prima del retto: chi lo ricorda così scambia proprio le due cose.
+  - L11, domanda sulle due sfere (riga 116): «Quante volte il volume della prima è il volume della seconda?» si legge in due modi, 8 oppure 1/8. La salva solo il fatto che 1/8 non è tra le opzioni.
 - L02, D09: l'assioma delle parallele sta in un riquadro «Definizione», quindi nel ripasso torna come «Definisci…» (come in D06-24).
 - **Stato**: aperto.
 
 ### D07-08 — V1.M12.L02 comincia con il tratto più lungo di tutto il Volume 1 (C)
 
 - **Dove**: V1.M12.L02, dall'inizio alla prima domanda (riga 105).
-- **Che cosa si vede**: teorema, dimostrazione di otto passaggi, tre definizioni e una tabella, senza un esempio con i numeri. Sono circa 800 tra parole e formule, un quarto d'ora di lettura; nelle altre lezioni il tratto più lungo è in media di 340.
+- **Che cosa si vede**: teorema, dimostrazione di otto passaggi, tre definizioni e una tabella, senza un esempio con i numeri. Sono circa 800 tra parole e formule, un quarto d'ora di lettura; nella lezione di mezzo del Volume il tratto più lungo è di circa 340.
 - **Perché è un problema**: `REGOLE.md` vuole una domanda «ogni due o tre blocchi». Qui la prima cosa concreta (il coefficiente angolare di 2x + 3y − 6 = 0) arriva dopo la parte più difficile. Gli esempi non hanno bisogno della dimostrazione per essere capiti.
 - **La seconda** è V1.M13.L07: 730 tra parole e formule prima della prima domanda (riga 135), con dentro due dimostrazioni.
 - **Stato**: aperto.
@@ -199,6 +243,7 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 - L07, riepilogo (riga 225): P(A) = ∑ P(E_i) · P(A | E_i). Il simbolo ∑ compare qui per la prima e unica volta nel Volume 1, senza spiegazione; la scaletta lo mette in V2.M01.L04. Nel teorema la stessa somma è scritta per esteso.
 - L02 e L03 scrivono le sequenze con la virgola, (a, b) e (b, a); L01, L04, V1.M01.L02 e tutte le coordinate con il punto e virgola, (1; 2).
 - L03, tabella «Disposizioni o combinazioni?»: incrociando le due domande viene fuori anche «combinazioni con ripetizione». Non sono spiegate da nessuna parte, e non c'è scritto che restano fuori.
+- L01: il principio fondamentale del calcolo combinatorio sta in un riquadro «Definizione» (`D01`). È una regola che si usa come un teorema, e nel ripasso torna come «Definisci…» (come in D06-24).
 - L01, riga 66: «quale cifra manca dipende dalla prima scelta, ma **ne mancano** sempre e solo una»: ne manca.
 - **Stato**: aperto.
 
