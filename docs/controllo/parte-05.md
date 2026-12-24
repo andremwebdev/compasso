@@ -2,7 +2,7 @@
 
 Stato: finita
 
-**In breve**: 25 difetti, 1 di gravità A, 11 di gravità B, 13 di gravità C. **I conti delle lezioni sono tutti giusti**: rifatti i 109 esempi svolti, le 80 domande lampo scritte a mano, le 23 dimostrazioni e le 4 figure, nessun numero sbagliato e nessuna risposta segnata al contrario. I difetti stanno in quello che manca: definizioni scritte nel file ma che l'app non mostra, parole mai spiegate, livelli 4 che chiedono cose non viste, regole date senza il perché.
+**In breve**: 25 difetti, 1 di gravità A, 11 di gravità B, 13 di gravità C. **I conti delle lezioni sono tutti giusti**: rifatti i 109 esempi svolti, le 80 domande lampo scritte a mano, le 23 dimostrazioni e le 4 figure, nessun numero sbagliato e nessuna risposta segnata al contrario. I difetti stanno soprattutto in quello che manca: definizioni scritte nel file ma che l'app non mostra, parole mai spiegate, livelli 4 che chiedono cose non viste, regole date senza il perché.
 
 Le righe citate sono quelle dei file al commit `9bfd644`. I semi si rivedono con `npm run esporta -- V1.M01.A05 --livelli 3 --semi 3000`.
 
@@ -17,7 +17,7 @@ Le righe citate sono quelle dei file al commit `9bfd644`. I semi si rivedono con
 | Figure | 4 (nei moduli M02-M05 non ce ne sono) | confrontate con il testo e guardate nell'app | numeri giusti |
 | Rimandi `[[…]]` | 160 | destinazione confrontata con la frase | tutti nel posto giusto |
 | Copertura | 47 generatori, tutti i livelli, 23.700 esercizi (semi 3000-3149) raggruppati per forma | ogni forma, parola e simbolo cercati nella lezione e nei prerequisiti | D05-04, D05-05 |
-| Come si leggono nell'app | tutte e 43, in Chrome a 414 px | testo che si vede confrontato con il file | D05-02; nessuna pagina più larga dello schermo, nessuna formula in rosso |
+| Come si leggono nell'app | tutte e 43, in Chrome a 414 px | testo che si vede confrontato con il file | D05-02, D05-25; nessuna pagina più larga dello schermo, nessuna formula in rosso |
 
 ## Difetti di gravità A
 
@@ -77,10 +77,10 @@ Ai livelli 1 e 2 è tutto spiegato, salvo le parole di D05-05. Manca una cosa al
 | --- | --- | --- | --- |
 | V1.M01.A05, A06, A08, **livello 3** (3000, 3002, 3000) | x² > 36 e x > 6, x² < 81 e x < 9: quale implica quale | 49%, 29%, 23% | la lezione L05 ha solo x = 3 e x² = 9, e la soluzione dice «è vero» senza il perché. Come si comportano i quadrati con < e con i negativi arriva in V1.M03.L09 |
 | V1.M01.A03, livello 4 (3000) | insiemi con tutti i dati in percentuale | tutti | le percentuali sono in V1.M03.L08 |
-| V1.M01.A07, livello 4 (3007, 3000) | negare due quantificatori insieme («C'è almeno una biblioteca in cui tutti i computer funzionano»); negare «più di», «meno di», «al più» | 27%, 29% | la lezione L06 nega un quantificatore alla volta; «almeno k» e «al più k» non sono in nessuna lezione |
+| V1.M01.A07, livello 4 (3007, 3000) | negare due quantificatori insieme («C'è almeno una biblioteca in cui tutti i computer funzionano»); negare «più di», «meno di», «al più» | 27%, 29% | la lezione L06 nega un quantificatore alla volta; che «al più k» vuol dire ≤ k, e che il suo contrario è «più di k», non è spiegato in nessuna lezione di M01-M05 |
 | V1.M01.A09, livello 4 (3012, 3015) | «solo se fa al più 2 assenze», «a meno che abbia al più 12 mesi di iscrizione» | tutti | «al più», «almeno», «più di», «meno di» e le loro negazioni, come sopra |
 | V1.M02.A02, livello 4 (3001, 3000) | «n diviso per 15 dà resto 3, quindi è divisibile per 3»; «divisibile per 15 e per 20, quindi per 30» | 54%, 29% | il ragionamento con n = 15q + 3; «divisibile per due numeri ⇒ per il loro mcm» (il mcm è nella lezione dopo) |
-| V1.M02.A07, livello 4 (3001, 3007) | √32/√2, √3 + √27; «x e y irrazionali: che cosa è sicuramente x + y, o x · y?» | 51%, 49% | la lezione L06 ha solo radici di frazioni e «razionale più irrazionale»; le regole sulle radici sono in V1.M03.L05 |
+| V1.M02.A07, livello 4 (3001, 3000) | √32/√2, √3 + √27; «x e y irrazionali: quale può essere razionale, x/y, x + 4, 4x?» | 51%, 49% | la lezione L06 ha solo radici di frazioni e «razionale più irrazionale». Le regole sulle radici, e due irrazionali che danno un intero, sono in V1.M03.L05 |
 | V1.M03.A04, livello 4 (3004, 3014) | 2¹⁵ + 2¹⁵ + 2¹⁵ + 2¹⁵; la metà di (1/4)³⁶ | tutti | la lezione L04 dice solo «per la somma non c'è nessuna proprietà»: che 2¹⁵ + 2¹⁵ = 2 · 2¹⁵ = 2¹⁶ non si vede mai |
 | V1.M03.A09, livello 4 (3003, 3008) | tra quali potenze di 10 stanno 2²⁰ · 5²⁵ e 7000⁴ | tutti | nessun esempio così; per il primo tipo (25%) bisogna accorgersi che 2 · 5 = 10 |
 | V1.M03.A10, livello 4 (3003, 3001) | «il 40% del 50% di 550 è il 25% di…»; «A è inferiore del 10% a B: di quanto B supera A?» | 25%, 23% | la percentuale di una percentuale e il cambio del valore di riferimento |
@@ -90,7 +90,7 @@ Ai livelli 1 e 2 è tutto spiegato, salvo le parole di D05-05. Manca una cosa al
 | V1.M05.A07, livello 4 (3000, 3004, 3005, 3008) | \|x − 4\| + \|x\| = 4; x² + \|x\| − 12 = 0; \|x − 9\| = x − 9; \|3x − 24\| = 3\|8 − x\| | tutti: 51%, 18%, 17%, 13% | la lezione L07 ha \|A\| = k, \|A\| = \|B\|, \|A\| = B, sempre con un numero finito di soluzioni. Dividere la retta in tre parti non è spiegato in nessuna lezione del Volume 1 |
 | V1.M05.A08, livello 4 (3021, 3024) | segni delle soluzioni con k davanti a x²: −4/(k − 6) < 0 | 39% | la lezione L08 legge i segni solo con k nel termine noto |
 
-- **Perché è un problema**: l'idea arriva solo dalla soluzione, cioè dopo aver sbagliato. `REGOLE.md` chiede che ogni caso usato dagli esercizi sia nella lezione.
+- **Perché è un problema**: l'idea arriva solo dalla soluzione, cioè dopo aver sbagliato. `REGOLE.md` chiede che ogni caso usato al livello 3 sia nella lezione; il livello 4 è stato aggiunto quando le lezioni erano già scritte.
 - **Non è un errore degli esercizi**: sono giusti e utili. Manca un esempio nella lezione, o una riga che dica «questo lo vedrai in…».
 - **Stato**: aperto.
 
@@ -99,7 +99,7 @@ Ai livelli 1 e 2 è tutto spiegato, salvo le parole di D05-05. Manca una cosa al
 | Parola o simbolo | Dove si incontra | Dove è spiegato |
 | --- | --- | --- |
 | «quadrato perfetto» | V1.M01.A04, livelli 1 e 2 (41% e 45%; seme 3001: «12 è un quadrato perfetto») | in nessuna lezione del Volume 1 |
-| «mantissa» | V1.M03.A08, livello 3, soluzioni (57%; seme 3001: «Le mantisse si moltiplicano») | in nessuna lezione: L07 dice sempre «il numero a» |
+| «mantissa» | V1.M03.A08, livello 3, soluzioni (57%; seme 3001: «Le mantisse si moltiplicano») | in nessuna lezione: L07 lo chiama solo a |
 | Δ/4 | V1.M05.A08, livello 4, soluzioni (61%; seme 3000: «Δ/4 = (−6)² + 6(k + 3)») | in V1.M15.L06, dieci moduli dopo. La lezione L02 definisce solo Δ = b² − 4ac: chi lo calcola trova 144 + 24(k + 3) e nella soluzione legge un altro conto. Usato senza spiegarlo anche in V1.M07.A05 (livello 4) e V1.M08.L09 |
 | ℤ | V1.M01.A07, livelli 1-3 (55%, 73%, 10%; seme 3000: «∀x ∈ ℤ, x > −3») | in V1.M02.L01, il modulo dopo |
 | «numero primo» | V1.M01.A04, livelli 1 e 2 (40% e 53%), ed esempi in V1.M01.L04, L06, L08 | in V1.M02.L02 |
@@ -129,9 +129,9 @@ Ai livelli 1 e 2 è tutto spiegato, salvo le parole di D05-05. Manca una cosa al
 
 - **Dove**: V1.M01.T04 (L07), passaggi 2 e 5; V1.M02.T01 (L02), passaggio 5. Modalità «Trova lo sbagliato» e «Completa».
 - **Che cosa si vede**:
-  - T04, «non esiste un naturale più grande di tutti». Versione sbagliata del passaggio 2: «Il numero M − 1 è un numero naturale», perché «se M = 0, allora M − 1 = −1 non è naturale». Ma lì M è maggiore o uguale a **tutti** i naturali, quindi anche a 1: M non può essere 0, e M − 1 è naturale. La frase è vera e il motivo no: il passaggio è inutile, non falso.
-  - T04, passaggio 5: «1 ≤ 0 è falsa: quindi M non è un numero naturale». È un altro modo di dire la tesi: un M così, tra i naturali, non c'è.
-  - T01, i numeri primi sono infiniti. «Diviso per p, il numero N dà resto 0, perché p divide il prodotto»: il motivo è sbagliato, ma il resto è davvero 0, perché p è stato scelto tra i divisori di N, e il passaggio dopo lo dice.
+  - V1.M01.T04, «non esiste un naturale più grande di tutti». Versione sbagliata del passaggio 2: «Il numero M − 1 è un numero naturale», perché «se M = 0, allora M − 1 = −1 non è naturale». Ma lì M è maggiore o uguale a **tutti** i naturali, quindi anche a 1: M non può essere 0, e M − 1 è naturale. La frase è vera e il motivo no: il passaggio è inutile, non falso.
+  - V1.M01.T04, passaggio 5: «1 ≤ 0 è falsa: quindi M non è un numero naturale». È un altro modo di dire la tesi: un M così, tra i naturali, non c'è.
+  - V1.M02.T01, i numeri primi sono infiniti. «Diviso per p, il numero N dà resto 0, perché p divide il prodotto»: il motivo è sbagliato, ma il resto è davvero 0, perché p è stato scelto tra i divisori di N, e il passaggio dopo lo dice.
 - **Perché è sbagliato**: `REGOLE.md`, la versione sbagliata «deve essere **falsa nel contesto**»: altrimenti in «Trova lo sbagliato» non c'è niente da trovare.
 - **Diffusione**: 3 versioni su 67. Le altre sono false dove stanno.
 - **Stato**: aperto.
@@ -149,7 +149,7 @@ Ai livelli 1 e 2 è tutto spiegato, salvo le parole di D05-05. Manca una cosa al
 
 - **Dove**: V1.M02.L06, «Un numero che manca» (riga 17).
 - **Che cosa si vede**: di √2 ≈ 1,41421356 si dice: «nessuna calcolatrice mostra tutte le cifre: sono infinite e non si ripetono mai».
-- **Perché è sbagliato**: le cifre sono dieci, quindi si ripetono per forza, e già in 1,41421356 ci sono due 4 e tre 1. Quello che non c'è è un **gruppo** che si ripete sempre uguale. La definizione di numero irrazionale, più sotto, lo dice bene; ma la frase che si legge per prima è quella falsa, ed è la stessa dell'indizio di D02-10. Conta per 0,1010010001…, che la lezione usa come esempio di irrazionale.
+- **Perché è sbagliato**: le cifre sono dieci, quindi si ripetono per forza, e già in 1,41421356 ci sono due 4 e tre 1. Quello che non c'è è un **gruppo** che si ripete sempre uguale. La definizione di numero irrazionale, più sotto, lo dice bene; ma la frase che si legge per prima è quella falsa, ed è la stessa dell'indizio di D02-10. Chi la prende alla lettera scarta 0,1010010001…, che la lezione stessa porta come esempio di irrazionale.
 - **Stato**: aperto.
 
 ### D05-11 — Regole di base date senza il perché (B)
@@ -160,7 +160,7 @@ Ai livelli 1 e 2 è tutto spiegato, salvo le parole di D05-05. Manca una cosa al
   - V1.M02.L03, righe 35-36: «MCD: i primi comuni con l'esponente minore; mcm: tutti, con il maggiore». Il teorema subito dopo (T03, MCD · mcm = a · b) si appoggia proprio qui: il suo passaggio 2 è giustificato con «È la regola»;
   - V1.M03.L03, righe 51-53 e 71-75: il prodotto di due frazioni, e «dividere vuol dire moltiplicare per il reciproco».
 - **Perché è un problema**: sono le regole che si imparano a memoria e si confondono, e chi ricomincia dalle basi vuole sapere da dove vengono. Altrove le stesse lezioni il perché lo danno, e bene: a⁰ = 1, la formula risolutiva, il teorema del resto.
-- **Diffusione**: quattro lezioni, le prime che si studiano.
+- **Diffusione**: quattro lezioni, tra le prime che si studiano.
 - **Stato**: aperto.
 
 ## Difetti di gravità C
@@ -177,7 +177,7 @@ Ai livelli 1 e 2 è tutto spiegato, salvo le parole di D05-05. Manca una cosa al
 | D05-19 | V1.M03.L05, riga 109 e dimostrazione T02 | si porta fuori cⁿ «con c ≥ 0»; (xy)ⁿ = xⁿyⁿ per V1.M03.T01 | dieci righe dopo, in ∛(−250), si porta fuori anche −1 = (−1)³: con l'indice dispari la condizione non serve. E T01 vale per basi diverse da 0, mentre qui x o y può essere 0 |
 | D05-20 | V1.M04.L02, riga 88 | il termine di grado più alto del prodotto «viene solo dal prodotto dei due termini di grado più alto […] e non si può cancellare» | vale con una lettera. La riga sopra ne ha appena usate due, e in (x + y)(x − y) i termini −xy e +xy, di grado massimo, si cancellano. Che i gradi si sommino resta vero |
 | D05-21 | V1.M02.L06, riga 80; V1.M02.L01, definizione D02; V1.M04.L05, riga 141; V1.M01.L01, esempio 3 | cose usate prima di essere dette | 3 · √(7/9) = √7 usa le regole di V1.M03.L05; «i loro opposti» viene prima della definizione di opposto; «un parametro» è definito in V1.M05.L08; {n² \| n ∈ ℕ e …}, con un'espressione a sinistra della barra, non è spiegato |
-| D05-22 | V1.M01.A05, V1.M03.A07, V1.M05.A04 e A07, soluzioni | passi diversi da quelli della lezione | A05: la lezione prova prima «prima ⇒ seconda», le soluzioni partono sempre da quella vera. A07 (M03): la lezione fa prima la radice, 8^(2/3) = (∛8)², le soluzioni scrivono sempre tutto come potenza, (2³)^(2/3), anche √121. M05: quattro passi nelle lezioni L04 e L07, tre nelle soluzioni, con altri numeri |
+| D05-22 | V1.M01.A05, V1.M03.A07, V1.M05.A04 e A07, soluzioni | passi diversi da quelli della lezione | A05: la lezione prova prima «prima ⇒ seconda», le soluzioni partono sempre da quella vera. A07 (M03): la lezione fa prima la radice, 8^(2/3) = (∛8)², le soluzioni scrivono sempre tutto come potenza, (2³)^(2/3), anche √121. M05: quattro passi nelle lezioni L04 e L07, due o tre nelle soluzioni, con altri numeri |
 | D05-23 | V1.M02.L02 (20 minuti) e V1.M05.L01 (17 minuti) | durata troppo bassa | al ritmo delle altre lezioni (parole e formule al minuto) sono circa 31 e 24. La prima ha due abilità: criteri, numeri primi, dimostrazione di Euclide e scomposizione. La seconda dichiara meno minuti di V1.M05.L02 (17 contro 20) ed è più lunga; ha anche il tratto più lungo senza domande dei cinque moduli |
 | D05-24 | V1.M01.L01, figura | la lettera B tocca la linea dell'insieme B | si legge, ma sembra appoggiata sul bordo |
 
@@ -189,7 +189,7 @@ Stato di tutti: aperto.
 - **Forme rare**: 150 esercizi per livello. Una richiesta che esce meno di una volta su 150 può mancare dalla tabella D05-04.
 - **Gli indizi** e la spiegazione degli errori: guardati solo per trovare le parole non spiegate. Li ha letti la chat 2.
 - **Le dimostrazioni nell'app**: «Riordina» rifatto con il suo codice, non con il dito; «Trova lo sbagliato» e «Completa» giudicate leggendo il testo.
-- **Lo schermo**: le 43 lezioni aperte a 414 px, tema chiaro, e misurate; guardate a occhio solo le figure e il triangolo di Tartaglia. Non provati tema scuro, 320 px e versione PC.
+- **Lo schermo**: le 43 lezioni aperte a 414 px, tema chiaro, e misurate; guardate a occhio solo le figure, il triangolo di Tartaglia e i riquadri di D05-25. Non provati tema scuro, 320 px e versione PC.
 - **Il tempo vero di lettura**: stimato dalla lunghezza, nessuno l'ha cronometrato.
 - **Nessun confronto con un libro di testo**: definizioni ed enunciati sono controllati ragionando e con i casi limite.
 
