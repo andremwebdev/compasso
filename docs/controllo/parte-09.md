@@ -47,7 +47,7 @@ Usa la **schermata Oggi vera**, montata in una pagina finta: sceglie la durata, 
 | Abilità mai riproposte | studiate da almeno due settimane e non più viste | dallo 0 al 7%; 16% dopo «Lo so già», 25% per `tol` |
 | Durata | minuti veri contro minuti scelti | in media 19 con 20, tra 35 e 42 con 40, tra 47 e 50 con 60. Le più corte sono la prima sessione e quelle dopo una lezione lasciata a metà (minimo: il 38% del tempo scelto) |
 | Dieci giorni di assenza | serie, giorni liberi, ritorno | serie giusta; al ritorno 29 abilità in scadenza (erano 22): nessuna valanga |
-| Livello 4 | quando arriva e se riesce | dal giorno 8-10 per bravi e medi, 22 per il principiante; riesce tra il 65 e il 95% delle volte: non arriva troppo presto, ma è raro (domanda 1) |
+| Livello 4 | quando arriva e se riesce | dal giorno 8-10 con 40 o 60 minuti (22 per il principiante, 31 con 20 minuti); riesce tra il 65 e il 95% delle volte: non arriva troppo presto, ma è raro (domanda 1) |
 | Padronanza | etichetta di Tu contro bravura vera | sezione più sotto |
 | Fine del programma, «Lo so già» su tutti i moduli, altri binari | fino a 220 giorni | sezione più sotto, D09-03, D09-05 |
 | Seconda strada | app compilata, in Chrome con misure da iPhone XR, con dati scritti a mano o importati da «Tu» | tutti i difetti rifatti lì, o ricontati generatore per generatore (D09-06) |
@@ -111,6 +111,8 @@ L'ultima lezione arriva dopo 125 sessioni (124 lezioni, una sola in due giorni).
 
 ## Difetti di gravità B
 
+**Rispetto alla specifica.** Sei difetti sono contro quello che dice: D09-02, 04, 05, 07, 13 e 14. Negli altri otto la specifica non prevede il caso, ma la correzione non chiede una scelta ad Andrea. Dove la scelta c'è, è una delle tre domande in fondo.
+
 ### D09-01 — Un errore di segno, e Oggi propone limiti, logaritmi e rette mai spiegati (B)
 
 - **Dove**: Oggi, «Punti deboli» e poi «Ripasso»; Tu → diario → «Allenati su questo». Causa: `eligibleGenerators` (`src/app/programma.ts`) trattiene solo i composti con la lezione non fatta; la usano `weakExercises` e `reviewContent` (`Oggi.tsx`) e `DiaryCard` (`Tu.tsx`).
@@ -145,7 +147,7 @@ L'ultima lezione arriva dopo 125 sessioni (124 lezioni, una sola in due giorni).
 - **Dove**: Oggi, «Lezione nuova». Causa: aprire una lezione la segna come cominciata (`LessonContent`, `LessonView.tsx`), e `nextLessonOfTrack` (`programma.ts`) sceglie la prima cominciata del volume, ovunque sia.
 - **Che cosa si vede**: Oggi propone «Equazioni di grado superiore». Teoria → `V1.M12.L05` → indietro. Oggi propone «La circonferenza (da riprendere)».
 - **Perché è sbagliato**: la specifica (sezione 3) vuole «la prossima lezione del binario». Si riprende una lezione interrotta, non una sbirciata.
-- **Quanto è diffuso**: ci si arriva anche da «Torna alla lezione», cioè proprio dagli esercizi di D09-01. Allo studente `curioso` capitano da 1 a 26 lezioni su 60 fuori ordine (13 in media), nove delle quali senza i prerequisiti; in un caso `V1.M13.L03`, «Combinazioni», il quarto giorno.
+- **Quanto è diffuso**: ci si arriva anche da «Torna alla lezione», cioè proprio dagli esercizi di D09-01. Allo studente `curioso` capitano fuori ordine da 1 a 26 lezioni su 60: 13 in media, di cui 9 senza i prerequisiti. In un caso `V1.M13.L03`, «Combinazioni», il quarto giorno.
 - **Stato**: aperto. Idea: riprendere solo quella lasciata a metà dentro Oggi, oppure segnarla cominciata al primo «Continua».
 
 ### D09-05 — «Esercizi sulla lezione» su cose mai spiegate, dal primo giorno (B)
@@ -163,6 +165,7 @@ L'ultima lezione arriva dopo 125 sessioni (124 lezioni, una sola in due giorni).
 - **Che cosa si vede**: chi ha nel diario «meno davanti alla parentesi» riceve esercizi dove quella parentesi non c'è.
 - **Perché è sbagliato**: li fa giusti senza essersi allenato sul suo errore, e l'errore resta.
 - **Quanto è diffuso**: l'errore per cui l'esercizio è stato scelto si può fare solo nel 58% dei punti deboli. Ricontato a parte su tutti i generatori: al livello 1 un errore dichiarato è possibile in un esercizio su tre, e in 397 coppie abilità-errore su 723 non lo è mai (per il meno davanti alla parentesi, in 15 abilità su 22).
+- **Rispetto alla specifica**: chiede solo «generatori che dichiarano quel codice di errore» (sezione 5). Va aggiunto che l'errore sia possibile in quell'esercizio.
 - **Stato**: aperto. Idea: provare più semi e livelli finché l'errore è tra le risposte sbagliate previste, come fa già `pickSeed` nella simulazione.
 
 ### D09-07 — Nel ripasso la difficoltà non scende mai, neanche dopo cinque errori di fila (B)
@@ -179,13 +182,14 @@ L'ultima lezione arriva dopo 125 sessioni (124 lezioni, una sola in due giorni).
 - **Che cosa si vede**: `V1.M01.A01` giusta ogni giorno dal 4 al 9 gennaio. Tu dice «ripasso dal 09/04/2027».
 - **Perché è sbagliato**: un intervallo lungo si guadagna ricordando dopo un intervallo lungo. Negli algoritmi della famiglia SM-2, quella indicata dalla specifica, l'intervallo si allunga quando il ripasso era dovuto.
 - **Quanto è diffuso**: il 65% delle risposte giuste arriva prima della scadenza, perché punti deboli ed esercizi dopo la lezione ripetono le stesse abilità. Su 484 abilità con un intervallo di almeno 35 giorni, 138 non erano mai rimaste ferme più di dieci giorni. Un principiante che ha fatto giusta `V1.M01.A02` nei giorni 3-7 e 9 non la rivede fino al giorno 99.
+- **Rispetto alla specifica**: dice solo che dopo una risposta giusta l'intervallo «si allunga», non quando. La formula è in `REGOLE.md`.
 - **Stato**: aperto. Idea: salire di un gradino (gli intervalli sono 1, 3, 7, 16, 35 e 90 giorni) solo se la risposta arriva alla scadenza o dopo.
 
 ### D09-09 — Una lezione finita senza fare gli esercizi non torna mai (B)
 
 - **Dove**: ripasso. Causa: un'abilità senza tentativi non ha una data di ripasso, e il giorno dopo Oggi passa alla lezione successiva.
 - **Che cosa si vede**: finisci la lezione e chiudi l'app. La sera stessa Oggi dice «Sessione in pausa»; il giorno dopo propone la lezione nuova, e gli esercizi di quella di ieri non arrivano più. In Tu l'abilità resta «Nuovo».
-- **Perché è sbagliato**: la specifica (sezione 9) vuole il ripasso per tutte le abilità; qui ne resta fuori una che Andrea crede fatta.
+- **Perché è sbagliato**: il ripasso serve a non perdere quello che si è studiato; qui un'abilità ne resta fuori per sempre, e niente lo dice.
 - **Quanto è diffuso**: in 30 giorni zero volte. Vale anche per «Salta questa fase» e per le lezioni fatte da Teoria senza toccare «Fai gli esercizi della lezione».
 - **Stato**: aperto. Idea: una lezione completata mette le sue abilità in scadenza dal giorno dopo.
 
@@ -238,7 +242,7 @@ Sono debolezze della specifica, non errori del codice. I numeri vengono dagli st
 
 ### Domanda 1 — Oggi deve portarti al TOL, o alla fine del Volume 1?
 
-Oggi fa **una lezione al giorno, in ordine**, anche con 60 minuti. Le finestre sono 10 marzo - 29 maggio e, dal 4 giugno, la seconda (parte 10).
+La specifica (sezione 3) vuole **una lezione al giorno, in ordine**, anche con 60 minuti. Le finestre sono 10 marzo - 29 maggio e, dal 4 giugno, la seconda (parte 10).
 
 - Cominciando il 25 dicembre e senza saltare mai, il Volume 1 finisce il **28 aprile**. Con i due giorni liberi a settimana che l'app concede, verso il **17 giugno**.
 - Il 10 marzo saresti alla lezione 76, la quarta di goniometria: senza geometria, probabilità e statistica, che insieme alla goniometria danno 11 quesiti su 25.
@@ -254,7 +258,7 @@ Il vantaggio di B nel TOL vero è più piccolo: la nostra simulazione chiede sol
 
 ### Domanda 2 — Quanto tempo al ripasso?
 
-Ogni lezione porta un'abilità e quattro flashcard, e ognuna deve tornare cinque volte in due mesi: circa **20 minuti al giorno**. La specifica ne dà 8 su 40, cioè 2 esercizi e 8 flashcard. Con 60 minuti gli esercizi restano 2; con 20 è uno. Quindi, finché ci sono lezioni nuove, la coda cresce sempre.
+Ogni lezione porta un'abilità e quattro flashcard, e ognuna deve tornare cinque volte in due mesi: circa **20 minuti al giorno**. La specifica ne dà 8 su 40, cioè 2 esercizi e 8 flashcard; la chiama «taratura iniziale», da rivedere con dati veri. Con 60 minuti gli esercizi restano 2; con 20 è uno. Quindi, finché ci sono lezioni nuove, la coda cresce sempre.
 
 | Scelta (medio; bravo), con D09-01 e D09-02 già corretti | Lezioni in 60 giorni | Abilità in scadenza al giorno 60 | Giorni prima di rivedere un'abilità nuova | … e una flashcard «Subito» | Medio: livello 3 riuscito | Medio: «Padroneggiato» falsi |
 | --- | --- | --- | --- | --- | --- | --- |
