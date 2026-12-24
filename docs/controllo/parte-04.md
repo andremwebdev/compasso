@@ -1,6 +1,6 @@
 # Controllo generale, parte 4 — Matematica alla cieca, V1.M11-M15
 
-Stato: in corso, fatto fino a V1.M11
+Stato: in corso, fatto fino a V1.M12
 
 Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un caso: `npm run esporta -- V1.M11.A03 --livelli 3 --semi 5132`.
 
@@ -14,6 +14,7 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 | Modulo | Alla cieca a mano | Concordi | Seconda strada | Risposte dell'app sbagliate |
 | --- | --- | --- | --- | --- |
 | V1.M11 | 78 | 78 | 11.100 esercizi (300 semi per livello), più 5000 di A03 livello 3; 8.277 uguaglianze dei passaggi | 3, tutte di A03 (D04-01) |
+| V1.M12 | 78 | 78 | 11.100 esercizi (300 semi per livello), con tutte le opzioni del livello 4; 9.597 uguaglianze dei passaggi | 0 (ma vedi D04-09) |
 
 ## Difetti di gravità A
 
@@ -44,6 +45,9 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
   - A10 e A11, «Formule di area o volume confuse»: spiega sempre il cono («un terzo del volume del cilindro»). La legge anche chi scambia superficie e volume della sfera (A11 livello 1, 44%), chi conta una base sola del cilindro (A11 livello 2, 35%), chi confonde volume e superfici di un parallelepipedo (A10 livello 1, 63%), chi usa l'altezza al posto dell'apotema (A10 livello 2, 61%).
   - A05 livelli 1-3 (tutti): rapporto di similitudine capovolto, spiegato con «da ax = b si dividono i due membri per a».
   - A01, A02 e A06, tutti i livelli: a chi scrive `107` al posto di `107°` si dice «180° corrispondono a π radianti». Il testo chiede il simbolo, quindi il rifiuto ha un motivo, ma la spiegazione non dice che manca il «°» (come in D03-18).
+- **In V1.M12**:
+  - coordinate scambiate (`LOG.COPPIA_ORDINATA`): la spiegazione parla del prodotto cartesiano A × B e dell'esempio {1; 2} × {5}. La legge chi scambia x e y in una retta, un fascio, un centro: A03 livello 3, A09 livello 3 e A11 livello 2 (tutti), A02 livello 1 (50%), A10 livello 4 (48%), A03 e A04 livello 4 (18%, 10%). È il caso di D03-13 per le rette.
+  - eccentricità capovolta, 5/3 al posto di 3/5 (A08 livelli 2 e 3, A09 livello 2, tutti): «da ax = b si dividono i due membri per a». Quello che serve sapere, che nell'ellisse e è sempre minore di 1, non c'è.
 - **Perché è sbagliato**: è il difetto D02-15: un solo testo per codice, scritto per il caso più frequente. Nei primi tre casi la spiegazione conferma l'errore o porta a un altro.
 - **Stato**: aperto.
 
@@ -52,7 +56,43 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 - **Dove** (V1.M11, provati con la valutazione vera):
   - A07 livelli 2 e 3 (tutti gli esercizi: trapezio, triangoli, rombo, esagono) e A10 livelli 2 e 3 (superficie laterale della piramide): chi dimentica il «diviso 2» riceve «non classificato». Seme 3001 di A07 livello 2: 240 al posto di 120. Il catalogo ha la voce giusta (`GEO.FORMULA_SOLIDO`: «triangoli e trapezi sono metà di un parallelogramma»), ma i due generatori non la usano per questo.
   - A01 livello 3 (tutti): «Quanto misura ciascuno degli **altri** due angoli?». Chi si ferma ai due angoli del testo (33° al posto di 147°, seme 3001) riceve «non classificato». È la svista che la domanda cerca. Lo stesso al livello 2 per chi dà il secondo angolo al posto del primo (82° al posto di 98°).
+- **In V1.M12** (stessa prova, tutti gli esercizi delle forme citate):
+  - A07 livelli 1 e 2: fuoco e direttrice dalla parte sbagliata del vertice. La direttrice di y = 3x² è y = −1/12: chi risponde 1/12 riceve «non classificato». Il catalogo ha `GEO.FUOCO_PARABOLA`, usato solo per la distanza sbagliata.
+  - A09 livello 2, iperboli con −1 a destra (31%): il trabocchetto è dividere c per il semiasse giusto. Per x² − y²/9 = −1 (seme 3001) chi divide per l'altro scrive √10 al posto di √10/3: «non classificato».
+  - raggio, distanza e semidistanza focale senza la radice: A06 livelli 1 e 3 (33 per √33), A11, A01, A08, A09. In A04 lo stesso errore è riconosciuto.
+  - A03 livelli 1 e 2: la retta parallela al posto della perpendicolare, e il contrario; A06 livello 3: la retta del raggio al posto della tangente.
 - **Perché è sbagliato**: il diario degli errori serve proprio a questi casi, e resta vuoto (come D03-20).
+- **Stato**: aperto.
+
+### D04-09 — «5x² + 5y² = 8 rappresenta un'ellisse»: per la lezione è vero, per l'esercizio è falso (B)
+
+- **Dove**: V1.M12.A10, livello 1. Semi 5004, 1027, 1045.
+- **Che cosa si vede**: «L'equazione 5x² + 5y² = 8 rappresenta un'ellisse: vero o falso?». Giusta: «Falso: è una circonferenza, non un'ellisse».
+- **Perché è sbagliato**: la circonferenza è un caso particolare di ellisse, e lo dice anche l'app: V1.M12.L07 definisce l'ellisse con 0 ≤ c < a (fuochi anche coincidenti) e scrive «vale 0 ≤ e < 1: e = 0 per la circonferenza». La tabella di V1.M12.L09 invece le tiene separate. Chi risponde «vero» con la definizione della lezione viene segnato sbagliato.
+- **Diffusione**: 60 semi su 2000 del livello 1 (3%).
+- **Stato**: aperto.
+
+### D04-10 — Triangoli che non esistono (B)
+
+- **Dove**: V1.M12.A01, livello 3, «Il triangolo ABC ha i vertici A e B e il baricentro G. Quali sono le coordinate di C?». Semi 5073, 5085, 1129 (C coincide con A o con B), 5248, 1047 (C sulla retta AB).
+- **Che cosa si vede**: seme 5073: A(5; 4), B(−7; 7), G(−3; 6). Risposta dell'app: C(−7; 7), cioè B.
+- **Perché è sbagliato**: con C uguale a B, o allineato con A e B, il triangolo non c'è. Il conto torna, ma chi disegna la figura per controllare pensa di avere sbagliato.
+- **Diffusione**: 114 semi su 3000 del livello 3 (3,8%); in 16 C è proprio uno degli altri due vertici.
+- **Stato**: aperto.
+
+### D04-11 — «Si porta tutto a sinistra, y cambia segno e q resta com'è» (B)
+
+- **Dove**: V1.M12.A04, livelli 2 e 3, passaggio sulla forma implicita. Semi 3001, 5001.
+- **Che cosa si vede**: «y = 3x − 4: si porta tutto a **sinistra**, y cambia segno e q resta com'è: 3x − y − 4 = 0».
+- **Perché è sbagliato**: y è già a sinistra. Portando tutto a sinistra cambiano segno 3x e −4 (y − 3x + 4 = 0); qui invece è y che è passata a destra. L'equazione è giusta, ma la frase insegna la regola del trasporto al contrario: cambia segno il termine fermo e non quelli che si spostano.
+- **Diffusione**: tutti gli esercizi dei due livelli.
+- **Stato**: aperto.
+
+### D04-12 — «0,5x + 4» è sbagliata, e il testo non chiede le frazioni (B)
+
+- **Dove**: V1.M12, rette e punti: A03 livello 1 (77%) e 2 (48%), A02 livello 3 (65%), A05 livelli 1-3 (53%, 56%, 35%), A06 livello 3 (27%), A07 livelli 1 e 2 (17%, 31%), A09 livello 3 (29%). Semi 3001 (A03), 3003 (A02).
+- **Che cosa si vede**: «Scrivi la sua equazione esplicita y = mx + q: nella casella va solo il secondo membro». Chi scrive `0,5x+4` al posto di x/2 + 4 riceve «Valore giusto, ma serve la forma esatta», e conta come errore.
+- **Perché è sbagliato**: 0,5 è esattamente ½, e in questi testi la frase «valore esatto» non c'è (negli esercizi con risposta numerica sì). È il difetto D02-30, più diffuso qui che in V1.M05.
 - **Stato**: aperto.
 
 ## Difetti di gravità C
@@ -65,3 +105,7 @@ Le percentuali sono su 300 semi del livello. Tutti aperti.
 | D04-06 | V1.M11.A01 livello 3 (3002), A02 livelli 2 e 3 (3002), A06 livello 2 (3002): «x = 4 ⇒ x = 4»; V1.M11.A05 livelli 2 e 3 (3002, 3001): «k = 5/3 = 5/3» | uguaglianze ripetute che non dicono niente | 44%, 7%, 44%, 38%; 33%, 31% |
 | D04-07 | V1.M11.A09 livello 3 (3002, 5010) | la spiegazione elenca i casi possibili senza dire quale vale: «o stanno sulla stessa faccia ad angolo retto, o una è perpendicolare a un piano che contiene l'altra»; «non è perpendicolare a tutte le rette… (o non lo incontra affatto)» | 39% |
 | D04-08 | V1.M11.A11 livelli 2 e 3 (3002) | la giusta è mostrata (25√5)π, con parentesi che non servono | 25%, 33% |
+| D04-13 | V1.M12.A10 livello 1 (5009), passaggio 2 | «L'affermazione è falsa: è **nessun punto**, non una circonferenza» | 13% |
+| D04-14 | V1.M12.A07 livelli 1 e 2 (5011, 5001) | «**La distanza** dal vertice: 1/(4a) = −1/6»: una distanza negativa, quando la parabola è rivolta in giù | 9%, 54% |
+| D04-15 | V1.M12.A03 livello 3 (5001), indizio 1 | «La retta del fascio che passa per P è quella **le cui coordinate di P** rendono vera l'equazione» | 100% |
+| D04-16 | V1.M12.A01 livelli 1 e 2 (5001, 5003) e, in pochi casi, A02 e A03 livello 3 | «√(16 + 25) = √41 = √41»: il risultato scritto due volte (come D04-06) | 70%, 23% |
