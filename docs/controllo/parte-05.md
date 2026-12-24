@@ -50,7 +50,7 @@ Le righe citate sono quelle dei file al commit `9bfd644`. I semi si rivedono con
 | V1.M04.L02, V1.M05.L08 | termine noto; parametro | solo nel riepilogo |
 
 - **Perché è sbagliato**: chi studia da solo incontra parole tecniche senza spiegazione. Chi rilegge il file non se ne accorge, perché lì la definizione c'è. Si trova nella pagina del glossario, ma dentro la lezione la parola non è nemmeno toccabile (tranne «radicali» e «parte letterale»).
-- **Diffusione**: 12 termini in 8 lezioni. Per gli altri 15 blocchi di M01-M05 la spiegazione c'è anche nel testo, della stessa lezione o di una prima. Le lezioni di M06-M15 non le ho guardate da questo punto di vista: conviene farlo.
+- **Diffusione**: 12 termini in 8 lezioni. Per gli altri 15 blocchi di M01-M05 la spiegazione c'è anche nel testo, della stessa lezione o di una prima. Stessa causa di D06-12 («dominio» e «codominio»), trovato dalla chat 6 in M06-M10; le lezioni di M11-M15 restano da guardare.
 - **Stato**: aperto.
 
 ### D05-25 — Riquadri «Attenzione» che hanno per titolo la formula falsa (B)
@@ -100,7 +100,7 @@ Ai livelli 1 e 2 è tutto spiegato, salvo le parole di D05-05. Manca una cosa al
 | --- | --- | --- |
 | «quadrato perfetto» | V1.M01.A04, livelli 1 e 2 (41% e 45%; seme 3001: «12 è un quadrato perfetto») | in nessuna lezione del Volume 1 |
 | «mantissa» | V1.M03.A08, livello 3, soluzioni (57%; seme 3001: «Le mantisse si moltiplicano») | in nessuna lezione: L07 lo chiama solo a |
-| Δ/4 | V1.M05.A08, livello 4, soluzioni (61%; seme 3000: «Δ/4 = (−6)² + 6(k + 3)») | in V1.M15.L06, dieci moduli dopo. La lezione L02 definisce solo Δ = b² − 4ac: chi lo calcola trova 144 + 24(k + 3) e nella soluzione legge un altro conto. Usato senza spiegarlo anche in V1.M07.A05 (livello 4) e V1.M08.L09 |
+| Δ/4 | V1.M05.A08, livello 4, soluzioni (61%; seme 3000: «Δ/4 = (−6)² + 6(k + 3)») | in V1.M15.L06, dieci moduli dopo. La lezione L02 definisce solo Δ = b² − 4ac: chi lo calcola trova 144 + 24(k + 3) e nella soluzione legge un altro conto. Per V1.M07.A05 e V1.M08.L09 vedi D06-11 |
 | ℤ | V1.M01.A07, livelli 1-3 (55%, 73%, 10%; seme 3000: «∀x ∈ ℤ, x > −3») | in V1.M02.L01, il modulo dopo |
 | «numero primo» | V1.M01.A04, livelli 1 e 2 (40% e 53%), ed esempi in V1.M01.L04, L06, L08 | in V1.M02.L02 |
 | proprietà distributiva, commutativa, associativa | citate come motivo in V1.M03.L04, L05, L09, V1.M04.L01, L02, L03, V1.M05.L04 | mai enunciate. L'unica formula, AB + AC = A(B + C), è in uno dei blocchi che non si vedono (D05-02) |
