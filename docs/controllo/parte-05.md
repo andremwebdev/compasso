@@ -2,7 +2,7 @@
 
 Stato: finita
 
-**In breve**: 24 difetti, 1 di gravità A, 10 di gravità B, 13 di gravità C. **I conti delle lezioni sono tutti giusti**: rifatti i 109 esempi svolti, le 80 domande lampo scritte a mano, le 23 dimostrazioni e le 4 figure, nessun numero sbagliato e nessuna risposta segnata al contrario. I difetti stanno in quello che manca: definizioni scritte nel file ma che l'app non mostra, parole mai spiegate, livelli 4 che chiedono cose non viste, regole date senza il perché.
+**In breve**: 25 difetti, 1 di gravità A, 11 di gravità B, 13 di gravità C. **I conti delle lezioni sono tutti giusti**: rifatti i 109 esempi svolti, le 80 domande lampo scritte a mano, le 23 dimostrazioni e le 4 figure, nessun numero sbagliato e nessuna risposta segnata al contrario. I difetti stanno in quello che manca: definizioni scritte nel file ma che l'app non mostra, parole mai spiegate, livelli 4 che chiedono cose non viste, regole date senza il perché.
 
 Le righe citate sono quelle dei file al commit `9bfd644`. I semi si rivedono con `npm run esporta -- V1.M01.A05 --livelli 3 --semi 3000`.
 
@@ -11,7 +11,7 @@ Le righe citate sono quelle dei file al commit `9bfd644`. I semi si rivedono con
 | Che cosa | Quanto | Come | Esito |
 | --- | --- | --- | --- |
 | Lezioni | tutte e 43, dalla prima all'ultima riga | lette come matematico e come chi studia da solo | sotto |
-| Esempi svolti | 109 | ogni conto rifatto a mano | 0 sbagliati |
+| Esempi svolti | 109 | ogni conto rifatto a mano; poi, con un programma, 943 uguaglianze scritte nelle lezioni (691 di numeri, 252 con le lettere) e le 44 equazioni di V1.M05 | 0 sbagliati |
 | Domande lampo scritte a mano | 80 | rifatte; ogni opzione sbagliata letta chiedendosi se si può difendere | 0 risposte segnate male, 2 con più di una risposta difendibile (D05-09) |
 | Dimostrazioni | 23 (145 passaggi, 67 versioni sbagliate) | ogni passaggio; l'ordine è uno solo?; la versione sbagliata è falsa lì dove sta? | D05-01, D05-08 |
 | Figure | 4 (nei moduli M02-M05 non ce ne sono) | confrontate con il testo e guardate nell'app | numeri giusti |
@@ -44,13 +44,21 @@ Le righe citate sono quelle dei file al commit `9bfd644`. I semi si rivedono con
 | V1.M04.L03 | come si costruisce il triangolo di Tartaglia («ogni altro numero è la somma dei due che stanno sopra») | il triangolo già fatto, fino alla riga 4: per (A + B)⁵ non si sa come andare avanti |
 | V1.M04.L06 | che cos'è un raccoglimento: AB + AC = A(B + C), la proprietà distributiva al contrario | la ricetta, senza l'idea che la regge |
 | V1.M03.L05 | indice, radicando, radicale | «con l'indice dispari il radicando può essere negativo»: due parole mai dette prima |
-| V1.M03.L07 | che cosa sono le cifre significative | solo che gli zeri iniziali non contano, poi subito la domanda |
+| V1.M03.L07 | che cosa sono le cifre significative | due conseguenze (gli zeri iniziali non contano; in notazione scientifica sono le cifre di a), poi subito la domanda |
 | V1.M05.L01 | S è l'insieme delle soluzioni, e «risolvere» vuol dire trovarlo | S = {4} e S = ∅ da lì in poi, in tutto il modulo, senza che S sia presentata |
 | V1.M04.L01 | espressione letterale; coefficiente e parte letterale (con «in −x²y il coefficiente è −1») | le ultime due solo nel riepilogo, dopo averle usate per mezza lezione |
 | V1.M04.L02, V1.M05.L08 | termine noto; parametro | solo nel riepilogo |
 
 - **Perché è sbagliato**: chi studia da solo incontra parole tecniche senza spiegazione. Chi rilegge il file non se ne accorge, perché lì la definizione c'è. Si trova nella pagina del glossario, ma dentro la lezione la parola non è nemmeno toccabile (tranne «radicali» e «parte letterale»).
 - **Diffusione**: 12 termini in 8 lezioni. Per gli altri 15 blocchi di M01-M05 la spiegazione c'è anche nel testo, della stessa lezione o di una prima. Le lezioni di M06-M15 non le ho guardate da questo punto di vista: conviene farlo.
+- **Stato**: aperto.
+
+### D05-25 — Riquadri «Attenzione» che hanno per titolo la formula falsa (B)
+
+- **Dove**: 8 riquadri in 7 lezioni: V1.M03.L05 (due) e L06, V1.M04.L03, V1.M05.L02, L04, L06 e L07.
+- **Che cosa si vede**: «ATTENZIONE · √(a+b) = √a+√b», «ATTENZIONE · (a+b)² = a²+b²», «ATTENZIONE · √(x²) = x anche per x negativo». È la riga in rosso e in grassetto, la prima che si legge. Nel file della lezione non c'è: l'app mette come titolo il nome dell'errore nel catalogo.
+- **Perché è sbagliato**: il titolo afferma proprio la formula che il riquadro vuole far evitare, e niente dice che è l'errore. Chi ripassa scorrendo i riquadri legge «Attenzione: (a+b)² = a²+b²». Gli altri titoli si capiscono perché hanno una parola che lo dice («Regola dei segni sbagliata», «a⁻ⁿ preso come −aⁿ»). In V1.M05.L02 e L04, poi, il titolo parla di √(x²) e il testo di x² = 9 e delle sue due soluzioni.
+- **Diffusione**: 8 riquadri su 104 in M01-M05. Nel catalogo ci sono altri sei nomi così (log(a+b) = log a + log b, sin(a+b) = sin a + sin b, det(A+B) = det A + det B…), che escono nei moduli dopo.
 - **Stato**: aperto.
 
 ### D05-03 — «A meno che non piova»: la lezione non avverte, e la sua regola dà il contrario (B)
