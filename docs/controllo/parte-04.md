@@ -1,0 +1,67 @@
+# Controllo generale, parte 4 — Matematica alla cieca, V1.M11-M15
+
+Stato: in corso, fatto fino a V1.M11
+
+Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un caso: `npm run esporta -- V1.M11.A03 --livelli 3 --semi 5132`.
+
+## Come è stato controllato
+
+1. Tutti i generatori, tutti i livelli. Esportazione **alla cieca** (`--cieco --quanti 1,2,3,3,3 --dal 3001`), soluzione a mano dal solo testo, risposte scritte in un file **prima** di vedere quelle dell'app, poi confronto con la valutazione vera dell'app.
+2. Lettura di soluzione, indizi e risposte sbagliate degli stessi esercizi, più un esempio per ogni frase diversa dei passaggi e degli indizi e uno per ogni errore previsto, forma di domanda e livello.
+3. Seconda strada: un programma scritto apposta, senza codice del repository, legge solo il testo mostrato, rifà il conto e lo confronta con la risposta dell'app (semi dal 5001).
+4. Risposte giuste scritte in altri modi, quasi giuste e con gli errori tipici, provate con la valutazione vera dell'app.
+
+| Modulo | Alla cieca a mano | Concordi | Seconda strada | Risposte dell'app sbagliate |
+| --- | --- | --- | --- | --- |
+| V1.M11 | 78 | 78 | 11.100 esercizi (300 semi per livello), più 5000 di A03 livello 3; 8.277 uguaglianze dei passaggi | 3, tutte di A03 (D04-01) |
+
+## Difetti di gravità A
+
+### D04-01 — «Non necessariamente», ma i triangoli sono di sicuro congruenti (A)
+
+- **Dove**: V1.M11.A03, livello 3. Semi 5132, 5149, 5286, 1088, 1125.
+- **Che cosa si vede**: seme 5132: ABC con BC = 5 e angoli di 60° in B e in C; A′B′C′ con A′C′ = 5 e angoli di 60° in B′ e in C′. «I due triangoli sono congruenti?» Giusta per l'app: «Non necessariamente: con questi dati nessun criterio si applica». Chi risponde «Sì, per il secondo criterio» è segnato sbagliato.
+- **Perché è sbagliato**: sono due triangoli equilateri di lato 5. Seme 5149: angoli 130°, 25°, 25° in tutti e due, e un lato di 9 che parte dal vertice di 130°: sono isosceli con i lati uguali lunghi 9, e il secondo criterio si applica (lato 9, angoli adiacenti 130° e 25°). La forma vuole il lato «in un'altra posizione», ma se i due angoli davanti ai due lati sono uguali la posizione è la stessa. Causa: `buildData`, caso `misplaced`, non esclude `angles[0] = angles[2]`.
+- **Diffusione**: 67 semi su 5000 del livello 3 (1,3%; il 4% di quelli con il lato in un'altra posizione). D01-16 parla degli altri, in cui i triangoli sono di sicuro **non** congruenti.
+- **Stato**: aperto.
+
+## Difetti di gravità B
+
+### D04-02 — L'opzione «ipotenusa trattata come un cateto» non viene da quell'errore (B)
+
+- **Dove**: V1.M11.A04, livello 4, «L'altezza AH relativa all'ipotenusa è lunga». Semi 3003, 5007.
+- **Che cosa si vede**: seme 3003, cateti 60 e 45. Tra le opzioni c'è 15√7, con l'errore `GEO.PITAGORA_IPOTENUSA`.
+- **Perché è sbagliato**: 15√7 = √(60² − 45²) è l'**ipotenusa** di chi sottrae i quadrati, non la sua altezza. Chi fa quell'errore e va avanti trova 60 · 45 / (15√7), circa 68, che tra le opzioni non c'è. Il commento nel codice dice «poi il conto prosegue giusto», ma il conto non prosegue.
+- **Diffusione**: 91 esercizi su 300 del livello 4 (30%).
+- **Stato**: aperto.
+
+### D04-03 — La spiegazione dell'errore parla di un altro caso (B)
+
+- **Dove e che cosa si vede** (V1.M11):
+  - A06 livello 3 (69%; seme 3002): angolo al centro 148°, W sull'arco interno all'angolo. Chi risponde 74° legge «un angolo alla circonferenza è la **metà** dell'angolo al centro», che è proprio quello che ha fatto. L'errore è l'arco (W guarda l'altro, di 212°), e la spiegazione non lo nomina.
+  - A05 livello 4 (47%; seme 3001): il raggio si dimezza, l'altezza diventa il quadruplo. Chi risponde «raddoppia» legge «se due figure sono simili… i volumi stanno nel rapporto k³». Seguendola si arriva a 1/8, un'altra opzione sbagliata; la soluzione dice invece «la regola del cubo qui non vale».
+  - A04 livello 2 (tutti; semi 5004, 3001): altezza con BH = 3 e HC = 9. Chi fa √(3² + 9²) legge «se l'incognita è un cateto, i quadrati si sottraggono»: farebbe √(81 − 9), sbagliato anche lui. Qui Pitagora non c'entra, perché i tre segmenti non stanno in uno stesso triangolo rettangolo. Lo stesso in A07 livello 4 (20%; seme 5002): chi **somma** le aree dei due cerchi di una corona legge la spiegazione dell'ipotenusa.
+  - A10 e A11, «Formule di area o volume confuse»: spiega sempre il cono («un terzo del volume del cilindro»). La legge anche chi scambia superficie e volume della sfera (A11 livello 1, 44%), chi conta una base sola del cilindro (A11 livello 2, 35%), chi confonde volume e superfici di un parallelepipedo (A10 livello 1, 63%), chi usa l'altezza al posto dell'apotema (A10 livello 2, 61%).
+  - A05 livelli 1-3 (tutti): rapporto di similitudine capovolto, spiegato con «da ax = b si dividono i due membri per a».
+  - A01, A02 e A06, tutti i livelli: a chi scrive `107` al posto di `107°` si dice «180° corrispondono a π radianti». Il testo chiede il simbolo, quindi il rifiuto ha un motivo, ma la spiegazione non dice che manca il «°» (come in D03-18).
+- **Perché è sbagliato**: è il difetto D02-15: un solo testo per codice, scritto per il caso più frequente. Nei primi tre casi la spiegazione conferma l'errore o porta a un altro.
+- **Stato**: aperto.
+
+### D04-04 — Errori tipici che l'app non riconosce (B)
+
+- **Dove** (V1.M11, provati con la valutazione vera):
+  - A07 livelli 2 e 3 (tutti gli esercizi: trapezio, triangoli, rombo, esagono) e A10 livelli 2 e 3 (superficie laterale della piramide): chi dimentica il «diviso 2» riceve «non classificato». Seme 3001 di A07 livello 2: 240 al posto di 120. Il catalogo ha la voce giusta (`GEO.FORMULA_SOLIDO`: «triangoli e trapezi sono metà di un parallelogramma»), ma i due generatori non la usano per questo.
+  - A01 livello 3 (tutti): «Quanto misura ciascuno degli **altri** due angoli?». Chi si ferma ai due angoli del testo (33° al posto di 147°, seme 3001) riceve «non classificato». È la svista che la domanda cerca. Lo stesso al livello 2 per chi dà il secondo angolo al posto del primo (82° al posto di 98°).
+- **Perché è sbagliato**: il diario degli errori serve proprio a questi casi, e resta vuoto (come D03-20).
+- **Stato**: aperto.
+
+## Difetti di gravità C
+
+Le percentuali sono su 300 semi del livello. Tutti aperti.
+
+| Codice | Dove | Che cosa si vede | Quanto |
+| --- | --- | --- | --- |
+| D04-05 | V1.M11.A02 livello 1 (3001), passaggio 2 | «**Il** alterno esterno misura anche lui 129°», «Il alterno interno» | 42% |
+| D04-06 | V1.M11.A01 livello 3 (3002), A02 livelli 2 e 3 (3002), A06 livello 2 (3002): «x = 4 ⇒ x = 4»; V1.M11.A05 livelli 2 e 3 (3002, 3001): «k = 5/3 = 5/3» | uguaglianze ripetute che non dicono niente | 44%, 7%, 44%, 38%; 33%, 31% |
+| D04-07 | V1.M11.A09 livello 3 (3002, 5010) | la spiegazione elenca i casi possibili senza dire quale vale: «o stanno sulla stessa faccia ad angolo retto, o una è perpendicolare a un piano che contiene l'altra»; «non è perpendicolare a tutte le rette… (o non lo incontra affatto)» | 39% |
+| D04-08 | V1.M11.A11 livelli 2 e 3 (3002) | la giusta è mostrata (25√5)π, con parentesi che non servono | 25%, 33% |
