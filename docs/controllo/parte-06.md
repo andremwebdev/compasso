@@ -1,8 +1,69 @@
 # Controllo generale, parte 6 — Lezioni di V1.M06-M10
 
-Stato: in corso, fatto fino a V1.M09 (segue M10)
+Stato: finita
 
-Righe citate: quelle dei file al commit `2679324`. Gli esercizi citati si rivedono con `npm run esporta -- V1.M06.A03 --livelli 3 --semi 19`.
+**In breve.** 24 difetti: **A 3, B 15, C 6**. La matematica delle lezioni tiene: 130 esempi svolti, 84 domande scritte a mano e 16 dimostrazioni rifatti, nessun risultato sbagliato. I tre difetti gravi sono frasi false messe in una regola, in un riquadro e in un riepilogo. Il problema più diffuso è un altro: gli esercizi, soprattutto al livello 4, chiedono cose che la lezione non spiega (tabella più sotto). I peggiori: D06-10, D06-02, D06-01, D06-04, D06-19.
+
+Righe citate: quelle dei file al commit `2679324`. Gli esercizi citati si rivedono con `npm run esporta -- V1.M06.A03 --livelli 3 --semi 31`.
+
+## Come è stato controllato
+
+1. **Lettura** per intero delle 42 lezioni, nell'ordine in cui le trova Andrea; definizioni e teoremi (80 e 16) due volte.
+2. **Conti rifatti**: tutti gli esempi, tutte le opzioni delle domande scritte a mano, ogni passaggio delle dimostrazioni (anche le alternative sbagliate). Seconda strada con programmi scritti apposta: 304 controlli su soluzioni, domini e valori (gli insiemi provati punto per punto) e 663 uguaglianze e disuguaglianze tra soli numeri scritte nelle lezioni, 27 delle quali guardate a mano. Nessun errore, oltre alle frasi scritte apposta come false.
+3. **Disegni**: i 27 grafici, le 4 figure e le 7 visualizzazioni guardati come immagini e confrontati con il testo.
+4. **Copertura**: 18.000 esercizi (semi 9000-9119, tutti i livelli dei 42 generatori) divisi per forma, con testo e soluzione confrontati con la lezione e con i suoi prerequisiti. Le percentuali sono contate sui semi 1-1000.
+5. **Collegamenti**: i 251 rimandi, ognuno con la sua destinazione: nessuno porta nel posto sbagliato. Parole del glossario usate prima della loro spiegazione: cercate con un programma, poi lette una per una.
+
+| Modulo | Lezioni | Esempi | Domande a mano | Dimostrazioni | Disegni | Esercizi per la copertura | Difetti |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| V1.M06 | 7 | 23 | 15 | 4 | 1 | 3000 | A 2, B 4, C 1 |
+| V1.M07 | 6 | 18 | 19 | 0 | 6 | 2520 | B 1, C 1 |
+| V1.M08 | 9 | 30 | 19 | 3 | 16 | 3720 | A 1, B 4, C 1 |
+| V1.M09 | 7 | 21 | 16 | 2 | 4 | 3120 | B 2, C 1 |
+| V1.M10 | 13 | 38 | 15 | 7 | 11 | 5640 | B 4, C 1 |
+| tra un modulo e l'altro | | | | | | | C 1 |
+
+**Lunghezza.** Tutte le lezioni dichiarano da 16 a 20 minuti, ma le parole (senza formule) vanno da 666 (V1.M10.L11) a 1708 (V1.M06.L04). Le più dense sono V1.M06.L04, V1.M06.L02 e V1.M08.L05; le più povere rispetto agli esercizi V1.M10.L11 e V1.M10.L10. Di per sé non è un difetto: lo è dove manca una spiegazione (D06-19, D06-21).
+
+## Che cosa non è stato controllato
+
+- **Le visualizzazioni in movimento.** Guardate solo come si aprono: maniglie e cursori non li ho mossi.
+- **Le lezioni sul telefono.** Solo V1.M08.L01 è stata aperta intera come la vede Andrea; l'aspetto è nella parte 8. Non ripeto quello che c'è già lì (per esempio le coordinate non calcolate in V1.M10.L05).
+- **Le risposte degli esercizi**: sono nella parte 3. Qui gli esercizi servono solo per la copertura e per il confronto dei metodi.
+- **Le forme rare.** Una domanda che esce meno di una volta su cento può essermi sfuggita.
+- **Un manuale accanto.** Dimostrazioni e definizioni sono controllate per logica, non confrontate con un libro.
+
+Sospetti non risolti: nessuno.
+
+## Copertura: che cosa manca
+
+Cose chieste dagli esercizi e non spiegate nella loro lezione né in un prerequisito.
+
+| Esercizio | Quanti | Che cosa manca | Difetto |
+| --- | --- | --- | --- |
+| V1.M06.A03 livelli 3, 4 | 7%, 18% | un punto da solo tra le soluzioni | D06-05 |
+| V1.M06.A03 livello 4 | 37% | perché non si divide per un quadrato | D06-05 |
+| V1.M06.A04 livelli 3, 4 | 5%, 4% | un punto da solo tra le soluzioni | D06-05 |
+| V1.M06.A06 livello 1 | 15% | √A > k con k positivo, √A ≤ 0 (spiegati dopo la domanda) | D06-03 |
+| V1.M06.A07 livelli 2, 3 | 5%, 4% | \|A\| ≥ a con a ≤ 0 | D06-07 |
+| V1.M07.A02 livello 4 | 21% | il parametro che riduce un'equazione a 0 = 0 | D06-09 |
+| V1.M07.A05 livello 4 | 50% | somma non data, x² − y² con x − y, infinite soluzioni | D06-08 |
+| V1.M07.A05 livello 4 | 29% | Δ/4, nella soluzione | D06-11 |
+| V1.M08.A02 livello 4 | 26% | una radice più o meno un numero al denominatore | D06-10 |
+| V1.M08.A07 livello 4 | 29% | l'ordine tra potenze, radici e reciproco | D06-14 |
+| V1.M08.A09 livello 4 | 19%, 8% | «V» e retta parallela a un ramo; x⁴ e una retta | D06-14 |
+| V1.M09.A06, A07 livello 3 | 27%, 38% | che cosa vuol dire ln² x | D06-16 |
+| V1.M09.A02 livello 4 | 34% | 2⁵⁻ˣ, cioè t al denominatore | D06-17 |
+| V1.M09.A07 livello 4 | 25% | un estremo di t negativo, da scartare | D06-17 |
+| V1.M10.A05 livello 3 | 51% | gli archi associati (lezione dopo) | D06-20 |
+| V1.M10.A08 livello 4 | 26%, 17% | equazioni e disequazioni goniometriche (lezioni dopo) | D06-20 |
+| V1.M10.A10 livello 3 | 61%, 47% | angolo aggiunto con un coefficiente negativo; con 2x o 3x | D06-21 |
+| V1.M10.A10 livello 4 | 21% | cos 2x insieme a sin x o cos x | D06-21 |
+| V1.M10.A11 livelli 2, 3 | 49%, 32% | argomento 2x o 3x | D06-19 |
+| V1.M10.A11 livello 3 | 51% | un valore di t fuori da [−1; 1] | D06-19 |
+| V1.M10.A11 livello 4 | 13% | un punto da solo tra le soluzioni | D06-19 |
+
+Spiegate per intero (o ricavabili in un passo da quello che la lezione dice): V1.M06.A01, A02, A05; V1.M07.A01, A03, A04, A06; V1.M08.A01, A03-A06, A08; V1.M09.A01, A03-A05; V1.M10.A01-A04, A06, A07, A09, A12, A13.
 
 ## Difetti di gravità A
 
@@ -87,7 +148,7 @@ Righe citate: quelle dei file al commit `2679324`. Gli esercizi citati si rivedo
 - **Dove**: V1.M08.L01, righe 17-30.
 - **Che cosa si vede**: subito dopo la definizione di funzione: «ogni elemento del dominio ha un corrispondente» e «non si chiede niente agli elementi del codominio». Nessuna delle due parole è stata detta prima, e non sono nemmeno toccabili.
 - **Perché è un problema**: le due definizioni nel file ci sono, ma in blocchi `glossario`, che l'app non mostra nella lezione (verificato aprendo la lezione come la vede Andrea). Sono le due parole più usate di tutto il modulo, e la decisione 127 di `STATO.md` chiede di spiegarle anche a parole.
-- **Nella stessa famiglia**: vedi D06-30 per «ipotenusa», «cateto» e «raggio».
+- **Nella stessa famiglia**: anche «ipotenusa» e «cateto» (V1.M10.L12) sono spiegati solo in blocchi nascosti; lì però la figura e i nomi dei lati li chiariscono.
 - **Stato**: aperto.
 
 ### D06-13 — «Da sotto passa a sopra, quindi si incontrano»: manca il motivo, e poco sopra c'è un caso in cui è falso (B)
@@ -120,10 +181,44 @@ Righe citate: quelle dei file al commit `2679324`. Gli esercizi citati si rivedo
 - **Più leggero**: tutto il livello 4 di `A04` ha un logaritmo **all'esponente** (3^(1 − 2 log₃ x) = 3/x²). Le due regole che servono ci sono (a^(log_a b) = b in L03, il coefficiente che diventa esponente in L04), ma nessun esempio le usa insieme.
 - **Stato**: aperto.
 
+### D06-19 — Disequazioni goniometriche: la lezione spiega il caso semplice, gli esercizi ne chiedono altri tre (B)
+
+- **Dove**: V1.M10.L11 e V1.M10.A11, livelli 2-4.
+- **Che cosa manca** (su 1000 esercizi per livello):
+  - l'argomento **2x o 3x**: cos 2x ≤ 1/2 (livello 2, seme 9013), −tan 2x + √3 > 0 (livello 3, seme 3). È il 49% del livello 2 e il 32% del 3. La lezione dice «aggiungi 2kπ a tutti e due gli estremi (kπ per la tangente)», ma qui si aggiunge kπ oppure kπ/2. Che il periodo si divide è spiegato in L09, e solo per le equazioni. La seconda domanda lampo della lezione è proprio di livello 2;
+  - un valore di t **fuori da [−1; 1]**: 2 cos² x + 5 cos x + 2 < 0 (livello 3, seme 1) ha radici −2 e −1/2. Succede nel 51% del livello 3. La soluzione dice «da quel lato la condizione è sempre vera o sempre falsa», senza dire quale delle due; nell'unico esempio della lezione le radici sono −1/2 e 1;
+  - un **punto da solo** tra le soluzioni: 13% del livello 4. In cos 2x − 2 sin x ≤ 1 (seme 9002) la soluzione è [0; π] ∪ {3π/2}, come in D06-05. Più spesso (8%) il punto è lo 0: un arco arriva a 2π, il giro è [0; 2π), e lo 0 resta staccato (seme 9: {0} ∪ [2π/3; π] ∪ [4π/3; 2π)).
+- **Il metodo è un altro**: la lezione sceglie l'arco guardando i punti sopra o sotto la retta y = a. Le soluzioni dei livelli 1-3 dicono sempre: «Tra un bordo e il successivo la disequazione è sempre vera o sempre falsa: basta un punto di prova per arco». La lezione non parla mai di punti di prova, né del perché ne basta uno.
+- **Perché è un problema**: è la più corta delle 42 lezioni lette (666 parole, formule escluse) e quella con più cose nuove negli esercizi.
+- **Stato**: aperto.
+
+### D06-20 — Due esercizi di V1.M10 chiedono cose che si imparano nelle lezioni dopo (B)
+
+- **`A08` livello 4** (lezione L08, identità). «Quali sono tutti gli x reali per cui vale sin 4x = 2 sin 2x?» (seme 9001) è un'equazione: 26% del livello. «√(1 − cos² 2x) = −sin 2x» (seme 9010) è una disequazione: 17%. Le equazioni goniometriche si imparano in L09 e L10, le disequazioni in L11. L08 stessa lo dice: «è un'equazione, e la risolverai nella prossima lezione».
+- **`A05` livello 3** (lezione L05, funzioni inverse). arcsin(sin 5π/3) (seme 9000), arctan(tan 8π/3) (seme 9004): nel 51% del livello l'angolo sta fuori da [−π/2; π]. Il valore «dentro» si trova con gli archi associati, che sono L06. Con la circonferenza ci si può arrivare, ma il metodo è nella lezione dopo; gli esempi di L05 usano solo 5π/6 e −π/3.
+- **Perché è un problema**: il livello 4 si apre appena l'abilità è padroneggiata, quindi può arrivare prima di quelle lezioni.
+- **Stato**: aperto.
+
+### D06-21 — L'angolo aggiunto: un solo esempio, con i due coefficienti positivi (B)
+
+- **Dove**: V1.M10.L10, «Equazioni lineari in seno e coseno»; V1.M10.A10 livello 3.
+- **Che cosa si vede**: la lezione scrive a sin x + b cos x come R sin(x + φ), con cos φ = a/R e sin φ = b/R. L'esempio ha a = 1 e b = √3, e φ = π/3 si riconosce a occhio. Al livello 3 di `A10` solo il 21% degli esercizi è così: nel 61% uno dei due coefficienti è negativo e φ non sta nel primo quadrante (seme 9000: −√3 sin x + cos x = −1, φ = 5π/6), nel 47% l'argomento è 2x o 3x (seme 2).
+- **Perché è un problema**: scegliere il quadrante di φ dai segni di a e di b è il passaggio difficile. Non lo spiega la lezione e non lo spiega la soluzione, che scrive soltanto «il primo membro è 2 sin(x + 5π/6)» (D03-24). Manca anche il perché un φ così esiste: (a/R)² + (b/R)² = 1, quindi quel punto sta sulla circonferenza goniometrica.
+- **Più leggero**: nel 21% del livello 4 l'equazione ha cos 2x insieme a sin x o cos x (seme 3: cos 2x − 2 sin x = 1). La formula è in L07, ma nessun esempio di L10 la usa così.
+- **Stato**: aperto.
+
+### D06-22 — «Seno e coseno hanno segni opposti»: le parole della regola, con un altro significato (B)
+
+- **Dove**: V1.M10.L03, riquadro `TRIG.SEGNO_QUADRANTE` (riga 112).
+- **Che cosa si vede**: «tan α = 2 vale sia nel I sia nel III quadrante, e nei due casi seno e coseno hanno segni opposti». Cinquanta righe prima c'è la regola: la tangente è positiva «quando seno e coseno hanno lo stesso segno (I e III quadrante)», negativa «quando hanno segni opposti (II e IV)».
+- **Perché è sbagliato**: il riquadro vuole dire che, passando dal I al III quadrante, seno e coseno cambiano segno tutti e due. Letta con le parole della regola, però, la frase dice il contrario della regola. Ed è il riquadro che deve togliere il dubbio: «sai tan α e il quadrante» è circa metà delle domande dei livelli 2 e 3 di `A03`.
+- **Stato**: aperto.
+
 ## Difetti di gravità C
 
 ### D06-07 — Piccole cose in V1.M06 (C)
 
+- L01, principi di equivalenza (T01): sono enunciati e dimostrati per **polinomi**. L04 li usa subito con le frazioni (porta l'1 al primo membro di (x + 1)/(x − 2) > 1), V1.M09 e V1.M10 con esponenziali, logaritmi e seni. Valgono ancora, dove le espressioni esistono, ma nessuna lezione lo dice. Per le equazioni fratte V1.M05.L05 lo spiega.
 - L07, «Quando il numero non è positivo» (riga 135): nell'elenco manca |A| ≥ a con a ≤ 0, che vale per ogni x. C'è solo «>». Esce nel 5% del livello 2 e nel 4% del 3 di `A07` (|3x − 2| ≥ −1, |2x − 1| ≥ 0).
 - L06: tutti gli esempi hanno sotto la radice un'espressione di primo grado. Nel 75% del livello 3 e nell'83% del 4 di `A06` c'è un trinomio, e la condizione A ≥ 0 dà due pezzi. Il metodo non cambia, ma la lezione non lo dice.
 - **Stato**: aperto.
@@ -148,4 +243,26 @@ Righe citate: quelle dei file al commit `2679324`. Gli esercizi citati si rivedo
 - Tre esempi con il «Quarto» caso attaccato in coda al terzo, senza andare a capo: L01 (riga 103), L03 (riga 79), L04 (riga 82). Nel file manca la riga vuota.
 - L07, riga 72: il simbolo ≷ («riduci a log_a A ≷ log_a B») compare solo qui e non è spiegato.
 - Due flashcard che si contraddicono. V1.M06.F03, «Quando si inverte il verso di una disequazione?»: «**Solo** quando si moltiplicano o si dividono i due membri per un numero negativo». V1.M09.F10: «Quando la base è tra 0 e 1». Nel ripasso capitano insieme, e la prima diventa falsa. Basta togliere «solo» o dire «tra le operazioni sui due membri».
+- **Stato**: aperto.
+
+### D06-23 — Piccole cose in V1.M10 (C)
+
+- L01, definizione di radiante (riga 32): «l'arco che i suoi lati staccano». I lati di un angolo ne staccano due: è quello contenuto nell'angolo.
+- L03, visualizzazione (riga 33): si apre con l'angolo a 60°, dove tan α = √3 ≈ 1,73, ma il disegno arriva a circa 1,35. Il punto T, appena definito nel testo, è fuori dal riquadro: si vede solo scendendo sotto i 52° circa.
+- L04, grafici (righe 19, 25, 67, 94): le tacche dell'asse x sono −6, −4, −2, 2, 4, mentre tutto il testo parla di π/2, π, 2π.
+- L05, riga 23: «su [−π/2; π/2] il coseno prende due volte ogni valore positivo». Il valore 1 una volta sola.
+- L09, riga 92: «4π/3 e 5π/3, tutte e due nel III e IV quadrante». Una è nel III, l'altra nel IV.
+- L13, definizione (riga 18): «Risolvere un triangolo […] conoscendone alcune. Il problema può avere una soluzione, due o nessuna». Con i soli tre angoli i triangoli sono infiniti. L12 lo dice («purché almeno uno sia un lato»), qui manca.
+- L13, prima figura (riga 13): la lettera β tocca il lato a.
+- Parole e simboli senza spiegazione: «sinusoide» (L05, riga 83), ↦ (L04, riga 11), «angolo al centro» (34% del livello 4 di `A01`; si spiega in V1.M11.L06).
+- `A03` livello 1, tan 7π/6 (seme 9000): la soluzione usa seno e coseno del III quadrante. La lezione ha appena dato tan(α + π) = tan α, che risolve in una riga.
+- **Stato**: aperto.
+
+### D06-24 — La stessa cosa in modi diversi da una lezione all'altra (C)
+
+- **Riquadri «Definizione» che non sono definizioni.** V1.M07.L02 `D06`: «Il sistema è determinato se ab′ − a′b ≠ 0». Ma «determinato» è già definito in L01 («una e una sola soluzione»): questo è un criterio, cioè un teorema, e il testo sopra lo dimostra. Lo stesso V1.M06.L04 `D03` (la regola dei segni per una frazione) e V1.M09.L04 `D07` (la condizione di esistenza di un logaritmo). Ogni definizione diventa da sola una flashcard «Definisci…», quindi tornano così anche nel ripasso.
+- **Insiemi di numeri.** Con la virgola in V1.M01, V1.M02 e V1.M08 (L02 righe 44 e 53, L03 riga 30: {−2, 2}), con il punto e virgola in V1.M05 e in tutte le risposte degli esercizi. E l'app con la virgola non va d'accordo: `{1,2}` riceve «Qui la virgola è ambigua», `{-2,2}`, copiato da V1.M08.L02, è letto come il numero −2,2 e conta come errore (D02-31).
+- **«Tale che».** V1.M01.L01 lo introduce con la barra ({x ∈ ℕ | …}); V1.M08.L03 e L04 usano i due punti ({f(x) : x ∈ A}), senza dire che è la stessa cosa.
+- **Insieme vuoto.** In V1.M01 e in V1.M09.L02 il simbolo è quello tondo, in V1.M05, in V1.M06 e nelle risposte dell'app è quello stretto, che sembra uno zero barrato.
+- **«(punto)».** Sotto i grafici, ogni punto segnato apposta è seguito dalla parola «(punto)»: «B(−π; 0) (punto), D(π/2; 1) (punto)». Accanto agli altri c'è un'informazione («zero», «sull'asse y»), qui no. Vale per i 13 grafici su 27 che hanno punti scelti.
 - **Stato**: aperto.
