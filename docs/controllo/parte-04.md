@@ -1,6 +1,8 @@
 # Controllo generale, parte 4 — Matematica alla cieca, V1.M11-M15
 
-Stato: in corso, fatto fino a V1.M15; manca l'ultima rilettura
+Stato: finita
+
+**In breve.** 32 difetti: **A 2, B 11, C 19**. La matematica tiene: 422 esercizi risolti a mano alla cieca, tutti concordi, e 47.400 ricalcolati dal testo con 3 sole risposte sbagliate, tutte dello stesso tipo (D04-01). I difetti sono intorno alla risposta: un decimale chiesto dal testo e poi rifiutato (D04-27), errori tipici che l'app non riconosce (D04-04), spiegazioni che parlano di un altro errore (D04-03), passaggi che insegnano la regola al contrario (D04-11, D04-17). Nei dieci composti di V1.M15 il passaggio indicato come punto dell'errore è quello vero in tutti i casi rifatti a mano; l'eccezione è in A10 livello 5 (D04-03).
 
 Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un caso: `npm run esporta -- V1.M11.A03 --livelli 3 --semi 5132`.
 
@@ -9,15 +11,26 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 1. Tutti i generatori, tutti i livelli. Esportazione **alla cieca** (`--cieco --quanti 1,2,3,3,3 --dal 3001`), soluzione a mano dal solo testo, risposte scritte in un file **prima** di vedere quelle dell'app, poi confronto con la valutazione vera dell'app.
 2. Lettura di soluzione, indizi e risposte sbagliate degli stessi esercizi, più un esempio per ogni frase diversa dei passaggi e degli indizi e uno per ogni errore previsto, forma di domanda e livello.
 3. Seconda strada: un programma scritto apposta, senza codice del repository, legge solo il testo mostrato, rifà il conto e lo confronta con la risposta dell'app (semi dal 5001).
-4. Risposte giuste scritte in altri modi, quasi giuste e con gli errori tipici, provate con la valutazione vera dell'app.
+4. Risposte scritte in altri modi, provate con la valutazione vera dell'app. Numeri: 42.051 riscritture giuste fatte da un programma (frazioni non ridotte, radici non semplificate, addendi scambiati, spazi, π prima o dopo), tutte accettate, e 29.123 quasi giuste (più uno, segno, reciproco, doppio), nessuna accettata. Equazioni, insiemi e disuguaglianze a mano. Poi gli errori tipici, contati su 300 semi.
+5. Ogni difetto è stato ritrovato una seconda volta: i semi citati per A e B con lo script `esporta`, le percentuali dei C con una ricerca nuova.
 
 | Modulo | Alla cieca a mano | Concordi | Seconda strada | Risposte dell'app sbagliate |
 | --- | --- | --- | --- | --- |
-| V1.M11 | 78 | 78 | 11.100 esercizi (300 semi per livello), più 5000 di A03 livello 3; 8.277 uguaglianze dei passaggi | 3, tutte di A03 (D04-01) |
+| V1.M11 | 78 | 78 | 11.100 esercizi (300 semi per livello), con tutte le opzioni del livello 4, più 15.000 di A03 con i triangoli ricostruiti dai dati; 8.277 uguaglianze dei passaggi | 3, tutte di A03 (D04-01) |
 | V1.M12 | 78 | 78 | 11.100 esercizi (300 semi per livello), con tutte le opzioni del livello 4; 9.597 uguaglianze dei passaggi | 0 (ma vedi D04-09) |
-| V1.M13 | 54 | 54 | 7500 esercizi (300 semi per livello): casi contati uno per uno, senza formule; tutte le opzioni del livello 4; 20.316 uguaglianze dei passaggi | 0 |
-| V1.M14 | 42 | 42 | 5700 esercizi (300 semi per livello): dati ricostruiti uno per uno dalle tabelle, tutte le affermazioni e le opzioni del livello 4; 16.064 uguaglianze dei passaggi | 0 |
+| V1.M13 | 54 | 54 | 7500 esercizi (300 semi per livello): casi contati uno per uno, senza formule; tutte le opzioni del livello 4; 20.316 uguaglianze dei passaggi, 335 false (già in D01-02) | 0 |
+| V1.M14 | 42 | 42 | 5700 esercizi (300 semi per livello): dati ricostruiti uno per uno dalle tabelle, tutte le affermazioni e le opzioni del livello 4; 16.064 uguaglianze dei passaggi, 551 false (D04-24) | 0 |
 | V1.M15 | 170 | 170 | 12.000 esercizi (300 semi per livello), con tutte le opzioni del livello 4; 42.980 uguaglianze dei passaggi; 3600 controesempi di A01 | 0, ma 93 giuste rifiutate (D04-27) |
+
+## Che cosa non è stato controllato
+
+- **I testi di tutti gli esercizi.** A occhio ho letto i campioni e un esempio per ogni frase diversa; negli altri semi i conti sono rifatti, le parole no.
+- **Tutte le risposte sbagliate previste.** L'errore dichiarato è stato rifatto a mano su almeno un caso per errore, forma di domanda e livello, non in ogni seme.
+- **Tutti gli errori tipici.** Li ho cercati per ogni forma di domanda, ma l'elenco è il mio: possono essercene altri.
+- **Lo schermo.** Le risposte sono state date alla funzione che le valuta, non digitate nell'app: tastiera, formule sul telefono e disegni non sono provati.
+- **Le lezioni** di V1.M11-M15 (chat 7): lette solo dove serviva un confronto con un esercizio.
+- **Posto della giusta, forme rare, somiglianza con il TOL**: sono delle chat 1 e 10.
+- **Semi sopra il 5300**, salvo A03 di V1.M11 e le conte citate nei difetti.
 
 ## Difetti di gravità A
 
@@ -26,7 +39,7 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 - **Dove**: V1.M11.A03, livello 3. Semi 5132, 5149, 5286, 1088, 1125.
 - **Che cosa si vede**: seme 5132: ABC con BC = 5 e angoli di 60° in B e in C; A′B′C′ con A′C′ = 5 e angoli di 60° in B′ e in C′. «I due triangoli sono congruenti?» Giusta per l'app: «Non necessariamente: con questi dati nessun criterio si applica». Chi risponde «Sì, per il secondo criterio» è segnato sbagliato.
 - **Perché è sbagliato**: sono due triangoli equilateri di lato 5. Seme 5149: angoli 130°, 25°, 25° in tutti e due, e un lato di 9 che parte dal vertice di 130°: sono isosceli con i lati uguali lunghi 9, e il secondo criterio si applica (lato 9, angoli adiacenti 130° e 25°). La forma vuole il lato «in un'altra posizione», ma se i due angoli davanti ai due lati sono uguali la posizione è la stessa. Causa: `buildData`, caso `misplaced`, non esclude `angles[0] = angles[2]`.
-- **Diffusione**: 67 semi su 5000 del livello 3 (1,3%; il 4% di quelli con il lato in un'altra posizione). D01-16 parla degli altri, in cui i triangoli sono di sicuro **non** congruenti.
+- **Diffusione**: 74 semi su 5000 del livello 3 (1,5%; il 4% di quelli con il lato in un'altra posizione). Tutto il resto torna: nei casi «due lati e un angolo non compreso» i triangoli possibili sono davvero due. D01-16 parla dei casi in cui i triangoli sono di sicuro **non** congruenti.
 - **Stato**: aperto.
 
 ### D04-27 — «Come frazione o come decimale», ma il decimale è sbagliato (A)
@@ -76,10 +89,10 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
   - A07 livelli 2 e 3 (tutti gli esercizi: trapezio, triangoli, rombo, esagono) e A10 livelli 2 e 3 (superficie laterale della piramide): chi dimentica il «diviso 2» riceve «non classificato». Seme 3001 di A07 livello 2: 240 al posto di 120. Il catalogo ha la voce giusta (`GEO.FORMULA_SOLIDO`: «triangoli e trapezi sono metà di un parallelogramma»), ma i due generatori non la usano per questo.
   - A01 livello 3 (tutti): «Quanto misura ciascuno degli **altri** due angoli?». Chi si ferma ai due angoli del testo (33° al posto di 147°, seme 3001) riceve «non classificato». È la svista che la domanda cerca. Lo stesso al livello 2 per chi dà il secondo angolo al posto del primo (82° al posto di 98°).
 - **In V1.M12** (stessa prova, tutti gli esercizi delle forme citate):
-  - A07 livelli 1 e 2: fuoco e direttrice dalla parte sbagliata del vertice. La direttrice di y = 3x² è y = −1/12: chi risponde 1/12 riceve «non classificato». Il catalogo ha `GEO.FUOCO_PARABOLA`, usato solo per la distanza sbagliata.
+  - A07 livelli 1 e 2: fuoco e direttrice dalla parte sbagliata del vertice. Per y = −2x² − 4x + 6 (livello 2, seme 5011) la direttrice è y = 65/8: chi risponde 63/8 riceve «non classificato». Il catalogo ha `GEO.FUOCO_PARABOLA`, usato solo per la distanza sbagliata.
   - A09 livello 2, iperboli con −1 a destra (31%): il trabocchetto è dividere c per il semiasse giusto. Per x² − y²/9 = −1 (seme 3001) chi divide per l'altro scrive √10 al posto di √10/3: «non classificato».
-  - raggio, distanza e semidistanza focale senza la radice: A06 livelli 1 e 3 (33 per √33), A11, A01, A08, A09. In A04 lo stesso errore è riconosciuto.
-  - A03 livelli 1 e 2: la retta parallela al posto della perpendicolare, e il contrario; A06 livello 3: la retta del raggio al posto della tangente.
+  - raggio, distanza e semidistanza focale senza la radice: A06 livelli 1 e 3 (33 per √33, livello 1, seme 5002), A11, A01, A08, A09. In A04 lo stesso errore è riconosciuto.
+  - A03 livelli 1 e 2: la retta parallela al posto della perpendicolare, e il contrario (livello 1, seme 3001: −2x − 1 per x/2 + 4); A06 livello 3: la retta del raggio al posto della tangente.
 - **In V1.M13** (il caso più grave del gruppo: sono gli errori su cui il livello è costruito):
   - «almeno uno»: chi si ferma a P(nessuno) e dimentica l'ultimo «1 −». A05 livelli 1, 2 e 3 (48%, 89%, 12%), A07 livello 2 (18%); lo stesso con «almeno due», A05 livello 3 e A07 livello 3 (29%, 41%). Esempio: A05 livello 1, seme 5003, 125/216 al posto di 91/216: «non classificato». Nel livello 4 la stessa svista è un'opzione, con il codice `STAT.CONTRARIO`.
   - A05 livello 3, «né A né B»: P(A ∪ B) senza il complemento (54%). Se poi la giusta è 1/2 (9 semi su 300, per esempio 5049) la svista dà il numero giusto e non si vede.
@@ -96,7 +109,6 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
   - A04 livello 3 (27%): percentuali sommate, +20% − 50% = −30%, quindi 24 : 0,7 (seme 5008). Se il numero viene brutto l'app non lo mette tra gli errori previsti, ma chi lo scrive c'è lo stesso: il livello è costruito su questo sbaglio.
   - A01 livello 5 (65%): i k per cui la deduzione è **vera** al posto di quelli per cui c'è un controesempio, o viceversa (semi 5002, 5003).
   - A10 livello 2 (47%): il resto posto uguale a 0 e non al numero del testo (seme 5001, −5 per 6).
-  - A02 livello 5 (tutti), A03 livelli 3 e 5 (12%, 35%): estremi arrotondati, −3,16 per −√10 (seme 5001). Con un numero solo l'app avverte «serve la forma esatta»; con un intervallo dice solo «sbagliato», e il testo non chiede la forma esatta.
 - **Perché è sbagliato**: il diario degli errori serve proprio a questi casi, e resta vuoto (come D03-20).
 - **Stato**: aperto.
 
@@ -119,8 +131,8 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 ### D04-11 — «Si porta tutto a sinistra, y cambia segno e q resta com'è» (B)
 
 - **Dove**: V1.M12.A04, livelli 2 e 3, passaggio sulla forma implicita. Semi 3001, 5001.
-- **Che cosa si vede**: «y = 3x − 4: si porta tutto a **sinistra**, y cambia segno e q resta com'è: 3x − y − 4 = 0».
-- **Perché è sbagliato**: y è già a sinistra. Portando tutto a sinistra cambiano segno 3x e −4 (y − 3x + 4 = 0); qui invece è y che è passata a destra. L'equazione è giusta, ma la frase insegna la regola del trasporto al contrario: cambia segno il termine fermo e non quelli che si spostano.
+- **Che cosa si vede**: «y = 3x + 6: si porta tutto a **sinistra**, y cambia segno e q resta com'è: 3x − y + 6 = 0».
+- **Perché è sbagliato**: y è già a sinistra. Portando tutto a sinistra cambiano segno 3x e 6 (y − 3x − 6 = 0); qui invece è y che è passata a destra. L'equazione è giusta, ma la frase insegna la regola del trasporto al contrario: cambia segno il termine fermo e non quelli che si spostano.
 - **Diffusione**: tutti gli esercizi dei due livelli.
 - **Stato**: aperto.
 
@@ -129,6 +141,7 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 - **Dove**: V1.M12, rette e punti: A03 livello 1 (77%) e 2 (48%), A02 livello 3 (65%), A05 livelli 1-3 (53%, 56%, 35%), A06 livello 3 (27%), A07 livelli 1 e 2 (17%, 31%), A09 livello 3 (29%). Semi 3001 (A03), 3003 (A02).
 - **Che cosa si vede**: «Scrivi la sua equazione esplicita y = mx + q: nella casella va solo il secondo membro». Chi scrive `0,5x+4` al posto di x/2 + 4 riceve «Valore giusto, ma serve la forma esatta», e conta come errore.
 - **Perché è sbagliato**: 0,5 è esattamente ½, e in questi testi la frase «valore esatto» non c'è (negli esercizi con risposta numerica sì). È il difetto D02-30, più diffuso qui che in V1.M05.
+- **Dove il testo dice «valore esatto»** il rifiuto è voluto (decisione 12 di `STATO.md`), ma la frase non avverte: −0,6 è il valore esatto di −3/5, e 19,5 m lo è di 39/2 m. Succede in V1.M12.A02 livello 1 (28%), A03 livello 3 (38%), A04 livello 1 (38%), A07 livelli 1-3 (10%, 27%, 59%) e in V1.M15.A09 livelli 2, 3 e 5 (7%, 11%, 18%). In V1.M13 il testo dice «come frazione», e lì è chiaro.
 - **Stato**: aperto.
 
 ### D04-17 — «Poi ogni cifra ha una possibilità in meno», ma il conto è 9 · 9 · 8 (B)
@@ -183,9 +196,20 @@ Le percentuali sono su 300 semi del livello. Tutti aperti.
 | D04-23 | V1.M14.A02 livello 1 (5019, 5020) | «Quanti **automobili hanno risposto** «rosso»?»: la domanda è scritta per le persone | 7% |
 | D04-24 | V1.M14.A01 livello 4 (5001, 5003), passaggi | «100 − 80 = 20%», «85 − 80 = 5%»: a sinistra mancano i simboli %, e l'uguaglianza è falsa | 54% |
 | D04-25 | V1.M14.A01 livelli 1 e 2, indizio 1 (5001, 5005) | domanda «Quante famiglie hanno al più 2 figli?», indizio «quante unità ci sono **in tutto**?»: il totale non serve | 38%, 46% |
-| D04-26 | V1.M14.A05 livello 4 (5002, 5028); A02 livelli 1 e 2 (5012, 5014) | «**1x** = 480 − 420» (come D01-27); «23/90 = 23/90» (come D04-06) | 3%; 12% |
+| D04-26 | V1.M14.A05 livello 4 (5002, 5028); A02 livello 1 (5010, 5012) | «**1x** = 480 − 420» (come D01-27); «17/90 = 17/90» (come D04-06) | 3%; 12% |
 | D04-28 | V1.M15.A05 livello 5 (5169, 5197) | «In una squadra di 18 giocatori l'età media è 21 anni… Quanti anni ha il nuovo giocatore?» **80**. Il conto torna, ma un numero così fa pensare di avere sbagliato; 32 volte su 39 il nuovo giocatore ha più di 50 anni | 11% |
 | D04-29 | V1.M15.A09 livello 3 (5001, 5002); A07 livello 5 (5020) | «27 − 9√3 = (27 − 9√3) m», «13/25 = 13/25» (come D04-06) | 27%; 10% |
 | D04-30 | V1.M15.A10 livello 3 (5042, 5171, 5288), indizio 2 | «Scrivi la risposta come k < −3 ∨ k > 1»: l'esempio di scrittura è proprio la risposta giusta | 1% |
 | D04-31 | V1.M15.A04 livello 5 (3001, 5005, 5250) | sommare le percentuali, lo sbaglio che l'esercizio cerca, dà il numero giusto: +20 + x − 50 = −55 dà −25, come il conto vero | 1% |
 | D04-32 | V1.M15.A08 livello 3, tangenti (5006, 5031) | l'errore previsto «diametro preso per raggio» vale 2 · 30 − 2 = 58: la radice di un numero negativo è contata come −1. Nessuno può arrivarci | 11% |
+
+## Sospetti non risolti
+
+- V1.M15.A06 livello 2, età (12% del livello; seme 5001): chi legge «quattro anni **fa**» come «**tra** quattro anni» trova 41, lo stesso numero di chi sbaglia un trasporto. L'app dice «segno non cambiato nel trasporto», passaggio 3; nell'altro caso lo sbaglio sarebbe al passaggio 2. Dalla sola risposta non si può sapere quale dei due è.
+
+## Già scritti da altri, ritrovati qui
+
+- **D03-05**, il punto delle migliaia: è in questo gruppo che pesa di più. Hanno risposta da 1000 in su V1.M13.A01 livelli 2 e 3 (55%, 64%), A03 livello 3 (40%), A02 livello 3 (28%), V1.M15.A04 livello 2 (26%) e A07 livello 2 (22%). `10.080` è «sbagliato», senza avviso; `10 080` riceve «manca un'operazione».
+- **D01-02**: 335 uguaglianze false nei passaggi di V1.M13.A05, livelli 1 e 3. **D01-01 e D01-07** (V1.M11.A05), **D01-17**, **D01-22**, **D01-25**: confermati.
+- Problema noto di `STATO.md`, gli estremi arrotondati di un intervallo (−3,16 per −√10) dati come «non classificato» e non come `FORMA.DECIMALE`: in V1.M15.A02 livello 5 può succedere in tutti gli esercizi, in A03 livelli 3 e 5 nel 12% e nel 35%.
+- «È notte» e «non si può dire» tra le opzioni di V1.M15 sono volute (`docs/COMPOSTI.md`): non sono segnate.
