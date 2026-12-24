@@ -1,6 +1,6 @@
 # Controllo generale, parte 6 — Lezioni di V1.M06-M10
 
-Stato: in corso, fatto fino a V1.M08 (seguono M09, M10)
+Stato: in corso, fatto fino a V1.M09 (segue M10)
 
 Righe citate: quelle dei file al commit `2679324`. Gli esercizi citati si rivedono con `npm run esporta -- V1.M06.A03 --livelli 3 --semi 19`.
 
@@ -105,6 +105,21 @@ Righe citate: quelle dei file al commit `2679324`. Gli esercizi citati si rivedo
 - **x⁴ (o x⁶) e una retta** (`A09`, 8%; seme 9000: x⁴ + 2x − 17 = 0, «due»): lo strumento della lezione per dire «al più una» è «una sale e l'altra scende». Qui a sinistra di 0 scendono tutte e due e non si può usare.
 - **Stato**: aperto.
 
+### D06-16 — «ln² x» non è mai spiegato, e lo usa un terzo del livello 3 (B)
+
+- **Dove**: V1.M09.A06 e A07. Semi 2 (A06 livello 3), 4 (A07 livello 3).
+- **Che cosa si vede**: «Risolvi l'equazione ln² x − ln x − 6 = 0».
+- **Perché è un problema**: le lezioni V1.M09.L06 e L07 scrivono sempre (ln x)². In nessuna lezione del libro è scritto che ln² x vuol dire la stessa cosa. Ed è proprio il punto in cui si sbaglia: V1.M09.L04 insiste sulla differenza tra ln(x²) = 2 ln|x| e (ln x)², e chi legge ln² x per la prima volta può prenderlo per tutti e due. (La scrittura gemella sin² x è spiegata, in V1.M10.)
+- **Diffusione**: A06: 27% del livello 3, 8% del 4. A07: 38% del livello 3, 8% del 4. Con le altre basi l'esercizio scrive (log₂ x)², come la lezione.
+- **Stato**: aperto.
+
+### D06-17 — Livello 4 di V1.M09: due tipi di domanda che le lezioni non preparano (B)
+
+- **L'esponente con la x cambiata di segno** (`A02`, 34% del livello 4; seme 1): 2ˣ − 2⁵⁻ˣ = −4. Bisogna scrivere 2⁵⁻ˣ = 32/2ˣ, arrivare a t − 32/t = −4 e moltiplicare tutto per t, che si può perché è positivo. V1.M09.L02 mostra solo aˣ⁺ᵏ = aˣ · aᵏ; un'equazione con t al denominatore non c'è.
+- **Disequazioni con un valore di t negativo** (`A07`, 25% del livello 4; seme 4): 9ˣ + 2 · 3ˣ⁺¹ − 27 ≤ 0 dà −9 ≤ t ≤ 3, e siccome t > 0 resta solo t ≤ 3. L'unico esempio di V1.M09.L07 ha 1 < t < 2, «tutti questi t sono positivi»: il caso in cui un estremo sparisce non si vede mai.
+- **Più leggero**: tutto il livello 4 di `A04` ha un logaritmo **all'esponente** (3^(1 − 2 log₃ x) = 3/x²). Le due regole che servono ci sono (a^(log_a b) = b in L03, il coefficiente che diventa esponente in L04), ma nessun esempio le usa insieme.
+- **Stato**: aperto.
+
 ## Difetti di gravità C
 
 ### D06-07 — Piccole cose in V1.M06 (C)
@@ -126,4 +141,11 @@ Righe citate: quelle dei file al commit `2679324`. Gli esercizi citati si rivedo
 - L05, passo 2 del metodo e flashcard F07: «i y con una e una sola soluzione sono il dominio dell'inversa». Non è detto che, se qualche y ne ha **due**, l'inversa non esiste: applicata a x² la regola darebbe un'inversa con dominio {0}. Nell'esempio (2x + 1)/(x − 3) non si controlla che la x trovata sia diversa da 3 (lo è sempre).
 - L07, riga 110: «i valori diventano grandissimi (in valore, positivi a destra e negativi a sinistra)»: manca «assoluto». Riga dopo: «il disegno tratteggia quello verticale, x = 0»: il tratteggio c'è ma sta sopra l'asse y, e non si vede.
 - L09, riepilogo (riga 153): «i punti dove una funzione non esiste mai». Senza la virgola («non esiste, mai») dice un'altra cosa.
+- **Stato**: aperto.
+
+### D06-18 — Piccole cose in V1.M09 (C)
+
+- Tre esempi con il «Quarto» caso attaccato in coda al terzo, senza andare a capo: L01 (riga 103), L03 (riga 79), L04 (riga 82). Nel file manca la riga vuota.
+- L07, riga 72: il simbolo ≷ («riduci a log_a A ≷ log_a B») compare solo qui e non è spiegato.
+- Due flashcard che si contraddicono. V1.M06.F03, «Quando si inverte il verso di una disequazione?»: «**Solo** quando si moltiplicano o si dividono i due membri per un numero negativo». V1.M09.F10: «Quando la base è tra 0 e 1». Nel ripasso capitano insieme, e la prima diventa falsa. Basta togliere «solo» o dire «tra le operazioni sui due membri».
 - **Stato**: aperto.
