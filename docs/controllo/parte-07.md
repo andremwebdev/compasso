@@ -1,6 +1,6 @@
 # Controllo generale, parte 7 — Lezioni di V1.M11-M15
 
-Stato: in corso, fatto fino a V1.M12 (compreso)
+Stato: in corso, fatto fino a V1.M13 (compreso)
 
 Righe citate: quelle dei file al commit `fb92be2`. Gli esercizi citati si rivedono con `npm run esporta -- V1.M11.A05 --livelli 4 --semi 10`.
 
@@ -19,24 +19,30 @@ Cose chieste dagli esercizi e non spiegate nella loro lezione né in un prerequi
 | V1.M12.A06 livello 4 | 48% | come stanno due circonferenze tra loro, e quante tangenti hanno in comune | D07-07 |
 | V1.M12.A03 livello 4 | 41% | il valore di k per cui l'equazione non è più una retta | D07-07 |
 | V1.M12.A10 livello 4 | 26% | la retta inclinata che si sposta con k, e la mezza circonferenza | D07-07 |
+| V1.M13.A03 livello 4 | 49% | «mai due vicini» (20%) e «due che non vanno insieme» (29%) | D07-12 |
+| V1.M13.A02 livello 4 | 11% | due gruppi alternati | D07-12 |
+| V1.M13.A05 livello 4 | 30% | il più piccolo, il più grande, il prodotto; ed eventi indipendenti, spiegati una lezione dopo | D07-12 |
+| V1.M13.A05 livello 4, A07 livelli 2-4 | 28%; 26%, 20%, 10% | probabilità date dal testo: la definizione vale solo per esiti ugualmente probabili | D07-10 |
+| V1.M13.A06 livelli 2, 3 | 51%, 44% | il teorema del prodotto con tre estrazioni | D07-12 |
+| V1.M13.A07 livello 4 | 49% | percentuali contate su un «numero comodo» di casi; il metodo è in V1.M15.L04 | D07-12 |
 
-Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09, A11.
+Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09, A11; V1.M13.A01, A04.
 
 ## Difetti di gravità A
 
-### D07-01 — «Riordina» dà per sbagliato un ordine giusto: V1.M11.T15 (A)
+### D07-01 — «Riordina» dà per sbagliato un ordine giusto: V1.M11.T15 e V1.M13.T09 (A)
 
-- **Dove**: V1.M11.L07, dimostrazione di V1.M11.T15 (area del triangolo), modalità «Riordina».
-- **Che cosa si vede**: i passaggi 2 («ABDC è un parallelogramma») e 3 (gli angoli alterni interni) vengono tutti e due dalla costruzione del passaggio 1, e non dipendono l'uno dall'altro. Il 2 serve soltanto al 6 («base per altezza»). L'app accetta solo 1-2-3-4-5-6-7.
-- **Perché è sbagliato**: sono dimostrazioni giuste anche 1-3-2-4-5-6-7, 1-3-4-2-5-6-7 e 1-3-4-5-2-6-7: prima si dimostra che i due triangoli sono congruenti, poi si dice che la figura è un parallelogramma. Provate con il codice dell'esercizio: respinte tutte e tre.
-- **Diffusione**: una dimostrazione su 11 in V1.M11; nelle altre dieci l'ordine è davvero uno. È la famiglia di D05-01 e D06-25. Il tentativo non pesa sulla padronanza.
+- **V1.M11.L07, T15 (area del triangolo)**: i passaggi 2 («ABDC è un parallelogramma») e 3 (gli angoli alterni interni) vengono tutti e due dalla costruzione del passaggio 1, e non dipendono l'uno dall'altro. Il 2 serve soltanto al 6 («base per altezza»). Sono giuste anche 1-3-2-4-5-6-7, 1-3-4-2-5-6-7 e 1-3-4-5-2-6-7: prima si dimostra che i due triangoli sono congruenti, poi si dice che la figura è un parallelogramma.
+- **V1.M13.L07, T09 (k successi in n prove)**: i passaggi 3 («queste sequenze […] sono n su k») e 4 («l'evento è l'unione di queste sequenze […], quindi la sua probabilità è la somma») non dipendono l'uno dall'altro. 1-2-4-3-5 è una dimostrazione giusta, e forse la più naturale: prima si somma, poi si conta quanti sono gli addendi.
+- **Che cosa si vede**: l'app accetta solo l'ordine scritto nella lezione. I quattro ordini qui sopra, provati con il codice dell'esercizio, sono respinti.
+- **Diffusione**: due dimostrazioni su 24 (11 in V1.M11, 4 in V1.M12, 9 in V1.M13); nelle altre l'ordine è davvero uno. È la famiglia di D05-01 e D06-25. Il tentativo non pesa sulla padronanza.
 - **Stato**: aperto.
 
 ## Difetti di gravità B
 
 ### D07-02 — Definizioni scritte nella lezione, ma che l'app non mostra (B)
 
-- **Dove**: blocchi `glossario` di V1.M11.L03, L06, L07, L09, L10 e L11.
+- **Dove**: blocchi `glossario` di V1.M11.L03, L06, L07, L09, L10, L11 e di V1.M13.L04.
 - **Che cosa si vede**: niente. È la stessa causa di D05-02 e D06-12: l'app non mostra quei blocchi, e qui il testo accanto non ripete la definizione.
 
 | Lezione | Che cosa non si vede | Che cosa resta a chi legge |
@@ -47,6 +53,7 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 | V1.M11.L03 | triangolo equilatero, mediana, bisettrice | «Classificare i triangoli» parla di isoscele e di scaleno e mai dell'equilatero, che però è nel riepilogo; «mediana» si usa (riga 101) prima della figura che la mostra |
 | V1.M11.L10 | parallelepipedo, parallelepipedo rettangolo, cubo | il titolo «Prismi e parallelepipedi» e l'esempio |
 | V1.M11.L09 | piani paralleli | «stanno su piani paralleli» |
+| V1.M13.L04 | esperimento aleatorio, evento certo, evento impossibile | la prima sezione comincia con «I risultati possibili si chiamano esiti»: risultati di che cosa? Più sotto «L'evento certo ha probabilità P(Ω) = 1, l'evento impossibile…», nominati lì per la prima volta e senza rimando |
 
 - **Perché è sbagliato**: chi studia da solo non sa che la definizione c'è. Due di queste servono agli esercizi: «inscritto» è già nel 32% del livello 1 di V1.M11.A06, cioè una lezione prima; e il 21% del livello 4 di `A11` chiede proprio quale lato diventa l'altezza quando un rettangolo gira.
 - **Stato**: aperto.
@@ -84,6 +91,31 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 - **Più leggero**: `A10`, 50%, x²y + y³ = 2y, cioè due figure insieme. In L09 l'idea c'è solo per x² − y² = 0. `A03`, 19%: il fascio da raccogliere rispetto a k; la lezione lo scrive sempre già separato.
 - **Stato**: aperto.
 
+### D07-10 — La probabilità è definita solo per esiti ugualmente probabili, ma poi si usa anche dove non lo sono (B)
+
+- **Dove**: V1.M13.L04, definizione D12; L05, riga 11; L06, riga 11; L07 dalla riga 138.
+- **Che cosa si vede**: P(E) è «casi favorevoli su casi possibili», con esiti ugualmente probabili. L05 dice che le regole «valgono nella probabilità classica», L06 che «si lavora con la probabilità classica». L07 non dice più niente, e subito arrivano «Una squadra vince ogni partita con probabilità 3/5» (`A07`: 26% del livello 2, semi 3 e 4; 20% del 3; 10% del 4) e «Di due eventi A e B si sa che P(A) = 0,2 e P(B) = 0,85» (`A05`, 28% del livello 4; semi 4, 8).
+- **Perché è un problema**: per una partita non ci sono casi ugualmente probabili da contare. Con la definizione della lezione quella probabilità non esiste, e i teoremi T04-T09, che si appoggiano a quel conto, lì non sono dimostrati. Le regole valgono lo stesso, ma nessuna lezione lo dice: un'ipotesi scritta due volte sparisce proprio quando manca. L'idea che servirebbe (una popolazione con i casi nelle stesse proporzioni) c'è solo in V1.M15.L04.
+- **Stato**: aperto.
+
+### D07-11 — «Si comincia dalla tappa con più vincoli»: la regola del riepilogo non basta sempre (B)
+
+- **Dove**: V1.M13.L01, riepilogo, riga 155.
+- **Che cosa si vede**: «Si comincia dalla tappa con più vincoli, **così** il numero di possibilità delle altre non dipende dalle scelte fatte».
+- **Perché è sbagliato**: la lezione conta i numeri dispari di tre cifre tutte diverse. Con quelli **pari**, la prima variazione che viene in mente, la regola dà un risultato sbagliato: unità 0, 2, 4, 6 o 8, cioè 5 possibilità; poi le centinaia sono 9 se l'unità è 0 e 8 se non lo è. Dipende dalla scelta fatta. Copiando l'esempio viene 5 · 8 · 8 = 320, ma quei numeri sono 328 (contati uno per uno). Bisogna dividere in due casi e sommare, 9 · 8 + 4 · 8 · 8, e questo la lezione non lo mostra.
+- **Diffusione**: gli esercizi di `A01` e `A02` evitano il caso (cifre da 1 in su, 0 esercizi su 7000), quindi nessuna risposta giusta è rifiutata. Resta la regola falsa.
+- **Stato**: aperto.
+
+### D07-12 — Calcolo combinatorio e probabilità: idee chieste e non spiegate (B)
+
+- **Mai due vicini** (`A03` livello 4, 20%; semi 1, 4): «Le file in cui non ci sono mai due rosse vicine». Si mettono in fila gli altri e si scelgono gli spazi tra loro: non è in nessuna lezione.
+- **Due che non vanno insieme** (`A03` livello 4, 29%; semi 2, 3): tutti i gruppi meno quelli con tutti e due. In L03 non c'è; V1.M15.L04 fa un caso vicino («Ada dentro e Ugo fuori»).
+- **Due gruppi alternati** (`A02` livello 4, 11%; semi 10, 14): da chi può cominciare la fila, e quando si raddoppia. In nessuna lezione.
+- **Il più piccolo, il più grande, il prodotto** (`A05` livello 4, 30%; semi 5, 6): «il più piccolo è al più 4» vuol dire «almeno uno è al più 4». La traduzione è tutta la difficoltà, e L05 non ne fa nessuna. Inoltre la soluzione usa «i dadi sono indipendenti»: gli eventi indipendenti si spiegano in L06, una lezione **dopo**.
+- **Tre estrazioni** (`A06`, 51% del livello 2 e 44% del 3; semi 1, 5 e 1, 2): il teorema del prodotto di L06 è per due eventi, e gli esempi fermi a due estrazioni. Che con tre si aggiunge un fattore, calcolato sapendo **tutte** le precedenti, e che «una bianca e due gialle» ha 3 ordini, lo dice solo la soluzione.
+- **Percentuali** (`A07` livello 4, 49%; semi 1, 7): le soluzioni cominciano tutte con «Scegli un numero comodo» e contano su 1000 o 10 000 casi. L07 usa l'albero con le frazioni; il metodo delle soluzioni è in V1.M15.L04. In un esercizio su cinque (semi 7, 9) si va anche all'indietro: si sa il totale e si cerca un ramo.
+- **Stato**: aperto.
+
 ## Difetti di gravità C
 
 ### D07-06 — Piccole cose in V1.M11 (C)
@@ -113,6 +145,7 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 - **Dove**: V1.M12.L02, dall'inizio alla prima domanda (riga 105).
 - **Che cosa si vede**: teorema, dimostrazione di otto passaggi, tre definizioni e una tabella, senza un esempio con i numeri. Sono circa 800 tra parole e formule, un quarto d'ora di lettura; nelle altre lezioni il tratto più lungo è in media di 340.
 - **Perché è un problema**: `REGOLE.md` vuole una domanda «ogni due o tre blocchi». Qui la prima cosa concreta (il coefficiente angolare di 2x + 3y − 6 = 0) arriva dopo la parte più difficile. Gli esempi non hanno bisogno della dimostrazione per essere capiti.
+- **La seconda** è V1.M13.L07: 730 tra parole e formule prima della prima domanda (riga 135), con dentro due dimostrazioni.
 - **Stato**: aperto.
 
 ### D07-09 — Piccole cose in V1.M12 (C)
@@ -122,4 +155,12 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 - L07, figura: la lettera b, il semiasse, cade sulla linea arancione PF₁.
 - L08, riga 91: ruotando l'iperbole equilatera «l'equazione diventa xy = k», senza il perché (x² − y² = (x − y)(x + y): il prodotto delle distanze dai due asintoti è costante).
 - L02, dimostrazione di T02: usa i triangoli simili di V1.M11.L05, che non è tra i prerequisiti (nemmeno indiretti) e non ha un rimando.
+- **Stato**: aperto.
+
+### D07-13 — Piccole cose in V1.M13 (C)
+
+- L07, riepilogo (riga 225): P(A) = ∑ P(E_i) · P(A | E_i). Il simbolo ∑ compare qui per la prima e unica volta nel Volume 1, senza spiegazione; la scaletta lo mette in V2.M01.L04. Nel teorema la stessa somma è scritta per esteso.
+- L02 e L03 scrivono le sequenze con la virgola, (a, b) e (b, a); L01, L04, V1.M01.L02 e tutte le coordinate con il punto e virgola, (1; 2).
+- L03, tabella «Disposizioni o combinazioni?»: incrociando le due domande viene fuori anche «combinazioni con ripetizione». Non sono spiegate da nessuna parte, e non c'è scritto che restano fuori.
+- L01, riga 66: «quale cifra manca dipende dalla prima scelta, ma **ne mancano** sempre e solo una»: ne manca.
 - **Stato**: aperto.
