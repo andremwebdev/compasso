@@ -4,6 +4,7 @@
 
 import { h } from "preact";
 import { rampLevels } from "../../src/app/oggi/plan";
+import { LessonView } from "../../src/app/schermate/LessonView";
 import { Oggi } from "../../src/app/schermate/Oggi";
 import { loadLesson } from "../../src/contenuti";
 import { findPlannedLesson } from "../../src/contenuti/programma";
@@ -122,6 +123,7 @@ export function measures(run: Run): Record<string, number> {
     "punti deboli: l'errore da allenare si può fare, %": share(weak, (done) => done.aimed),
     "punti deboli: abilità già riuscita le ultime 3 volte, %": alreadyRight(run),
     "punti deboli: sessioni di fila con la stessa abilità": longestRun(run),
+    "risposte giuste date prima della scadenza, %": share(all.filter((done) => done.outcome === "correct" && done.late !== null), (done) => (done.late ?? 0) < 0),
     "due errori di fila: il livello scende, %": down.times > 0 ? (100 * down.down) / down.times : Number.NaN,
     "automatica: riesce meno di 4 volte su 10, %": share(all.filter((done) => done.phase !== "dopo la lezione"), (done) => done.chance < 0.4),
     "primo giorno con un livello 4": all.find((done) => done.level === 4)?.day ?? Number.NaN,
@@ -132,6 +134,7 @@ export function measures(run: Run): Record<string, number> {
     "… che sbaglia almeno 3 volte su 10 al livello 3, %": share(mastered, (shot) => shot.level3 < 0.7),
     "abilità che sa davvero (9 su 10 al livello 3)": able.length,
     "… che Tu non dice «padroneggiato», %": share(able, (shot) => shot.shown !== "padroneggiato"),
+    "punti attesi in una simulazione, su 25": run.expected.at(-1)?.points ?? Number.NaN,
     "bravura vera al livello 3, abilità studiate, %": 100 * mean(now.filter((shot) => taught.has(shot.skill)).map((shot) => shot.level3)),
   };
 }
@@ -175,78 +178,81 @@ const attempt = (start: string, day: number, level: 1 | 2 | 3, outcome: "correct
   distraction: false, hints: 0, millis: 60_000, context: "oggi",
 });
 
-/** Rifà le prove dei difetti (circa due minuti). */
+/** Rifà le prove dei difetti (circa un minuto). */
 export function* checks(): Generator<Check> {
   const start = "2027-01-04";
-  const average = simulate(student("medio"), { seed: 1 });
-  const middle = measures(average);
+  const middle = measures(simulate(student("medio"), { seed: 1 }));
   const fixed = measures(simulate({ ...student("errore-fisso"), days: 45 }, { seed: 1 }));
   const value = (all: Record<string, number>, name: string): number => all[name] ?? Number.NaN;
 
-  const never = value(middle, "punti deboli: lezioni mai fatte, %");
-  const neverReview = value(middle, "ripasso: lezioni mai fatte, %");
+  const never = value(fixed, "punti deboli: lezioni mai fatte, %");
+  const neverReview = value(fixed, "ripasso: lezioni mai fatte, %");
   yield {
     code: "D09-01", title: "Punti deboli e ripasso su lezioni mai fatte", there: never > 0 || neverReview > 0,
-    seen: `punti deboli ${round(never)}%, ripasso ${round(neverReview)}%; dei Volumi 2 e 3, allo studente che sbaglia sempre lo stesso segno, ${value(fixed, "esercizi dei Volumi 2 e 3")} esercizi`,
+    seen: `a chi sbaglia sempre lo stesso segno, in 45 giorni: punti deboli ${round(never)}%, ripasso ${round(neverReview)}%, dai Volumi 2 e 3 ${value(fixed, "esercizi dei Volumi 2 e 3")} esercizi`,
   };
+
+  const failed = value(middle, "giorni prima di rivedere una flashcard «Non la sapevo»");
+  const known = value(middle, "giorni prima di rivedere una flashcard «Subito»");
+  yield { code: "D09-02", title: "Il voto dato a una flashcard non cambia quando torna", there: failed > 4, seen: `dopo «Non la sapevo» torna in media dopo ${round(failed)} giorni, dopo «Subito» dopo ${round(known)}` };
+
+  const after = simulate({ ...student("medio"), days: 12, startAfter: "V1.M15.L06" }, { seed: 1 });
+  const lists = after.days.map((day) => day.exercises.filter((done) => done.phase === "dopo la lezione").map((done) => done.skill).join(" "));
+  yield { code: "D09-03", title: "Finite le lezioni, ogni giorno gli stessi esercizi", there: new Set(lists).size < lists.length / 2, seen: `${lists.length} giorni, ${new Set(lists).size} elenchi diversi di abilità` };
+
+  looking(h(LessonView, { code: "V1.M12.L05" }));
+  const [, next] = /Lezione nuova: (.*?) \(/.exec(looking(h(Oggi, {}), false)) ?? [];
+  yield { code: "D09-04", title: "Una lezione aperta solo per guardarla passa davanti alle altre", there: next !== "Insiemi", seen: `app nuova, aperta e richiusa V1.M12.L05: Oggi propone «${next ?? "?"}» invece di «Insiemi»` };
 
   const first = simulate({ ...student("medio-20"), days: 1 }, { seed: 1 }).days[0] as DayLog;
   const unseen = first.exercises.filter((done) => done.phase === "dopo la lezione" && !done.studied);
   const other = simulate({ ...student("medio"), days: 1, tracks: ["V2"] }, { seed: 1 }).days[0] as DayLog;
   const calculus = other.exercises.filter((done) => done.phase === "dopo la lezione");
   yield {
-    code: "D09-02", title: "«Esercizi sulla lezione» su cose mai spiegate", there: unseen.length > 0 || calculus.some((done) => !done.studied),
+    code: "D09-05", title: "«Esercizi sulla lezione» su cose mai spiegate", there: unseen.length > 0 || calculus.some((done) => !done.studied),
     seen: `primo giorno, lezione a metà: ${unseen.map((done) => done.skill).join(" ") || "nessuno"}; con il solo binario Analisi 1: ${calculus.length} esercizi`,
   };
 
-  const failed = value(middle, "giorni prima di rivedere una flashcard «Non la sapevo»");
-  const known = value(middle, "giorni prima di rivedere una flashcard «Subito»");
-  yield { code: "D09-03", title: "Il voto dato a una flashcard non cambia quando torna", there: failed > 4, seen: `dopo «Non la sapevo» torna in media dopo ${round(failed)} giorni, dopo «Subito» dopo ${round(known)}` };
-
-  const after = simulate({ ...student("medio"), days: 12, startAfter: "V1.M15.L06" }, { seed: 1 });
-  const lists = after.days.map((day) => day.exercises.filter((done) => done.phase === "dopo la lezione").map((done) => done.skill).join(" "));
-  yield { code: "D09-04", title: "Finite le lezioni, ogni giorno gli stessi esercizi", there: new Set(lists).size < lists.length / 2, seen: `${lists.length} giorni, ${new Set(lists).size} elenchi diversi di abilità` };
-
   const aimed = value(middle, "punti deboli: l'errore da allenare si può fare, %");
-  yield { code: "D09-05", title: "Nei punti deboli l'errore da allenare spesso non si può fare", there: aimed < 90, seen: `si può fare nel ${round(aimed)}% degli esercizi` };
+  yield { code: "D09-06", title: "Nei punti deboli l'errore da allenare spesso non si può fare", there: aimed < 90, seen: `si può fare nel ${round(aimed)}% degli esercizi` };
 
   const down = goesDown(simulate({ ...student("principiante"), days: 45 }, { seed: 1 }));
-  yield { code: "D09-06", title: "Dopo due errori di fila il livello non scende", there: down.down < down.times / 2, seen: `${down.times} volte due errori di fila allo stesso livello, ${down.down} volte un esercizio più facile` };
+  yield { code: "D09-07", title: "Dopo due errori di fila il livello non scende", there: down.down < down.times / 2, seen: `${down.times} volte due errori di fila allo stesso livello, ${down.down} volte un esercizio più facile` };
 
   const sixDays = [1, 2, 3, 4, 5, 6].map((day) => attempt(start, day, 3, "correct"));
   const at = (day: number) => skillMasteries(sixDays, [], new Date(`${addDays(start, day - 1)}T18:00:00.000Z`), addDays(start, day - 1)).get("V1.M01.A01");
   const due = at(6)?.due ?? start;
   const interval = daysBetween(addDays(start, 5), due);
-  yield { code: "D09-07", title: "Sei giorni di fila giusti spengono il ripasso per tre mesi", there: interval > 16, seen: `prossimo ripasso dopo ${interval} giorni` };
+  yield { code: "D09-08", title: "Sei giorni di fila giusti spengono il ripasso per tre mesi", there: interval > 16, seen: `prossimo ripasso dopo ${interval} giorni` };
+
+  const left = simulate({ ...student("bravo"), days: 30, leaves: (day) => day === 1 }, { seed: 1 });
+  const back = proposed(left).filter((done) => done.skill === "V1.M01.A01");
+  yield { code: "D09-09", title: "Una lezione finita senza fare gli esercizi non torna mai", there: back.length === 0, seen: `lezione finita il giorno 1, app chiusa subito dopo: in 30 giorni la sua abilità esce ${back.length} volte` };
 
   const wave = simulate({ ...student("lo-so-gia"), days: 35 }, { seed: 1 });
   const newModule = wave.days.find((day) => day.lessonDone)?.lesson?.slice(0, 6) ?? "";
   const firstCard = wave.days.find((day) => day.cards.some((card) => card.card.startsWith(newModule)))?.day;
   const highest = Math.max(...wave.days.map((day) => day.dueSkills));
   yield {
-    code: "D09-08", title: "«Lo so già» su più moduli intasa il ripasso", there: highest > 30 || (firstCard ?? 99) > 7,
+    code: "D09-10", title: "«Lo so già» su più moduli intasa il ripasso", there: highest > 30 || (firstCard ?? 99) > 7,
     seen: `fino a ${highest} abilità in scadenza insieme; la prima flashcard della lezione del giorno 1 esce il giorno ${firstCard ?? "—"}`,
   };
-
-  const left = simulate({ ...student("bravo"), days: 30, leaves: (day) => day === 1 }, { seed: 1 });
-  const back = proposed(left).filter((done) => done.skill === "V1.M01.A01");
-  yield { code: "D09-09", title: "Una lezione finita senza fare gli esercizi non torna mai", there: back.length === 0, seen: `lezione finita il giorno 1, app chiusa subito dopo: in 30 giorni la sua abilità esce ${back.length} volte` };
 
   const planned = contentIndex.flatMap((module) => module.lessons).filter((lesson) => loadLesson(lesson.code)?.meta.minutes !== findPlannedLesson(lesson.code)?.minutes);
   clock.now = Date.parse(`${start}T17:00:00.000Z`);
   const [, shown] = /Lezione nuova: Insiemi \((\d+) min\)/.exec(looking(h(Oggi, {}))) ?? [];
   const real = loadLesson("V1.M01.L01")?.meta.minutes;
-  yield { code: "D09-10", title: "Oggi dice una durata, la lezione un'altra", there: Number(shown) !== real, seen: `prima lezione: Oggi dice ${shown ?? "?"} minuti, la lezione ${real}; durate diverse in ${planned.length} lezioni` };
+  yield { code: "D09-11", title: "Oggi dice una durata, la lezione un'altra", there: Number(shown) !== real, seen: `prima lezione: Oggi dice ${shown ?? "?"} minuti, la lezione ${real}; durate diverse in ${planned.length} lezioni` };
 
   simulate({ ...student("bravo"), days: 1 }, { seed: 1 });
-  yield { code: "D09-11", title: "Finita la sessione non se ne può fare un'altra", there: !looking(h(Oggi, {}), false).includes("Inizia la sessione"), seen: "dopo la chiusura non c'è «Inizia la sessione»" };
+  yield { code: "D09-12", title: "Finita la sessione non se ne può fare un'altra", there: !looking(h(Oggi, {}), false).includes("Inizia la sessione"), seen: "dopo la chiusura non c'è «Inizia la sessione»" };
 
   const drop = Array.from({ length: 120 }, (_, k) => 7 + k).find((day) => at(day)?.level !== "padroneggiato") ?? 0;
   yield {
-    code: "D09-12", title: "Il livello scende ma il ripasso non arriva", there: addDays(start, drop - 1) < due,
+    code: "D09-13", title: "Il livello scende ma il ripasso non arriva", there: addDays(start, drop - 1) < due,
     seen: `scende il giorno ${drop}, il ripasso è fissato al giorno ${daysBetween(start, due) + 1}`,
   };
 
   const third = rampLevels(5, [2, 3, 4, 5])[2];
-  yield { code: "D09-13", title: "La terza abilità di una lezione comincia dal secondo livello", there: third !== 2, seen: `V1.M15.A06 comincia dal livello ${third} con 40 minuti; con 20 minuti non esce` };
+  yield { code: "D09-14", title: "La terza abilità di una lezione comincia dal secondo livello", there: third !== 2, seen: `V1.M15.A06 comincia dal livello ${third} con 40 minuti; con 20 minuti non esce` };
 }

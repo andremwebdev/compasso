@@ -10,10 +10,10 @@
 import { h, render, type ComponentChild } from "preact";
 import { act } from "preact/test-utils";
 import { lessonChunks } from "../../src/app/lezione/chunks";
-import { EXERCISE_MINUTES, FLASHCARD_MINUTES } from "../../src/app/oggi/plan";
-import { eligibleGenerators, generatorOfSkill, generatorsOfLesson, lessonCovered } from "../../src/app/programma";
+import { eligibleGenerators, generatorOfSkill, generatorsOfLesson, isWritten, lessonCovered, missingPrerequisites } from "../../src/app/programma";
 import { canCheckModule, knownCheckPlan } from "../../src/app/schermate/checks";
 import { dueFlashcards, seriesItems } from "../../src/app/schermate/Esercizi";
+import { LessonView } from "../../src/app/schermate/LessonView";
 import { Oggi } from "../../src/app/schermate/Oggi";
 import { Practice } from "../../src/app/schermate/Practice";
 import { examResult } from "../../src/app/simulazione/analysis";
@@ -125,6 +125,8 @@ export interface Profile {
   readonly alwaysWrong?: ErrorCode;
   /** I giorni (da 1) in cui non apre l'app. */
   readonly away?: (day: number) => boolean;
+  /** Se sbaglia un esercizio su una lezione mai fatta, quante volte tocca «Torna alla lezione» per darle un'occhiata. */
+  readonly curious?: number;
   /** I giorni in cui chiude l'app appena finita la lezione, senza fare gli esercizi. */
   readonly leaves?: (day: number) => boolean;
   /** I moduli su cui usa «Lo so già» il primo giorno, e quanto li sa davvero in media. */
@@ -219,11 +221,11 @@ class Student {
     this.skills.set(skill, { strength, at: clock.now, practised: (before?.practised ?? 0) + (before?.lastDate === date ? 0 : 1), lastDate: date });
   }
 
-  /** Ha finito la lezione. */
-  study(skills: readonly SkillCode[]): void {
+  /** Ha finito la lezione. Se le mancavano dei prerequisiti (`missing`), ne ha capito meno. */
+  study(skills: readonly SkillCode[], missing: number): void {
     for (const skill of skills) {
       this.studied.add(skill);
-      this.learn(skill, Math.max(this.strength(skill), this.profile.lesson + this.bent(skill)));
+      this.learn(skill, Math.max(this.strength(skill), this.profile.lesson - Math.min(missing, 3) * 0.5 + this.bent(skill)));
     }
   }
 
@@ -310,17 +312,11 @@ export interface DayLog {
   readonly lessonDone: boolean;
   /** Minuti passati davvero, per fase (secondo il passo dello studente). */
   readonly spent: Readonly<Record<string, number>>;
-  /** Minuti secondo le stime dell'app: 2 a esercizio, mezzo a flashcard, la lezione quanto dura. */
-  readonly estimate: number;
   /** Le flashcard ripassate, con il voto. */
   readonly cards: readonly { readonly card: string; readonly grade: 0 | 1 | 2 }[];
   /** In scadenza prima della sessione: abilità (solo quelle che Oggi può proporre) e flashcard. */
   readonly dueSkills: number;
   readonly dueCards: number;
-  /** Ritardo della più vecchia abilità in scadenza, in giorni. */
-  readonly oldestDue: number;
-  readonly dueSkillsAfter: number;
-  readonly dueCardsAfter: number;
   readonly exercises: readonly Done[];
 }
 
@@ -346,12 +342,19 @@ export interface ExamLog {
   readonly correct: number;
 }
 
+/** Quanti punti farebbe in media, quel giorno, in una simulazione del TOL (su 25). */
+export interface Expected {
+  readonly day: number;
+  readonly points: number;
+}
+
 export interface Run {
   readonly profile: Profile;
   readonly seed: number;
   readonly days: readonly DayLog[];
   readonly snapshots: readonly SkillSnapshot[];
   readonly exams: readonly ExamLog[];
+  readonly expected: readonly Expected[];
   /** I moduli per cui «Lo so già» è stato superato. */
   readonly passed: readonly ModuleCode[];
   readonly failedChecks: readonly ModuleCode[];
@@ -486,6 +489,16 @@ function answerExercise(view: Element, student: Student): { exercise: Exercise; 
   return { exercise, outcome: last.outcome, error: last.error };
 }
 
+/** «Torna alla lezione»: la apre, guarda, torna indietro. La schermata vera segna da sola la lezione come cominciata. */
+function glance(code: LessonCode): void {
+  const page = document.createElement("div");
+  document.body.append(page);
+  act(() => render(h(LessonView, { code }), page));
+  clock.advance(30_000);
+  act(() => render(null, page));
+  page.remove();
+}
+
 /** Una serie di esercizi dall'inizio alla fine: risponde e preme il pulsante per andare avanti. */
 function doSeries(root: Element, student: Student, note: (exercise: Exercise, result: Before & Pick<Done, "outcome" | "error">) => void): void {
   // I tre errori più frequenti del diario: nei punti deboli gli esercizi li seguono a turno.
@@ -500,6 +513,9 @@ function doSeries(root: Element, student: Student, note: (exercise: Exercise, re
     const before: Before = { mastery: masteryOf(state.masteries.value, skill), chance: student.chance(skill, shown.level), late: due ? daysBetween(due, state.today()) : null, aimed: errorCodesOf(shown.answer).includes(targets[(Number(position) - 1) % Math.max(targets.length, 1)] ?? "") };
     const { exercise, outcome, error } = answerExercise(view, student);
     note(exercise, { outcome, error, ...before });
+    const lesson = generatorOfSkill(skill)?.lesson;
+    const { curious } = student.profile;
+    if (curious !== undefined && outcome !== "correct" && lesson && isWritten(lesson) && !lessonCovered(lesson) && student.random() < curious) glance(lesson);
     const next = view.querySelector<HTMLButtonElement>(".exercise-actions .button-primary");
     if (!next) throw new Error("Manca il pulsante per andare avanti.");
     act(() => next.click());
@@ -520,14 +536,8 @@ function doneRow(day: number, phase: Phase, exercise: Exercise, result: Before &
   };
 }
 
-/** Le abilità in scadenza che Oggi può proporre: come le conta la schermata, con le stesse funzioni. */
-function reviewable(): { generators: GeneratorInfo[]; oldest: number } {
-  const today = state.today();
-  const due = dueSkills(state.masteries.value, today);
-  const generators = eligibleGenerators(due.flatMap((m) => generatorOfSkill(m.skill) ?? []));
-  const first = due.find((m) => generators.some((g) => g.skill === m.skill));
-  return { generators, oldest: first?.due ? daysBetween(first.due, today) : 0 };
-}
+/** Quante abilità in scadenza Oggi può proporre: contate con le stesse funzioni della schermata. */
+const reviewable = (): number => eligibleGenerators(dueSkills(state.masteries.value, state.today()).flatMap((m) => generatorOfSkill(m.skill) ?? [])).length;
 
 /** Il mazzo di flashcard del ripasso. */
 function doCards(root: Element, student: Student): DayLog["cards"] {
@@ -546,6 +556,12 @@ function doCards(root: Element, student: Student): DayLog["cards"] {
   return done;
 }
 
+/** Le abilità di una lezione che hanno un generatore. */
+function skillsTaught(code: LessonCode): SkillCode[] {
+  const planned = findPlannedLesson(code);
+  return planned ? generatorsOfLesson(planned).map((generator) => generator.skill) : [];
+}
+
 /** La lezione: un tratto alla volta, la domanda che lo chiude, fino alla fine o finché il tempo è finito. Dice se l'ha completata. */
 function doLesson(root: HTMLElement, code: LessonCode, student: Student, budget: number): boolean {
   const lesson = loadLesson(code);
@@ -554,6 +570,7 @@ function doLesson(root: HTMLElement, code: LessonCode, student: Student, budget:
   const perChunk = (lesson.meta.minutes * 60_000 * student.profile.pace) / chunks.length;
   const startedAt = clock.now;
   const resumed = (state.lessonProgress.value[code]?.reached ?? 1) > 1;
+  const missing = missingPrerequisites(code).length;
   for (let first = true; ; first = false) {
     const reached = state.lessonProgress.value[code]?.reached ?? 1;
     // Riprendendo, il tratto riaperto è già stato letto: gli dà solo un'occhiata.
@@ -569,7 +586,7 @@ function doLesson(root: HTMLElement, code: LessonCode, student: Student, budget:
     }
     if (reached >= chunks.length) {
       press(root, "Ho finito la lezione");
-      student.study(generatorsOfLesson(findPlannedLesson(code) as NonNullable<ReturnType<typeof findPlannedLesson>>).map((g) => g.skill));
+      student.study(skillsTaught(code), missing);
       press(root, "Vai agli esercizi");
       return true;
     }
@@ -595,9 +612,8 @@ const PHASES: readonly Phase[] = ["ripasso", "lezione", "dopo la lezione", "punt
 /** Una sessione di Oggi, dalla scelta della durata alla chiusura. */
 function todaySession(day: number, student: Student): DayLog {
   const root = mount(h(Oggi, {}));
-  const { minutes, pace } = student.profile;
-  const before = reviewable();
-  const cardsBefore = dueFlashcards().length;
+  const { minutes } = student.profile;
+  const due = { dueSkills: reviewable(), dueCards: dueFlashcards().length };
   press(root, `${minutes} min`);
   press(root, "Inizia la sessione");
   const startedAt = clock.now;
@@ -607,7 +623,6 @@ function todaySession(day: number, student: Student): DayLog {
   const spent: Record<string, number> = {};
   let cards: DayLog["cards"] = [];
   let lessonDone = false;
-  let lessonMinutes = 0;
   for (;;) {
     const phase = state.todaySession.value?.phase ?? 4;
     if (phase >= 4) break;
@@ -621,7 +636,6 @@ function todaySession(day: number, student: Student): DayLog {
     if (phase === 1 && session.lesson) {
       const budget = Number(/Tempo previsto: (\d+) minuti/.exec(plain(root))?.[1] ?? 0);
       lessonDone = doLesson(root, session.lesson, student, budget);
-      lessonMinutes = (clock.now - from) / 60_000 / pace;
     } else {
       if (phase === 0) cards = doCards(root, student);
       // Finite le flashcard la fase continua con gli esercizi, se ce ne sono.
@@ -632,12 +646,7 @@ function todaySession(day: number, student: Student): DayLog {
   }
   if (!student.profile.leaves?.(day) && !plain(root).includes("Sessione completata")) throw new Error(`Giorno ${day}: manca la chiusura.`);
   unmount();
-  const after = reviewable();
-  return {
-    day, date: state.today(), minutes, lesson: session.lesson, lessonDone, spent: { ...spent, tutto: (clock.now - startedAt) / 60_000 },
-    estimate: exercises.length * EXERCISE_MINUTES + cards.length * FLASHCARD_MINUTES + lessonMinutes, cards,
-    dueSkills: before.generators.length, dueCards: cardsBefore, oldestDue: before.oldest, dueSkillsAfter: after.generators.length, dueCardsAfter: dueFlashcards().length, exercises,
-  };
+  return { day, date: state.today(), minutes, lesson: session.lesson, lessonDone, spent: { ...spent, tutto: (clock.now - startedAt) / 60_000 }, cards, ...due, exercises };
 }
 
 /** Il controllo «Lo so già» di un modulo, con la schermata vera. */
@@ -673,6 +682,16 @@ function exam(day: number, student: Student): ExamLog {
   }
   const result = examResult(state.attempts.value, session.id);
   return { day, points: (result?.total.quarters ?? 0) / 4, correct: rows.filter((row) => row.outcome === "correct").length };
+}
+
+/** Venti prove, sempre le stesse per tutti: servono solo a stimare il punteggio, non finiscono nel registro. */
+let samplePicks: readonly ReturnType<typeof composeExam>[number][] | null = null;
+const SAMPLE = 20;
+
+/** I punti attesi in una simulazione: la somma delle probabilità di sapere ogni quesito. Tirare a caso vale zero in media. */
+function expectedPoints(student: Student): number {
+  samplePicks ??= Array.from({ length: SAMPLE }, (_, seed) => composeExam(seed + 1, { infos: generatorInfos, find: findGenerator })).flat();
+  return samplePicks.reduce((sum, pick) => sum + student.chance(skillOf(pick.generator), pick.level), 0) / SAMPLE;
 }
 
 /** Dieci esercizi di ripasso misto al livello «4 · TOL» sui moduli già studiati (scheda Esercizi, scelta di Andrea). */
@@ -747,6 +766,7 @@ export function simulate(profile: Profile, { seed, start = "2027-01-04", every =
   const days: DayLog[] = [];
   const snapshots: SkillSnapshot[] = [];
   const exams: ExamLog[] = [];
+  const expected: Expected[] = [];
   const passed: ModuleCode[] = [];
   const failedChecks: ModuleCode[] = [];
   if (profile.startAfter) completeUntil(profile.startAfter, start);
@@ -763,6 +783,7 @@ export function simulate(profile: Profile, { seed, start = "2027-01-04", every =
       days.push({ ...log, exercises: [...log.exercises, ...extra] });
     }
     if (day % every === 0 || day === profile.days) {
+      expected.push({ day, points: expectedPoints(student) });
       const map = state.masteries.value;
       for (const info of generatorInfos) {
         const mastery = map.get(info.skill);
@@ -775,7 +796,7 @@ export function simulate(profile: Profile, { seed, start = "2027-01-04", every =
     }
     progress?.(day);
   }
-  return { profile, seed, days, snapshots, exams, passed, failedChecks };
+  return { profile, seed, days, snapshots, exams, expected, passed, failedChecks };
 }
 
 // ───────────────────────────── gli studenti ─────────────────────────────
@@ -795,6 +816,7 @@ export const STUDENTS: readonly Profile[] = [
   { ...good, id: "tol", name: "TOL in quattro settimane", minutes: 60, days: 28, lesson: 2.2, cap: 3.6, memory: 14, examDays: [1, 7, 14, 21, 28], tolDays: (day) => day % 3 === 0 },
   { ...good, id: "tutto-noto", name: "«Lo so già» su tutti i moduli", days: 30, spread: 0.3, knows: { modules: modulesFrom(1, 15), strength: 5 } },
   { ...average, id: "medio", name: "Medio, 40 minuti" },
+  { ...average, id: "curioso", name: "Medio, a volte tocca «Torna alla lezione»", curious: 0.3 },
   { ...average, id: "medio-domani", name: "Medio, 40 minuti, a tempo finito «Continua domani»", overrun: 0 },
   { ...average, id: "medio-20", name: "Medio, 20 minuti", minutes: 20 },
   { ...average, id: "medio-60", name: "Medio, 60 minuti", minutes: 60 },
