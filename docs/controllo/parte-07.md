@@ -1,6 +1,6 @@
 # Controllo generale, parte 7 — Lezioni di V1.M11-M15
 
-Stato: in corso, fatto fino a V1.M11 (compreso)
+Stato: in corso, fatto fino a V1.M12 (compreso)
 
 Righe citate: quelle dei file al commit `fb92be2`. Gli esercizi citati si rivedono con `npm run esporta -- V1.M11.A05 --livelli 4 --semi 10`.
 
@@ -16,8 +16,11 @@ Cose chieste dagli esercizi e non spiegate nella loro lezione né in un prerequi
 | V1.M11.A07 livello 4 | tutti | la corona circolare | D07-03 |
 | V1.M11.A11 livello 4 | 21% | rettangolo o triangolo che gira: quale lato è l'altezza e quale il raggio | D07-02, D07-03 |
 | V1.M11.A11 livello 4 | 41% | sfera fusa o immersa: il volume resta uguale | D07-03 |
+| V1.M12.A06 livello 4 | 48% | come stanno due circonferenze tra loro, e quante tangenti hanno in comune | D07-07 |
+| V1.M12.A03 livello 4 | 41% | il valore di k per cui l'equazione non è più una retta | D07-07 |
+| V1.M12.A10 livello 4 | 26% | la retta inclinata che si sposta con k, e la mezza circonferenza | D07-07 |
 
-Spiegate per intero: V1.M11.A01-A04, A08-A10.
+Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09, A11.
 
 ## Difetti di gravità A
 
@@ -73,6 +76,14 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10.
 - **Perché è un problema**: sono le formule che si confondono tra loro (`GEO.FORMULA_SOLIDO` nasce qui), e il perché è vicino: il cono aperto è un settore di raggio g e arco 2πr, e la formula del settore è in L07; il cerchio è il caso limite di «perimetro per apotema diviso due».
 - **Stato**: aperto.
 
+### D07-07 — Geometria analitica, livello 4: idee che le lezioni non fanno vedere (B)
+
+- **Due circonferenze** (`A06`, 48%; semi 1, 12, 32): «La circonferenza di equazione […] e la circonferenza con centro nell'origine e raggio r hanno esattamente due rette tangenti in comune. L'insieme dei valori possibili di r è:». Bisogna sapere che i casi sono cinque (esterne, tangenti da fuori, che si tagliano, tangenti da dentro, una dentro l'altra), che si riconoscono confrontando la distanza dei centri con la somma e la differenza dei raggi, e quante tangenti comuni ha ognuno. Non c'è in nessuna lezione: né in V1.M11.L06 né in V1.M12.L05 si parla mai di due circonferenze insieme. Arriva tutto insieme nel passaggio 4 della soluzione.
+- **Una mezza circonferenza e la retta y = x + k** (`A10`, 26%; semi 4, 9): V1.M12.L09 fa muovere solo la retta orizzontale y = k. Con quella inclinata servono tre posizioni (due per gli estremi, una tangente), e la tangente «di sotto» da scartare.
+- **Il parametro nei coefficienti** (`A03`, 41%; semi 3, 4): kx + (k² − 6k)y + 2 = 0 per k = 0 non è una retta. V1.M12.L02 dice che a e b non sono entrambi nulli, ma nessun esempio mostra che cosa succede quando un parametro li annulla tutti e due.
+- **Più leggero**: `A10`, 50%, x²y + y³ = 2y, cioè due figure insieme. In L09 l'idea c'è solo per x² − y² = 0. `A03`, 19%: il fascio da raccogliere rispetto a k; la lezione lo scrive sempre già separato.
+- **Stato**: aperto.
+
 ## Difetti di gravità C
 
 ### D07-06 — Piccole cose in V1.M11 (C)
@@ -95,4 +106,20 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10.
   - Il perimetro è p in L07 (p · a / 2) e 2p in L10 (2p · a / 2): è la stessa formula, e le due flashcard tornano insieme nel ripasso.
   - L01, riga 71: «il retto viene prima del piatto come la c viene prima della s». In ordine alfabetico è il piatto che viene prima del retto: chi lo ricorda così scambia proprio le due cose.
 - L02, D09: l'assioma delle parallele sta in un riquadro «Definizione», quindi nel ripasso torna come «Definisci…» (come in D06-24).
+- **Stato**: aperto.
+
+### D07-08 — V1.M12.L02 comincia con il tratto più lungo di tutto il Volume 1 (C)
+
+- **Dove**: V1.M12.L02, dall'inizio alla prima domanda (riga 105).
+- **Che cosa si vede**: teorema, dimostrazione di otto passaggi, tre definizioni e una tabella, senza un esempio con i numeri. Sono circa 800 tra parole e formule, un quarto d'ora di lettura; nelle altre lezioni il tratto più lungo è in media di 340.
+- **Perché è un problema**: `REGOLE.md` vuole una domanda «ogni due o tre blocchi». Qui la prima cosa concreta (il coefficiente angolare di 2x + 3y − 6 = 0) arriva dopo la parte più difficile. Gli esempi non hanno bisogno della dimostrazione per essere capiti.
+- **Stato**: aperto.
+
+### D07-09 — Piccole cose in V1.M12 (C)
+
+- L01, flashcard F02 (riga 186): «Baricentro: le medie delle coordinate dei tre vertici, **divise per 3**». La media è già divisa per 3: o le somme divise per 3, o le medie.
+- L09, grafico (riga 100): «La mezza circonferenza» è schiacciata, perché le unità sui due assi sono diverse (quella orizzontale è più lunga di quasi un quinto). In L03 il grafico delle perpendicolari ha le unità uguali, e lo dice. Sotto il grafico l'ordinata del punto D è scritta √(9 − (−1 + √17)²/4): è (1 + √17)/2, cioè la x + 1 ≈ 2,56 del riquadro subito dopo, ma così non si riconosce.
+- L07, figura: la lettera b, il semiasse, cade sulla linea arancione PF₁.
+- L08, riga 91: ruotando l'iperbole equilatera «l'equazione diventa xy = k», senza il perché (x² − y² = (x − y)(x + y): il prodotto delle distanze dai due asintoti è costante).
+- L02, dimostrazione di T02: usa i triangoli simili di V1.M11.L05, che non è tra i prerequisiti (nemmeno indiretti) e non ha un rimando.
 - **Stato**: aperto.
