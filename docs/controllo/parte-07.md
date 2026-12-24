@@ -1,6 +1,6 @@
 # Controllo generale, parte 7 — Lezioni di V1.M11-M15
 
-Stato: in corso, fatto fino a V1.M14 (compreso)
+Stato: in corso, fatto fino a V1.M15 (compreso); manca il secondo controllo dei difetti
 
 Righe citate: quelle dei file al commit `fb92be2`. Gli esercizi citati si rivedono con `npm run esporta -- V1.M11.A05 --livelli 4 --semi 10`.
 
@@ -28,8 +28,11 @@ Cose chieste dagli esercizi e non spiegate nella loro lezione né in un prerequi
 | V1.M14.A04 livello 4 | 78% | tutti i dati moltiplicati per lo stesso numero: è il teorema della lezione dopo | D07-14 |
 | V1.M14.A01 livello 4 | tutti | tabella delle cumulate letta all'indietro, per differenza | D07-15 |
 | V1.M14.A03 livello 4 | 27% | mediana di quattro dati di cui uno è x | D07-15 |
+| V1.M15.A01 livello 4 | tutti | disuguaglianze, valori assoluti e radici tra numeri reali: nella lezione ci sono due frasi | D07-16 |
+| V1.M15.A01 livello 5 | 66% | per quali k una deduzione vale per ogni x, cioè un intervallo dentro un altro | D07-16 |
+| V1.M15.A09 livello 5 | tutti | problemi con il teorema dei seni o del coseno: una frase, nessun esempio | D07-18 |
 
-Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09, A11; V1.M13.A01, A04; V1.M14.A02, A05.
+Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09, A11; V1.M13.A01, A04; V1.M14.A02, A05; V1.M15.A02-A08, A10.
 
 ## Difetti di gravità A
 
@@ -129,6 +132,27 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 - **Diffusione**: 782 esercizi su 1000 del livello 4. I livelli 1-3 non lo chiedono mai.
 - **Stato**: aperto.
 
+### D07-16 — Deduzioni: la lezione parla di numeri naturali, il livello 4 solo di numeri reali (B)
+
+- **Dove**: V1.M15.L01 e il suo generatore `A01`, livelli 4 e 5.
+- **Che cosa si vede**: metodo, esempi e domande della lezione sono sui naturali (multipli, resti, pari e dispari). Dei numeri reali parlano due frasi, alle righe 85 e 152. Il livello 4 è fatto **tutto** così: «Sia x un numero reale con x < 1. Quale deduzione è corretta?», con opzioni come √((x − 1)²) = x − 1 e −4x < −4 (400 esercizi su 400; il valore assoluto è in 330, la radice in 310). Al livello 5, due volte su tre: «Per quali valori reali di k esiste almeno un controesempio reale x alla deduzione «se |x − k| ≤ 2, allora |x − 2| < 7»?» (semi 2, 4): bisogna guardare quando un intervallo sta dentro un altro, e non c'è un esempio.
+- **Perché è un problema**: le trappole sono altre. Non «prova 10 al posto di 4», ma √(a²) = |a|, il quadrato di due numeri negativi, il verso che si inverte. Stanno in V1.M03.L09 e V1.M05.L07, che non sono prerequisiti di questa lezione: dichiara solo V1.M01.L08 e V1.M02.L02, quindi l'app non avvisa chi non le ha fatte.
+- **Quanto pesa**: `A01` livello 4 è in tutte le simulazioni del TOL (D01-13). Che manchino gli interi l'ha già scritto D10-02.
+- **Stato**: aperto.
+
+### D07-17 — Tre lezioni di V1.M15 lunghe quasi il doppio di quello che dichiarano (B)
+
+| Lezione | Dichiara | Parole e formule | Al ritmo delle altre |
+| --- | --- | --- | --- |
+| V1.M15.L01 | 20 minuti | circa 2250 | circa 45 minuti |
+| V1.M15.L04 | 20 minuti | circa 1850 | circa 37 minuti |
+| V1.M15.L05 | 20 minuti | circa 1700 | circa 34 minuti |
+
+- **Ritmo delle altre**: nelle lezioni di V1.M01-M14 ci sono in media 49 tra parole e formule per ogni minuto dichiarato; in L01 sono 113.
+- **Perché è un problema**: `REGOLE.md` dice che la durata va da 10 a 20 minuti e «se si sfora, la lezione va divisa in due»; l'unica eccezione decisa è V1.M15.L03, che dichiara 32. L01 mette insieme il punteggio, il metodo, i controesempi, le dimostrazioni con una lettera, la condizione sufficiente, le deduzioni su due numeri, la sostituzione, la plausibilità e il tempo: sono almeno due lezioni. Chi si tiene 20 minuti si ferma a metà.
+- **Stessa famiglia** di D05-23, che ha V1.M02.L02 e V1.M05.L01.
+- **Stato**: aperto.
+
 ## Difetti di gravità C
 
 ### D07-06 — Piccole cose in V1.M11 (C)
@@ -186,4 +210,13 @@ Spiegate per intero: V1.M11.A01-A04, A08-A10; V1.M12.A01, A02, A04, A05, A07-A09
 - L02, figura dell'istogramma: sopra i rettangoli c'è scritto 10, 20, 12, 8, e sull'asse la densità va da 0 a 2. Sono le frequenze, ma né la didascalia né il disegno lo dicono, proprio dove si impara che altezza e frequenza sono due cose diverse.
 - L03, riga 112: «La moda è l'unico dei tre indici che ha senso anche per un carattere qualitativo». La flashcard F03 dice che la mediana ha senso «quando le modalità si possono ordinare»: anche con parole, per esempio insufficiente, buono, ottimo.
 - **Esercizi di livello 4 senza un esempio vicino**: `A01`, tutti: dalle cumulate alle frequenze si torna con una differenza (semi 1, 2); L01 fa solo la strada in avanti. `A03`, 27%: la mediana di quattro dati di cui uno è x (semi 3, 5).
+- **Stato**: aperto.
+
+### D07-18 — Piccole cose in V1.M15 (C)
+
+- L05, tabella dei legami (riga 27): «triangolo con un lato che è un diametro | l'angolo opposto è retto». Manca «inscritto»: se il terzo vertice non sta sulla circonferenza l'angolo non è retto.
+- L05, riga 82: si parla prima del quadrato e poi dell'esagono, e «il rapporto tra le due aree è 3√3/4». È quello dell'esagono diviso il quadrato, cioè nell'ordine opposto.
+- L05, riga 161: tutto il livello 5 di `A09` (400 esercizi su 400; semi 1, 2) chiede il teorema dei seni o del coseno e poi un triangolo rettangolo. La lezione lo dice in una frase, senza un esempio.
+- L02, riga 16: per trovare **tutte** le condizioni nascoste si guardano radici, logaritmi e denominatori. Manca la tangente, che non esiste a 90° (V1.M10.L03).
+- L06: il discriminante che diventa una disequazione di secondo grado in k è in 190 esercizi su 400 del livello 3 e in 266 del livello 5. V1.M06.L02, che la spiega, ha un rimando ma non è tra i prerequisiti, nemmeno indiretti.
 - **Stato**: aperto.
