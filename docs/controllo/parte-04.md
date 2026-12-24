@@ -1,6 +1,6 @@
 # Controllo generale, parte 4 — Matematica alla cieca, V1.M11-M15
 
-Stato: in corso, fatto fino a V1.M14
+Stato: in corso, fatto fino a V1.M15; manca l'ultima rilettura
 
 Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un caso: `npm run esporta -- V1.M11.A03 --livelli 3 --semi 5132`.
 
@@ -17,6 +17,7 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 | V1.M12 | 78 | 78 | 11.100 esercizi (300 semi per livello), con tutte le opzioni del livello 4; 9.597 uguaglianze dei passaggi | 0 (ma vedi D04-09) |
 | V1.M13 | 54 | 54 | 7500 esercizi (300 semi per livello): casi contati uno per uno, senza formule; tutte le opzioni del livello 4; 20.316 uguaglianze dei passaggi | 0 |
 | V1.M14 | 42 | 42 | 5700 esercizi (300 semi per livello): dati ricostruiti uno per uno dalle tabelle, tutte le affermazioni e le opzioni del livello 4; 16.064 uguaglianze dei passaggi | 0 |
+| V1.M15 | 170 | 170 | 12.000 esercizi (300 semi per livello), con tutte le opzioni del livello 4; 42.980 uguaglianze dei passaggi; 3600 controesempi di A01 | 0, ma 93 giuste rifiutate (D04-27) |
 
 ## Difetti di gravità A
 
@@ -26,6 +27,14 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 - **Che cosa si vede**: seme 5132: ABC con BC = 5 e angoli di 60° in B e in C; A′B′C′ con A′C′ = 5 e angoli di 60° in B′ e in C′. «I due triangoli sono congruenti?» Giusta per l'app: «Non necessariamente: con questi dati nessun criterio si applica». Chi risponde «Sì, per il secondo criterio» è segnato sbagliato.
 - **Perché è sbagliato**: sono due triangoli equilateri di lato 5. Seme 5149: angoli 130°, 25°, 25° in tutti e due, e un lato di 9 che parte dal vertice di 130°: sono isosceli con i lati uguali lunghi 9, e il secondo criterio si applica (lato 9, angoli adiacenti 130° e 25°). La forma vuole il lato «in un'altra posizione», ma se i due angoli davanti ai due lati sono uguali la posizione è la stessa. Causa: `buildData`, caso `misplaced`, non esclude `angles[0] = angles[2]`.
 - **Diffusione**: 67 semi su 5000 del livello 3 (1,3%; il 4% di quelli con il lato in un'altra posizione). D01-16 parla degli altri, in cui i triangoli sono di sicuro **non** congruenti.
+- **Stato**: aperto.
+
+### D04-27 — «Come frazione o come decimale», ma il decimale è sbagliato (A)
+
+- **Dove**: V1.M15.A07, livelli 3 e 5, domande sulla probabilità. Semi 5016 (livello 3), 5001 (livello 5), 3001.
+- **Che cosa si vede**: «Qual è la probabilità che abbia seguito il corso? Scrivi il valore esatto, **come frazione o come decimale**». Giusta 7/8. Chi scrive `0,875` riceve «Valore giusto, ma serve la forma esatta», e conta come errore.
+- **Perché è sbagliato**: 0,875 è proprio 7/8, non un'approssimazione, ed è una delle due forme che il testo offre. Negli altri generatori del gruppo che dicono «come decimale» (V1.M14.A01, A03, A04, A05, V1.M15.A05) il decimale è accettato: 1475 prove su 1475. Qui il testo è cambiato, il controllo no. E con il simbolo % la regola cambia a caso: `50%` va bene, `87,5%` no.
+- **Diffusione**: tutte le volte che la giusta è un decimale finito: 49 esercizi su 300 del livello 3 e 44 su 300 del livello 5 (16% e 15%).
 - **Stato**: aperto.
 
 ## Difetti di gravità B
@@ -54,6 +63,10 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
   - A02 livello 4, «4 romanzi e 3 manuali, tutti diversi, alternati» (8% del livello; seme 5004). Chi tratta i romanzi come uguali trova 7!/(4!·3!) = 35 e legge «si divide n! per il fattoriale di ogni gruppo di oggetti uguali»: è proprio quello che ha fatto. L'errore è il contrario di quello spiegato (`STAT.ELEMENTI_UGUALI`).
   - A03 livello 4, due persone che non possono stare insieme (10%; semi 5005, 5045): 20 + 4 = 24, le scelte vietate **sommate** al totale invece che tolte. La spiegazione dice «elementi comuni contati due volte» (`LOG.INCLUSIONE_ESCLUSIONE`). In più 24 è maggiore di 20, che è il totale senza vincoli e sta tra le opzioni.
   - A01 livello 3, codice con 2 cifre diverse «la prima delle quali non è 0» (22%; seme 5004): chi lascia lo 0 davanti trova 10 · 9 = 90 e legge «con e senza ripetizione confusi».
+- **In V1.M15**:
+  - A10 livello 5, «due soluzioni distinte, tutte e due negative» (68% del livello; seme 5001). Chi dimentica il discriminante e tiene solo somma e prodotto trova −6 < k < 0. È l'errore più naturale, ma lo stesso insieme viene anche da un segno sbagliato dentro il discriminante, e l'app sceglie quello: «un meno davanti a una parentesi cambia il segno di ogni termine». Succede in 187 esercizi su 204 (100 con `CALC.MENO_PARENTESI`, 67 con `ALG.QUADRATO_BINOMIO`, 20 con `ALG.SEGNI_FATTORI`).
+  - A01 livelli 2 e 5 (12%, 35%; semi 5002, 5001): «multiplo di 6 e di 10, quindi di 60», il prodotto al posto del minimo comune multiplo. La spiegazione (`CALC.CRITERIO_DIVISIBILITA`) parla di ultima cifra e somma delle cifre.
+  - A07 livello 2 (20%; seme 5002): 5 studenti su 7, Carla c'è, Giulia non può. Chi si dimentica di Giulia trova C(6; 4) = 15 e legge «con e senza ripetizione confusi».
 - **Perché è sbagliato**: è il difetto D02-15: un solo testo per codice, scritto per il caso più frequente. Nei primi tre casi la spiegazione conferma l'errore o porta a un altro.
 - **Stato**: aperto.
 
@@ -75,6 +88,15 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 - **In V1.M14**:
   - frequenza relativa al posto della percentuale (0,12 per 12) e viceversa: A01 livelli 1, 2 e 3 (62%, 54%, 81%), A02 livello 3 (67%). Il catalogo ha `STAT.FREQUENZA_RELATIVA`, e la sua spiegazione dice proprio «la percentuale è la relativa per 100».
   - A04 livelli 1 e 2 (66%, 45%): la somma dei quadrati degli scarti, senza dividere (18 al posto di 4,5; seme 5001).
+- **In V1.M15**:
+  - A10 livello 5 (68%): solo il discriminante, senza somma e prodotto: k < −3 ∨ k > 6 al posto di −6 < k < −3 (seme 5001). Mai riconosciuto, 204 su 204.
+  - A09 livello 5, il cortile a quattro lati (44%): Pitagora in un triangolo che non è rettangolo, cioè il teorema del coseno senza l'ultimo termine: 17√3 per 13√3 (seme 5001). Mai riconosciuto, 133 su 133.
+  - A07 livello 2 (tutti): il conto senza il vincolo, 8! = 40320 per 10080 (seme 5001) o C(7; 5) = 21 per 5 (seme 5002).
+  - A07 livello 5, Bayes (50%): la probabilità di tutti quelli che superano l'esame (64/100) al posto di quella chiesta (7/8, seme 5001).
+  - A04 livello 3 (27%): percentuali sommate, +20% − 50% = −30%, quindi 24 : 0,7 (seme 5008). Se il numero viene brutto l'app non lo mette tra gli errori previsti, ma chi lo scrive c'è lo stesso: il livello è costruito su questo sbaglio.
+  - A01 livello 5 (65%): i k per cui la deduzione è **vera** al posto di quelli per cui c'è un controesempio, o viceversa (semi 5002, 5003).
+  - A10 livello 2 (47%): il resto posto uguale a 0 e non al numero del testo (seme 5001, −5 per 6).
+  - A02 livello 5 (tutti), A03 livelli 3 e 5 (12%, 35%): estremi arrotondati, −3,16 per −√10 (seme 5001). Con un numero solo l'app avverte «serve la forma esatta»; con un intervallo dice solo «sbagliato», e il testo non chiede la forma esatta.
 - **Perché è sbagliato**: il diario degli errori serve proprio a questi casi, e resta vuoto (come D03-20).
 - **Stato**: aperto.
 
@@ -130,7 +152,8 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 - **Dove**: V1.M14.A01 livelli 1-3 e A02 livello 3, domande sulla percentuale. Semi 5002 (A01), 5001 (A02).
 - **Che cosa si vede**: «Scrivi solo il numero, senza il simbolo %». Chi per abitudine scrive `12%` riceve «sbagliato, non classificato», e conta come errore.
 - **Perché è sbagliato**: il conto è giusto, è solo la scrittura. Per i gradi senza simbolo l'app almeno spiega che cosa manca; qui niente. E nello stesso generatore, quando si chiede la frequenza relativa, `20%` per 0,2 è accettato: la stessa abitudine una volta va bene e la volta dopo no.
-- **Diffusione**: 30%, 27% e 69% dei tre livelli di A01, 67% del livello 3 di A02.
+- **In V1.M15**: lo stesso in A04 livelli 3 e 5 (38%, 100%) e A07 livelli 3 e 5 (62%, 25%). In A04 livello 2 (20%; seme 5021) va peggio: a `37,5%` per 37,5 si risponde «percentuale applicata male», cioè il conto sarebbe sbagliato, e non lo è.
+- **Diffusione**: 30%, 27% e 69% dei tre livelli di V1.M14.A01, 67% del livello 3 di A02.
 - **Stato**: aperto.
 
 ### D04-22 — Età medie di 149 anni tra le opzioni (B)
@@ -161,3 +184,8 @@ Le percentuali sono su 300 semi del livello. Tutti aperti.
 | D04-24 | V1.M14.A01 livello 4 (5001, 5003), passaggi | «100 − 80 = 20%», «85 − 80 = 5%»: a sinistra mancano i simboli %, e l'uguaglianza è falsa | 54% |
 | D04-25 | V1.M14.A01 livelli 1 e 2, indizio 1 (5001, 5005) | domanda «Quante famiglie hanno al più 2 figli?», indizio «quante unità ci sono **in tutto**?»: il totale non serve | 38%, 46% |
 | D04-26 | V1.M14.A05 livello 4 (5002, 5028); A02 livelli 1 e 2 (5012, 5014) | «**1x** = 480 − 420» (come D01-27); «23/90 = 23/90» (come D04-06) | 3%; 12% |
+| D04-28 | V1.M15.A05 livello 5 (5169, 5197) | «In una squadra di 18 giocatori l'età media è 21 anni… Quanti anni ha il nuovo giocatore?» **80**. Il conto torna, ma un numero così fa pensare di avere sbagliato; 32 volte su 39 il nuovo giocatore ha più di 50 anni | 11% |
+| D04-29 | V1.M15.A09 livello 3 (5001, 5002); A07 livello 5 (5020) | «27 − 9√3 = (27 − 9√3) m», «13/25 = 13/25» (come D04-06) | 27%; 10% |
+| D04-30 | V1.M15.A10 livello 3 (5042, 5171, 5288), indizio 2 | «Scrivi la risposta come k < −3 ∨ k > 1»: l'esempio di scrittura è proprio la risposta giusta | 1% |
+| D04-31 | V1.M15.A04 livello 5 (3001, 5005, 5250) | sommare le percentuali, lo sbaglio che l'esercizio cerca, dà il numero giusto: +20 + x − 50 = −55 dà −25, come il conto vero | 1% |
+| D04-32 | V1.M15.A08 livello 3, tangenti (5006, 5031) | l'errore previsto «diametro preso per raggio» vale 2 · 30 − 2 = 58: la radice di un numero negativo è contata come −1. Nessuno può arrivarci | 11% |
