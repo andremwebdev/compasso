@@ -1,6 +1,6 @@
 # Controllo generale, parte 4 — Matematica alla cieca, V1.M11-M15
 
-Stato: in corso, fatto fino a V1.M13
+Stato: in corso, fatto fino a V1.M14
 
 Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un caso: `npm run esporta -- V1.M11.A03 --livelli 3 --semi 5132`.
 
@@ -16,6 +16,7 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 | V1.M11 | 78 | 78 | 11.100 esercizi (300 semi per livello), più 5000 di A03 livello 3; 8.277 uguaglianze dei passaggi | 3, tutte di A03 (D04-01) |
 | V1.M12 | 78 | 78 | 11.100 esercizi (300 semi per livello), con tutte le opzioni del livello 4; 9.597 uguaglianze dei passaggi | 0 (ma vedi D04-09) |
 | V1.M13 | 54 | 54 | 7500 esercizi (300 semi per livello): casi contati uno per uno, senza formule; tutte le opzioni del livello 4; 20.316 uguaglianze dei passaggi | 0 |
+| V1.M14 | 42 | 42 | 5700 esercizi (300 semi per livello): dati ricostruiti uno per uno dalle tabelle, tutte le affermazioni e le opzioni del livello 4; 16.064 uguaglianze dei passaggi | 0 |
 
 ## Difetti di gravità A
 
@@ -71,6 +72,9 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
   - A05 livello 3, «né A né B»: P(A ∪ B) senza il complemento (54%). Se poi la giusta è 1/2 (9 semi su 300, per esempio 5049) la svista dà il numero giusto e non si vede.
   - A01 livello 3: numeri pari o dispari contati senza guardare la parità (47%; seme 5002, 120 per 60); codici con lo 0 ammesso davanti, o escluso anche dopo (53%; seme 5001, 30240 e 21168 per 27216).
   - A04 livello 1, due dadi (28%): i casi favorevoli senza ordine, su 36: 2/36 per la somma 10. È l'errore di cui parla il secondo indizio.
+- **In V1.M14**:
+  - frequenza relativa al posto della percentuale (0,12 per 12) e viceversa: A01 livelli 1, 2 e 3 (62%, 54%, 81%), A02 livello 3 (67%). Il catalogo ha `STAT.FREQUENZA_RELATIVA`, e la sua spiegazione dice proprio «la percentuale è la relativa per 100».
+  - A04 livelli 1 e 2 (66%, 45%): la somma dei quadrati degli scarti, senza dividere (18 al posto di 4,5; seme 5001).
 - **Perché è sbagliato**: il diario degli errori serve proprio a questi casi, e resta vuoto (come D03-20).
 - **Stato**: aperto.
 
@@ -121,6 +125,22 @@ Semi citati: danno gli esercizi descritti al commit `edcbf45`. Per rivedere un c
 - **Diffusione**: 15 esercizi su 300 del livello 4 (5%).
 - **Stato**: aperto.
 
+### D04-21 — «12%» al posto di «12»: sbagliato, senza una parola (B)
+
+- **Dove**: V1.M14.A01 livelli 1-3 e A02 livello 3, domande sulla percentuale. Semi 5002 (A01), 5001 (A02).
+- **Che cosa si vede**: «Scrivi solo il numero, senza il simbolo %». Chi per abitudine scrive `12%` riceve «sbagliato, non classificato», e conta come errore.
+- **Perché è sbagliato**: il conto è giusto, è solo la scrittura. Per i gradi senza simbolo l'app almeno spiega che cosa manca; qui niente. E nello stesso generatore, quando si chiede la frequenza relativa, `20%` per 0,2 è accettato: la stessa abitudine una volta va bene e la volta dopo no.
+- **Diffusione**: 30%, 27% e 69% dei tre livelli di A01, 67% del livello 3 di A02.
+- **Stato**: aperto.
+
+### D04-22 — Età medie di 149 anni tra le opzioni (B)
+
+- **Dove**: V1.M14.A05, livello 4, domande sull'età media. Semi 5005, 5014, 5016.
+- **Che cosa si vede**: seme 5005: «L'età media delle 3 nuove è: 21, 29, 18, 63, 448/3». 448/3 fa 149 anni.
+- **Perché è sbagliato**: si scarta senza sapere niente di medie. Con i punti e con i pacchi la stessa sbagliata (il totale diviso per i soli nuovi) resta credibile.
+- **Diffusione**: 43 delle 53 domande sull'età (81%), 14% del livello 4.
+- **Stato**: aperto.
+
 ## Difetti di gravità C
 
 Le percentuali sono su 300 semi del livello. Tutti aperti.
@@ -137,3 +157,7 @@ Le percentuali sono su 300 semi del livello. Tutti aperti.
 | D04-16 | V1.M12.A01 livelli 1 e 2 (5001, 5003) e, in pochi casi, A02 e A03 livello 3 | «√(16 + 25) = √41 = √41»: il risultato scritto due volte (come D04-06) | 70%, 23% |
 | D04-19 | V1.M13.A02 livello 4 (5013, 5017); A05 livello 2, monete (5008) | «le I **erano 1** e ora non ce ne sono più»; «1⁴ = **1 sequenze**» | 8%, 11% |
 | D04-20 | V1.M13.A06 livello 1 (3001, 5005) | «la probabilità che **la prima sia bianca e la seconda bianca**»: «che siano tutte e due bianche» | 17% |
+| D04-23 | V1.M14.A02 livello 1 (5019, 5020) | «Quanti **automobili hanno risposto** «rosso»?»: la domanda è scritta per le persone | 7% |
+| D04-24 | V1.M14.A01 livello 4 (5001, 5003), passaggi | «100 − 80 = 20%», «85 − 80 = 5%»: a sinistra mancano i simboli %, e l'uguaglianza è falsa | 54% |
+| D04-25 | V1.M14.A01 livelli 1 e 2, indizio 1 (5001, 5005) | domanda «Quante famiglie hanno al più 2 figli?», indizio «quante unità ci sono **in tutto**?»: il totale non serve | 38%, 46% |
+| D04-26 | V1.M14.A05 livello 4 (5002, 5028); A02 livelli 1 e 2 (5012, 5014) | «**1x** = 480 − 420» (come D01-27); «23/90 = 23/90» (come D04-06) | 3%; 12% |
