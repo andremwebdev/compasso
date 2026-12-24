@@ -1,6 +1,6 @@
 # Controllo generale, parte 6 — Lezioni di V1.M06-M10
 
-Stato: in corso, fatto fino a V1.M06 (seguono M07, M08, M09, M10)
+Stato: in corso, fatto fino a V1.M08 (seguono M09, M10)
 
 Righe citate: quelle dei file al commit `2679324`. Gli esercizi citati si rivedono con `npm run esporta -- V1.M06.A03 --livelli 3 --semi 19`.
 
@@ -21,6 +21,14 @@ Righe citate: quelle dei file al commit `2679324`. Gli esercizi citati si rivedo
 - **Che cosa si vede**: «Un fattore che non si annulla mai, come x² + 1 (Δ < 0), ha una riga di soli "+": non cambia il segno del prodotto e si può togliere».
 - **Perché è sbagliato**: manca l'ipotesi. Con Δ < 0 il segno è quello di a (lo dimostra la lezione prima, V1.M06.T02): −x² − 1 non si annulla mai e ha una riga di soli «−». Togliendolo si ottiene la risposta rovesciata.
 - **Diffusione**: è proprio il caso che si incontra subito dopo: 86 esercizi su 1000 del livello 3 di V1.M06.A03 hanno un fattore così. Seme 31: (−x² − 3)(x − 6)(x − 2) ≥ 0. Togliendo il primo fattore, come dice la lezione, viene x ≤ 2 oppure x ≥ 6; la soluzione è 2 ≤ x ≤ 6.
+- **Stato**: aperto.
+
+### D06-10 — «Radice al denominatore: radicando > 0» è falso se la radice non è da sola (A)
+
+- **Dove**: V1.M08.L02, riepilogo (riga 150); la stessa regola nel riquadro `COND.DENOMINATORE` (riga 103: «con una radice al denominatore la condizione è > 0, non ≥ 0») e nella flashcard F03. Esercizi: V1.M08.A02 livello 4, semi 3, 8, 11.
+- **Che cosa si vede**: «Radice al denominatore: radicando > 0», senza altre condizioni.
+- **Perché è sbagliato**: vale solo se il denominatore è la radice da sola e di indice pari, 1/√A (la flashcard F04 lo dice bene). In (x − 2)/(√(x + 8) + 1) con x = −8 il denominatore vale 1: il dominio è x ≥ −8, estremo compreso. In 1/(√(x + 4) − 1) la condizione giusta è un'altra ancora: x ≥ −4 e x ≠ −3. In 1/∛(x − 1) basta x ≠ 1.
+- **Diffusione**: 26% del livello 4 di `A02` (260 esercizi su 1000) ha al denominatore una radice più o meno un numero. La regola del riepilogo porta sempre a una risposta sbagliata, e nel primo tipo è proprio una delle opzioni: (−8; +∞). Il caso con √A ± k al denominatore non è spiegato in nessuna lezione.
 - **Stato**: aperto.
 
 ## Difetti di gravità B
@@ -58,10 +66,64 @@ Righe citate: quelle dei file al commit `2679324`. Gli esercizi citati si rivedo
 - **Diffusione**: una sezione, ma contiene l'unica visualizzazione del modulo.
 - **Stato**: aperto.
 
+### D06-08 — Metà del livello 4 dei sistemi di secondo grado chiede cose che la lezione non spiega (B)
+
+- **Dove**: V1.M07.L05 e V1.M07.A05 livello 4. Semi 9003, 9001, 9008.
+- **Che cosa manca** (su 1000 esercizi):
+  - x² + y² = 50 con **xy = 25** (182): da (x + y)² = 100 vengono **due** somme, 10 e −10, e fino a quattro coppie. La lezione mostra solo il caso con la somma data, dove la somma è una sola;
+  - x² − y² = 13 con **x − y = −13** (319): la soluzione scompone in (x − y)(x + y) e «abbassa il grado». Con il metodo della lezione gli x² si cancellano e resta un'equazione di primo grado: la lezione vi accenna con mezza frase («quando l'equazione del passo 3 è davvero di secondo grado») e non mostra nessun caso;
+  - **infinite soluzioni** (78 di questi): il riepilogo dice «quante soluzioni ci sono: due, una o nessuna».
+- **Perché è un problema**: sono strade nuove, non varianti. Chi ha capito la lezione le incontra per la prima volta nella soluzione dell'esercizio.
+- **Stato**: aperto.
+
+### D06-11 — Δ/4 compare senza essere mai stato spiegato (B)
+
+- **Dove**: V1.M08.L09, righe 122 e 139 («x² − 2x − k = 0 ha Δ/4 = 1 + k»); soluzioni di V1.M07.A05 livello 4 (290 su 1000, per esempio il seme 9000).
+- **Perché è un problema**: in V1.M05, dove nasce il discriminante, Δ/4 non c'è. La prima spiegazione è in V1.M15.L06, sette moduli dopo. Qui chi legge calcola Δ = 4 + 4k e trova un numero diverso da quello scritto.
+- **Stato**: aperto.
+
+### D06-12 — «Dominio» e «codominio» non sono spiegati nella lezione che li introduce (B)
+
+- **Dove**: V1.M08.L01, righe 17-30.
+- **Che cosa si vede**: subito dopo la definizione di funzione: «ogni elemento del dominio ha un corrispondente» e «non si chiede niente agli elementi del codominio». Nessuna delle due parole è stata detta prima, e non sono nemmeno toccabili.
+- **Perché è un problema**: le due definizioni nel file ci sono, ma in blocchi `glossario`, che l'app non mostra nella lezione (verificato aprendo la lezione come la vede Andrea). Sono le due parole più usate di tutto il modulo, e la decisione 127 di `STATO.md` chiede di spiegarle anche a parole.
+- **Nella stessa famiglia**: vedi D06-30 per «ipotenusa», «cateto» e «raggio».
+- **Stato**: aperto.
+
+### D06-13 — «Da sotto passa a sopra, quindi si incontrano»: manca il motivo, e poco sopra c'è un caso in cui è falso (B)
+
+- **Dove**: V1.M08.L09, esempio «Una soluzione che non si sa calcolare», «Almeno una» (riga 87).
+- **Che cosa si vede**: «Con x = 1 […] minore. Con x = 2 […] maggiore. La curva che sale passa da sotto a sopra la retta: si incontrano tra 1 e 2».
+- **Perché è sbagliato**: vale perché nessuno dei due grafici ha **interruzioni** tra 1 e 2, e questo non è detto. Sedici righe prima la stessa lezione mostra 1/x e x, che in x = 0 passano da sotto a sopra **senza** incontrarsi. Chi prende il ragionamento come regola conta un'intersezione in più: −1/x sta sopra 0 in x = −1 e sotto in x = 1, e −1/x = 0 non ha soluzioni.
+- **Diffusione**: un esempio e il 18% degli esercizi del livello 4 di `A09` (la stessa frase, «In mezzo si incontrano»). Basterebbe dire che le due curve si disegnano senza staccare la penna, e che lo si dimostrerà in Analisi.
+- **Stato**: aperto.
+
+### D06-14 — Livello 4 di V1.M08: tre tipi di domanda che le lezioni non preparano (B)
+
+- **L'ordine tra potenze, radici e reciproco** (`A07`, 29% del livello 4; semi 9014, 9005): «Sia −1 < x < 0: quale catena è vera?». V1.M08.L07 confronta solo le potenze, e solo per x > 0. Che tra 0 e 1 la radice sia **più grande** di x e il reciproco ancora di più, e che con i numeri negativi l'ordine si rovesci (il 10% del livello), non è scritto in nessuna lezione.
+- **La «V» e una retta parallela a un ramo** (`A09`, 19%; seme 9005): |x − 5| = x + k ha una soluzione per k > −5, infinite per k = −5, nessuna per k < −5. V1.M08.L09 fa muovere solo rette orizzontali e non parla mai del caso parallelo, con le sue infinite soluzioni.
+- **x⁴ (o x⁶) e una retta** (`A09`, 8%; seme 9000: x⁴ + 2x − 17 = 0, «due»): lo strumento della lezione per dire «al più una» è «una sale e l'altra scende». Qui a sinistra di 0 scendono tutte e due e non si può usare.
+- **Stato**: aperto.
+
 ## Difetti di gravità C
 
 ### D06-07 — Piccole cose in V1.M06 (C)
 
 - L07, «Quando il numero non è positivo» (riga 135): nell'elenco manca |A| ≥ a con a ≤ 0, che vale per ogni x. C'è solo «>». Esce nel 5% del livello 2 e nel 4% del 3 di `A07` (|3x − 2| ≥ −1, |2x − 1| ≥ 0).
 - L06: tutti gli esempi hanno sotto la radice un'espressione di primo grado. Nel 75% del livello 3 e nell'83% del 4 di `A06` c'è un trinomio, e la condizione A ≥ 0 dà due pezzi. Il metodo non cambia, ma la lezione non lo dice.
+- **Stato**: aperto.
+
+### D06-09 — Piccole cose in V1.M07 (C)
+
+- L02, riga 133: del parametro che annulla un'equazione intera è mostrato solo il caso 0 = 2 (impossibile). In `A02` livello 4 capita spesso 0 = 0 (212 esercizi su 1000): quell'equazione non chiede niente e il sistema è indeterminato. La lezione non lo dice.
+- L01, passo 5 del metodo: la lezione fa la verifica nelle equazioni **di partenza**, le soluzioni di `A01` la fanno «in forma normale». Al livello 3, dove la forma normale è da costruire, la seconda verifica non scoprirebbe un errore del passo 1.
+- **Stato**: aperto.
+
+### D06-15 — Piccole cose in V1.M08 (C)
+
+- L02, riga 25: «Una formula smette di dare un numero reale solo in pochi punti». «Punti» vuol dire «parti della formula», ma subito prima si parlava di x: letto così è falso (√x non esiste per tutti gli x negativi).
+- L03, righe 123-125: «decrescente» (definito in L06) e «vertice» («g(x) = (x − 1)² + 2 ha il vertice in (1; 2)») usati senza spiegazione. Del vertice di una parabola si parla davvero solo in V1.M12.L06, ma lo usano già L07, L08, L09 e gli esercizi di `A03`, `A06`, `A08`, `A09`: basterebbe dire una volta «il punto più basso (o più alto) della curva».
+- L05, passo 2 del metodo e flashcard F07: «i y con una e una sola soluzione sono il dominio dell'inversa». Non è detto che, se qualche y ne ha **due**, l'inversa non esiste: applicata a x² la regola darebbe un'inversa con dominio {0}. Nell'esempio (2x + 1)/(x − 3) non si controlla che la x trovata sia diversa da 3 (lo è sempre).
+- L07, riga 110: «i valori diventano grandissimi (in valore, positivi a destra e negativi a sinistra)»: manca «assoluto». Riga dopo: «il disegno tratteggia quello verticale, x = 0»: il tratteggio c'è ma sta sopra l'asse y, e non si vede.
+- L09, riepilogo (riga 153): «i punti dove una funzione non esiste mai». Senza la virgola («non esiste, mai») dice un'altra cosa.
 - **Stato**: aperto.
