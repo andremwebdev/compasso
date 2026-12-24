@@ -1,0 +1,98 @@
+# Controllo generale, parte 7 — Lezioni di V1.M11-M15
+
+Stato: in corso, fatto fino a V1.M11 (compreso)
+
+Righe citate: quelle dei file al commit `fb92be2`. Gli esercizi citati si rivedono con `npm run esporta -- V1.M11.A05 --livelli 4 --semi 10`.
+
+## Copertura: che cosa manca
+
+Cose chieste dagli esercizi e non spiegate nella loro lezione né in un prerequisito. Percentuali sui semi 1-1000.
+
+| Esercizio | Quanti | Che cosa manca | Difetto |
+| --- | --- | --- | --- |
+| V1.M11.A06 livelli 1, 3 | 32%, 34% | «inscritto»: è spiegato nella lezione dopo, e in un blocco che non si vede | D07-02 |
+| V1.M11.A05 livello 4 | 51% | come cambia un volume se base e altezza cambiano in modo diverso (le formule sono in L10 e L11) | D07-03 |
+| V1.M11.A05 livello 4 | 24% | il taglio parallelo alla base: la parte sopra è simile al tutto | D07-03 |
+| V1.M11.A07 livello 4 | tutti | la corona circolare | D07-03 |
+| V1.M11.A11 livello 4 | 21% | rettangolo o triangolo che gira: quale lato è l'altezza e quale il raggio | D07-02, D07-03 |
+| V1.M11.A11 livello 4 | 41% | sfera fusa o immersa: il volume resta uguale | D07-03 |
+
+Spiegate per intero: V1.M11.A01-A04, A08-A10.
+
+## Difetti di gravità A
+
+### D07-01 — «Riordina» dà per sbagliato un ordine giusto: V1.M11.T15 (A)
+
+- **Dove**: V1.M11.L07, dimostrazione di V1.M11.T15 (area del triangolo), modalità «Riordina».
+- **Che cosa si vede**: i passaggi 2 («ABDC è un parallelogramma») e 3 (gli angoli alterni interni) vengono tutti e due dalla costruzione del passaggio 1, e non dipendono l'uno dall'altro. Il 2 serve soltanto al 6 («base per altezza»). L'app accetta solo 1-2-3-4-5-6-7.
+- **Perché è sbagliato**: sono dimostrazioni giuste anche 1-3-2-4-5-6-7, 1-3-4-2-5-6-7 e 1-3-4-5-2-6-7: prima si dimostra che i due triangoli sono congruenti, poi si dice che la figura è un parallelogramma. Provate con il codice dell'esercizio: respinte tutte e tre.
+- **Diffusione**: una dimostrazione su 11 in V1.M11; nelle altre dieci l'ordine è davvero uno. È la famiglia di D05-01 e D06-25. Il tentativo non pesa sulla padronanza.
+- **Stato**: aperto.
+
+## Difetti di gravità B
+
+### D07-02 — Definizioni scritte nella lezione, ma che l'app non mostra (B)
+
+- **Dove**: blocchi `glossario` di V1.M11.L03, L06, L07, L09, L10 e L11.
+- **Che cosa si vede**: niente. È la stessa causa di D05-02 e D06-12: l'app non mostra quei blocchi, e qui il testo accanto non ripete la definizione.
+
+| Lezione | Che cosa non si vede | Che cosa resta a chi legge |
+| --- | --- | --- |
+| V1.M11.L06 | corda, diametro, arco, angolo al centro | «Due punti A e B della circonferenza la dividono in due parti, e **la uniscono con un segmento**» (frase che non torna: il segmento unisce i due punti), poi subito «il centro dista r dai due estremi di ogni corda». L'angolo al centro entra direttamente nel teorema |
+| V1.M11.L11 | cilindro e cono: da quale figura che gira nascono, che cosa sono h e g | la tabella con 2πrh e πrg |
+| V1.M11.L07 | poligono inscritto, circoscritto, apotema | «Ogni triangolo è inscritto in una circonferenza […] e circoscritto a un'altra» |
+| V1.M11.L03 | triangolo equilatero, mediana, bisettrice | «Classificare i triangoli» parla di isoscele e di scaleno e mai dell'equilatero, che però è nel riepilogo; «mediana» si usa (riga 101) prima della figura che la mostra |
+| V1.M11.L10 | parallelepipedo, parallelepipedo rettangolo, cubo | il titolo «Prismi e parallelepipedi» e l'esempio |
+| V1.M11.L09 | piani paralleli | «stanno su piani paralleli» |
+
+- **Perché è sbagliato**: chi studia da solo non sa che la definizione c'è. Due di queste servono agli esercizi: «inscritto» è già nel 32% del livello 1 di V1.M11.A06, cioè una lezione prima; e il 21% del livello 4 di `A11` chiede proprio quale lato diventa l'altezza quando un rettangolo gira.
+- **Stato**: aperto.
+
+### D07-03 — Geometria, livello 4: idee che le lezioni non fanno vedere (B)
+
+- **La corona circolare** (`A07`, tutto il livello 4; semi 1, 2): la zona tra due circonferenze con lo stesso centro, la sua area, un suo pezzo. V1.M11.L07 non la nomina; la prima volta è dentro una dimostrazione di L11.
+- **Base e altezza che cambiano in modo diverso** (`A05`, 51%; semi 2, 4): «Il raggio di base di un cilindro raddoppia e l'altezza diventa il quadruplo. Il volume:». Le formule dei volumi arrivano cinque e sei lezioni dopo, e nessuna lezione dice che qui la regola del cubo non vale.
+- **Il taglio parallelo alla base** (`A05`, 24%; semi 10, 11): un cono, una piramide o un triangolo tagliati a una frazione dell'altezza. Che la parte sopra è simile al tutto, e quella sotto si trova per differenza, si legge solo in V1.M15.L05.
+- **Che cosa resta uguale** (`A11`, 41%; semi 4, 30): sfera fusa in un cilindro, sfera immersa nell'acqua. L'idea, il volume non cambia, non è in nessuna lezione.
+- **Più leggero**: due rapporti che si ricavano in un passo da quello che la lezione dice. `A04`, 26%: le proiezioni stanno nel rapporto dei quadrati dei cateti. `A11`, 38%: due solidi con lo stesso raggio.
+- **Perché è un problema**: il livello 4 si apre appena l'abilità è padroneggiata; l'idea arriva dalla soluzione, cioè dopo aver sbagliato.
+- **Stato**: aperto.
+
+### D07-04 — «Non ci sono altri criteri»: ce n'è uno, e la lezione L06 lo usa (B)
+
+- **Dove**: V1.M11.L03, riquadro `GEO.CRITERIO_CONGRUENZA` (riga 54) e flashcard F03; V1.M11.L06, riga 80.
+- **Che cosa si vede**: L03: «Non ci sono altri criteri. […] **Due lati e un angolo non compreso** non bastano». L06, tre lezioni dopo, per dire che le due tangenti da un punto sono congruenti: «i triangoli che formano con i raggi sono rettangoli, con l'ipotenusa OP in comune e i cateti r congruenti».
+- **Perché è sbagliato**: in L06 si usano proprio due lati e un angolo **non** compreso (quello retto). Lì bastano, perché è il criterio dei triangoli rettangoli: ipotenusa e un cateto (per Pitagora anche il terzo lato è uguale). Chi ha imparato il riquadro di L03 deve concludere che il ragionamento di L06 è sbagliato.
+- **Nella stessa lezione** (riga 51): se il lato sta «in una posizione diversa […] nessun criterio si applica». Non è vero quando i due angoli davanti ai lati sono uguali: è il caso di D04-01, che nell'esercizio dà una risposta sbagliata.
+- **Stato**: aperto.
+
+### D07-05 — Area del cerchio, superficie del cono e della sfera: solo la formula (B)
+
+- **Dove**: V1.M11.L07, riga 146 (πr²); V1.M11.L11, tabella (πrg, 4πr²).
+- **Che cosa si vede**: L07 promette le formule «ognuna ricavata dalla precedente», e lo fa bene fino ai poligoni regolari. L'area del cerchio è data in una riga, senza un motivo né un «lo vedrai in Analisi». In L11 lo stesso per la superficie laterale del cono e per quella della sfera; il volume della sfera invece è dimostrato.
+- **Perché è un problema**: sono le formule che si confondono tra loro (`GEO.FORMULA_SOLIDO` nasce qui), e il perché è vicino: il cono aperto è un settore di raggio g e arco 2πr, e la formula del settore è in L07; il cerchio è il caso limite di «perimetro per apotema diviso due».
+- **Stato**: aperto.
+
+## Difetti di gravità C
+
+### D07-06 — Piccole cose in V1.M11 (C)
+
+- **Ipotesi che mancano.**
+  - L01, definizione D06: «opposti al vertice se i lati dell'uno sono le semirette opposte ai lati dell'altro». Manca «convessi»: per V1.M10.L01 un angolo è ciascuna delle due parti di piano, quindi anche un angolo di 40° e quello di 320° dall'altra parte soddisfano la definizione, e il teorema T01 li direbbe congruenti.
+  - L06, riga 31: il centro si ritrova incrociando «gli assi di due corde». Se le corde sono parallele, i due assi coincidono.
+  - L06, dimostrazione di T14: se la retta passa per il centro, H è O e i triangoli del passaggio 4 non esistono. Basta dire che una retta per il centro taglia la circonferenza in due punti.
+  - L06: la definizione D20 ammette un lato tangente; la dimostrazione di T13 non copre quel caso e non lo dice.
+  - L07, riga 58: il triangolo tagliato e spostato funziona se il piede dell'altezza cade dentro la base. Nel 22% dei parallelogrammi del livello 1 di `A07` cade fuori (seme 1: base 5, lato 14, 60°).
+  - L08, definizione D24: il compasso prende solo «la distanza tra due punti già costruiti», ma i primi passi delle costruzioni usano un raggio a piacere («maggiore di metà», l'arco di centro V).
+- **Frasi non vere.**
+  - L10, riga 32: 8 facce e 6 vertici, «È l'ottaedro regolare: otto triangoli equilateri, a due a due su sei vertici». È un esempio, non l'unico; e in ogni vertice i triangoli sono quattro.
+  - L06, riga 164: il vertice sulla circonferenza «vede l'arco da più lontano, quindi con un angolo più piccolo». Il vertice può stare anche vicinissimo all'arco, e l'angolo non cambia.
+  - L03, riga 130: «Con 3, 4, 6 sì». Il teorema dice che cosa succede **in** un triangolo; che tre lunghezze così ne formino sempre uno è il viceversa, e non è enunciato.
+- **Parole e simboli.**
+  - «Coniugati esterni»: 19% del livello 1 e 32% del 2 di `A02`. La tabella di L02 ha solo gli interni.
+  - «LAL, ALA, LLL» compaiono solo nel riepilogo di L03. Â e BÂH (tutti gli esercizi di `A03`) non sono spiegati.
+  - L05: «fascio di rette parallele» nel teorema di Talete; il fascio si definisce in V1.M12.L03. La definizione di figure simili è per i poligoni, ma il 36% del livello 1 di `A05` parla di coni, cilindri e cubi simili.
+  - Il perimetro è p in L07 (p · a / 2) e 2p in L10 (2p · a / 2): è la stessa formula, e le due flashcard tornano insieme nel ripasso.
+  - L01, riga 71: «il retto viene prima del piatto come la c viene prima della s». In ordine alfabetico è il piatto che viene prima del retto: chi lo ricorda così scambia proprio le due cose.
+- L02, D09: l'assioma delle parallele sta in un riquadro «Definizione», quindi nel ripasso torna come «Definisci…» (come in D06-24).
+- **Stato**: aperto.
