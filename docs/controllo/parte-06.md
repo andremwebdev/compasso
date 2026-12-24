@@ -2,38 +2,46 @@
 
 Stato: finita
 
-**In breve.** 24 difetti: **A 3, B 15, C 6**. La matematica delle lezioni tiene: 130 esempi svolti, 84 domande scritte a mano e 16 dimostrazioni rifatti, nessun risultato sbagliato. I tre difetti gravi sono frasi false messe in una regola, in un riquadro e in un riepilogo. Il problema più diffuso è un altro: gli esercizi, soprattutto al livello 4, chiedono cose che la lezione non spiega (tabella più sotto). I peggiori: D06-10, D06-02, D06-01, D06-04, D06-19.
+**In breve.** 27 difetti: **A 4, B 16, C 7**. La matematica delle lezioni tiene: 130 esempi svolti, 84 domande scritte a mano e 16 dimostrazioni rifatti, nessun risultato sbagliato. Tre dei quattro difetti gravi sono frasi false, messe in una regola, in un riquadro e in un riepilogo; il quarto è una dimostrazione da riordinare che ha due ordini giusti. Il problema più diffuso è un altro: gli esercizi, soprattutto al livello 4, chiedono cose che la lezione non spiega (tabella più sotto). I peggiori: D06-10, D06-02, D06-01, D06-04, D06-19.
 
 Righe citate: quelle dei file al commit `2679324`. Gli esercizi citati si rivedono con `npm run esporta -- V1.M06.A03 --livelli 3 --semi 31`.
 
 ## Come è stato controllato
 
 1. **Lettura** per intero delle 42 lezioni, nell'ordine in cui le trova Andrea; definizioni e teoremi (80 e 16) due volte.
-2. **Conti rifatti**: tutti gli esempi, tutte le opzioni delle domande scritte a mano, ogni passaggio delle dimostrazioni (anche le alternative sbagliate). Seconda strada con programmi scritti apposta: 304 controlli su soluzioni, domini e valori (gli insiemi provati punto per punto) e 663 uguaglianze e disuguaglianze tra soli numeri scritte nelle lezioni, 27 delle quali guardate a mano. Nessun errore, oltre alle frasi scritte apposta come false.
-3. **Disegni**: i 27 grafici, le 4 figure e le 7 visualizzazioni guardati come immagini e confrontati con il testo.
-4. **Copertura**: 18.000 esercizi (semi 9000-9119, tutti i livelli dei 42 generatori) divisi per forma, con testo e soluzione confrontati con la lezione e con i suoi prerequisiti. Le percentuali sono contate sui semi 1-1000.
-5. **Collegamenti**: i 251 rimandi, ognuno con la sua destinazione: nessuno porta nel posto sbagliato. Parole del glossario usate prima della loro spiegazione: cercate con un programma, poi lette una per una.
+2. **Conti rifatti** a mano: tutti gli esempi e tutte le opzioni delle domande scritte a mano. Seconda strada con programmi scritti apposta: 304 controlli su soluzioni, domini e valori (gli insiemi provati punto per punto), 663 uguaglianze e disuguaglianze tra soli numeri scritte nelle lezioni e 232 uguaglianze con le lettere. Nessun errore, oltre alle frasi scritte apposta come false.
+3. **Dimostrazioni**: i 100 passaggi delle 16 dimostrazioni; le 52 versioni sbagliate (sono false lì dove stanno?); l'ordine per «Riordina» (è uno solo?).
+4. **Disegni**: i 27 grafici, le 4 figure e le 7 visualizzazioni guardati come immagini e confrontati con il testo.
+5. **Copertura**: 18.000 esercizi (semi 9000-9119, tutti i livelli dei 42 generatori) divisi per forma, con testo e soluzione confrontati con la lezione e con i suoi prerequisiti. Le percentuali sono contate sui semi 1-1000. Poi, con un programma, ogni parola e ogni simbolo degli esercizi cercati nelle lezioni fatte fino a quel punto.
+6. **Collegamenti**: i 251 rimandi, ognuno con la sua destinazione: nessuno porta nel posto sbagliato. Parole del glossario usate prima della loro spiegazione, lette una per una.
+7. **Come si vedono nell'app**: le 42 lezioni aperte in Chrome, larghe come un telefono, e il testo mostrato confrontato con il file: nessuna formula in errore (ma D06-27), e niente che manchi oltre ai blocchi `glossario` (D06-12).
 
 | Modulo | Lezioni | Esempi | Domande a mano | Dimostrazioni | Disegni | Esercizi per la copertura | Difetti |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | V1.M06 | 7 | 23 | 15 | 4 | 1 | 3000 | A 2, B 4, C 1 |
 | V1.M07 | 6 | 18 | 19 | 0 | 6 | 2520 | B 1, C 1 |
-| V1.M08 | 9 | 30 | 19 | 3 | 16 | 3720 | A 1, B 4, C 1 |
-| V1.M09 | 7 | 21 | 16 | 2 | 4 | 3120 | B 2, C 1 |
+| V1.M08 | 9 | 30 | 19 | 3 | 16 | 3720 | A 2, B 5, C 1 |
+| V1.M09 | 7 | 21 | 16 | 2 | 4 | 3120 | B 2, C 2 |
 | V1.M10 | 13 | 38 | 15 | 7 | 11 | 5640 | B 4, C 1 |
 | tra un modulo e l'altro | | | | | | | C 1 |
-
-**Lunghezza.** Tutte le lezioni dichiarano da 16 a 20 minuti, ma le parole (senza formule) vanno da 666 (V1.M10.L11) a 1708 (V1.M06.L04). Le più dense sono V1.M06.L04, V1.M06.L02 e V1.M08.L05; le più povere rispetto agli esercizi V1.M10.L11 e V1.M10.L10. Di per sé non è un difetto: lo è dove manca una spiegazione (D06-19, D06-21).
 
 ## Che cosa non è stato controllato
 
 - **Le visualizzazioni in movimento.** Guardate solo come si aprono: maniglie e cursori non li ho mossi.
-- **Le lezioni sul telefono.** Solo V1.M08.L01 è stata aperta intera come la vede Andrea; l'aspetto è nella parte 8. Non ripeto quello che c'è già lì (per esempio le coordinate non calcolate in V1.M10.L05).
+- **L'aspetto sul telefono.** Il testo mostrato è confrontato da un programma; a occhio ho guardato solo V1.M08.L01 e i disegni. Tema scuro e schermi stretti sono della parte 8. Quello che c'è già lì non lo ripeto (per esempio le coordinate non calcolate in V1.M10.L05).
+- **Le dimostrazioni nell'app.** Ordine e versioni sbagliate giudicati leggendo il testo e il codice, non facendo gli esercizi con il dito.
 - **Le risposte degli esercizi**: sono nella parte 3. Qui gli esercizi servono solo per la copertura e per il confronto dei metodi.
 - **Le forme rare.** Una domanda che esce meno di una volta su cento può essermi sfuggita.
 - **Un manuale accanto.** Dimostrazioni e definizioni sono controllate per logica, non confrontate con un libro.
 
 Sospetti non risolti: nessuno.
+
+## Difetti di altre parti che valgono anche qui
+
+Già contati altrove; qui solo i punti di V1.M06-M10, per chi corregge.
+
+- **D05-25**, riquadri «Attenzione» che hanno per titolo la formula falsa («ATTENZIONE · log(a+b) = log a + log b»): 7 su 94. V1.M07.L05 (riga 57), V1.M08.L07 (138), V1.M09.L02 (102), L04 (96), L06 (85), V1.M10.L07 (128), L08 (60).
+- **D05-23**, durata troppo bassa. Al ritmo delle altre lezioni del Volume 1 (circa 55 parole e formule al minuto) V1.M06.L04 è di circa 31 minuti e ne dichiara 20; V1.M07.L01 26 contro 19; V1.M06.L01 24 contro 17. All'opposto V1.M10.L10 e L11: ne dichiarano 20 e sono di 12-13, e sono proprio quelle in cui manca una spiegazione (D06-19, D06-21).
 
 ## Copertura: che cosa manca
 
@@ -92,6 +100,14 @@ Spiegate per intero (o ricavabili in un passo da quello che la lezione dice): V1
 - **Diffusione**: 26% del livello 4 di `A02` (260 esercizi su 1000) ha al denominatore una radice più o meno un numero. La regola del riepilogo porta sempre a una risposta sbagliata, e nel primo tipo è proprio una delle opzioni: (−8; +∞). Il caso con √A ± k al denominatore non è spiegato in nessuna lezione.
 - **Stato**: aperto.
 
+### D06-25 — «Riordina» dà per sbagliato un ordine giusto: V1.M08.T02 (A)
+
+- **Dove**: V1.M08.L05, dimostrazione di V1.M08.T02 (il grafico dell'inversa), modalità «Riordina».
+- **Che cosa si vede**: i passaggi 2, 3 e 4 sono tre «se e solo se» separati: (a; b) sta nel grafico di f ⇔ a ∈ A e b = f(a); a ∈ A e b = f(a) ⇔ b ∈ B e a = f⁻¹(b); b ∈ B e a = f⁻¹(b) ⇔ (b; a) sta nel grafico di f⁻¹. Il 2 è fisso, il 3 e il 4 si spostano, e l'app accetta solo 3-4.
+- **Perché è sbagliato**: il passaggio 4 è la definizione di grafico di f⁻¹ e non dipende dal 3. Scrivere prima le due definizioni di grafico (2 e 4) e poi il legame tra f e f⁻¹ (3) è una dimostrazione giusta, forse la più spontanea: il passaggio 5 chiede solo di mettere in fila i tre «se e solo se». Nel codice (`drill.ts`, `isInOrder`) vale soltanto l'ordine del file.
+- **Diffusione**: una dimostrazione su 16; nelle altre 15 l'ordine è davvero uno. È la famiglia di D05-01. Il tentativo non pesa sulla padronanza.
+- **Stato**: aperto.
+
 ## Difetti di gravità B
 
 ### D06-03 — La prima domanda sulle disequazioni irrazionali arriva prima della spiegazione (B)
@@ -148,7 +164,7 @@ Spiegate per intero (o ricavabili in un passo da quello che la lezione dice): V1
 - **Dove**: V1.M08.L01, righe 17-30.
 - **Che cosa si vede**: subito dopo la definizione di funzione: «ogni elemento del dominio ha un corrispondente» e «non si chiede niente agli elementi del codominio». Nessuna delle due parole è stata detta prima, e non sono nemmeno toccabili.
 - **Perché è un problema**: le due definizioni nel file ci sono, ma in blocchi `glossario`, che l'app non mostra nella lezione (verificato aprendo la lezione come la vede Andrea). Sono le due parole più usate di tutto il modulo, e la decisione 127 di `STATO.md` chiede di spiegarle anche a parole.
-- **Nella stessa famiglia**: anche «ipotenusa» e «cateto» (V1.M10.L12) sono spiegati solo in blocchi nascosti; lì però la figura e i nomi dei lati li chiariscono.
+- **Nella stessa famiglia**: anche «ipotenusa» e «cateto» (V1.M10.L12) sono spiegati solo in blocchi nascosti; lì però la figura e i nomi dei lati li chiariscono. In V1.M03-M05 la stessa causa è D05-02.
 - **Stato**: aperto.
 
 ### D06-13 — «Da sotto passa a sopra, quindi si incontrano»: manca il motivo, e poco sopra c'è un caso in cui è falso (B)
@@ -176,7 +192,7 @@ Spiegate per intero (o ricavabili in un passo da quello che la lezione dice): V1
 
 ### D06-17 — Livello 4 di V1.M09: due tipi di domanda che le lezioni non preparano (B)
 
-- **L'esponente con la x cambiata di segno** (`A02`, 34% del livello 4; seme 1): 2ˣ − 2⁵⁻ˣ = −4. Bisogna scrivere 2⁵⁻ˣ = 32/2ˣ, arrivare a t − 32/t = −4 e moltiplicare tutto per t, che si può perché è positivo. V1.M09.L02 mostra solo aˣ⁺ᵏ = aˣ · aᵏ; un'equazione con t al denominatore non c'è.
+- **L'esponente con la x cambiata di segno** (`A02`, 34% del livello 4; seme 1): 2ˣ − 2⁵⁻ˣ = −4. Bisogna scrivere 2⁵⁻ˣ = 32/2ˣ, arrivare a t − 32/t = −4 e moltiplicare tutto per t, che si può perché è positivo. V1.M09.L02 mostra solo aˣ⁺ᵏ = aˣ · aᵏ; un'equazione con t al denominatore non c'è. In più, oltre l'80% del livello 4 ha tra le opzioni un logaritmo, che si impara nella lezione dopo (e non è mai la risposta giusta: D03-25).
 - **Disequazioni con un valore di t negativo** (`A07`, 25% del livello 4; seme 4): 9ˣ + 2 · 3ˣ⁺¹ − 27 ≤ 0 dà −9 ≤ t ≤ 3, e siccome t > 0 resta solo t ≤ 3. L'unico esempio di V1.M09.L07 ha 1 < t < 2, «tutti questi t sono positivi»: il caso in cui un estremo sparisce non si vede mai.
 - **Più leggero**: tutto il livello 4 di `A04` ha un logaritmo **all'esponente** (3^(1 − 2 log₃ x) = 3/x²). Le due regole che servono ci sono (a^(log_a b) = b in L03, il coefficiente che diventa esponente in L04), ma nessun esempio le usa insieme.
 - **Stato**: aperto.
@@ -189,7 +205,7 @@ Spiegate per intero (o ricavabili in un passo da quello che la lezione dice): V1
   - un valore di t **fuori da [−1; 1]**: 2 cos² x + 5 cos x + 2 < 0 (livello 3, seme 1) ha radici −2 e −1/2. Succede nel 51% del livello 3. La soluzione dice «da quel lato la condizione è sempre vera o sempre falsa», senza dire quale delle due; nell'unico esempio della lezione le radici sono −1/2 e 1;
   - un **punto da solo** tra le soluzioni: 13% del livello 4. In cos 2x − 2 sin x ≤ 1 (seme 9002) la soluzione è [0; π] ∪ {3π/2}, come in D06-05. Più spesso (8%) il punto è lo 0: un arco arriva a 2π, il giro è [0; 2π), e lo 0 resta staccato (seme 9: {0} ∪ [2π/3; π] ∪ [4π/3; 2π)).
 - **Il metodo è un altro**: la lezione sceglie l'arco guardando i punti sopra o sotto la retta y = a. Le soluzioni dei livelli 1-3 dicono sempre: «Tra un bordo e il successivo la disequazione è sempre vera o sempre falsa: basta un punto di prova per arco». La lezione non parla mai di punti di prova, né del perché ne basta uno.
-- **Perché è un problema**: è la più corta delle 42 lezioni lette (666 parole, formule escluse) e quella con più cose nuove negli esercizi.
+- **Perché è un problema**: è la più corta delle 42 lezioni (562 parole e 104 formule) e quella con più cose nuove negli esercizi.
 - **Stato**: aperto.
 
 ### D06-20 — Due esercizi di V1.M10 chiedono cose che si imparano nelle lezioni dopo (B)
@@ -212,6 +228,16 @@ Spiegate per intero (o ricavabili in un passo da quello che la lezione dice): V1
 - **Dove**: V1.M10.L03, riquadro `TRIG.SEGNO_QUADRANTE` (riga 112).
 - **Che cosa si vede**: «tan α = 2 vale sia nel I sia nel III quadrante, e nei due casi seno e coseno hanno segni opposti». Cinquanta righe prima c'è la regola: la tangente è positiva «quando seno e coseno hanno lo stesso segno (I e III quadrante)», negativa «quando hanno segni opposti (II e IV)».
 - **Perché è sbagliato**: il riquadro vuole dire che, passando dal I al III quadrante, seno e coseno cambiano segno tutti e due. Letta con le parole della regola, però, la frase dice il contrario della regola. Ed è il riquadro che deve togliere il dubbio: «sai tan α e il quadrante» è circa metà delle domande dei livelli 2 e 3 di `A03`.
+- **Stato**: aperto.
+
+### D06-26 — Due versioni «sbagliate» che in quel punto della dimostrazione sono vere (B)
+
+- **Dove**: «Trova lo sbagliato» e «Completa» in V1.M08.T03 (L06), passaggio 3, e in V1.M08.T01 (L05), passaggio 5.
+- **Che cosa si vede**:
+  - T03, «strettamente monotona, quindi iniettiva». Versione sbagliata: «Se f è strettamente crescente, f(x₁) ≤ f(x₂); se è strettamente decrescente, f(x₁) ≥ f(x₂)». È vera: dove vale <, vale anche ≤. Quello che non regge più è il passaggio **dopo**, «In tutti e due i casi f(x₁) ≠ f(x₂)». Chi indica quello ragiona bene, e l'app gli dice che ha sbagliato.
+  - T01, «invertibile se e solo se biiettiva». Versione sbagliata: «Per ogni x ∈ A esiste uno e un solo y ∈ B con f(x) = y». È la definizione di funzione: vera sempre, e lo dice anche il motivo. Qui non serve, ma non è falsa.
+- **Perché è sbagliato**: `REGOLE.md` chiede che la versione sbagliata sia «falsa nel contesto», altrimenti non c'è niente da trovare. È la famiglia di D05-08.
+- **Diffusione**: 2 versioni su 52. Le altre sono false dove stanno, o sono ragionamenti che non reggono.
 - **Stato**: aperto.
 
 ## Difetti di gravità C
@@ -265,4 +291,11 @@ Spiegate per intero (o ricavabili in un passo da quello che la lezione dice): V1
 - **«Tale che».** V1.M01.L01 lo introduce con la barra ({x ∈ ℕ | …}); V1.M08.L03 e L04 usano i due punti ({f(x) : x ∈ A}), senza dire che è la stessa cosa.
 - **Insieme vuoto.** In V1.M01 e in V1.M09.L02 il simbolo è quello tondo, in V1.M05, in V1.M06 e nelle risposte dell'app è quello stretto, che sembra uno zero barrato.
 - **«(punto)».** Sotto i grafici, ogni punto segnato apposta è seguito dalla parola «(punto)»: «B(−π; 0) (punto), D(π/2; 1) (punto)». Accanto agli altri c'è un'informazione («zero», «sull'asse y»), qui no. Vale per i 13 grafici su 27 che hanno punti scelti.
+- **Stato**: aperto.
+
+### D06-27 — Il codice delle formule al posto delle formule, nella prima riga di tre lezioni (C)
+
+- **Dove**: riga «Alla fine saprai» di V1.M09.L01, L03 e L05; titolo dell'esempio di V1.M08.L03 (riga 27). Fuori da questi moduli, anche V1.M02.L06.
+- **Che cosa si vede**: «Alla fine saprai Disegnare il grafico di `$y = \log_a x$` come simmetrico di `$y = a^x$`», «Esempio svolto · L'immagine di `$x^2$`»: con i dollari e la barra, proprio così.
+- **Perché**: `LessonView.tsx` scrive l'obiettivo e il titolo del riquadro come testo semplice. Nel file della lezione non si nota.
 - **Stato**: aperto.
