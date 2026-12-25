@@ -16,7 +16,7 @@ import { Esercizi } from "../../src/app/schermate/Esercizi";
 import { knownCheckPlan } from "../../src/app/schermate/checks";
 import { Oggi } from "../../src/app/schermate/Oggi";
 import { Practice } from "../../src/app/schermate/Practice";
-import { attempts, dataLoaded, lessonProgress, screen, today, todaySession, type PracticeItem } from "../../src/app/state";
+import { newId, attempts, dataLoaded, lessonProgress, screen, today, todaySession, type PracticeItem } from "../../src/app/state";
 import { levelsDefinition } from "../esercizi/fixtures/levels-generator";
 
 vi.mock("../../src/generatori", async (original) => {
@@ -91,7 +91,7 @@ function select(root: Element, id: string, value: string): void {
 const position = (root: Element): string => root.querySelector(".series-position")?.textContent ?? "";
 const planItems = (): readonly PracticeItem[] => (screen.value.kind === "practice" ? screen.value.plan.items : []);
 const practice = (items: readonly PracticeItem[]): HTMLElement =>
-  mount(h(Practice, { plan: { title: "Prova", items, endless: false, context: "esercizi", lesson: null, check: null } }));
+  mount(h(Practice, { id: newId(), plan: { title: "Prova", items, endless: false, context: "esercizi", lesson: null, check: null } }));
 
 /** Le opzioni di risposta mostrate (0 se la risposta si scrive). */
 const optionCount = (root: Element): number => root.querySelectorAll('[aria-label="Risposte possibili"] .option').length;

@@ -4,7 +4,7 @@
 export {
   DATA_VERSION, defaultSettings, emptyBackup, emptyData, examRowId, SESSION_MINUTES, TRACKS,
   type AttemptContext, type AttemptRecord, type ProofAttempt, type ProofMode, type BackupInfo, type DayRecord, type ExamAnswer, type ExamQuestion, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress,
-  type SessionMinutes, type Settings, type StoredData, type ThemeChoice, type TodaySession, type TrackId,
+  type SeriesItem, type SeriesPlan, type SeriesPoint, type SeriesResult, type SeriesSession, type SessionMinutes, type Settings, type StoredData, type ThemeChoice, type TodaySession, type TrackId,
 } from "./types";
 export { DataVersionError, migrateData, readSettings } from "./migrate";
 export { openIndexedDbStore, openJsonStore, openStore, type DataStore, type TextStorage } from "./store";

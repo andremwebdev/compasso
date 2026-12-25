@@ -2,7 +2,7 @@
 // Quando DATA_VERSION sale da n a n+1, qui si aggiunge il passo «n» (e un test con dati della versione n).
 
 import { isGeneratorCode } from "../codici";
-import { ATTEMPT_LEVELS, isRecord, isWhole, readAttempt, readCheck, readDay, readLesson, readReview } from "./rows";
+import { ATTEMPT_LEVELS, isRecord, isWhole, readAttempt, readCheck, readDay, readLesson, readReview, readSeries } from "./rows";
 import {
   DATA_VERSION, defaultSettings, emptyBackup, emptyData, SESSION_MINUTES, TRACKS, type BackupInfo, type ExamQuestion, type ExamSession, type SessionMinutes, type Settings,
   type StoredData, type TodaySession, type TrackId,
@@ -34,6 +34,8 @@ const STEPS: Readonly<Record<number, Step>> = {
   // 4 → 5: arrivano la simulazione del TOL in corso e, nei tentativi, il campo facoltativo `exam`. Nei
   // dati vecchi nessuna simulazione è cominciata; i tentativi restano come sono.
   4: (data) => ({ ...data, version: 5, exam: null }),
+  // 5 → 6: arriva la serie di esercizi in corso. Nei dati vecchi non ce n'è nessuna; il resto resta com'è.
+  5: (data) => ({ ...data, version: 6, series: null }),
 };
 
 const list = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
@@ -131,6 +133,7 @@ export function readData(raw: Record<string, unknown>): ReadData {
     backup: readBackup(raw["backup"]),
     session: readSession(raw["session"]),
     exam: readExam(raw["exam"]),
+    series: readSeries(raw["series"]),
   };
   return { data, dropped };
 }

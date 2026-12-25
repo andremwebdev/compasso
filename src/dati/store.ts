@@ -9,7 +9,7 @@ import { DataVersionError, migrateData, readData } from "./migrate";
 import { readAttempt, readLesson } from "./rows";
 import {
   DATA_VERSION, examRowId, type AttemptRecord, type BackupInfo, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings,
-  type StoredData, type TodaySession,
+  type SeriesSession, type StoredData, type TodaySession,
 } from "./types";
 
 export interface DataStore {
@@ -46,6 +46,8 @@ export interface DataStore {
    * Una riga che c'è già resta com'è: una prova consegnata non si cambia più. Restituisce le righe rimaste.
    */
   handInExam(rows: readonly AttemptRecord[]): Promise<AttemptRecord[]>;
+  /** La serie di esercizi in corso; null la cancella. */
+  saveSeries(series: SeriesSession | null): Promise<void>;
   /** Tutti i dati in una forma sola (per il backup, per l'avvio e per i test). */
   exportData(): Promise<StoredData>;
   /** Sostituisce tutti i dati (importazione e unione di un backup). */
@@ -98,7 +100,8 @@ function upgrade(db: IDBDatabase, from: number): void {
   // Versione 3: nessun magazzino nuovo (i tentativi sulle dimostrazioni stanno con gli altri).
   // Versione 4: nessun magazzino nuovo (cambia solo il livello dei tentativi, che arriva a 5).
   // Versione 5: nessun magazzino nuovo (la simulazione in corso è un valore singolo di «meta»).
-  // Le versioni successive aggiungono qui i loro passi: if (from < 6) { … }
+  // Versione 6: nessun magazzino nuovo (la serie di esercizi in corso è un valore singolo di «meta»).
+  // Le versioni successive aggiungono qui i loro passi: if (from < 7) { … }
 }
 
 /** Apre la base di dati. Rifiuta se il browser non la offre, se è bloccata, se non risponde o se i dati sono di una versione futura. */
@@ -256,6 +259,7 @@ export async function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): P
     saveSettings: (settings) => setMeta("settings", settings),
     saveBackup: (info) => setMeta("backup", info),
     saveSession: (session) => setMeta("session", session),
+    saveSeries: (series) => setMeta("series", series),
     saveExam: (exam) =>
       run<boolean>(["attempts", "meta"], "readwrite", (tx, give) => {
         const put = (): void => {
@@ -291,7 +295,7 @@ export async function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): P
           for (const item of data[store]) tx.objectStore(store).put(item);
         }
         const meta = tx.objectStore("meta");
-        for (const key of ["settings", "backup", "session", "exam"] as const) meta.put({ key, value: data[key] });
+        for (const key of ["settings", "backup", "session", "exam", "series"] as const) meta.put({ key, value: data[key] });
       }, WAIT_ALL_MILLIS),
   };
 }
@@ -353,6 +357,7 @@ export function openJsonStore(storage: TextStorage | null, key = STORAGE_KEY, te
     saveSettings: async (settings) => save((now) => ({ ...now, settings })),
     saveBackup: async (backup) => save((now) => ({ ...now, backup })),
     saveSession: async (session) => save((now) => ({ ...now, session })),
+    saveSeries: async (series) => save((now) => ({ ...now, series })),
     saveExam: async (exam) => {
       if (exam && current().attempts.some((item) => item.id === examRowId(exam.id, exam.questions.length))) return false;
       save((now) => ({ ...now, exam }));

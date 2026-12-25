@@ -652,7 +652,7 @@ function todaySession(day: number, student: Student): DayLog {
 /** Il controllo «Lo so già» di un modulo, con la schermata vera. */
 function knownCheck(module: ModuleCode, day: number, student: Student, exercises: Done[]): boolean {
   if (!canCheckModule(module)) throw new Error(`${module}: il controllo «Lo so già» non si può fare.`);
-  const root = mount(h(Practice, { plan: knownCheckPlan(module) }));
+  const root = mount(h(Practice, { id: `controllo ${module} ${day}`, plan: knownCheckPlan(module) }));
   doSeries(root, student, (exercise, result) => void exercises.push(doneRow(day, "controllo", exercise, result)));
   unmount();
   return state.checks.value.at(-1)?.passed ?? false;
@@ -701,7 +701,7 @@ function tolPractice(day: number, student: Student, exercises: Done[]): void {
   const pool = generatorInfos.filter((g) => studied.has(moduleOf(g.code)));
   const items = seriesItems(pool, 10, 4);
   if (items.length === 0) return;
-  const root = mount(h(Practice, { plan: { title: "Ripasso misto", items, endless: false, context: "esercizi", lesson: null, check: null } }));
+  const root = mount(h(Practice, { id: `tol ${day}`, plan: { title: "Ripasso misto", items, endless: false, context: "esercizi", lesson: null, check: null } }));
   doSeries(root, student, (exercise, result) => void exercises.push(doneRow(day, "tol", exercise, result)));
   unmount();
 }

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { faultyArchive } from "./guasti";
 import {
   DATA_VERSION, DataVersionError, defaultSettings, emptyData, examRowId, migrateData, openIndexedDbStore, openJsonStore, openStore, skillSummaries, type ExamSession,
-  type AttemptRecord, type DataStore, type KnownCheck, type LessonProgress, type StoredData, type TextStorage,
+  type AttemptRecord, type DataStore, type KnownCheck, type LessonProgress, type SeriesSession, type StoredData, type TextStorage,
 } from "../../src/dati";
 
 const attempt = (id: string, patch: Partial<AttemptRecord> = {}): AttemptRecord => ({
@@ -415,10 +415,9 @@ describe("migrazioni", () => {
   };
 
   it("dalla versione 4: tutto resta com'è, senza simulazioni; poi una in corso si salva e si riapre, e i suoi tentativi anche", async () => {
-    const { exam: _none, ...rest } = emptyData();
+    const { exam: _none, series: _series, ...rest } = emptyData();
     const v4 = { ...rest, version: 4, attempts: [attempt("a"), attempt("bb", { level: 5 })], lessons: [progress], settings: { theme: "dark", tracks: ["V1"], defaultMinutes: 20 } };
-    expect(DATA_VERSION).toBe(5);
-    expect(migrateData(JSON.parse(JSON.stringify(v4)))).toEqual({ ...v4, version: 5, exam: null });
+    expect(migrateData(JSON.parse(JSON.stringify(v4)))).toEqual({ ...v4, version: DATA_VERSION, exam: null, series: null });
     const answered = attempt("sim-01", { context: "simulazione", exam: { id: "prova-1", question: 1, choice: 2, doubt: true } });
     const storage = fakeStorage({ "compasso.dati": JSON.stringify(v4) });
     for (const store of [openJsonStore(storage), await openIndexedDbStore(new IDBFactory())]) {
@@ -435,6 +434,46 @@ describe("migrazioni", () => {
       expect((await store.exportData()).exam).toEqual(exam);
     }
     expect((await openJsonStore(storage).exportData()).exam).toEqual(exam);
+  });
+
+  // La serie di esercizi in corso (difetto trovato da Andrea, DA-01).
+  const series: SeriesSession = {
+    id: "serie-1",
+    startedAt: "2026-12-25T10:00:00.000Z",
+    plan: { title: "Ripasso misto", items: [{ generator: "V1.M06.A04.g1", level: "auto" }, { generator: "V1.M10.A06.g1", level: 4 }], endless: false, context: "esercizi", lesson: null, check: null },
+    index: 1,
+    level: 4,
+    seed: 12,
+    answered: false,
+    results: [{ generator: "V1.M06.A04.g1", skill: "V1.M06.A04", level: 2, outcome: "correct" }],
+  };
+
+  it("dalla versione 5: tutto resta com'è, senza serie; poi una in corso si salva, si riapre e si chiude", async () => {
+    const { series: _none, ...rest } = emptyData();
+    const v5 = { ...rest, version: 5, attempts: [attempt("a")], lessons: [progress], exam, settings: { theme: "dark", tracks: ["V1"], defaultMinutes: 20 } };
+    expect(DATA_VERSION).toBe(6);
+    expect(migrateData(JSON.parse(JSON.stringify(v5)))).toEqual({ ...v5, version: 6, series: null });
+    const storage = fakeStorage({ "compasso.dati": JSON.stringify(v5) });
+    for (const store of [openJsonStore(storage), await openIndexedDbStore(new IDBFactory())]) {
+      await store.saveSeries(series);
+      const data = await store.exportData();
+      expect(data.series).toEqual(series);
+      expect(migrateData(JSON.parse(JSON.stringify(data)))).toEqual(data);
+      await store.saveSeries(null);
+      expect((await store.exportData()).series).toBeNull();
+      await store.replaceAll(data);
+      expect((await store.exportData()).series).toEqual(series);
+    }
+  });
+
+  it("una serie in corso rovinata vale «nessuna»; un esito strano si lascia fuori", () => {
+    const read = (value: unknown) => migrateData({ ...emptyData(), series: value }).series;
+    expect(read(series)).toEqual(series);
+    const { plan: _plan, ...noPlan } = series;
+    for (const broken of ["testo", {}, noPlan, { ...series, startedAt: "ieri" }, { ...series, seed: "7" }, { ...series, level: 9 }, { ...series, plan: { ...series.plan, items: [] } }, { ...series, plan: { ...series.plan, items: [{ generator: "X", level: 2 }] } }]) {
+      expect(read(broken)).toBeNull();
+    }
+    expect(read({ ...series, results: [...series.results, { generator: "V1.M06.A04.g1" }, null] })).toEqual(series);
   });
 
   it("una simulazione in corso rovinata vale «nessuna»; i campi strani di una domanda tornano ai valori di partenza", () => {
@@ -459,7 +498,7 @@ describe("migrazioni", () => {
     expect(migrateData(JSON.parse(JSON.stringify(await store.exportData()))).attempts).toEqual([proof]);
   });
 
-  it.each([2, 3, 4])("una base IndexedDB della versione %i si apre e tiene i suoi dati", async (from) => {
+  it.each([2, 3, 4, 5])("una base IndexedDB della versione %i si apre e tiene i suoi dati", async (from) => {
     const factory = new IDBFactory();
     await new Promise<void>((resolve, reject) => {
       const request = factory.open("compasso", from);

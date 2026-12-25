@@ -43,7 +43,7 @@ function CurrentScreen() {
     case "glossary":
       return <GlossaryView />;
     case "practice":
-      return <Practice key={current.key} plan={current.plan} />;
+      return <Practice key={current.key} id={current.key} plan={current.plan} />;
     case "flashcards":
       return <FlashcardsScreen key={current.cards.join(",")} title={current.title} cards={current.cards} />;
     case "proof":

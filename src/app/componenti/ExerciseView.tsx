@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { skillOf, type SkillCode } from "../../codici";
 import { lessonOfSkill, skillText } from "../../contenuti/programma";
 import type { AttemptContext } from "../../dati";
@@ -39,6 +39,8 @@ interface ExerciseViewProps {
    * (tranne la «distrazione», che si può ancora segnare). Va insieme a `preferChoice`.
    */
   review?: ReviewedAnswer | undefined;
+  /** Tiene quello che si sta scrivendo se si esce prima di confermare (serie che si riprendono). */
+  keepDraft?: boolean;
 }
 
 /** Una risposta già nel registro, da rivedere. */
@@ -48,6 +50,18 @@ export interface ReviewedAnswer {
   readonly choice: number | null;
   readonly distraction: boolean;
 }
+
+/** Quello che si stava preparando per un esercizio: uscendo prima di confermare, anche per sbaglio, lo si ritrova rientrando. */
+interface Draft {
+  readonly chosen: number | null;
+  readonly truth: boolean | null;
+  readonly cells: string[][];
+  readonly order: number[];
+  readonly hints: number;
+}
+
+/** Le risposte lasciate a metà da quando l'app è aperta, per esercizio. */
+const drafts = new Map<string, Draft>();
 
 type Done = { readonly evaluation: Evaluation; readonly attemptId: string; readonly given: string | null };
 
@@ -96,23 +110,30 @@ function reviewedAnswer(exercise: Exercise, review: ReviewedAnswer, options: rea
  * indizi, esito con l'errore riconosciuto, soluzione passo passo, esercizio simile, ritorno alla
  * lezione, «segna come distrazione». Ogni risposta data finisce nel registro dei tentativi.
  */
-export function ExerciseView({ exercise, context, preferChoice = false, onSimilar, onLesson, onNext, nextLabel, onAnswered, review }: ExerciseViewProps) {
+export function ExerciseView({ exercise, context, preferChoice = false, onSimilar, onLesson, onNext, nextLabel, onAnswered, review, keepDraft = false }: ExerciseViewProps) {
   const { answer } = exercise;
+  const draftKey = `${exercise.generator} ${exercise.level} ${exercise.seed}`;
+  const [draft] = useState(() => (keepDraft ? drafts.get(draftKey) : undefined));
   const options = useMemo(() => (shownAsChoice(exercise, preferChoice) ? choiceOptions(exercise) : null), [exercise, preferChoice]);
   const field = fieldKindOf(answer);
   const size = answer.kind === "matrix" ? matrixSize(answer.correct) : { rows: 1, cols: 1 };
 
-  const [cells, setCells] = useState<string[][]>(() => Array.from({ length: size.rows }, () => Array.from({ length: size.cols }, () => "")));
-  const [chosen, setChosen] = useState<number | null>(null);
-  const [truth, setTruth] = useState<boolean | null>(null);
+  const [cells, setCells] = useState<string[][]>(() => draft?.cells ?? Array.from({ length: size.rows }, () => Array.from({ length: size.cols }, () => "")));
+  const [chosen, setChosen] = useState<number | null>(draft?.chosen ?? null);
+  const [truth, setTruth] = useState<boolean | null>(draft?.truth ?? null);
   // Riordino: si parte dall'ordine mescolato (deterministico: stesso esercizio, stesso ordine di partenza).
-  const [order, setOrder] = useState<number[]>(() => orderingStart(exercise));
-  const [hints, setHints] = useState(0);
+  const [order, setOrder] = useState<number[]>(() => draft?.order ?? orderingStart(exercise));
+  const [hints, setHints] = useState(draft?.hints ?? 0);
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(() => (review ? reviewedAnswer(exercise, review, options) : null));
   const [distraction, setDistraction] = useState(review?.distraction ?? false);
   const [showSteps, setShowSteps] = useState(done !== null && needsSolution(done.evaluation));
   const startedAt = useRef(performance.now());
+  useEffect(() => {
+    if (!keepDraft) return;
+    if (done) drafts.delete(draftKey);
+    else drafts.set(draftKey, { chosen, truth, cells, order, hints });
+  }, [done, chosen, truth, cells, order, hints]);
 
   /** Quello che Andrea ha preparato, come risposta da valutare; null se non c'è ancora niente. */
   const currentResponse = (): Response | null => {

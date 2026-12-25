@@ -7,7 +7,7 @@ import type { GeneratorCode, LessonCode, ModuleCode, SkillCode, TheoremCode } fr
 import type { Level } from "../esercizi";
 
 /** Versione della struttura dei dati. Si aumenta di uno a ogni cambiamento della struttura. */
-export const DATA_VERSION = 5;
+export const DATA_VERSION = 6;
 
 /**
  * Dove è stato fatto un tentativo. «controllo» è il controllo «Lo so già» di un modulo; «dimostrazione»
@@ -179,6 +179,51 @@ export interface ExamSession {
   readonly questions: readonly ExamQuestion[];
 }
 
+/** Un esercizio previsto in una serie: il generatore e il livello, oppure la difficoltà automatica. */
+export interface SeriesItem {
+  readonly generator: GeneratorCode;
+  readonly level: Level | "auto";
+}
+
+/** Una serie di esercizi da fare: che cosa si è scelto. */
+export interface SeriesPlan {
+  readonly title: string;
+  /** Gli esercizi, in ordine. Con `endless` la serie ripete l'ultimo finché Andrea vuole. */
+  readonly items: readonly SeriesItem[];
+  readonly endless: boolean;
+  readonly context: AttemptContext;
+  /** La lezione da cui si è partiti, se si è partiti da una lezione. */
+  readonly lesson: LessonCode | null;
+  /** Se la serie è il controllo «Lo so già» di un modulo. */
+  readonly check: ModuleCode | null;
+}
+
+/** L'esito di un esercizio di una serie. */
+export interface SeriesResult {
+  readonly generator: GeneratorCode;
+  readonly skill: SkillCode;
+  readonly level: Level;
+  readonly outcome: AttemptRecord["outcome"];
+}
+
+/** A che punto è una serie: l'esercizio aperto e gli esiti dati finora. */
+export interface SeriesPoint {
+  /** Il posto dell'esercizio aperto nella serie, da 0. */
+  readonly index: number;
+  readonly level: Level;
+  readonly seed: number;
+  /** Vero se a quell'esercizio è già stata data una risposta: si riprende dal successivo. */
+  readonly answered: boolean;
+  readonly results: readonly SeriesResult[];
+}
+
+/** La serie di esercizi in corso: se si esce a metà, anche per sbaglio, si riprende da qui (dalla versione 6 dei dati). */
+export interface SeriesSession extends SeriesPoint {
+  readonly id: string;
+  readonly startedAt: string;
+  readonly plan: SeriesPlan;
+}
+
 /** Tutto quello che è salvato, in una forma sola: ripiego su localStorage, migrazioni, backup. */
 export interface StoredData {
   readonly version: number;
@@ -191,6 +236,7 @@ export interface StoredData {
   readonly backup: BackupInfo;
   readonly session: TodaySession | null;
   readonly exam: ExamSession | null;
+  readonly series: SeriesSession | null;
 }
 
 /** Le impostazioni di un'installazione nuova: si parte dal Volume 1 (decisione di Andrea, 20 novembre 2026). */
@@ -210,4 +256,5 @@ export const emptyData = (): StoredData => ({
   backup: emptyBackup(),
   session: null,
   exam: null,
+  series: null,
 });

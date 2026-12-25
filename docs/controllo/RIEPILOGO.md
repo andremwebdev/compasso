@@ -50,7 +50,7 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 | D08-01 | ogni schermata che salva | se il telefono chiude l'archivio mentre l'app è aperta, la risposta si perde e l'app si blocca, senza dirlo | K1 | corretto (18e29cc) |
 | D08-02 | ogni salvataggio | memoria piena: niente viene salvato e l'app non lo dice | K1 | corretto (18e29cc) |
 | D08-03 | apertura dell'app | se l'archivio non si apre una volta, app vuota, e le risposte di quella volta finiscono in un secondo archivio che poi non si vede più | K1 | corretto (e955a28) |
-| D08-04 | Oggi | la sessione che passa la mezzanotte si perde | K3 | aperto |
+| D08-04 | Oggi | la sessione che passa la mezzanotte si perde | K3 | corretto (fd1d2c8) |
 | D08-05 | Tu → Backup | un file di backup rovinato cancella i dati del telefono, e a volte l'app non si apre più | K1 | corretto (3500661) |
 | D08-06 | la stessa lezione in due schede | una lezione completata torna «da finire» | K2 | corretto (c1923b1) |
 | D08-09 | la simulazione in due schede | una prova già consegnata viene riscritta con zero punti | K2 | corretto (1994f12) |
@@ -223,7 +223,7 @@ In grassetto quelli da cui conviene partire: toccano molti esercizi o la simulaz
 | D09-08 | ripasso delle abilità | sei risposte giuste in sei giorni, e l'abilità sparisce per tre mesi | K22 | aperto |
 | D09-09 | ripasso | una lezione finita senza fare gli esercizi non torna mai | K22 | aperto |
 | D09-10 | «Lo so già» su più moduli | riempie il ripasso in un giorno solo | K22 | aperto |
-| D08-07 | Oggi | app lasciata aperta fino al giorno dopo: «Inizia la sessione» non risponde | K3 | aperto |
+| D08-07 | Oggi | app lasciata aperta fino al giorno dopo: «Inizia la sessione» non risponde | K3 | corretto (fd1d2c8) |
 | D08-08 | «Lo so già» | si supera sbagliando quanto si vuole, con «Esercizio simile» | — | aperto |
 | D08-10 | 31 tabelle delle lezioni | senza righe né spazi: due colonne si leggono come una formula sola | K24 | aperto |
 | D08-11 | formule lunghe | tagliate senza nessun segno: la parte che si vede sembra finita | K24 | aperto |

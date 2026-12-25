@@ -4,9 +4,8 @@
 
 import type { ModuleCode, SkillCode } from "../../codici";
 import { findModule, skillsOfModule } from "../../contenuti/programma";
-import { closestLevel, type KnownCheck } from "../../dati";
+import { closestLevel, type KnownCheck, type SeriesResult } from "../../dati";
 import type { Level } from "../../esercizi";
-import type { SeriesResult } from "../componenti/ExerciseSeries";
 import { generatorsOfModule } from "../programma";
 import type { PracticePlan } from "../state";
 

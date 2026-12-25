@@ -7,7 +7,7 @@ import { useState } from "preact/hooks";
 import type { GeneratorCode, LessonCode, ModuleCode, SkillCode } from "../../codici";
 import { findModule, lessonOfSkill, programme } from "../../contenuti/programma";
 import { cardSchedules, dueCards } from "../../dati";
-import { generatorInfos as generators, type GeneratorInfo } from "../../generatori";
+import { findGeneratorInfo, generatorInfos as generators, type GeneratorInfo } from "../../generatori";
 import { contentIndex } from "../../moduli/indice";
 import { modulesWithLessons, WithModules } from "../caricamento";
 import { Choice, GroupTitle, Tabs } from "../componenti/Common";
@@ -15,8 +15,9 @@ import { difficultyOptions, levelLabel, withDifficulty, type Difficulty } from "
 import { allProofs } from "../ripasso/cards";
 import { DRILL_MODES } from "../ripasso/drill";
 import { eligibleGenerators, generatorsOfModule, isWritten, knownModules, lessonCovered, lessonTitle } from "../programma";
-import { open, reviews, today, type PracticeItem, type PracticePlan } from "../state";
+import { open, reviews, saveSeries, seriesSession, today, type PracticeItem, type PracticePlan } from "../state";
 import { canCheckModule, knownCheckPlan } from "./checks";
+import { nextPosition } from "./Practice";
 
 type ExerciseTab = "esercizi" | "flashcard" | "dimostrazioni";
 /** La scheda aperta resta quella anche tornando indietro da una serie. */
@@ -32,11 +33,40 @@ export function Esercizi() {
   return (
     <section class="section" aria-labelledby="section-title">
       <h1 id="section-title">Esercizi</h1>
+      <OpenSeries />
       <Tabs tabs={TABS} current={currentTab.value} onChange={(id) => (currentTab.value = id)} label="Tipo di ripasso" />
       {currentTab.value === "esercizi" && <ExerciseChooser />}
       {currentTab.value === "flashcard" && <FlashcardChooser />}
       {currentTab.value === "dimostrazioni" && <ProofChooser />}
     </section>
+  );
+}
+
+// ───────────────────────────── Serie in corso ─────────────────────────────
+
+/** La serie lasciata a metà: da dove si riparte, e i pulsanti per riprenderla o chiuderla. */
+function OpenSeries() {
+  const series = seriesSession.value;
+  // Un generatore che non c'è più (l'app è cambiata): la serie non si può riprendere.
+  if (!series || !series.plan.items.every((item) => findGeneratorInfo(item.generator))) return null;
+  const { plan, results } = series;
+  const total = plan.endless ? "" : ` di ${plan.items.length}`;
+  return (
+    <div class="card">
+      <span class="card-title">Serie in corso</span>
+      <p class="card-text">
+        {plan.title}: esercizio {nextPosition(series)}
+        {total}.{results.length > 0 && ` Finora ${results.filter((result) => result.outcome === "correct").length} giuste su ${results.length}.`}
+      </p>
+      <div class="exercise-actions">
+        <button type="button" class="button button-primary" onClick={() => open({ kind: "practice", plan, key: series.id })}>
+          Riprendi
+        </button>
+        <button type="button" class="button" onClick={() => saveSeries(null)}>
+          Chiudi la serie
+        </button>
+      </div>
+    </div>
   );
 }
 

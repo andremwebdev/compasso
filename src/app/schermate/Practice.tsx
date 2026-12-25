@@ -1,29 +1,55 @@
 // La schermata di una serie di esercizi aperta da Teoria o da Esercizi: dopo una lezione, scelta
-// libera, ripasso misto, «Allenati su questo» del diario, controllo «Lo so già».
+// libera, ripasso misto, «Allenati su questo» del diario, controllo «Lo so già». La serie in corso è
+// salvata a ogni passo: uscendo, anche per sbaglio, si riprende dalla sezione Esercizi (o tornando qui).
 
-import { useState } from "preact/hooks";
-import type { KnownCheck } from "../../dati";
+import { useEffect, useState } from "preact/hooks";
+import type { KnownCheck, SeriesPoint, SeriesResult, SeriesSession } from "../../dati";
 import { lessonOfSkill, skillText } from "../../contenuti/programma";
 import { BackButton } from "../componenti/Common";
-import { ExerciseSeries, type SeriesResult } from "../componenti/ExerciseSeries";
+import { ExerciseSeries } from "../componenti/ExerciseSeries";
 import { isWritten, lessonTitle } from "../programma";
-import { goBack, newId, open, recordCheck, type PracticePlan } from "../state";
+import { goBack, newId, open, recordCheck, saveSeries, seriesSession, type PracticePlan } from "../state";
 import { CHECK_PASS, checkRecord } from "./checks";
 
-export function Practice({ plan }: { plan: PracticePlan }) {
+/** Una serie finita, con l'esito del controllo se lo era. */
+interface FinishedSeries {
+  readonly results: readonly SeriesResult[];
+  readonly check: KnownCheck | null;
+}
+
+/** Le serie finite da quando l'app è aperta: tornando indietro a una di queste si rivede l'esito, non ne comincia un'altra. */
+const finishedSeries = new Map<string, FinishedSeries>();
+
+/** Vero se dell'ultimo esercizio è già stata data la risposta: resta solo l'esito da guardare. */
+const isOver = (series: SeriesSession): boolean => series.answered && !series.plan.endless && series.index >= series.plan.items.length - 1;
+
+/** Il numero dell'esercizio da cui si riprende una serie, da 1. */
+export const nextPosition = (series: SeriesSession): number => Math.min(series.index + (series.answered ? 2 : 1), series.plan.endless ? Infinity : series.plan.items.length);
+
+/** `id` distingue questa serie dalle altre: rientrando in una schermata già aperta si ritrova la sua. */
+export function Practice({ plan, id }: { plan: PracticePlan; id: string }) {
   const [round, setRound] = useState(0);
-  const [finished, setFinished] = useState<readonly SeriesResult[] | null>(null);
-  const [check, setCheck] = useState<KnownCheck | null>(null);
+  const seriesId = round === 0 ? id : `${id}#${round}`;
+  const [finished, setFinished] = useState<FinishedSeries | null>(() => finishedSeries.get(id) ?? null);
+  // La serie lasciata a metà si legge una volta, all'apertura: poi è questa schermata a scriverla.
+  const [left] = useState(() => (seriesSession.peek()?.id === id ? seriesSession.peek() : null));
+  const [startedAt, setStartedAt] = useState(() => left?.startedAt ?? new Date().toISOString());
   const backLabel = plan.lesson ? "Lezione" : "Indietro";
 
   const finish = (results: readonly SeriesResult[]): void => {
-    setFinished(results);
-    if (plan.check) {
-      const record = checkRecord(plan.check, results, newId(), new Date().toISOString());
-      recordCheck(record);
-      setCheck(record);
-    }
+    const check = plan.check ? checkRecord(plan.check, results, newId(), new Date().toISOString()) : null;
+    if (check) recordCheck(check);
+    saveSeries(null);
+    finishedSeries.set(seriesId, { results, check });
+    setFinished({ results, check });
   };
+  const savePoint = (point: SeriesPoint): void => saveSeries({ id: seriesId, startedAt, plan, ...point });
+
+  // Si era usciti dopo l'ultima risposta: la serie è finita, manca solo l'esito.
+  useEffect(() => {
+    if (left && isOver(left)) finish(left.results);
+  }, []);
+  if (!finished && left && isOver(left)) return null;
 
   return (
     <section class="section">
@@ -33,11 +59,11 @@ export function Practice({ plan }: { plan: PracticePlan }) {
       </header>
       {finished ? (
         <div class="card card-done">
-          {check ? <CheckOutcome check={check} correct={finished.filter((r) => r.outcome === "correct").length} total={finished.length} /> : (
+          {finished.check ? <CheckOutcome check={finished.check} correct={finished.results.filter((r) => r.outcome === "correct").length} total={finished.results.length} /> : (
             <>
               <p class="verdict-title">Serie finita</p>
               <p>
-                Risposte giuste: <strong>{finished.filter((r) => r.outcome === "correct").length}</strong> su {finished.length}.
+                Risposte giuste: <strong>{finished.results.filter((r) => r.outcome === "correct").length}</strong> su {finished.results.length}.
               </p>
             </>
           )}
@@ -48,6 +74,7 @@ export function Practice({ plan }: { plan: PracticePlan }) {
                 class="button button-primary"
                 onClick={() => {
                   setFinished(null);
+                  setStartedAt(new Date().toISOString());
                   setRound(round + 1);
                 }}
               >
@@ -60,7 +87,7 @@ export function Practice({ plan }: { plan: PracticePlan }) {
           </div>
         </div>
       ) : (
-        <ExerciseSeries key={round} items={plan.items} endless={plan.endless} context={plan.context} onFinished={finish} />
+        <ExerciseSeries key={round} items={plan.items} endless={plan.endless} context={plan.context} resume={round === 0 ? (left ?? undefined) : undefined} onPoint={savePoint} onFinished={finish} />
       )}
     </section>
   );

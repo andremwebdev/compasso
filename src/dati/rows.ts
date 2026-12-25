@@ -4,7 +4,7 @@
 
 import { isGeneratorCode, isLessonCode, isModuleCode, isSkillCode, isTheoremCode } from "../codici";
 import type { Level } from "../esercizi";
-import { SESSION_MINUTES, TRACKS, type AttemptContext, type AttemptRecord, type DayRecord, type FlashcardReview, type KnownCheck, type LessonProgress, type ProofMode } from "./types";
+import { SESSION_MINUTES, TRACKS, type AttemptContext, type AttemptRecord, type DayRecord, type FlashcardReview, type KnownCheck, type LessonProgress, type ProofMode, type SeriesSession } from "./types";
 
 type Raw = Record<string, unknown>;
 
@@ -67,6 +67,38 @@ export function readLesson(value: unknown): LessonProgress | null {
     startedAt: isInstant(startedAt) ? startedAt : known,
     updatedAt: isInstant(updatedAt) ? updatedAt : known,
     completedAt: isInstant(completedAt) ? completedAt : done ? known : null,
+  };
+}
+
+/** La serie in corso: se un pezzo manca o è strano non si può riprendere, e vale «nessuna». */
+export function readSeries(value: unknown): SeriesSession | null {
+  if (!isRecord(value) || !isText(value["id"]) || !isInstant(value["startedAt"]) || !isRecord(value["plan"])) return null;
+  const { plan, index, seed } = value;
+  const level = ATTEMPT_LEVELS.find((known) => known === value["level"]);
+  const items = Array.isArray(plan["items"]) ? plan["items"] : [];
+  const goodItem = (item: unknown): boolean => isRecord(item) && isText(item["generator"]) && isGeneratorCode(item["generator"]) && (item["level"] === "auto" || ATTEMPT_LEVELS.some((known) => known === item["level"]));
+  if (level === undefined || !isWhole(index) || !isWhole(seed) || items.length === 0 || !items.every(goodItem) || !isText(plan["title"]) || !CONTEXTS.includes(plan["context"])) return null;
+  const goodResult = (result: unknown): boolean =>
+    isRecord(result) && isText(result["generator"]) && isGeneratorCode(result["generator"]) && isText(result["skill"]) && isSkillCode(result["skill"]) && ATTEMPT_LEVELS.some((known) => known === result["level"]) && OUTCOMES.includes(result["outcome"]);
+  const results = Array.isArray(value["results"]) ? value["results"].filter(goodResult) : [];
+  const { lesson, check } = plan;
+  return {
+    id: value["id"],
+    startedAt: value["startedAt"],
+    plan: {
+      title: plan["title"],
+      // Sicuro: ogni esercizio e ogni esito è stato controllato qui sopra.
+      items: items as SeriesSession["plan"]["items"],
+      endless: plan["endless"] === true,
+      context: plan["context"] as AttemptContext,
+      lesson: isText(lesson) && isLessonCode(lesson) ? lesson : null,
+      check: isText(check) && isModuleCode(check) ? check : null,
+    },
+    index,
+    level,
+    seed,
+    answered: value["answered"] === true,
+    results: results as SeriesSession["results"],
   };
 }
 

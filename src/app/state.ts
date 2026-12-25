@@ -3,36 +3,20 @@
 // da sole quando cambia.
 
 import { computed, effect, signal } from "@preact/signals";
-import type { GeneratorCode, LessonCode, ModuleCode, TheoremCode } from "../codici";
+import type { LessonCode, ModuleCode, TheoremCode } from "../codici";
 import {
-  DATA_VERSION, DataVersionError, defaultSettings, emptyBackup, localDate, mergeData, mergeLesson, openStore, skillMasteries, type AttemptContext, type AttemptRecord, type BackupInfo,
-  type DataStore, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings, type StoredData, type TextStorage,
+  DATA_VERSION, DataVersionError, defaultSettings, emptyBackup, localDate, mergeData, mergeLesson, openStore, skillMasteries, type AttemptRecord, type BackupInfo,
+  type DataStore, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type SeriesItem, type SeriesPlan, type SeriesSession, type Settings, type StoredData, type TextStorage,
   type TodaySession, type TrackId,
 } from "../dati";
-import type { Level } from "../esercizi";
 import type { SectionId } from "./sections";
 
 /** Sezione attualmente aperta. All'avvio si parte sempre da "Oggi". */
 export const currentSection = signal<SectionId>("oggi");
 
-/** Un esercizio previsto in una serie: il generatore e il livello, oppure la difficoltà automatica. */
-export interface PracticeItem {
-  readonly generator: GeneratorCode;
-  readonly level: Level | "auto";
-}
-
-/** Una serie di esercizi da fare. */
-export interface PracticePlan {
-  readonly title: string;
-  /** Gli esercizi, in ordine. Con `endless` la serie ripete l'ultimo finché Andrea vuole. */
-  readonly items: readonly PracticeItem[];
-  readonly endless: boolean;
-  readonly context: AttemptContext;
-  /** La lezione da cui si è partiti, se si è partiti da una lezione. */
-  readonly lesson: LessonCode | null;
-  /** Se la serie è il controllo «Lo so già» di un modulo. */
-  readonly check: ModuleCode | null;
-}
+/** Un esercizio previsto in una serie, e la serie da fare (stanno con i dati: la serie in corso si salva). */
+export type PracticeItem = SeriesItem;
+export type PracticePlan = SeriesPlan;
 
 /** Che cosa c'è sullo schermo dentro la sezione. */
 export type Screen =
@@ -139,6 +123,8 @@ export const backupInfo = signal<BackupInfo>(emptyBackup());
 export const todaySession = signal<TodaySession | null>(null);
 /** La simulazione del TOL in corso, se c'è. */
 export const examSession = signal<ExamSession | null>(null);
+/** La serie di esercizi in corso, se c'è: si riprende dalla sezione Esercizi. */
+export const seriesSession = signal<SeriesSession | null>(null);
 /** Vero quando il service worker ha scaricato una versione nuova, che si attiva con «Aggiorna». */
 export const updateReady = signal(false);
 /** Vero quando i dati salvati sono stati letti (prima, Oggi non sa ancora se c'è una sessione in corso). */
@@ -199,6 +185,7 @@ function showData(data: StoredData): void {
   backupInfo.value = data.backup;
   todaySession.value = data.session;
   examSession.value = data.exam;
+  seriesSession.value = data.series;
 }
 
 /** Tutti i dati come sono in memoria, anche quelli che l'archivio non ha ancora. */
@@ -213,6 +200,7 @@ const memoryData = (): StoredData => ({
   backup: backupInfo.value,
   session: todaySession.value,
   exam: examSession.value,
+  series: seriesSession.value,
 });
 
 /** Quello che Andrea deve sapere su dove finiscono i progressi, se non è il posto giusto. */
@@ -234,9 +222,9 @@ export async function loadData(): Promise<void> {
     const saved = await store.exportData();
     // Quello che è stato fatto prima che l'archivio fosse aperto non si perde: si aggiunge ai dati letti e si salva ora.
     const memory = memoryData();
-    const single = <K extends "settings" | "backup" | "session" | "exam">(row: K): StoredData[K] => (unsaved.has(row) ? memory[row] : saved[row]);
+    const single = <K extends "settings" | "backup" | "session" | "exam" | "series">(row: K): StoredData[K] => (unsaved.has(row) ? memory[row] : saved[row]);
     dataStore.value = store;
-    showData({ ...mergeData(saved, memory), settings: single("settings"), backup: single("backup"), session: single("session"), exam: single("exam") });
+    showData({ ...mergeData(saved, memory), settings: single("settings"), backup: single("backup"), session: single("session"), exam: single("exam"), series: single("series") });
     dataProblem.value = storeProblem(store);
     for (const row of [...unsaved.keys()]) void writeRow(store, row);
   } catch (error) {
@@ -377,6 +365,12 @@ export function saveBackupInfo(next: BackupInfo): void {
 export function saveTodaySession(next: TodaySession | null): void {
   todaySession.value = next;
   save("session", (store) => store.saveSession(todaySession.value));
+}
+
+/** Salva a che punto è la serie di esercizi in corso; null la chiude. */
+export function saveSeries(next: SeriesSession | null): void {
+  seriesSession.value = next;
+  save("series", (store) => store.saveSeries(seriesSession.value));
 }
 
 export function saveExamSession(next: ExamSession | null): void {

@@ -327,7 +327,7 @@ function BackupCard() {
               class="button button-primary"
               onClick={async () => {
                 try {
-                  await replaceAllData({ ...pending.data, session: null, exam: null });
+                  await replaceAllData({ ...pending.data, session: null, exam: null, series: null });
                   setMessage("Dati importati.");
                 } catch {
                   setMessage(NOT_REPLACED);
