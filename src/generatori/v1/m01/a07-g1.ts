@@ -617,7 +617,14 @@ function tolPlan(m: TolModel): TolPlan {
           notBoth: "la negazione di «non tutte e due» è «tutte e due»",
           neither: "la negazione di «né $A$ né $B$» è «almeno una delle due»: $A$ o $B$",
         };
-        return [`**Passo 1. Il quantificatore.** ${s.quantifier === "all" ? (s.body === "and" || s.body === "or" ? "«Ogni» diventa «c'è almeno un»" : "«Nessuno» vuol dire «ogni… non», e diventa «c'è almeno un»") : "«C'è almeno un» diventa «ogni» (o «nessuno», se poi si nega)"}.`, `**Passo 2. Il resto.** Con De Morgan, ${rule[s.body]}.`];
+        return [
+          `**Passo 1. Il quantificatore.** ${s.quantifier === "all" ? (s.body === "and" || s.body === "or" ? "«Ogni» diventa «c'è almeno un»" : "«Nessuno» vuol dire «ogni… non», e diventa «c'è almeno un»") : "«C'è almeno un» diventa «ogni»"}.`,
+          `**Passo 2. Il resto.** Con De Morgan, ${rule[s.body]}.`,
+          // In italiano «ogni… non» si dice «nessuno…», e la negazione sta tutta in quella parola.
+          ...(s.quantifier === "all" || s.body === "notBoth" || s.body === "neither"
+            ? []
+            : [`**Passo 3. In italiano.** «Ogni… ${s.body === "and" ? "non $A$ o non $B$» si dice «nessuno… sia $A$ sia $B$" : "né $A$ né $B$» si dice «nessuno… $A$ o $B$"}». La negazione è già nella parola: con «nessuno» il resto **non** si nega più.`]),
+        ];
       }
       case "rule":
         if (s.rule === "someP") {

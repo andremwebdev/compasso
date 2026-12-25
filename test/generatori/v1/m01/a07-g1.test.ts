@@ -55,4 +55,20 @@ describe("V1.M01.A07.g1 — negare quantificatori e connettivi", () => {
     });
     for (const [, form] of forms) expect(seen.get(form) ?? 0, form).toBeGreaterThan(25);
   }, 60_000);
+
+  it("con «nessuno» il resto della frase non si nega: i passaggi portano alla risposta giusta (D02-02)", () => {
+    let seen = 0;
+    for (let seed = 0; seed < 1500; seed++) {
+      const { answer, steps, prompt } = generateExercise(generator, 4, seed);
+      if (answer.kind !== "choice") throw new Error("tipo di risposta inatteso");
+      const text = steps.map((step) => step.text).join(" ");
+      expect(text, `seme ${seed}`).not.toContain("se poi si nega");
+      if (!/^La negazione della frase «C'è almeno/.test(prompt) || !/^Nessun/.test(answer.correct)) continue;
+      seen += 1;
+      // «Ogni… né A né B» e «nessuno… A o B» dicono la stessa cosa: il passaggio dal primo al secondo è scritto.
+      expect(text, `seme ${seed}: ${prompt}`).toContain("«C'è almeno un» diventa «ogni»");
+      expect(text, `seme ${seed}: ${prompt}`).toContain("con «nessuno» il resto **non** si nega");
+    }
+    expect(seen).toBeGreaterThan(80);
+  });
 });
