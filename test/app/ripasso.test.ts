@@ -8,10 +8,10 @@ import { describe, expect, it } from "vitest";
 import { loadLesson } from "../../src/contenuti";
 import { parseLesson } from "../../src/contenuti/formato";
 import { findVolume, skillsOfModule } from "../../src/contenuti/programma";
-import type { ModuleCode } from "../../src/codici";
+import type { LessonCode, ModuleCode } from "../../src/codici";
 import { loadedModule } from "../../src/moduli/caricamento";
-import { cardsOfLesson, proofsOfLesson } from "../../src/app/ripasso/cards";
-import { completeTask, isInOrder, moveStep, proofAttempt, shuffledOrder, wrongTask } from "../../src/app/ripasso/drill";
+import { allProofs, cardsOfLesson, proofsOfLesson } from "../../src/app/ripasso/cards";
+import { completeTask, isInOrder, moveStep, proofAttempt, shuffledOrder, stepsInPlace, validOrders, wrongTask } from "../../src/app/ripasso/drill";
 import { canCheckModule, CHECK_LEVELS, CHECK_PASS, checkRecord, knownCheckPlan } from "../../src/app/schermate/checks";
 import { seriesItems } from "../../src/app/schermate/Esercizi";
 import { findGenerator } from "../../src/generatori";
@@ -61,8 +61,42 @@ describe("dimostrazioni interattive", () => {
       steps.forEach((step, index) => {
         if (step.fixed) expect(order[index]).toBe(index);
       });
-      expect(isInOrder(order)).toBe(false);
+      expect(isInOrder(order, steps)).toBe(false);
     }
+  });
+
+  it("riordina: ogni ordine giusto è accettato, dove due passaggi non dipendono l'uno dall'altro (D05-01, D06-25, D07-01)", () => {
+    // Gli ordini giusti, scritti a mano (i numeri sono quelli dei passaggi nella lezione).
+    const orders: Record<string, string[]> = {
+      "V1.M02.L03 V1.M02.T03": ["12345", "12435", "14235"],
+      "V1.M04.L05 V1.M04.T02": ["12345", "12435", "14235"],
+      "V1.M05.L04 V1.M05.T04": ["123456", "123546", "124356", "124536", "125346", "125436"],
+      "V1.M08.L05 V1.M08.T02": ["123456", "124356"],
+      "V1.M11.L07 V1.M11.T15": ["1234567", "1324567", "1342567", "1345267"],
+      "V1.M13.L07 V1.M13.T09": ["12345", "12435"],
+    };
+    for (const [codes, expected] of Object.entries(orders)) {
+      const [code, theorem] = codes.split(" ") as [LessonCode, string];
+      const lesson = loadLesson(code);
+      const found = lesson && proofsOfLesson(lesson).find((entry) => entry.theorem === theorem);
+      if (!found) throw new Error(`manca ${codes}`);
+      const orderOf = (text: string): number[] => [...text].map((digit) => Number(digit) - 1);
+      expect(validOrders(found.steps).map((order) => order.map((index) => index + 1).join("")).sort(), codes).toEqual([...expected].sort());
+      for (const text of expected) expect(isInOrder(orderOf(text), found.steps), `${codes} ${text}`).toBe(true);
+      // Tutti gli altri ordini restano sbagliati, e l'ordine di partenza non è mai già giusto.
+      const steps = found.steps.map((_, index) => index + 1).join("");
+      expect(isInOrder(orderOf([...steps].reverse().join("")), found.steps), codes).toBe(false);
+      for (let seed = 1; seed < 40; seed += 1) expect(isInOrder(shuffledOrder(found.steps, seeded(seed)), found.steps), codes).toBe(false);
+    }
+    // I passaggi al posto giusto si contano rispetto all'ordine giusto più vicino.
+    const product = proofsOfLesson(loadLesson("V1.M05.L04")!).find((entry) => entry.theorem === "V1.M05.T04")!;
+    expect(stepsInPlace([0, 1, 4, 3, 2, 5], product.steps)).toBe(6);
+    expect(stepsInPlace([0, 4, 1, 3, 2, 5], product.steps)).toBe(4);
+  });
+
+  it("riordina: tutte le altre dimostrazioni hanno un ordine solo", () => {
+    const several = allProofs().filter((entry) => validOrders(entry.steps).length > 1).map((entry) => entry.theorem);
+    expect(several.sort()).toEqual(["V1.M02.T03", "V1.M04.T02", "V1.M05.T04", "V1.M08.T02", "V1.M11.T15", "V1.M13.T09"]);
   });
 
   it("riordina: le frecce scambiano due passaggi e saltano quelli fissi", () => {

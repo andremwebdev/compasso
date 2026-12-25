@@ -1,5 +1,5 @@
 // Le tre modalità delle dimostrazioni interattive (specifica, sezione 4), ricavate dai passaggi:
-// riordina (i passaggi fissi restano al loro posto), trova lo sbagliato (un passaggio è sostituito
+// riordina (i passaggi fissi restano al loro posto; vale ogni ordine in cui la dimostrazione tiene), trova lo sbagliato (un passaggio è sostituito
 // da una sua versione sbagliata), completa (un passaggio è nascosto e va scelto tra la versione giusta
 // e quelle sbagliate). Il caso viene da `random`, così i test lo fissano.
 
@@ -37,13 +37,46 @@ export function shuffledOrder(steps: readonly ProofStep[], random: () => number)
     const mixed = shuffle(free, random);
     let k = 0;
     const order = steps.map((step, index) => (step.fixed ? index : (mixed[k++] ?? index)));
-    if (!isInOrder(order) || free.length < 2) return order;
+    if (!isInOrder(order, steps) || free.length < 2) return order;
   }
   return steps.map((_, index) => index);
 }
 
-/** Vero se l'ordine è quello giusto. */
-export const isInOrder = (order: readonly number[]): boolean => order.every((value, index) => value === index);
+/** I passaggi che devono venire prima di quello in posizione `index`: quelli che dichiara, o tutti i precedenti. */
+const required = (steps: readonly ProofStep[], index: number): readonly number[] => steps[index]?.after ?? Array.from({ length: index }, (_, k) => k);
+
+/**
+ * Vero se la dimostrazione tiene anche in quest'ordine: ogni passaggio viene dopo quelli da cui dipende. Di
+ * solito l'ordine è uno solo, quello della lezione; dove due passaggi sono indipendenti sono giusti tutti.
+ */
+export function isInOrder(order: readonly number[], steps: readonly ProofStep[]): boolean {
+  const place = new Map(order.map((index, position) => [index, position]));
+  return steps.every((step, index) => {
+    const mine = place.get(index);
+    return mine !== undefined && (!step.fixed || mine === index) && required(steps, index).every((other) => (place.get(other) ?? Infinity) < mine);
+  });
+}
+
+/** Tutti gli ordini giusti, compreso quello della lezione. */
+export function validOrders(steps: readonly ProofStep[]): number[][] {
+  const orders: number[][] = [];
+  const extend = (order: readonly number[]): void => {
+    if (order.length === steps.length) {
+      orders.push([...order]);
+      return;
+    }
+    steps.forEach((step, index) => {
+      if (order.includes(index) || (step.fixed ? index !== order.length : steps[order.length]?.fixed)) return;
+      if (required(steps, index).every((other) => order.includes(other))) extend([...order, index]);
+    });
+  };
+  extend([]);
+  return orders;
+}
+
+/** Quanti passaggi sono al posto giusto, rispetto all'ordine giusto più vicino a quello scritto. */
+export const stepsInPlace = (order: readonly number[], steps: readonly ProofStep[]): number =>
+  Math.max(...validOrders(steps).map((valid) => valid.filter((value, index) => value === order[index]).length));
 
 /** Sposta l'elemento in posizione `from` di uno su o giù, saltando i passaggi fissi (come la risposta `ordering`). */
 export const moveStep = (order: readonly number[], steps: readonly ProofStep[], from: number, direction: -1 | 1): number[] =>

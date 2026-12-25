@@ -407,19 +407,36 @@ function buildBlock(raw: RawBlock, meta: LessonMeta, report: (line: number, mess
   }
 }
 
+/**
+ * «dopo=2», «dopo="1 3"»: i passaggi da cui dipende quello numero `position` (da 1). Restituisce le posizioni
+ * da 0; undefined se l'attributo manca (dipende da tutti quelli prima) o è scritto male (segnalato).
+ */
+function readDependencies(section: Section, position: number, problem: (message: string, at?: number) => void): number[] | undefined {
+  const value = section.attrs.get("dopo");
+  if (value === undefined) return undefined;
+  const numbers = typeof value === "string" ? value.trim().split(/[\s,;]+/).map(Number) : [];
+  if (numbers.length === 0 || numbers.some((n) => !Number.isInteger(n) || n < 1 || n >= position)) {
+    problem(`In «::passo{dopo=…}» vanno i numeri dei passaggi da cui dipende, tra quelli prima: per esempio {dopo=1} o {dopo="1 2"}.`, section.line);
+    return undefined;
+  }
+  if (section.attrs.has("fisso")) problem("Un passaggio fisso non si sposta: l'attributo «dopo» non serve.", section.line);
+  return [...new Set(numbers)].map((n) => n - 1).sort((a, b) => a - b);
+}
+
 /** Legge le sezioni di una dimostrazione: ::passo, ::perche e, facoltative, coppie ::sbagliato / ::motivo. */
 function readProofSteps(sections: readonly Section[], problem: (message: string, at?: number) => void): ProofStep[] {
-  const steps: { text: RichText; reason: RichText; fixed: boolean; wrong: { text: RichText; reason: RichText }[]; line: number }[] = [];
+  const steps: { text: RichText; reason: RichText; fixed: boolean; after?: number[]; wrong: { text: RichText; reason: RichText }[]; line: number }[] = [];
   let expected: "passo" | "perche" | "dopo-perche" | "motivo" = "passo";
   for (const section of sections) {
     const content = bodyOf(section);
     const last = steps[steps.length - 1];
     if (content === "") problem(`La sezione «::${section.name}» è vuota.`, section.line);
     for (const key of section.attrs.keys()) {
-      if (!(section.name === "passo" && key === "fisso")) problem(`La sezione «::${section.name}» non ha l'attributo «${key}».`, section.line);
+      if (!(section.name === "passo" && (key === "fisso" || key === "dopo"))) problem(`La sezione «::${section.name}» non ha l'attributo «${key}».`, section.line);
     }
     if (section.name === "passo" && (expected === "passo" || expected === "dopo-perche")) {
-      steps.push({ text: content, reason: "", fixed: section.attrs.has("fisso"), wrong: [], line: section.line });
+      const after = readDependencies(section, steps.length + 1, problem);
+      steps.push({ text: content, reason: "", fixed: section.attrs.has("fisso"), ...(after ? { after } : {}), wrong: [], line: section.line });
       expected = "perche";
     } else if (section.name === "perche" && expected === "perche" && last) {
       last.reason = content;
@@ -446,7 +463,7 @@ function readProofSteps(sections: readonly Section[], problem: (message: string,
   if (steps.length >= 2 && steps.filter((step) => step.wrong.length > 0).length < 2) {
     problem("Almeno due passaggi della dimostrazione devono avere una versione sbagliata (::sbagliato con ::motivo).");
   }
-  return steps.map(({ text, reason, fixed, wrong }) => ({ text, reason, fixed, wrong }));
+  return steps.map(({ line: _, ...step }) => step);
 }
 
 // ───────────────────────────── controlli sulla lezione intera ─────────────────────────────

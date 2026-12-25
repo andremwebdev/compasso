@@ -31,6 +31,11 @@ export interface ProofStep {
   readonly reason: RichText;
   /** Un passaggio fisso non si sposta nella modalità «riordina». */
   readonly fixed: boolean;
+  /**
+   * Da quali passaggi dipende (posizioni da 0), se non da tutti quelli prima: `::passo{dopo=2}`. Nella modalità
+   * «riordina» può stare in ogni posto dopo di loro. Manca quando deve venire dopo tutti quelli che lo precedono.
+   */
+  readonly after?: readonly number[];
   /** Versioni sbagliate (al più due), ognuna con il motivo per cui è sbagliata. */
   readonly wrong: readonly { readonly text: RichText; readonly reason: RichText }[];
 }

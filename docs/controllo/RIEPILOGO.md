@@ -60,7 +60,7 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 
 | Codice | Dove | Che cosa non va | Causa | Stato |
 | --- | --- | --- | --- | --- |
-| D01-01 | V1.M11.A05, livelli 2 e 3 | cubi con lato e volume che non vanno insieme: chi parte dal volume trova un altro numero | K6 | aperto |
+| D01-01 | V1.M11.A05, livelli 2 e 3 | cubi con lato e volume che non vanno insieme: chi parte dal volume trova un altro numero | K6 | corretto (2144a8c) |
 | D02-21 | V1.M04.A08, livello 3 | un mcm giusto è rifiutato per il verso di un fattore, (5 − x) al posto di (x − 5) | K12 | corretto (19bd82b) |
 | D03-05 | risposte sopra il mille, dal PC | «12.000» è letto come 12 | K4 | corretto (4670597) |
 | D03-06 | V1.M08.A02 livello 1, A04 livello 3; V1.M04.A09, A10 | «x ≠ ±6» è contato come ℝ, con l'accusa di aver dimenticato il denominatore | K4 | corretto (6b94b30) |
@@ -153,7 +153,7 @@ In grassetto quelli da cui conviene partire: toccano molti esercizi o la simulaz
 
 | Codice | Dove | Che cosa non va | Causa | Stato |
 | --- | --- | --- | --- | --- |
-| D01-07 | V1.M11.A05, livelli 2 e 3 | solidi e rombi simili con misure impossibili | K6 | aperto |
+| D01-07 | V1.M11.A05, livelli 2 e 3 | solidi e rombi simili con misure impossibili | K6 | corretto (2144a8c) |
 | D01-09 | V1.M02.A08, livelli 1-3 | «Quale è il maggiore?»: è sempre il decimale più corto | K15 | aperto |
 | **D01-10** | 13 generatori | tipi di esercizio scritti ma che non escono mai, o quasi | K14 | aperto |
 | D01-12, D02-01 | V1.M01.A09, livelli 2 e 3 | frasi false o contrarie al buon senso date per vere | K16 | aperto |

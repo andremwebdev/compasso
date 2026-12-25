@@ -10,8 +10,7 @@ import { BackButton, Tabs } from "../componenti/Common";
 import { ReorderList } from "../componenti/ReorderList";
 import { RichText } from "../componenti/RichText";
 import { findCard, proofsOfLesson, type ProofEntry } from "../ripasso/cards";
-import { completeTask, DRILL_MODES, isInOrder, proofAttempt, shuffledOrder, wrongTask, type DrillMode } from "../ripasso/drill";
-import { rightPlaces } from "../risposta/ordering";
+import { completeTask, DRILL_MODES, isInOrder, proofAttempt, shuffledOrder, stepsInPlace, wrongTask, type DrillMode } from "../ripasso/drill";
 import { newId, recordAttempt, recordReview } from "../state";
 
 const KIND_LABELS = { definizione: "Definizione", teorema: "Teorema", manuale: "Flashcard" } as const;
@@ -193,7 +192,7 @@ function ReorderDrill({ steps, onAnswered }: { steps: Steps; onAnswered: OnAnswe
   const done = verdict === true;
   const items = useMemo(() => steps.map((step) => ({ content: step.text, fixed: step.fixed })), [steps]);
   const check = (): void => {
-    const right = isInOrder(order);
+    const right = isInOrder(order, steps);
     setVerdict(right);
     // Conta il primo «Controlla»: dopo un errore si può correggere, ma il tentativo resta quello.
     if (!recorded) {
@@ -228,7 +227,7 @@ function ReorderDrill({ steps, onAnswered }: { steps: Steps; onAnswered: OnAnswe
       {verdict !== null && (
         <div class={verdict ? "verdict verdict-correct" : "verdict verdict-wrong"} role="status">
           <p class="verdict-title">{verdict ? <><span aria-hidden="true">✓</span> Ordine giusto</> : <><span aria-hidden="true">✗</span> Non ancora</>}</p>
-          {!verdict && <p>Passaggi al posto giusto: {rightPlaces(order)} su {order.length}. Sposta gli altri e controlla di nuovo.</p>}
+          {!verdict && <p>Passaggi al posto giusto: {stepsInPlace(order, steps)} su {order.length}. Sposta gli altri e controlla di nuovo.</p>}
         </div>
       )}
     </>

@@ -713,7 +713,7 @@ Domanda lampo da un generatore (il blocco resta vuoto):
 :::
 ```
 
-Dimostrazione: un'eventuale frase introduttiva, poi i passaggi. Ogni passaggio è `::passo` (con `{fisso}` se nella modalità «riordina» non si sposta) seguito da `::perche` (la giustificazione). **Almeno due passaggi** hanno una o due versioni sbagliate: `::sbagliato` seguito da `::motivo`. Da qui l'app ricava la dimostrazione statica e le tre modalità interattive (riordina, trova lo sbagliato, completa), che registrano i tentativi (contesto `dimostrazione`).
+Dimostrazione: un'eventuale frase introduttiva, poi i passaggi. Ogni passaggio è `::passo` (con `{fisso}` se nella modalità «riordina» non si sposta, con `{dopo=1}` se dipende solo dal passaggio 1 e non da quello subito prima) seguito da `::perche` (la giustificazione). **Almeno due passaggi** hanno una o due versioni sbagliate: `::sbagliato` seguito da `::motivo`. Da qui l'app ricava la dimostrazione statica e le tre modalità interattive (riordina, trova lo sbagliato, completa), che registrano i tentativi (contesto `dimostrazione`).
 
 ```markdown
 :::dimostrazione{di=V2.M06.T03}
@@ -827,7 +827,7 @@ La sintassi è in «Come scrivere una lezione» (blocco `dimostrazione`, esempio
 
 - Da 4 a 10 passaggi. Ogni passaggio è **una sola mossa logica** (una definizione applicata, un teorema usato, un conto), con il risultato scritto per intero: mai «analogamente» o «si ottiene facilmente».
 - `::perche` dice **che cosa** giustifica il passaggio (l'ipotesi, il teorema, la definizione), in una frase. Ogni ipotesi del teorema deve essere usata in almeno un passaggio, e la giustificazione lo dice («perché $f$ è continua in $[a, b]$»).
-- **Riordina funziona solo se l'ordine giusto è uno.** Due passaggi che si possono scambiare (due fatti indipendenti) si uniscono in un passaggio solo, oppure il secondo si segna `{fisso}`. Altrimenti Andrea riordina bene e risulta sbagliato.
+- **Riordina accetta ogni ordine giusto, se la dimostrazione lo dichiara.** Senza dire niente un passaggio viene dopo tutti quelli prima. Se dipende solo da alcuni si scrive da quali: `::passo{dopo=2}`, `::passo{dopo="1 3"}` (i numeri dei passaggi, da 1): può stare in ogni posto dopo di loro. Per ogni passaggio ci si chiede «che cosa deve essere già stato detto?»: un'uguaglianza che vale da sola, una definizione, un secondo fatto preso dall'ipotesi non dipendono dal passaggio prima. Se manca, Andrea riordina bene e risulta sbagliato (è successo in sei dimostrazioni; `test/app/ripasso.test.ts` tiene l'elenco di quelle con più ordini).
 - `{fisso}` anche per i passaggi che non ha senso spostare: di solito il primo («Poni…», «Supponi per assurdo…») e l'ultimo («Quindi…»). Non più di un terzo dei passaggi.
 
 **Le versioni sbagliate** (`::sbagliato` e `::motivo`, almeno due passaggi, al più due versioni per passaggio)
