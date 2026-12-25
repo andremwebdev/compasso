@@ -360,7 +360,7 @@ I «Punti deboli» seguono gli errori più frequenti e non guardano le risposte 
 Nell'ordine: logica, aritmetica, algebra, funzioni, geometria, trigonometria, statistica.
 
 - **A.** Come adesso: 3, 3, 4, 4, 6, 3, 2.
-- **B.** Come nei due test ufficiali: 5, 3, 4, 3, 6, 2, 2. I punteggi per area di prima e di dopo non si confrontano più bene. **Consigliata.**
+- **B.** Come nei due test ufficiali: 5, 3, 4, 3, 6, 2, 2 (contando `V1.M15.A01` in algebra). I punteggi per area di prima e di dopo non si confrontano più bene. **Consigliata.**
 
 ### 5. Solo quesiti di livello 4 nella simulazione? (D10-03)
 
