@@ -54,7 +54,7 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 | D08-05 | Tu → Backup | un file di backup rovinato cancella i dati del telefono, e a volte l'app non si apre più | K1 | corretto (3500661) |
 | D08-06 | la stessa lezione in due schede | una lezione completata torna «da finire» | K2 | corretto (c1923b1) |
 | D08-09 | la simulazione in due schede | una prova già consegnata viene riscritta con zero punti | K2 | corretto (1994f12) |
-| DA-01 (Andrea) | Esercizi | se si esce dagli esercizi, anche per sbaglio, la serie in corso si perde | — | aperto |
+| DA-01 (Andrea) | Esercizi | se si esce dagli esercizi, anche per sbaglio, la serie in corso si perde | — | corretto (4dc9683) |
 
 ### Risposte giuste contate come errori
 

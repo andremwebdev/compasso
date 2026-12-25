@@ -1799,6 +1799,11 @@ button.list-row {
   cursor: pointer;
 }
 
+/* Una scheda sopra le linguette (la serie in corso, in Esercizi). */
+.card + .tabs {
+  margin-top: var(--s-4);
+}
+
 .tabs {
   display: flex;
   gap: var(--s-1);
