@@ -1,17 +1,19 @@
-// V1.M11.A03.g1 — Criteri di congruenza dei triangoli (risposta: scelta tra i tre criteri e «non
-// necessariamente»).
+// V1.M11.A03.g1 — Criteri di congruenza dei triangoli (risposta: scelta tra i tre criteri, «non
+// necessariamente» e, al livello 3, «no, di sicuro»).
 //
 // Costruzione all'indietro: si sceglie prima la risposta (primo, secondo, terzo criterio, oppure nessun
 // criterio), poi quali elementi dei due triangoli sono dati congruenti (lati come coppie di vertici, angoli
-// come vertici), poi le misure, coerenti con un triangolo vero. Le quattro opzioni sono sempre le stesse:
-// conta riconoscere dove stanno i dati, non i numeri.
+// come vertici), poi le misure, coerenti con un triangolo vero. Le opzioni di un livello sono sempre le
+// stesse: conta riconoscere dove stanno i dati, non i numeri.
 //
 // Livello 1: i dati sono esattamente quelli di un criterio (due lati e l'angolo compreso; un lato e i due
 //            angoli adiacenti; tre lati).
 // Livello 2: anche i casi che non bastano (tre angoli; due lati e un angolo non compreso, con due triangoli
 //            possibili) e un lato con due angoli non entrambi adiacenti (il terzo angolo segue dalla somma).
 // Livello 3: nel secondo triangolo sono dati angoli diversi da quelli del primo, e il terzo va calcolato con
-//            la somma $180^\circ$ prima di scegliere; oppure lato e angoli in posizioni diverse nei due triangoli.
+//            la somma $180^\circ$ prima di scegliere; oppure lato e angoli in posizioni diverse nei due triangoli:
+//            hanno la stessa forma e misure diverse, quindi di sicuro non sono congruenti (mai con i due angoli
+//            davanti al lato uguali: lì la posizione sarebbe la stessa, e lo sarebbero).
 //
 // Errori tipici: GEO.CRITERIO_CONGRUENZA per ogni opzione sbagliata (un criterio usato con dati che non sono
 // i suoi, o un criterio che non esiste: «tre angoli», «due lati e un angolo non compreso»).
@@ -19,7 +21,8 @@
 // Verifica: si completano i dati (terzo angolo dove due sono noti in tutti e due i triangoli), si cercano i
 // tre schemi dei criteri tra gli elementi corrispondenti congruenti e si controlla la risposta; per «non
 // necessariamente» con due lati e un angolo non compreso si costruiscono davvero due triangoli diversi con
-// gli stessi dati (teorema del coseno risolto nelle due radici).
+// gli stessi dati (teorema del coseno risolto nelle due radici). Dove un lato e due angoli decidono i due
+// triangoli, si calcolano i tre lati di ognuno con il teorema dei seni: uguali per un «sì», diversi per il «no».
 
 import { defineGenerator, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
 import { Rng } from "../../../motore/random/rng";
@@ -34,7 +37,7 @@ type Vertex = 0 | 1 | 2;
 /** Un dato: un lato (i due vertici, in ordine) o un angolo (il vertice), con la misura. */
 type Datum = { readonly kind: "side"; readonly v: readonly [Vertex, Vertex]; readonly value: number } | { readonly kind: "angle"; readonly v: Vertex; readonly value: number };
 
-type Verdict = "LAL" | "ALA" | "LLL" | "none";
+type Verdict = "LAL" | "ALA" | "LLL" | "none" | "no";
 
 interface Model {
   readonly letters: readonly [string, string];
@@ -58,7 +61,8 @@ const OPTIONS: Readonly<Record<Verdict, string>> = {
   LAL: "Sì, per il primo criterio (due lati e l'angolo compreso).",
   ALA: "Sì, per il secondo criterio (un lato e i due angoli adiacenti).",
   LLL: "Sì, per il terzo criterio (tre lati).",
-  none: "Non necessariamente: con questi dati nessun criterio si applica.",
+  none: "Non necessariamente: con gli stessi dati si possono costruire triangoli diversi.",
+  no: "No, di sicuro: con questi dati non possono essere congruenti.",
 };
 
 // ───────────────────────────── costruzione all'indietro ─────────────────────────────
@@ -149,14 +153,16 @@ function buildData(rng: Rng_, form: Model["form"]): { first: Datum[]; second: Da
     case "misplaced": {
       // Stessa misura di un lato, ma in posizione diversa rispetto ai due angoli.
       const [u, v, w] = vertices(rng);
-      const angles = threeAngles(rng);
+      let angles = threeAngles(rng);
+      // Il lato sta davanti a w nel primo e davanti a u nel secondo: con i due angoli uguali sarebbe la stessa posizione.
+      while (angles[0] === angles[2]) angles = threeAngles(rng);
       const s = rng.int(3, 15);
       return { first: [side(u, v, s), angle(u, angles[0]), angle(v, angles[1])], second: [side(v, w, s), angle(u, angles[0]), angle(v, angles[1])] };
     }
   }
 }
 
-const VERDICT: Readonly<Record<Model["form"], Verdict>> = { LAL: "LAL", ALA: "ALA", LLL: "LLL", AAA: "none", SSA: "none", AAS: "ALA", AASthird: "ALA", misplaced: "none" };
+const VERDICT: Readonly<Record<Model["form"], Verdict>> = { LAL: "LAL", ALA: "ALA", LLL: "LLL", AAA: "none", SSA: "none", AAS: "ALA", AASthird: "ALA", misplaced: "no" };
 
 function buildModel(level: number, rng: Rng_): Model {
   const letters = rng.pick(LETTERS);
@@ -189,6 +195,14 @@ const dataLatex = (data: readonly Datum[], name: string): string => data.map((da
 function promptOf(model: Model): string {
   const [n1, n2] = model.letters;
   return `Nel triangolo $${n1}$ sono noti ${dataLatex(model.first, n1)}. Nel triangolo $${n2}$ sono noti ${dataLatex(model.second, n2)}. I due triangoli sono congruenti?`;
+}
+
+/** Il lato dato (uno solo) e l'angolo che gli sta davanti. */
+function facing(data: readonly Datum[]): [number, number] {
+  const given = data.find((d) => d.kind === "side") as Extract<Datum, { kind: "side" }>;
+  const opposite = other(...given.v);
+  const known = data.filter((d) => d.kind === "angle");
+  return [given.value, known.find((d) => d.v === opposite)?.value ?? 180 - known.reduce((sum, d) => sum + d.value, 0)];
 }
 
 function stepsOf(model: Model): SolutionStep[] {
@@ -226,24 +240,31 @@ function stepsOf(model: Model): SolutionStep[] {
       steps.push(step("**Il criterio.** Ora il lato dato ha i due angoli adiacenti congruenti nei due triangoli: secondo criterio ([[V1.M11.T04]])."));
       return steps;
     }
-    case "misplaced":
+    case "misplaced": {
+      const third = 180 - angles.reduce((sum, d) => sum + d.value, 0);
+      const [length, facing1] = facing(model.first);
+      const [, facing2] = facing(model.second);
       return [
         corr,
-        step(`**Dove sta il lato.** Gli angoli congruenti corrispondono, ma i lati di uguale misura non sono nella stessa posizione: in $${n1}$ il lato sta tra i due angoli dati, in $${n2}$ no.`),
-        step("**Nessun criterio.** Il secondo criterio vuole lo **stesso** lato (corrispondente) in tutti e due i triangoli. Con un lato in un'altra posizione i triangoli hanno gli stessi angoli ma, in generale, dimensioni diverse."),
+        step(`**Gli angoli.** In tutti e due i triangoli il terzo angolo misura $180^{\\circ} - ${angles.map((d) => degLatex(d.value)).join(" - ")} = ${degLatex(third)}$: gli angoli sono gli stessi, quindi la forma è la stessa.`),
+        step(`**Il lato.** Il lato lungo $${length}$ non è nella stessa posizione: in $${n1}$ sta davanti all'angolo di $${degLatex(facing1)}$, in $${n2}$ davanti a quello di $${degLatex(facing2)}$.`),
+        step(`**Il confronto.** In $${n2}$ il lato davanti all'angolo di $${degLatex(facing1)}$ non può essere lungo $${length}$ anche lui: due lati uguali avrebbero davanti angoli uguali ([[V1.M11.T05]]). In $${n1}$ invece è lungo $${length}$. Stessa forma ma misure diverse: non sono congruenti.`),
       ];
+    }
   }
 }
 
-function draftOf(model: Model): ExerciseDraft {
-  const wrong: ExpectedWrong<string>[] = (["LAL", "ALA", "LLL", "none"] as const).filter((v) => v !== model.verdict).map((v) => ({ error: "GEO.CRITERIO_CONGRUENZA", value: OPTIONS[v] }));
+function draftOf(level: number, model: Model): ExerciseDraft {
+  // «No, di sicuro» è un'opzione dal livello in cui può essere la risposta giusta.
+  const options: readonly Verdict[] = level === 3 ? ["LAL", "ALA", "LLL", "none", "no"] : ["LAL", "ALA", "LLL", "none"];
+  const wrong: ExpectedWrong<string>[] = options.filter((v) => v !== model.verdict).map((v) => ({ error: "GEO.CRITERIO_CONGRUENZA", value: OPTIONS[v] }));
   return {
     prompt: promptOf(model),
     answer: { kind: "choice", correct: OPTIONS[model.verdict], wrong },
     steps: stepsOf(model),
     hints: [
       "Disegna i due triangoli e segna gli elementi dati: lati e angoli, nella stessa posizione nei due.",
-      "Primo criterio: l'angolo sta tra i due lati. Secondo: gli angoli stanno agli estremi del lato (il terzo angolo si ricava dalla somma). Terzo: tre lati. Tre angoli soli non bastano.",
+      "Primo criterio: l'angolo sta tra i due lati. Secondo: gli angoli stanno agli estremi del lato (il terzo angolo si ricava dalla somma). Terzo: tre lati. Tre angoli soli non bastano: dicono la forma, non le misure.",
     ],
   };
 }
@@ -271,6 +292,16 @@ function matched(model: Model): { sides: Set<string>; angles: Set<number> } {
   return { sides, angles };
 }
 
+/** I tre lati del triangolo, dal più corto, quando si conoscono un lato e due angoli (teorema dei seni); altrimenti null. */
+function triangleSides(data: readonly Datum[]): number[] | null {
+  if (data.filter((d) => d.kind === "side").length !== 1 || data.filter((d) => d.kind === "angle").length !== 2) return null;
+  const sine = (degrees: number): number => Math.sin((degrees * Math.PI) / 180);
+  const [length, opposite] = facing(data);
+  const known = data.filter((d) => d.kind === "angle").map((d) => d.value);
+  const all = [...known, 180 - known.reduce((sum, value) => sum + value, 0)];
+  return all.map((value) => (length * sine(value)) / sine(opposite)).sort((a, b) => a - b);
+}
+
 function verify(exercise: Exercise): boolean {
   if (exercise.answer.kind !== "choice") return false;
   const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
@@ -282,8 +313,12 @@ function verify(exercise: Exercise): boolean {
   const ala = pairs.some((p) => sides.has(p) && angles.has(Number(p[0])) && angles.has(Number(p[1])));
   const lll = sides.size === 3;
   const found: Verdict[] = [...(lal ? (["LAL"] as const) : []), ...(ala ? (["ALA"] as const) : []), ...(lll ? (["LLL"] as const) : [])];
-  const expected: Verdict = found.length === 0 ? "none" : (found[0] as Verdict);
+  const [first, second] = [triangleSides(model.first), triangleSides(model.second)];
+  const different = first !== null && second !== null && first.some((length, k) => Math.abs(length - (second[k] as number)) > 1e-6);
+  const expected: Verdict = found.length === 0 ? (different ? "no" : "none") : (found[0] as Verdict);
   if (found.length > 1 || exercise.answer.correct !== OPTIONS[expected]) return false;
+  // Un criterio che si applica a due triangoli diversi, o nessun criterio per due triangoli di sicuro uguali: dati sbagliati.
+  if (first !== null && second !== null && different !== (expected === "no")) return false;
   // Due lati e un angolo non compreso: devono esistere davvero due triangoli con quei dati.
   if (model.form === "SSA") {
     const c = model.first.find((d) => d.kind === "side" && model.first.some((e) => e.kind === "angle" && d.v.includes(e.v)));
@@ -308,6 +343,6 @@ export default defineGenerator({
   levels: [1, 2, 3],
   errors: ["GEO.CRITERIO_CONGRUENZA"],
   limits: { maxInteger: 360, maxDenominator: 1 },
-  generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
+  generate: ({ level, rng }) => draftOf(level, buildModel(level, rng)),
   verify,
 });
