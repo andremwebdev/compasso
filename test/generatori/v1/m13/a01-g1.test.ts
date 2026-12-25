@@ -32,4 +32,20 @@ describe("V1.M13.A01.g1 — principio fondamentale e fattoriale", () => {
     }
     expect([...errors].sort()).toEqual([...generator.errors].sort());
   }, 60_000);
+
+  it("cifre tutte diverse con la prima non nulla: la seconda ha ancora 9 possibilità, e il passaggio lo dice (D04-17)", () => {
+    let seen = 0;
+    for (let seed = 5000; seed < 5400; seed++) {
+      const { prompt, steps } = generateExercise(generator, 3, seed);
+      const text = steps.map((step) => step.text).find((item) => item.includes("la prima cifra non è $0$"));
+      if (!text) continue;
+      const product = /In tutto \$9 \\cdot 9((?: \\cdot \d)*) = (\d+)\$/.exec(text);
+      const where = `seme ${seed}: ${prompt}\n${text}`;
+      expect(product, where).not.toBeNull();
+      expect(text, where).toContain("la seconda ne ha ancora $9$");
+      expect(text, where).not.toContain("poi ogni cifra ha una possibilità in meno");
+      seen += 1;
+    }
+    expect(seen).toBeGreaterThan(100);
+  });
 });

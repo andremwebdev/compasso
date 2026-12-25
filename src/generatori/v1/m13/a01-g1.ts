@@ -289,7 +289,7 @@ function stepsOf(model: Model): SolutionStep[] {
         step(
           model.repeatDigits
             ? `**Le cifre.** Anche ripetute: $10$ possibilità per ogni cifra. In tutto $${product(ds)} = ${digitsValue(model)}$.`
-            : `**Le cifre.** Prima la tappa con più vincoli: la prima cifra non è $0$, quindi ha $9$ possibilità; poi ogni cifra ha una possibilità in meno (lo $0$ ora è ammesso, le cifre già usate no). In tutto $${product(ds)} = ${digitsValue(model)}$.`,
+            : `**Le cifre.** Prima la tappa con più vincoli: la prima cifra non è $0$, quindi ha $9$ possibilità; la seconda ne ha ancora $9$, perché esce la cifra già usata ma entra lo $0$${ds.length > 2 ? "; da lì in poi una in meno per ogni cifra" : ""}. In tutto $${product(ds)} = ${digitsValue(model)}$.`,
         ),
         step(`**Il principio fondamentale.** Le lettere **e** poi le cifre: si moltiplica.`, `${lettersValue(model)} \\cdot ${digitsValue(model)} = ${latexOf(right)}`),
       ];
