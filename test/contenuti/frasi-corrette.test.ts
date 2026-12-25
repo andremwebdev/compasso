@@ -26,6 +26,8 @@ const GONE: Readonly<Record<string, readonly string[]>> = {
     "Se $f$ è strettamente crescente, $f(x_1) \\le f(x_2)$",
     "Per ogni $x \\in A$ esiste uno e un solo $y \\in B$ con $f(x) = y$.",
   ],
+  "D06-01": ["il prodotto risulta negativo per $x > 3$ e la soluzione diventa $-1 < x < 3$", "come se ci fossero due zeri distinti finisce per scartare dei numeri che vanno bene"],
+  "D06-02": ["Un fattore che non si annulla mai, come $x^2 + 1$ ($\\Delta < 0$), ha una riga di soli «$+$»"],
   // Domande lampo con più di una risposta vera.
   "D05-09": ["Quale di questi numeri **non** può essere uno zero", "- [ ] Ha grado minore di $5$."],
 };
@@ -66,5 +68,30 @@ describe("versioni sbagliate delle dimostrazioni (D05-08, D06-26)", () => {
       const product = primes.slice(0, k).reduce((a, b) => a * b, 1) + 1;
       for (let p = 2; p < product && p < 60; p += 1) expect(p % product).toBe(p);
     }
+  });
+});
+
+/** Il testo di una lezione, su una riga sola. */
+const lesson = (file: string): string => (everything.find((item) => item.file === file)?.text ?? "").replace(/\s+/g, " ");
+const samples = Array.from({ length: 121 }, (_, k) => -15 + k / 4);
+
+describe("il segno di un prodotto (D06-01, D06-02)", () => {
+  it("con la riga «− 0 +» al posto di quella del quadrato esce x < −1 ∨ x > 3, come dice il riquadro", () => {
+    // (x − 3)² preso con il segno di x − 3.
+    const mistaken = samples.filter((x) => Math.sign(x - 3) * Math.sign(x + 1) > 0);
+    expect(mistaken).toEqual(samples.filter((x) => x < -1 || x > 3));
+    const right = (x: number): boolean => (x - 3) ** 2 * (x + 1) > 0;
+    // I due numeri citati: 0 va bene e si perde, −2 non va bene ed entra.
+    expect([right(0), mistaken.includes(0), right(-2), mistaken.includes(-2)]).toEqual([true, false, false, true]);
+    expect(lesson("m06/l03.md")).toContain("la soluzione diventa $x < -1 \\lor x > 3$");
+    expect(lesson("m06/l03.md")).toContain("$9 \\cdot 1 = 9 > 0$");
+  });
+
+  it("un fattore sempre negativo non si toglie e basta: si gira il verso", () => {
+    // L'esempio della lezione, che è il seme 31 del livello 3 di V1.M06.A03.
+    const solution = samples.filter((x) => (-x * x - 3) * (x - 6) * (x - 2) >= 0);
+    expect(solution).toEqual(samples.filter((x) => (x - 6) * (x - 2) <= 0));
+    expect(solution).not.toEqual(samples.filter((x) => (x - 6) * (x - 2) >= 0));
+    expect(lesson("m06/l03.md")).toContain("Un fattore sempre **negativo**");
   });
 });

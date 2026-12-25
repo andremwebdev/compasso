@@ -94,9 +94,9 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 | D03-22 (era B) | V1.M10.A10 livello 1, indizio | «scarta i valori fuori da [−1; 1]» anche con la tangente | K10 | corretto (8a2de33) |
 | D03-23 (era B) | V1.M10.A10 livelli 1 e 2, passaggi | «Da tan² x = 1» quando l'equazione è tan² 2x = 1 | K9 | corretto (8a2de33) |
 | D03-27 (era B) | V1.M07.A05, livelli 1-3, passaggi | «portando l'altro termine a destra con il segno cambiato», ma il segno non cambia | K9 | corretto (96a8bc7) |
-| D03-28 (era B) | V1.M08.A09, livello 4, indizio | «il grafico della radice non va mai sotto l'asse x», ma nell'equazione c'è −√x | K10 | aperto |
-| D04-11 (era B) | V1.M12.A04, livelli 2 e 3, passaggi | «si porta tutto a sinistra, y cambia segno»: è la regola del trasporto al contrario | K9 | aperto |
-| D04-17 (era B) | V1.M13.A01, livello 3, passaggi | «poi ogni cifra ha una possibilità in meno», ma il conto è 9 · 9 · 8 | K9 | aperto |
+| D03-28 (era B) | V1.M08.A09, livello 4, indizio | «il grafico della radice non va mai sotto l'asse x», ma nell'equazione c'è −√x | K10 | corretto (cbc823b) |
+| D04-11 (era B) | V1.M12.A04, livelli 2 e 3, passaggi | «si porta tutto a sinistra, y cambia segno»: è la regola del trasporto al contrario | K9 | corretto (ee6ed33) |
+| D04-17 (era B) | V1.M13.A01, livello 3, passaggi | «poi ogni cifra ha una possibilità in meno», ma il conto è 9 · 9 · 8 | K9 | corretto (c3c7e34) |
 | D05-06 (era B) | V1.M04.L06, L07, flashcard F07 | «una somma di quadrati non si scompone», «il falso quadrato non si scompone»: non sempre | K8 | aperto |
 | D05-07 (era B) | V1.M03.L07, flashcard F11 | il metodo di stima a volte dà un ordine di grandezza che l'esercizio rifiuta | K8 | aperto |
 | D06-22 (era B) | V1.M10.L03, riquadro | «seno e coseno hanno segni opposti» nel I e nel III quadrante | K8 | aperto |
