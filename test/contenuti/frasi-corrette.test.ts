@@ -26,6 +26,8 @@ const GONE: Readonly<Record<string, readonly string[]>> = {
     "Se $f$ è strettamente crescente, $f(x_1) \\le f(x_2)$",
     "Per ogni $x \\in A$ esiste uno e un solo $y \\in B$ con $f(x) = y$.",
   ],
+  // Domande lampo con più di una risposta vera.
+  "D05-09": ["Quale di questi numeri **non** può essere uno zero", "- [ ] Ha grado minore di $5$."],
 };
 
 describe("frasi false corrette", () => {
