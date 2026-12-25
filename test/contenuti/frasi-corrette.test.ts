@@ -28,6 +28,7 @@ const GONE: Readonly<Record<string, readonly string[]>> = {
   ],
   "D06-01": ["il prodotto risulta negativo per $x > 3$ e la soluzione diventa $-1 < x < 3$", "come se ci fossero due zeri distinti finisce per scartare dei numeri che vanno bene"],
   "D06-02": ["Un fattore che non si annulla mai, come $x^2 + 1$ ($\\Delta < 0$), ha una riga di soli «$+$»"],
+  "D06-10": ["Radice al denominatore: radicando $> 0$.", "Con una radice al denominatore la condizione è $> 0$, non $\\ge 0$.", "(strettamente positivi se la radice sta al denominatore)", "Se la radice sta **al denominatore**, le due condizioni si fondono", "- Radice al denominatore o logaritmo di un logaritmo"],
   // Domande lampo con più di una risposta vera.
   "D05-09": ["Quale di questi numeri **non** può essere uno zero", "- [ ] Ha grado minore di $5$."],
 };
@@ -93,5 +94,21 @@ describe("il segno di un prodotto (D06-01, D06-02)", () => {
     expect(solution).toEqual(samples.filter((x) => (x - 6) * (x - 2) <= 0));
     expect(solution).not.toEqual(samples.filter((x) => (x - 6) * (x - 2) >= 0));
     expect(lesson("m06/l03.md")).toContain("Un fattore sempre **negativo**");
+  });
+});
+
+describe("il dominio con una radice al denominatore (D06-10)", () => {
+  const exists = (f: (x: number) => number) => (x: number): boolean => Number.isFinite(f(x));
+
+  it("«radicando > 0» vale solo se il denominatore è la radice da sola", () => {
+    const alone = exists((x) => 1 / Math.sqrt(x + 4));
+    const minusOne = exists((x) => 1 / (Math.sqrt(x + 4) - 1));
+    const plusOne = exists((x) => 1 / (Math.sqrt(x + 4) + 1));
+    expect(samples.filter(alone)).toEqual(samples.filter((x) => x > -4));
+    // Gli altri due domini, scritti nella lezione: [−4; −3) ∪ (−3; +∞) e [−4; +∞).
+    expect(samples.filter(minusOne)).toEqual(samples.filter((x) => x >= -4 && x !== -3));
+    expect(samples.filter(plusOne)).toEqual(samples.filter((x) => x >= -4));
+    expect(lesson("m08/l02.md")).toContain("$D = [-4;\\ -3) \\cup (-3;\\ +\\infty)$");
+    expect(lesson("m08/l02.md")).toContain("$D = [-4;\\ +\\infty)$");
   });
 });
