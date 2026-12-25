@@ -1654,6 +1654,11 @@ p {
   background: var(--carta-alta);
 }
 
+/* Il fuoco va alla scheda solo perché il lettore di schermo la legga: non è un comando, niente contorno. */
+.sheet:focus {
+  outline: none;
+}
+
 .sheet h2 {
   margin-top: 0;
 }
