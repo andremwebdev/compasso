@@ -29,6 +29,7 @@ const GONE: Readonly<Record<string, readonly string[]>> = {
   "D06-01": ["il prodotto risulta negativo per $x > 3$ e la soluzione diventa $-1 < x < 3$", "come se ci fossero due zeri distinti finisce per scartare dei numeri che vanno bene"],
   "D06-02": ["Un fattore che non si annulla mai, come $x^2 + 1$ ($\\Delta < 0$), ha una riga di soli «$+$»"],
   "D06-10": ["Radice al denominatore: radicando $> 0$.", "Con una radice al denominatore la condizione è $> 0$, non $\\ge 0$.", "(strettamente positivi se la radice sta al denominatore)", "Se la radice sta **al denominatore**, le due condizioni si fondono", "- Radice al denominatore o logaritmo di un logaritmo"],
+  "D05-10": ["sono infinite e non si ripetono mai"],
   // Domande lampo con più di una risposta vera.
   "D05-09": ["Quale di questi numeri **non** può essere uno zero", "- [ ] Ha grado minore di $5$."],
 };

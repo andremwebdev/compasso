@@ -41,4 +41,20 @@ describe("V1.M02.A07.g1 — razionali e irrazionali", () => {
     expect([...kinds.keys()].sort()).toEqual(["irrazionale", "può", "razionale", "sicuramente"]);
     for (const [kind, count] of kinds) expect(count, kind).toBeGreaterThan(40);
   }, 30_000);
+
+  it("l'indizio parla di un gruppo che si ripete, non delle cifre: con dieci cifre si ripetono per forza (D02-10)", () => {
+    let withZeros = 0;
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 1000; seed < 1200; seed++) {
+        const { hints, answer } = generateExercise(generator, level, seed);
+        for (const hint of hints) expect(hint, `livello ${level}, seme ${seed}`).not.toMatch(/non ripetersi mai|non si ripet/);
+        // 0,8080080008…: irrazionale, ma con due sole cifre che si ripetono di continuo.
+        if (answer.kind === "choice" && /0\{,\}(\d)0\1(?:0|\1)+/.test(answer.correct)) {
+          withZeros += 1;
+          expect(hints.join(" "), `livello ${level}, seme ${seed}`).toContain("gruppo");
+        }
+      }
+    }
+    expect(withZeros).toBeGreaterThan(10);
+  });
 });

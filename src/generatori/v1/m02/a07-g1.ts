@@ -246,7 +246,7 @@ function draftOf(model: Model): ExerciseDraft {
       ...all.map((item, i) => ({ text: `**Passo ${i + 2}.** ${reasonOf(item).replace(/^./, (c) => c.toUpperCase())}.` })),
     ],
     hints: [
-      model.ask === "irrational" ? "Infinite cifre non bastano: devono anche non ripetersi mai." : "Una radice può essere razionale: prova a calcolarla.",
+      model.ask === "irrational" ? "Infinite cifre non bastano: non ci deve essere nemmeno un gruppo di cifre che da un certo punto in poi si ripete sempre uguale." : "Una radice può essere razionale: prova a calcolarla.",
       "Per una radice, chiediti se il numero sotto la radice è il quadrato di un intero (o di una frazione).",
     ],
   };
