@@ -146,7 +146,7 @@ function stepsOf(model: Model): SolutionStep[] {
   if (model.form === "parallel" || model.explicit) {
     const q = model.form === "parallel" ? model.q2 : c;
     const m = a;
-    steps.push(step(`**Forma implicita.** $${explicitLatex(m, q)}$: si porta tutto a sinistra, $y$ cambia segno e $q$ resta com'è:`, implicitLatex(a, b, c)));
+    steps.push(step(`**Forma implicita.** $${explicitLatex(m, q)}$: la $y$ passa a destra e cambia segno, gli altri termini restano dove sono, con il loro segno. Poi si scambiano i due membri:`, implicitLatex(a, b, c)));
   }
   const term = (k: number, v: number, first: boolean): string => {
     const body = `${Math.abs(k) === 1 && v !== 0 ? "" : `${nl(Math.abs(k))} \\cdot `}${pl(v)}`;
