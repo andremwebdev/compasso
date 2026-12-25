@@ -1,13 +1,17 @@
 // Sezione Teoria (specifica, sezione 3): volume → modulo → lezione, con lo stato di ogni lezione.
 // Le lezioni previste dalle scalette ma non ancora scritte compaiono come «in arrivo». C'è anche il
-// glossario, con i termini definiti dalle lezioni scritte.
+// glossario, con i termini definiti dalle lezioni scritte, i simboli e la ricerca.
 
-import type { ModuleCode } from "../../codici";
+import { signal } from "@preact/signals";
+import { Fragment } from "preact";
+import { isLessonCode, type ModuleCode } from "../../codici";
 import { findModule, findVolume, programme, skillsOfModule } from "../../contenuti/programma";
 import type { TrackId } from "../../dati";
-import { BackButton, GroupTitle, MasteryBadge } from "../componenti/Common";
+import { SYMBOL_GROUPS, SYMBOLS, type SymbolEntry, type SymbolGroup } from "../../glossario/symbols";
+import { BackButton, GroupTitle, MasteryBadge, Tabs } from "../componenti/Common";
+import { RichText } from "../componenti/RichText";
 import { openReference } from "../componenti/ReferenceSheet";
-import { glossaryEntries } from "../lezione/glossary";
+import { glossaryEntries, searchGlossary, type GlossaryEntry } from "../lezione/glossary";
 import { generatorsOfModule, groupLevel, isWritten, knownModules, lessonState, lessonTitle } from "../programma";
 import { checks, masteries, open } from "../state";
 import { canCheckModule, knownCheckPlan } from "./checks";
@@ -41,8 +45,10 @@ export function TeoriaHome() {
       })}
       <button type="button" class="card card-link" onClick={() => open({ kind: "glossary" })}>
         <span class="eyebrow">Glossario</span>
-        <span class="card-title">Termini definiti nelle lezioni</span>
-        <span class="card-text">{glossaryEntries.length} termini finora</span>
+        <span class="card-title">Termini e simboli</span>
+        <span class="card-text">
+          {glossaryEntries.length} termini delle lezioni, {SYMBOLS.length} simboli matematici
+        </span>
       </button>
     </section>
   );
@@ -141,23 +147,109 @@ export function ModuleView({ code }: { code: ModuleCode }) {
   );
 }
 
+// ───────────────────────────── glossario ─────────────────────────────
+
+const GLOSSARY_TABS = [
+  { id: "termini", label: "Termini" },
+  { id: "simboli", label: "Simboli" },
+] as const;
+
+/** Linguetta e ricerca restano come sono quando si apre una lezione e poi si torna. */
+const glossaryTab = signal<(typeof GLOSSARY_TABS)[number]["id"]>("termini");
+const glossaryQuery = signal("");
+
 export function GlossaryView() {
+  const query = glossaryQuery.value;
   return (
     <section class="section">
       <BackButton label="Teoria" />
       <header class="lesson-header">
         <h1>Glossario</h1>
-        <p class="muted">I termini definiti nelle lezioni scritte. Tocca un termine per leggerne la definizione.</p>
+        <p class="muted">Che cosa vuol dire un termine, come si legge un simbolo. Tocca una voce per la spiegazione.</p>
       </header>
-      {/* L'elenco sta nell'indice; la definizione si legge dalla lezione quando si apre la scheda. */}
-      <div class="list">
-        {glossaryEntries.map((entry) => (
-          <button key={entry.term} type="button" class="list-row" onClick={() => openReference(entry.term)}>
-            <span>{entry.name}</span>
-            <span class="muted-inline">{entry.lesson}</span>
-          </button>
-        ))}
-      </div>
+      <input
+        type="search"
+        class="search"
+        value={query}
+        onInput={(event) => (glossaryQuery.value = event.currentTarget.value)}
+        placeholder="Cerca un termine o un simbolo"
+        aria-label="Cerca nel glossario"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck={false}
+        enterkeyhint="search"
+      />
+      {query.trim() !== "" ? (
+        <GlossaryResults query={query} />
+      ) : (
+        <>
+          <Tabs tabs={GLOSSARY_TABS} current={glossaryTab.value} onChange={(id) => (glossaryTab.value = id)} label="Parti del glossario" />
+          {glossaryTab.value === "termini" ? (
+            <TermRows entries={glossaryEntries} />
+          ) : (
+            (Object.keys(SYMBOL_GROUPS) as SymbolGroup[]).map((group) => (
+              <Fragment key={group}>
+                <GroupTitle>{SYMBOL_GROUPS[group]}</GroupTitle>
+                <SymbolRows symbols={SYMBOLS.filter((symbol) => symbol.group === group)} />
+              </Fragment>
+            ))
+          )}
+        </>
+      )}
     </section>
   );
 }
+
+function GlossaryResults({ query }: { query: string }) {
+  const { symbols, terms, theorems } = searchGlossary(query);
+  if (symbols.length + terms.length + theorems.length === 0) {
+    return (
+      <p class="muted" role="status">
+        Niente per «{query.trim()}». Prova con una parola sola, o con l'inizio della parola.
+      </p>
+    );
+  }
+  return (
+    <>
+      {symbols.length > 0 && <GroupTitle>Simboli</GroupTitle>}
+      {symbols.length > 0 && <SymbolRows symbols={symbols} />}
+      {terms.length > 0 && <GroupTitle>Termini</GroupTitle>}
+      {terms.length > 0 && <TermRows entries={terms} />}
+      {theorems.length > 0 && <GroupTitle>Teoremi</GroupTitle>}
+      {theorems.length > 0 && (
+        <div class="list">
+          {theorems.map((theorem) => (
+            <ReferenceRow key={theorem.id} target={theorem.id} name={theorem.name} place={theorem.lesson} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Una voce del glossario: un tocco apre la sua scheda (il testo si legge dalla lezione in quel momento). */
+function ReferenceRow({ target, name, place, latex }: { target: string; name: string; place: string; latex?: string }) {
+  return (
+    <button type="button" class="list-row" onClick={() => openReference(target)}>
+      {latex !== undefined && <RichText text={`$${latex}$`} inline class="symbol" />}
+      <span class="list-row-name">{name}</span>
+      <span class="muted-inline">{place}</span>
+    </button>
+  );
+}
+
+const TermRows = ({ entries }: { entries: readonly GlossaryEntry[] }) => (
+  <div class="list">
+    {entries.map((entry) => (
+      <ReferenceRow key={entry.term} target={entry.term} name={entry.name} place={entry.lesson} />
+    ))}
+  </div>
+);
+
+const SymbolRows = ({ symbols }: { symbols: readonly SymbolEntry[] }) => (
+  <div class="list">
+    {symbols.map((symbol) => (
+      <ReferenceRow key={symbol.code} target={symbol.code} name={symbol.name} place={isLessonCode(symbol.lesson) ? symbol.lesson : `Volume ${symbol.lesson.slice(1)}`} latex={symbol.latex} />
+    ))}
+  </div>
+);

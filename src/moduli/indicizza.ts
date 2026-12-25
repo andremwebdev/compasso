@@ -16,7 +16,9 @@ export function indexModule(content: ModuleContent): ModuleInfo {
     );
     // Come cardsOfLesson (src/app/ripasso/cards.ts): un test controlla che diano gli stessi codici.
     const cards = lesson.blocks.flatMap((block) => (block.kind === "definition" || block.kind === "theorem" || block.kind === "flashcard" ? [block.id] : []));
-    return [{ code: lesson.meta.code, title: lesson.meta.title, prerequisites: lesson.meta.prerequisites, terms, cards }];
+    const proved = new Set(lesson.blocks.flatMap((block) => (block.kind === "proof" ? [block.of] : [])));
+    const theorems = lesson.blocks.flatMap((block) => (block.kind === "theorem" ? [{ id: block.id, name: block.name, proved: proved.has(block.id) }] : []));
+    return [{ code: lesson.meta.code, title: lesson.meta.title, prerequisites: lesson.meta.prerequisites, terms, cards, theorems }];
   });
   lessons.sort((a, b) => a.code.localeCompare(b.code));
   // `parts` c'è solo nei composti: così l'indice degli altri generatori non cresce.

@@ -114,7 +114,7 @@ In grassetto quelli da cui conviene partire: toccano molti esercizi o la simulaz
 | --- | --- | --- | --- | --- |
 | DA-02 | Esercizi → Ripasso misto | la difficoltà 5 si sceglie solo qui, servono due moduli, ma ad averla è solo V1.M15: il secondo modulo non serve a niente | — | corretto (dac902c) |
 | DA-03 | Teoria → Glossario | mancano i simboli (⊂, ∪, ∈…); manca una barra di ricerca | — | aperto |
-| D08-12, DA-04 | lezioni, flashcard, dimostrazioni, soluzioni | teoremi e definizioni sottolineati che, toccati, non aprono niente (149 su 630) | — | aperto |
+| D08-12, DA-04 | lezioni, flashcard, dimostrazioni, soluzioni | teoremi e definizioni sottolineati che, toccati, non aprono niente (149 su 630) | — | corretto (2e7edb3) |
 | DA-05 | Teoria | manca un posto dove rileggere le dimostrazioni già complete | — | aperto |
 
 ### Simulazione del TOL
@@ -307,7 +307,7 @@ In grassetto quelli da cui conviene partire: toccano molti esercizi o la simulaz
 | D08-16 | apertura con dati di una versione futura | «versione NaN» | K1 | corretto (3500661) |
 | D08-17, D09-11 | Oggi e Teoria | la durata della scaletta, non quella della lezione | — | aperto |
 | D08-18 | Tu, «Lo so già» | segni di formattazione e note di lavoro in 15 abilità | K24 | aperto |
-| D08-19 | scheda del glossario | Esc non la chiude, «indietro» lascia la lezione | — | aperto |
+| D08-19 | scheda del glossario | Esc non la chiude, «indietro» lascia la lezione | — | corretto (2e7edb3) |
 | D08-20 | etichette, tastiera del PC | opzioni senza nome per il lettore di schermo, Tab lungo | — | aperto |
 | D08-21 | telefono in orizzontale | con la tastiera aperta non si vede che cosa si scrive | — | aperto |
 | D08-22 | schermi più stretti dell'XR | la pagina scorre di lato in nove lezioni | K24 | aperto |

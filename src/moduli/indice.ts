@@ -1,11 +1,11 @@
 // L'indice leggero dei contenuti: per ogni modulo, i codici delle lezioni e dei generatori con i pochi
 // dati che servono a navigazione, Oggi, Esercizi e diario (titoli, abilità, livelli, errori, termini
-// del glossario, codici delle flashcard). Non contiene né il testo delle lezioni né il codice dei generatori.
+// del glossario, codici delle flashcard, nomi dei teoremi). Non contiene né il testo delle lezioni né il codice dei generatori.
 //
 // Non si scrive a mano: lo calcola la compilazione dai file dei moduli (scripts/indice-contenuti.mjs,
 // con indexModule di ./indicizza.ts) e lo inserisce nell'app come costante; Vitest fa lo stesso.
 
-import type { GlossaryTerm, LessonCode, ModuleCode } from "../codici";
+import type { GlossaryTerm, LessonCode, ModuleCode, TheoremCode } from "../codici";
 import type { GeneratorDefinition } from "../esercizi";
 
 /** Di un generatore, quello che serve senza caricarne il codice. */
@@ -21,6 +21,8 @@ export interface LessonInfo {
   readonly terms: readonly { readonly term: GlossaryTerm; readonly name: string }[];
   /** I codici delle flashcard della lezione (definizioni, teoremi, flashcard scritte a mano), in ordine. */
   readonly cards: readonly string[];
+  /** I teoremi della lezione, e se la lezione ne ha la dimostrazione. */
+  readonly theorems: readonly { readonly id: TheoremCode; readonly name: string; readonly proved: boolean }[];
 }
 
 export interface ModuleInfo {

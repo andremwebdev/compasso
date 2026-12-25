@@ -1,16 +1,16 @@
-// I rimandi [[…]] di tutta l'app: un tocco apre la definizione, il teorema o il termine in un foglio che
+// I rimandi [[…]] di tutta l'app: un tocco apre la definizione, il teorema, il termine o il simbolo in un foglio che
 // sale dal basso, sopra la schermata; un rimando a una lezione apre la lezione. C'è un ascoltatore solo, in
 // App: così un rimando funziona dovunque compaia (lezioni, flashcard, dimostrazioni, soluzioni, il foglio stesso).
 
 import { useEffect, useRef } from "preact/hooks";
 import { isLessonCode, moduleOf } from "../../codici";
 import { WithModules } from "../caricamento";
-import { findReference, referenceLesson, type ReferenceItem } from "../lezione/glossary";
+import { findReference, findSymbol, referenceExists, referenceLesson } from "../lezione/glossary";
 import { isWritten } from "../programma";
 import { closeSheet, open, screen, sheet } from "../state";
 import { RichText } from "./RichText";
 
-const KIND_LABELS = { termine: "Glossario", definizione: "Definizione", teorema: "Teorema" } as const;
+const KIND_LABELS = { termine: "Glossario", definizione: "Definizione", teorema: "Teorema", simbolo: "Simbolo" } as const;
 
 /** Apre quello che indica un rimando: la lezione, oppure il foglio con il suo testo. */
 export function openReference(target: string): void {
@@ -18,7 +18,7 @@ export function openReference(target: string): void {
     if (isWritten(target)) open({ kind: "lesson", code: target }, "teoria");
     return;
   }
-  if (referenceLesson(target) && sheet.value.at(-1) !== target) sheet.value = [...sheet.value, target];
+  if (referenceExists(target) && sheet.value.at(-1) !== target) sheet.value = [...sheet.value, target];
 }
 
 /** Il tocco su un rimando, dovunque sia. Dentro un pulsante (un'opzione da scegliere) vale il pulsante. */
@@ -55,8 +55,9 @@ export function ReferenceSheet() {
     box.current.focus({ preventScroll: true });
   }, [target]);
 
-  const lesson = target === undefined ? undefined : referenceLesson(target);
-  if (target === undefined || !lesson) return null;
+  if (target === undefined) return null;
+  const lesson = referenceLesson(target);
+  const symbol = findSymbol(target);
   const previous = sheet.value.at(-2);
   return (
     <div
@@ -67,14 +68,15 @@ export function ReferenceSheet() {
       }}
     >
       <div class="sheet" ref={box} role="dialog" aria-modal="true" aria-label={findReference(target)?.name ?? "Definizione"} tabIndex={-1}>
-        <WithModules modules={[moduleOf(lesson)]}>{() => <ReferenceText item={findReference(target)} />}</WithModules>
+        {/* Il testo di un simbolo c'è sempre; gli altri sono nella lezione, che va caricata. */}
+        <WithModules modules={lesson && !symbol ? [moduleOf(lesson)] : []}>{() => <ReferenceText target={target} />}</WithModules>
         <div class="exercise-actions">
           {previous !== undefined && (
             <button type="button" class="button" onClick={() => (sheet.value = sheet.value.slice(0, -1))}>
               Torna a «{findReference(previous)?.name ?? previous}»
             </button>
           )}
-          {isWritten(lesson) && !(screen.value.kind === "lesson" && screen.value.code === lesson) && (
+          {lesson && isWritten(lesson) && !(screen.value.kind === "lesson" && screen.value.code === lesson) && (
             <button type="button" class="button" onClick={() => open({ kind: "lesson", code: lesson }, "teoria")}>
               Apri la lezione
             </button>
@@ -88,14 +90,19 @@ export function ReferenceSheet() {
   );
 }
 
-function ReferenceText({ item }: { item: ReferenceItem | undefined }) {
+function ReferenceText({ target }: { target: string }) {
+  const item = findReference(target);
   if (!item) return <p>Questa definizione non esiste ancora.</p>;
+  const symbol = findSymbol(target);
+  // Di un teorema o di una definizione si dice il codice, di un termine o di un simbolo la lezione che lo spiega.
+  const place = item.kind === "teorema" || item.kind === "definizione" ? target : (referenceLesson(target) ?? `si studia nel Volume ${symbol?.lesson.slice(1)}`);
   return (
     <>
       <p class="eyebrow">
-        {KIND_LABELS[item.kind]} · {item.kind === "termine" ? item.lesson : item.target}
+        {KIND_LABELS[item.kind]} · {place}
       </p>
       <h2>{item.name}</h2>
+      {symbol && <RichText text={`$${symbol.latex}$`} class="symbol-big" />}
       <RichText text={item.body} />
     </>
   );

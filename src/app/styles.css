@@ -1799,6 +1799,36 @@ button.list-row {
   cursor: pointer;
 }
 
+.list-row-name {
+  flex: 1;
+}
+
+/* Il simbolo in un elenco del glossario: tutti in colonna, i nomi allineati. */
+.symbol {
+  flex: 0 0 4.75rem;
+  white-space: nowrap;
+}
+
+/* Il simbolo nella sua scheda. */
+.symbol-big {
+  margin-bottom: var(--s-3);
+  font-size: 1.75rem;
+}
+
+/* ≥ 16 px: sotto, Safari sul telefono ingrandisce la pagina quando si tocca il campo. */
+.search {
+  width: 100%;
+  min-height: 3rem;
+  margin: 0 0 var(--s-4);
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+  background: var(--carta-alta);
+  color: var(--inchiostro);
+  font: inherit;
+  font-size: max(1rem, 16px);
+}
+
 /* Una scheda sopra le linguette (la serie in corso, in Esercizi). */
 .card + .tabs {
   margin-top: var(--s-4);
