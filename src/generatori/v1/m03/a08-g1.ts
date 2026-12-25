@@ -334,7 +334,7 @@ function draftOf(m: Model): ExerciseDraft {
     steps: stepsOf(m).map((text) => ({ text })),
     hints: [
       m.kind === "order"
-        ? "Scrivi i due numeri in notazione scientifica e moltiplicali: mantisse per mantisse, esponenti sommati."
+        ? "Scrivi i due numeri in notazione scientifica e moltiplicali: mantisse per mantisse, esponenti sommati. Se prima arrotondi le mantisse e il prodotto viene vicino a $5$, rifai il conto con quelle vere."
         : "In $a \\cdot 10^n$ deve essere $1 \\le a < 10$; l'esponente conta i posti di cui si sposta la virgola, non gli zeri.",
       m.kind === "order"
         ? "L'ordine di grandezza di $a \\cdot 10^n$ è $10^n$ se $a < 5$ e $10^{n+1}$ se $a \\ge 5$."

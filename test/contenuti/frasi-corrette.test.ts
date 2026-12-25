@@ -35,6 +35,7 @@ const GONE: Readonly<Record<string, readonly string[]>> = {
     "Il secondo fattore (falso quadrato) non si scompone.",
     "il falso quadrato non si scompone.",
   ],
+  "D05-07": ["3. **Leggi** il risultato come ordine di grandezza, o come valore approssimato.\n\n", "e si legge l'ordine di grandezza del risultato.\n"],
   "D06-01": ["il prodotto risulta negativo per $x > 3$ e la soluzione diventa $-1 < x < 3$", "come se ci fossero due zeri distinti finisce per scartare dei numeri che vanno bene"],
   "D06-02": ["Un fattore che non si annulla mai, come $x^2 + 1$ ($\\Delta < 0$), ha una riga di soli «$+$»"],
   "D06-04": ["cambia solo un simbolo per sistema"],
@@ -158,5 +159,30 @@ describe("somme di quadrati e falsi quadrati (D05-06)", () => {
         for (const sign of [1, -1]) expect((sign * k * b) ** 2 - 4 * k * k * b * b).toBeLessThan(0); // (kx)² ± kb·x + b²
       }
     }
+  });
+});
+
+describe("stime con una cifra significativa (D05-07)", () => {
+  it("l'ordine di grandezza può essere sbagliato solo quando la stima viene tra 3 e 6, come avvisa la lezione", () => {
+    const order = (value: number): number => {
+      const exponent = String(value).length - 1;
+      return value >= 5 * 10 ** exponent ? exponent + 1 : exponent;
+    };
+    const doubtful: number[] = [];
+    // Le mantisse da 1,00 a 9,99, in centesimi: il conto è tutto tra interi.
+    for (let a = 100; a < 1000; a += 3) {
+      for (let b = a; b < 1000; b += 1) {
+        const estimate = Math.floor((a + 50) / 100) * Math.floor((b + 50) / 100);
+        if (order(estimate * 10_000) !== order(a * b)) doubtful.push(estimate / 10 ** (String(estimate).length - 1));
+      }
+    }
+    expect(doubtful.length).toBeGreaterThan(1000);
+    expect(Math.min(...doubtful)).toBe(3);
+    expect(Math.max(...doubtful)).toBe(6);
+    const text = lesson("m03/l07.md");
+    expect(text.split("da $3$ a $6$").length - 1).toBeGreaterThanOrEqual(2);
+    // L'esempio della lezione, che è il seme 3042 di V1.M03.A08: stima 4, prodotto vero 5,754.
+    expect(1370 * 0.0042).toBeCloseTo(5.754, 9);
+    expect(text).toContain("$1{,}37 \\cdot 4{,}2 = 5{,}754$");
   });
 });
