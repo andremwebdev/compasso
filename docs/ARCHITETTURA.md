@@ -145,9 +145,11 @@ Un argomento separato da punto e virgola (`root(3; x)`) segue la convenzione ita
 | `[1; 3)` `(−∞; 2]` `]1; 3[` | intervalli; `]` e `[` «al contrario» sono parentesi aperte, all'italiana. Una quadra che include un infinito (`[−∞; 2]`) è un errore spiegato, già mentre si scrive |
 | `;` tra gli estremi | separatore; la virgola vale solo se non sta tra due cifre (`(1, 5)` è un intervallo, `(1,5)` è il numero 1,5) |
 | `∪`, `U` tra due intervalli, `∨`, `o`, `oppure` | unione |
-| `∧`, `∩`, `e` | intersezione (ha la precedenza sull'unione). «e» è la congiunzione solo tra due condizioni complete; dopo un segno o un'operazione, o in fondo, è il numero di Nepero: `x ≤ e ∨ x ≥ e²`, `x > e e x < 5` |
+| `∧`, `∩`, `e` | intersezione (ha la precedenza sull'unione). «e» è la congiunzione solo tra due condizioni complete; dopo un segno o un'operazione, o in fondo, è il numero di Nepero: `x ≤ e ∨ x ≥ e²`, `x > e e x < 5`. Tra due soluzioni diverse (`x = −4 e x = 6`) non vale ∅: è un testo non valido, che spiega «oppure» |
+| `ℝ ∖ {4}`, `ℝ \ {-2; 1}`, `ℝ − {4}`, `[0; +∞) ∖ {4}` | differenza: i numeri tolti vanno tra graffe |
+| `x ≠ 2; x ≠ 3`, `x ≠ 2; 3`, `x ≠ ±3` | valori esclusi: si tolgono tutti (`x ≠ 2 ∨ x ≠ 3` invece vale ℝ) |
 | `x = 3; x = 5`, `x=1, x=2`, `3; 5` | fuori dalle parentesi, `;` (o virgola e spazio) tra **uguaglianze o numeri** vale «oppure»; tra disuguaglianze è un errore spiegato (unione o sistema?) |
-| `{1; 2}`, `3` | punti isolati (un numero da solo è la soluzione `x = 3`). `{1,2}` è rifiutato come ambiguo (due soluzioni o il decimale 1,2?), con il modo di scrivere i due casi |
+| `{1; 2}`, `3` | punti isolati (un numero da solo è la soluzione `x = 3`). `{1,2}` e `{-4,6}` sono rifiutati come ambigui (due soluzioni o un decimale?), con il modo di scrivere i due casi; `{1,2,3}` e `{-2,-1,3}` sono elenchi, `{1,5, 3}` contiene il decimale 1,5 |
 | `∅` `vuoto` `nessuna soluzione` `impossibile` · `ℝ` `R` `sempre` `∀x∈ℝ` | insieme vuoto · tutti i reali (`∀` e `∄` con la lettera dell'incognita dell'esercizio) |
 | `x < 2`, `2 > x`, `1 < x ≤ 3`, `x = 3`, `x ≠ 2` | disuguaglianze nell'incognita, che si può scrivere con l'indice delle soluzioni (`x_1 = 2 ∨ x_2 = 3`, `x1`, `x₂`) |
 | `x = π/6 + 2kπ`, `π/6 + 2kπ < x < 5π/6 + 2kπ`, `x = ±π/3 + 2kπ` | soluzioni periodiche: l'estremo deve essere di primo grado in `k`; `k ∈ ℤ` in fondo è facoltativo |

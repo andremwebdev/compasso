@@ -335,7 +335,7 @@ Motore (fatto così di proposito; dettagli in `docs/REVISIONE.md` e in `REGOLE.m
 
 - Identità goniometriche, esponenziali e logaritmiche decise solo dal confronto numerico (raramente sbagliato vicino a cancellazioni forti).
 - Irriducibilità garantita fino al grado 5; angoli notevoli solo multipli di π/12; autovalori e `realZeros` solo con fattori di primo e secondo grado.
-- Insiemi: unione tra soluzioni periodiche e punti o intervalli non rappresentabile (il messaggio parla di «intervallo» anche per un punto); `x = 1 e 2` vale ∅.
+- Insiemi: unione tra soluzioni periodiche e punti o intervalli non rappresentabile (il messaggio parla di «intervallo» anche per un punto).
 - `FORMA.DECIMALE` per valori approssimati solo nelle risposte costanti.
 - Parser: il parser degli insiemi non completa i testi a metà (l'app prova le chiusure di `SET_ENDINGS`). Fattoriale, gradi, periodici e notazione scientifica si leggono, con i limiti scritti in `REGOLE.md` («Trappole del motore»): solo `E` maiuscola, `5!=120` è «diverso», il fattoriale non si deriva, nessun vincolo «scrivi come periodico».
 - Risposte `matrix`: caselle senza numeri complessi.

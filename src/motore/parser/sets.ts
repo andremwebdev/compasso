@@ -1,6 +1,7 @@
 // Lettura degli insiemi di soluzioni scritti da Andrea (specifica, sezioni 6 e 7):
 // - intervalli: [1; 3), (−∞; 2], anche con le parentesi all'italiana ]1; 3[;
 // - unioni con ∪ (o U tra due intervalli), ∨, «o», «oppure»; punti isolati {1; 2}; ∅ e ℝ;
+// - numeri tolti da un insieme: ℝ ∖ {2}, [0; +∞) ∖ {4}, anche con la barra \ del computer o con il meno, ℝ − {2};
 // - disuguaglianze: x < 2, x ≥ 5, 1 < x ≤ 3, x = 3, x ≠ 2, unite da ∨ oppure messe a sistema con ∧;
 // - soluzioni periodiche: x = π/6 + 2kπ, x = ±π/3 + 2kπ, π/6 + 2kπ < x < 5π/6 + 2kπ (con o senza «k ∈ ℤ»).
 // Il separatore tra gli estremi è il punto e virgola; la virgola vale come separatore solo se non
@@ -14,7 +15,7 @@ import { evaluate } from "../expr/evaluate";
 import type { Expr } from "../expr/types";
 import { isIncomplete, substitute, variables } from "../expr/walk";
 import { Rational } from "../numbers/rational";
-import { compareEndpoints, setIntersection, setUnion } from "../sets/operations";
+import { compareEndpoints, isEmptySet, setDifference, setIntersection, setUnion } from "../sets/operations";
 import type { Endpoint, Interval, RealSet, SolutionSet } from "../sets/types";
 import { parseExpression, type ParseResult } from "./parse";
 
@@ -53,6 +54,9 @@ const PLUS_INFINITY = /^\+?(∞|inf|infinito|oo)$/i;
 const MINUS_INFINITY = /^-(∞|inf|infinito|oo)$/i;
 const RELATION = /(<=|>=|=<|=>|!=|≠|≤|≥|<|>|=)/;
 const EXCLUDED = /≠|!=/;
+// Un insieme meno dei numeri: ∖, la barra del computer, oppure il meno tra un insieme già chiuso e una graffa («ℝ − {2}»).
+const DIFFERENCE = /∖|\\|(?<=[ℝRr)\]}[])\s*-\s*(?=\{)/;
+const BRACES = "I numeri esclusi vanno tra graffe, per esempio $\\mathbb{R} \\setminus \\{-2; 1\\}$.";
 const UNION = /∪|∨|\s+(?:o|oppure|or|vel)\s+/i;
 // La congiunzione «e» sta tra due condizioni complete: prima c'è la fine di un numero o di una lettera, dopo
 // l'inizio di un'altra condizione. Il numero e (di Nepero) invece segue un segno o un'operazione, oppure
@@ -65,8 +69,16 @@ const OPERATORS: Readonly<Record<string, Operator>> = {
 };
 const FLIPPED: Readonly<Record<Operator, Operator>> = { "<": ">", "<=": ">=", ">": "<", ">=": "<=", "=": "=", "!=": "!=" };
 
+/** Vero se l'insieme è fatto solo di punti: x = 2, {1; 3}, x = π/6 + 2kπ. */
+function onlyPoints(set: SolutionSet): boolean {
+  const { pieces } = set.kind === "periodic" ? set.base : set;
+  return pieces.length > 0 && pieces.every((piece) => compareEndpoints(piece.lower, piece.upper) === 0);
+}
+
 class SetReader {
   complete = true;
+  /** Vero mentre si leggono i numeri da togliere, dopo ∖. */
+  private removing = false;
   private readonly variablePattern: RegExp;
 
   constructor(private readonly variable: string) {
@@ -92,6 +104,11 @@ class SetReader {
     if (compact === "") throw new SetFailure("Manca un estremo.", offset);
     if (PLUS_INFINITY.test(compact)) return { value: "+inf", period: null };
     if (MINUS_INFINITY.test(compact)) return { value: "-inf", period: null };
+    const alreadySet = /[∀∄]|∅|ℝ/.exec(compact)?.[0];
+    if (alreadySet) {
+      const name = alreadySet === "∀" || alreadySet === "∄" ? `${alreadySet}${this.variable}` : alreadySet;
+      throw new SetFailure(`«${name}» è già un insieme: scrivilo da solo, senza «${this.variable} =» e senza parentesi.`, offset + text.indexOf(alreadySet));
+    }
     const parsed = parseExpression(text);
     if (!parsed.ok) throw new SetFailure(parsed.error.message, offset + parsed.error.position);
     if (!parsed.complete || isIncomplete(parsed.value)) this.complete = false;
@@ -167,17 +184,32 @@ class SetReader {
     return this.piece(lower, upper, lowerClosed, upperClosed, offset);
   }
 
+  /**
+   * Che cosa separa i numeri tra le graffe: il punto e virgola, e la virgola quando non è decimale.
+   * Tra due cifre, senza spazio, si può leggere in due modi: «{4,6}» sono due soluzioni o il numero 4,6?
+   * Quando il resto dell'elenco lo dice si legge così («{-2,-1,3}» separa con la virgola, «{1,5, 3}» con la
+   * virgola e lo spazio); altrimenti si chiede, perché chi l'ha scritto non vedrebbe la differenza.
+   */
+  private elementSeparator(inner: string, offset: number): RegExp {
+    const usual = /;|,(?!\d)|(?<!\d),/;
+    const tight = inner.match(/(?<=\d),(?=\d)/g) ?? [];
+    if (inner.includes(";") || tight.length === 0) return usual;
+    const loose = inner.match(/(?:,(?!\d)|(?<!\d),)\s*/g) ?? [];
+    if (loose.length > 0) return loose.every((comma) => /\s$/.test(comma)) ? usual : /,/;
+    const items = inner.split(",").map((item) => item.replace(/\s+/g, ""));
+    const integers = items.every((item) => /^-?\d+$/.test(item));
+    if (integers && items.length > 2 && new Set(items).size === items.length) return /,/;
+    if (!integers || items.length > 2) throw new SetFailure("Qui la virgola è ambigua: separa i numeri con il punto e virgola.", offset);
+    const [first, second] = items;
+    throw new SetFailure(
+      `Qui la virgola è ambigua: per due numeri scrivi $\\left\\{${first}; ${second}\\right\\}$, per il numero decimale scrivi $${this.variable} ${this.removing ? "\\ne" : "="} ${first}{,}${second}$.`,
+      offset,
+    );
+  }
+
   private pointSet(text: string, offset: number): SolutionSet {
-    // {1,2}: due soluzioni o il decimale 1,2? Scritto così si disegna allo stesso modo: meglio chiedere.
-    const ambiguous = /^\s*(\d+),(\d+)\s*$/.exec(text.slice(1, -1));
-    if (ambiguous) {
-      const [, first, second] = ambiguous;
-      throw new SetFailure(
-        `Qui la virgola è ambigua: per due soluzioni scrivi $\\left\\{${first}; ${second}\\right\\}$, per il numero decimale scrivi $${this.variable} = ${first}{,}${second}$.`,
-        offset,
-      );
-    }
-    const elements = this.split(text.slice(1, -1), offset + 1, /;|,(?!\d)|(?<!\d),/);
+    const inner = text.slice(1, -1);
+    const elements = this.split(inner, offset + 1, this.elementSeparator(inner, offset));
     let result: SolutionSet = EMPTY;
     let pieces: Interval[] = [];
     for (const element of elements) {
@@ -286,15 +318,32 @@ class SetReader {
     return this.piece(bound, bound, true, true, start);
   }
 
+  /** Un pezzo, con gli eventuali numeri tolti: ℝ ∖ {4}, [0; +∞) ∖ {2}. */
+  private difference(text: string, offset: number): SolutionSet {
+    const [whole, ...removed] = this.split(text, offset, DIFFERENCE) as [{ text: string; offset: number }, ...{ text: string; offset: number }[]];
+    let result = this.atom(whole.text, whole.offset);
+    for (const part of removed) {
+      if (!/^\s*[{[(\]]/.test(part.text)) throw new SetFailure(BRACES, part.offset);
+      this.removing = true;
+      result = setDifference(result, this.atom(part.text, part.offset));
+      this.removing = false;
+    }
+    return result;
+  }
+
   read(text: string): SolutionSet {
     let result: SolutionSet | null = null;
     for (const part of this.split(text, 0, UNION)) {
-      let current: SolutionSet | null = null;
-      for (const factor of this.split(part.text, part.offset, INTERSECTION)) {
-        const set = this.atom(factor.text, factor.offset);
-        current = current === null ? set : setIntersection(current, set);
+      const sets = this.split(part.text, part.offset, INTERSECTION).map((factor) => this.difference(factor.text, factor.offset));
+      const current = sets.reduce((all, set) => setIntersection(all, set));
+      // «x = −4 e x = 6»: alla lettera non c'è nessun numero, ma chi lo scrive sta elencando le soluzioni.
+      if (sets.length > 1 && sets.every(onlyPoints) && isEmptySet(current)) {
+        throw new SetFailure(
+          `Con «e» $${this.variable}$ dovrebbe valere tutti e due i numeri nello stesso momento. Tra due soluzioni si dice «oppure»: usa $\\lor$, o scrivile tra graffe con il punto e virgola.`,
+          part.offset,
+        );
       }
-      result = result === null ? (current as SolutionSet) : setUnionAsWritten(result, current as SolutionSet);
+      result = result === null ? current : setUnionAsWritten(result, current);
     }
     return result as SolutionSet;
   }
@@ -349,6 +398,7 @@ export function parseSolutionSet(text: string, options: SetParseOptions = {}): P
   // Un elenco di valori esclusi non è ambiguo: «x ≠ 2; x ≠ 3» (o «x ≠ 2; 3») li esclude tutti.
   const variable = options.variable ?? "x";
   const onlyExcluded = EXCLUDED.test(source) && !/[<>≤≥]/.test(source) && !/(^|[^!])=/.test(source);
+  if (cuts.length > 0 && /∖|\\/.test(source)) return { ok: false, error: { message: BRACES, position: cuts[0] as number } };
   if (cuts.length > 0 && onlyExcluded) {
     const parts = [...cuts, source.length].map((cut, index) => source.slice(index === 0 ? 0 : (cuts[index - 1] as number) + 1, cut));
     source = parts.map((part) => (EXCLUDED.test(part) || part.trim() === "" ? part : `${variable} ≠ ${part.trim()}`)).join("∧");

@@ -8,7 +8,7 @@ import { findGenerator } from "../../src/generatori";
 import { decimal, frac, num, sqrt, sym, type Expr } from "../../src/motore/expr";
 import { matrix } from "../../src/motore/linalg";
 import { parseSolutionSet } from "../../src/motore/parser/sets";
-import { points, setComplement, setToLatex } from "../../src/motore/sets";
+import { atLeast, points, setComplement, setDifference, setsEqual, setToLatex, type SolutionSet } from "../../src/motore/sets";
 
 const exerciseWith = (answer: AnswerSpec): Exercise => ({ generator: "V1.M02.A01.g1", level: 1, seed: 0, prompt: "Prova", answer, steps: [{ text: "…" }], hints: ["a", "b"] });
 const number = (correct: Expr, patch: Partial<Extract<AnswerSpec, { kind: "number" }>> = {}): Exercise => exerciseWith({ kind: "number", correct, wrong: [], mode: exact, ...patch });
@@ -100,5 +100,93 @@ describe("valori esclusi (D03-06)", () => {
     }
     expect(seen.get("V1.M08.A02.g1")).toBeGreaterThan(20);
     expect(seen.get("V1.M08.A04.g1")).toBeGreaterThan(5);
+  });
+});
+
+describe("insiemi scritti in modo normale (D02-31, D03-07 e l'ultimo punto di D02-17)", () => {
+  const set = (text: string): string => {
+    const parsed = parseSolutionSet(text);
+    return parsed.ok ? setToLatex(parsed.value) : `errore: ${parsed.error.message}`;
+  };
+  const same = (value: SolutionSet): string => setToLatex(value);
+  const equal = (a: string, b: string): boolean => {
+    const [first, second] = [parseSolutionSet(a), parseSolutionSet(b)];
+    return first.ok && second.ok && setsEqual(first.value, second.value);
+  };
+
+  it("ℝ meno dei numeri, come insegna V1.M08.L02: con ∖, con la barra del computer, con il meno", () => {
+    for (const text of ["ℝ ∖ {4}", "ℝ \\ {4}", "ℝ\\{4}", "ℝ - {4}", "ℝ − {4}", "R \\ {4}", "R - {4}", "x ∈ ℝ ∖ {4}", "S = ℝ ∖ {4}"]) expect(set(text), text).toBe(same(setComplement(points(4))));
+    for (const text of ["ℝ ∖ {-2; 1}", "ℝ - {-2; 1}", "ℝ \\ {-2, 1}", "ℝ ∖ {1} ∖ {-2}"]) expect(set(text), text).toBe(same(setComplement(points(-2, 1))));
+    expect(set("[0; +∞) ∖ {4}")).toBe(same(setDifference(atLeast(0), points(4))));
+    expect(set("(-∞; 3) ∪ (3; +∞) - {5}")).toBe(same(setComplement(points(3, 5))));
+    // Anche con i punti che si ripetono: il dominio della tangente.
+    expect(equal("ℝ ∖ {π/2 + kπ}", "-π/2 + kπ < x < π/2 + kπ")).toBe(true);
+    // Senza graffe si chiede di metterle: «ℝ ∖ −2; 1» non si legge a caso.
+    expect(set("ℝ ∖ 4")).toContain("graffe");
+    expect(set("ℝ ∖ -2; 1")).toContain("graffe");
+    // Una sottrazione tra numeri resta una sottrazione.
+    expect(equal("x = 5 - 2", "{3}")).toBe(true);
+    expect(equal("(1; 5 - 2)", "1 < x < 3")).toBe(true);
+  });
+
+  it("mentre si scrive ℝ ∖ {4} l'anteprima non dà errore", () => {
+    const full = "x ∈ ℝ ∖ {-2; 1}";
+    for (let length = 1; length <= full.length; length += 1) {
+      const kind = previewText({ kind: "set", variable: "x" }, full.slice(0, length)).kind;
+      if (length >= 5) expect(kind, full.slice(0, length)).not.toBe("error");
+    }
+  });
+
+  it("un insieme al posto di un numero: il messaggio dice che cosa fare, non che la risposta non è un insieme", () => {
+    for (const text of ["x=∅", "x = ℝ", "x > ∅", "{∅}", "[∅; 3]"]) {
+      expect(set(text), text).toContain("errore");
+      expect(set(text), text).not.toContain("la risposta non è un insieme");
+    }
+    expect(set("x=∅")).toContain("da solo");
+    expect(set("x ∈ ∅")).toBe("\\emptyset");
+  });
+
+  it("la virgola tra le graffe: se può essere decimale si chiede, altrimenti separa", () => {
+    for (const text of ["{4,6}", "{-4,6}", "{-2,2}", "{π/2,3π/2}", "{√2,3}", "{1/2,3}"]) expect(set(text), text).toContain("ambigua");
+    expect(set("{-4,6}")).toContain("\\left\\{-4; 6\\right\\}");
+    expect(set("{-4,-6}")).toBe(same(points(-6, -4)));
+    expect(set("{1,2,3}")).toBe(same(points(1, 2, 3)));
+    expect(set("{-2,-1,3}")).toBe(same(points(-2, -1, 3)));
+    expect(set("{0,1,2,3,4}")).toBe(same(points(0, 1, 2, 3, 4)));
+    // Due decimali scritti con le sole virgole: si chiede.
+    expect(set("{1,5,2,5}")).toContain("ambigua");
+    // Con lo spazio o il punto e virgola come separatore la virgola tra due cifre è decimale.
+    expect(set("{1,5, 3}")).toBe(set("{1,5; 3}"));
+    expect(set("{-1, 2,5}")).toBe(set("{-1; 2,5}"));
+  });
+
+  it("«x = −4 e x = 6»: nessun numero vale tutti e due, si chiede di riscriverlo e non si conta un errore", () => {
+    for (const text of ["x = -4 e x = 6", "x=-4 e x=6", "x = -4 e 6", "x = -4 ∧ x = 6", "x = 1 e x = 2 e x = 3", "x = π/6 + 2kπ e x = 5π/6 + 2kπ"]) {
+      expect(set(text), text).toContain("oppure");
+    }
+    expect(set("x = 2 e x > 1")).toBe(same(points(2)));
+    // L'esercizio della parte 2, dove ∅ è una delle risposte sbagliate previste.
+    const exercise = real("V1.M05.A02.g1", 3, 1002);
+    expect(exercise.answer.kind).toBe("set");
+    expect(verdict(judge(exercise, "x = -4 e x = 6"))).toBe("invalid");
+    expect(verdict(judge(exercise, "x = -4 ∨ x = 6"))).toBe("correct");
+    expect(verdict(judge(exercise, "{-4,6}"))).toBe("invalid");
+  });
+
+  it("gli esercizi della parte 3: il dominio scritto ℝ ∖ {…} è giusto", () => {
+    let seen = 0;
+    for (const [code, level] of [["V1.M08.A02.g1", 1], ["V1.M04.A09.g1", 2]] as const) {
+      for (let seed = 2000; seed < 2120; seed += 1) {
+        const exercise = real(code, level, seed);
+        if (exercise.answer.kind !== "set") continue;
+        const solution = setToLatex(exercise.answer.correct);
+        for (let value = -12; value <= 12; value += 1) {
+          if (solution !== same(setComplement(points(value)))) continue;
+          expect(verdict(judge(exercise, `ℝ ∖ {${value}}`)), `${code} ${level} ${seed}`).toBe("correct");
+          seen += 1;
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(10);
   });
 });
