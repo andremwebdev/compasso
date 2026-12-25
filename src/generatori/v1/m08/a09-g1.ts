@@ -663,7 +663,12 @@ function tolDraft(tol: TolModel): ExerciseDraft {
   const hints: Record<CountModel["shape"], [string, string]> = {
     crossing: ["Non provare a risolverla: scrivila come uguaglianza tra due funzioni di cui conosci il grafico.", "L'esponente è pari o dispari? Dove sta la retta quando $x = 0$? Poi confronta i due valori in qualche numero intero."],
     powers: ["Disegna i due grafici: ce n'è un punto comune che si vede subito?", "Porta tutto a sinistra e raccogli, senza dividere per la $x$. Le soluzioni sono le ascisse dei punti comuni."],
-    root: ["Il grafico della radice esiste solo per $x \\ge 0$ e non va mai sotto l'asse $x$. Dove lo taglia la retta?", "Chiama $t$ la radice: resta un'equazione di secondo grado, ma $t$ non può essere negativo."],
+    root: [
+      // (a + b)√x: con il coefficiente negativo il grafico da disegnare è quello sotto l'asse x.
+      model.shape === "root" && model.a + model.b < 0
+        ? "Il grafico del primo membro esiste solo per $x \\ge 0$ e, con il meno davanti alla radice, non va mai sopra l'asse $x$. Dove lo taglia la retta?"
+        : "Il grafico della radice esiste solo per $x \\ge 0$ e non va mai sotto l'asse $x$. Dove lo taglia la retta?", "Chiama $t$ la radice: resta un'equazione di secondo grado, ma $t$ non può essere negativo.",
+    ],
     vee: ["Il primo membro è una «V» con il vertice sull'asse $x$. Quanto è inclinata la retta, rispetto ai rami?", "Cerca le intersezioni con un ramo alla volta, e controlla che nel punto trovato la retta non sia negativa."],
   };
   return {

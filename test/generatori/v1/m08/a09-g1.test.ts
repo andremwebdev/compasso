@@ -85,4 +85,19 @@ describe("V1.M08.A09.g1 — equazioni e disequazioni con i grafici", () => {
       },
     });
   });
+
+  it("l'indizio sulla radice parla del grafico che c'è: con −√x sta sotto l'asse x, non sopra (D03-28)", () => {
+    const seen = { sotto: 0, sopra: 0 };
+    for (let seed = 5000; seed < 6500; seed++) {
+      const { prompt, hints } = generateExercise(generator, 4, seed);
+      const found = /equazione \$(-?)\d*\\sqrt\{x\} = /.exec(prompt);
+      if (!found) continue;
+      // Il segno di y = c√x per x > 0.
+      const below = found[1] === "-";
+      seen[below ? "sotto" : "sopra"] += 1;
+      expect(hints[0], `seme ${seed}: ${prompt}`).toContain(below ? "non va mai sopra l'asse $x$" : "non va mai sotto l'asse $x$");
+    }
+    expect(seen.sotto).toBeGreaterThan(20);
+    expect(seen.sopra).toBeGreaterThan(20);
+  });
 });
