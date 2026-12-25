@@ -32,7 +32,7 @@ import { add, mul, neg, num, pow, sym, toLatex, type Expr } from "../../../motor
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { gcd, lcm } from "../../comuni/primes";
-import { distinctWrongExpressions, type WrongCandidate } from "../../comuni/wrong";
+import { distinctWrong, type WrongCandidate } from "../../comuni/wrong";
 
 type Rng_ = GeneratorContext["rng"];
 
@@ -104,9 +104,10 @@ function wrongResults(model: Model): WrongCandidate<Result>[] {
     const others = items.filter((_, k) => k !== flippedItem);
     const mine = (items[flippedItem] as Item).exps[index] ?? 0;
     const rest = model.ask === "MCD" ? (others.every((i) => (i.exps[index] ?? 0) > 0) ? Math.min(...others.map((i) => i.exps[index] ?? 0)) : 0) : Math.max(...others.map((i) => i.exps[index] ?? 0));
-    if (model.ask === "mcm") out.push({ error: OPPOSITE, value: { c: right.c, exps: right.exps.map((e, j) => (j === index ? rest : e)), extra: { index, exp: mine } } });
+    // Se il fattore compare solo lì (rest = 0) non è un errore: 6x(5 − x) è un mcm giusto quanto 6x(x − 5).
+    if (model.ask === "mcm" && rest > 0) out.push({ error: OPPOSITE, value: { c: right.c, exps: right.exps.map((e, j) => (j === index ? rest : e)), extra: { index, exp: mine } } });
     // Nel MCD: il fattore opposto non riconosciuto come comune, quindi escluso.
-    else out.push({ error: OPPOSITE, value: { c: right.c, exps: right.exps.map((e, j) => (j === index ? 0 : e)) } });
+    else if (model.ask === "MCD") out.push({ error: OPPOSITE, value: { c: right.c, exps: right.exps.map((e, j) => (j === index ? 0 : e)) } });
   }
   return out;
 }
@@ -237,7 +238,9 @@ function buildModel(level: number, rng: Rng_): Model {
     if (right.exps.every((e) => e === 0)) continue;
     if (!model.items.every((item) => itemPoly(model, item).every((c) => c.abs().cmp(80) <= 0))) continue;
     const values = wrongResults(model).flatMap((w) => (w ? [w.value] : []));
-    const distinct = values.filter((v, j) => !resultsEqual(v, right) && values.findIndex((u) => resultsEqual(u, v)) === j);
+    // La risposta scritta vale a meno del segno: due sbagliate che differiscono solo per il segno sono la stessa.
+    const same = (a: Result, b: Result): boolean => resultsEqual(a, b) || resultsEqual(a, { ...b, c: -b.c });
+    const distinct = values.filter((v, j) => !same(v, right) && values.findIndex((u) => same(u, v)) === j);
     if (distinct.length >= (level === 1 ? 2 : 3)) return model;
   }
 }
@@ -245,6 +248,7 @@ function buildModel(level: number, rng: Rng_): Model {
 // ───────────────────────────── testo, passaggi, verifica ─────────────────────────────
 
 const NAMES = ["A", "B", "C"];
+const sameUpToSign = (a: Expr, b: Expr): boolean => equivalent(a, b) || equivalent(a, neg(b));
 
 function draftOf(model: Model): ExerciseDraft {
   const n = model.factors.length;
@@ -275,7 +279,7 @@ function draftOf(model: Model): ExerciseDraft {
   );
   return {
     prompt: `Trova il ${model.ask} di ${listText}. Scrivilo scomposto in fattori, con il numero davanti positivo.`,
-    answer: { kind: "expression", correct, wrong: distinctWrongExpressions(correct, candidates), form: ["factored"] },
+    answer: { kind: "expression", correct, wrong: distinctWrong(correct, candidates, sameUpToSign), form: ["factored"], upToSign: true },
     steps: steps.map((text) => ({ text })),
     hints: [
       model.expanded ? "Prima si scompone ogni polinomio: i fattori irriducibili fanno la parte dei numeri primi." : "Guarda quali fattori compaiono in tutti i polinomi e con quali esponenti.",

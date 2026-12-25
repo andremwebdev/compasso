@@ -26,7 +26,7 @@ import { isCanonicalSet, setHasDecimal, setsEqual, type SolutionSet } from "../m
 import { checkVerdict, matchesWrong } from "./checks";
 import { choiceOptions } from "./choices";
 import { expectedWrongs } from "./generate";
-import type { Evaluation, ExpectedWrong, Exercise, ExpressionCheck, NumberAnswer, Response, SetAnswer } from "./schema";
+import type { Evaluation, ExpectedWrong, Exercise, ExpressionAnswer, ExpressionCheck, NumberAnswer, Response, SetAnswer } from "./schema";
 
 const CORRECT: Evaluation = { outcome: "correct" };
 const UNCLASSIFIED_WRONG: Evaluation = { outcome: "wrong", error: UNCLASSIFIED, cause: "unclassified" };
@@ -107,6 +107,7 @@ function evaluateReading(exercise: Exercise, response: Response): Evaluation {
         const given = answer.unit === "degrees" && isPlainMeasure(parsed.value) ? withDegrees(parsed.value) : parsed.value;
         return judgeExpression(given, answer.correct, answer.wrong, answer.form ?? [], answer.decimals);
       }
+      if (answer.upToSign) return judgeUpToSign(parsed.value, answer);
       if (answer.check) return judgeChecked(parsed.value, answer.correct, answer.wrong, answer.check);
       return judgeExpression(parsed.value, answer.correct, answer.wrong, answer.form ?? []);
     }
@@ -182,6 +183,27 @@ function judgeExpression(
   }
   if (decimalNotAllowed && approximates(given, correct)) return DECIMAL_WRONG;
   return UNCLASSIFIED_WRONG;
+}
+
+const opposite = (expr: Expr): Expr => ({ kind: "neg", arg: expr });
+
+/** Vero se il numero davanti a un prodotto scritto è negativo: −6x(x − 5), −(x − 3). Per 5 − x no: è un fattore. */
+function startsNegative(expr: Expr): boolean {
+  if (expr.kind === "neg") return !startsNegative(expr.arg);
+  if (expr.kind === "num") return expr.value.sign() < 0;
+  return expr.kind === "mul" && expr.factors.filter(startsNegative).length % 2 === 1;
+}
+
+/** Valutazione a meno del segno: prima come è scritta, poi con tutti i segni cambiati. */
+function judgeUpToSign(given: Expr, answer: ExpressionAnswer): Evaluation {
+  const form = answer.form ?? [];
+  const direct = judgeExpression(given, answer.correct, answer.wrong, form);
+  if (direct.outcome !== "wrong" || direct.cause !== "unclassified") return direct;
+  const turned = judgeExpression(given, opposite(answer.correct), answer.wrong.map((wrong) => ({ ...wrong, value: opposite(wrong.value) })), form);
+  if (turned.outcome === "correct" && startsNegative(given)) {
+    return { outcome: "wrong", error: "FORMA.NON_RICHIESTA", cause: "form", message: "È giusto a meno del segno, ma il numero davanti va positivo." };
+  }
+  return turned;
 }
 
 /**

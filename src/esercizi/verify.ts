@@ -230,6 +230,7 @@ function sameValue(answer: AnswerSpec, a: unknown, b: unknown): Sameness {
         if (b === answer.correct) return checkVerdict(a as Expr, answer.correct, answer.check).kind === "correct" ? "same" : "different";
         return sameUnderCheck(a as Expr, b as Expr, answer.check);
       }
+      if (answer.upToSign && sameExpression(a as Expr, { kind: "neg", arg: b as Expr }) === "same") return "same";
       return sameExpression(a as Expr, b as Expr);
     case "set":
       return setsEqual(a as SolutionSet, b as SolutionSet) ? "same" : "different";

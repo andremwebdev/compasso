@@ -105,6 +105,12 @@ export interface ExpressionAnswer {
    * Con un controllo speciale i vincoli di forma non si usano.
    */
   readonly check?: ExpressionCheck;
+  /**
+   * Vero se la risposta vale a meno del segno (MCD e mcm di polinomi): 6x(5 − x) è giusta quanto 6x(x − 5).
+   * Il testo chiede che il numero davanti sia positivo: −6x(x − 5) è un errore di forma. Nemmeno le
+   * risposte sbagliate previste possono essere uguali alla giusta a meno del segno (controllo 5).
+   */
+  readonly upToSign?: boolean;
 }
 
 /**

@@ -6,7 +6,8 @@ import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m04/a08-g1";
 import { expectTolLevel, tolOptions } from "../../livello4";
 import { expand } from "../../../../src/motore/algebra/expand";
-import { toLatex } from "../../../../src/motore/expr";
+import { equivalent } from "../../../../src/motore/equivalence/equivalence";
+import { neg, toLatex } from "../../../../src/motore/expr";
 
 /** Il LaTeX di un polinomio o di un prodotto, riscritto come lo si scrive con la tastiera. */
 const typed = (latex: string): string => latex.replace(/\\left|\\right/g, "").replace(/\^\{(\d+)\}/g, "^$1");
@@ -47,6 +48,35 @@ describe("V1.M04.A08.g1 — MCD e mcm di polinomi", () => {
         }
       }
     }
+  });
+
+  it("MCD e mcm valgono a meno del segno: conta solo che il numero davanti sia positivo (D02-21)", () => {
+    const judge = (seed: number, text: string) => evaluateResponse(generateExercise(generator, 3, seed), { kind: "text", text });
+    // mcm = 6x(x − 5)(x − 3)², e nel testo c'è il fattore 5 − x.
+    for (const text of ["6x(5-x)(x-3)^2", "6x(x-5)(x-3)^2", "6x(x-5)(3-x)^2", "-6x(5-x)(x-3)^2"]) expect(judge(2002, text).outcome, text).toBe("correct");
+    expect(judge(2002, "-6x(x-5)(x-3)^2")).toMatchObject({ outcome: "wrong", error: "FORMA.NON_RICHIESTA", cause: "form" });
+    // Un errore vero resta un errore, qualunque sia il verso dei fattori.
+    expect(judge(2002, "6x(5-x)(x-3)")).toMatchObject({ outcome: "wrong", error: "ALG.MCD_MCM" });
+    expect(judge(2002, "6(5-x)(x-3)^2")).toMatchObject({ outcome: "wrong", error: "NON_CLASSIFICATO" });
+    expect(judge(2028, "12x(5-x)(x+1)^2").outcome).toBe("correct");
+
+    // Per ogni seme: girare un fattore x − a che compare una volta sola non cambia l'esito, e nessuna sbagliata prevista è giusta a meno del segno.
+    let turned = 0;
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 2000; seed < 2200; seed++) {
+        const exercise = generateExercise(generator, level, seed);
+        if (exercise.answer.kind !== "expression") throw new Error("tipo di risposta inatteso");
+        const text = typed(toLatex(exercise.answer.correct));
+        const flipped = text.replace(/\((x) ([+-]) (\d+)\)(?!\^)/, (_, letter: string, sign: string, value: string) => (sign === "-" ? `(${value} - ${letter})` : `(-${value} - ${letter})`));
+        const where = `livello ${level}, seme ${seed}: ${flipped}`;
+        if (flipped !== text) {
+          expect(evaluateResponse(exercise, { kind: "text", text: flipped }).outcome, where).toBe("correct");
+          turned += 1;
+        }
+        for (const wrong of exercise.answer.wrong) expect(equivalent(wrong.value, neg(exercise.answer.correct)), where).toBe(false);
+      }
+    }
+    expect(turned).toBeGreaterThan(300);
   });
 
   it("livello 4 «TOL»: cinque opzioni per ogni seme, ognuna riconosciuta con il suo errore; con gli altri livelli escono tutti i codici dichiarati", () => {

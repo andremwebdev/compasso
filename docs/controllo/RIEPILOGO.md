@@ -64,11 +64,11 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 | D02-21 | V1.M04.A08, livello 3 | un mcm giusto è rifiutato per il verso di un fattore, (5 − x) al posto di (x − 5) | K12 | aperto |
 | D03-05 | risposte sopra il mille, dal PC | «12.000» è letto come 12 | K4 | corretto (4670597) |
 | D03-06 | V1.M08.A02 livello 1, A04 livello 3; V1.M04.A09, A10 | «x ≠ ±6» è contato come ℝ, con l'accusa di aver dimenticato il denominatore | K4 | corretto (6b94b30) |
-| D03-18 | V1.M10.A12, A13, A05 | «Quanto misura β in gradi?»: `30` è sbagliato perché manca il simbolo | K4 | aperto |
+| D03-18 | V1.M10.A12, A13, A05 | «Quanto misura β in gradi?»: `30` è sbagliato perché manca il simbolo | K4 | corretto (937e2f0) |
 | D04-01 | V1.M11.A03, livello 3 | «Non necessariamente», ma i triangoli sono di sicuro congruenti | K6 | aperto |
-| D04-27 | V1.M15.A07, livelli 3 e 5 | il testo dice «come frazione o come decimale», ma 0,875 è rifiutato | K4 | aperto |
+| D04-27 | V1.M15.A07, livelli 3 e 5 | il testo dice «come frazione o come decimale», ma 0,875 è rifiutato | K4 | corretto (937e2f0) |
 | D05-01, D06-25, D07-01 | «Riordina» in sei dimostrazioni: V1.M02.T03, V1.M04.T02, V1.M05.T04, V1.M08.T02, V1.M11.T15, V1.M13.T09 | l'ordine giusto non è uno solo, ma l'app accetta solo quello della lezione | K5 | aperto |
-| D02-18, D04-21 (era B) | V1.M03.A10; V1.M14.A01, A02; V1.M15.A04, A07; dal PC | `2,5%` al posto di `2,5` conta come errore, a volte come «percentuale applicata male» | K4 | aperto |
+| D02-18, D04-21 (era B) | V1.M03.A10; V1.M14.A01, A02; V1.M15.A04, A07; dal PC | `2,5%` al posto di `2,5` conta come errore, a volte come «percentuale applicata male» | K4 | corretto (937e2f0) |
 | D02-31, D03-07 (era B) | ogni risposta «insieme» | `ℝ ∖ {4}`, come insegna la lezione, non è accettato e il messaggio dice una cosa falsa; `{-4,6}` è letto −4,6 e conta come errore | K4 | corretto (9c4e651) |
 | D03-08 (era B) | V1.M08.A08, livello 3 | «In quale punto va P?» ha due risposte giuste, l'app ne accetta una | K7 | aperto |
 | D04-09 (era B) | V1.M12.A10, livello 1 | «5x² + 5y² = 8 è un'ellisse»: vero per la lezione, falso per l'esercizio | K7 | aperto |
