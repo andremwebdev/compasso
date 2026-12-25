@@ -11,7 +11,7 @@ import { ReorderList } from "../componenti/ReorderList";
 import { RichText } from "../componenti/RichText";
 import { findCard, proofsOfLesson, type ProofEntry } from "../ripasso/cards";
 import { completeTask, DRILL_MODES, isInOrder, proofAttempt, shuffledOrder, stepsInPlace, wrongTask, type DrillMode } from "../ripasso/drill";
-import { newId, recordAttempt, recordReview } from "../state";
+import { newId, open, recordAttempt, recordReview } from "../state";
 
 const KIND_LABELS = { definizione: "Definizione", teorema: "Teorema", manuale: "Flashcard" } as const;
 
@@ -156,6 +156,9 @@ export function ProofDrills({ lesson, theorem, proof }: ProofScreenProps & { pro
       <div class="exercise-actions">
         <button type="button" class="button" onClick={() => setRound(round + 1)}>
           Ricomincia
+        </button>
+        <button type="button" class="button" onClick={() => open({ kind: "proof-text", theorem }, "teoria")}>
+          Leggila completa
         </button>
       </div>
     </section>

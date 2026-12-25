@@ -54,5 +54,23 @@ export function Choice<T extends string | number>({ options, value, onChange, la
   );
 }
 
+/** Il campo di ricerca di un elenco: si cerca mentre si scrive. */
+export function SearchField({ value, onChange, label }: { value: string; onChange: (text: string) => void; label: string }) {
+  return (
+    <input
+      type="search"
+      class="search"
+      value={value}
+      onInput={(event) => onChange(event.currentTarget.value)}
+      placeholder={label}
+      aria-label={label}
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck={false}
+      enterkeyhint="search"
+    />
+  );
+}
+
 /** Un titoletto di gruppo dentro una pagina. */
 export const GroupTitle = ({ children }: { children: ComponentChildren }) => <h2 class="group-title">{children}</h2>;

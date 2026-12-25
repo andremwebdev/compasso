@@ -2,6 +2,7 @@ import { onReferenceClick, ReferenceSheet } from "./componenti/ReferenceSheet";
 import { TabBar } from "./componenti/TabBar";
 import { applyUpdate } from "./register-sw";
 import { LessonView } from "./schermate/LessonView";
+import { ProofsView, ProofTextScreen } from "./schermate/Dimostrazioni";
 import { Practice } from "./schermate/Practice";
 import { Esercizi } from "./schermate/Esercizi";
 import { FlashcardsScreen, ProofScreen } from "./schermate/Ripasso";
@@ -43,6 +44,10 @@ function CurrentScreen() {
       return <LessonView key={current.code} code={current.code} />;
     case "glossary":
       return <GlossaryView />;
+    case "proofs":
+      return <ProofsView />;
+    case "proof-text":
+      return <ProofTextScreen key={current.theorem} theorem={current.theorem} />;
     case "practice":
       return <Practice key={current.key} id={current.key} plan={current.plan} />;
     case "flashcards":

@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "preact/hooks";
 import { isLessonCode, moduleOf } from "../../codici";
 import { WithModules } from "../caricamento";
-import { findReference, findSymbol, referenceExists, referenceLesson } from "../lezione/glossary";
+import { findReference, findSymbol, referenceExists, referenceLesson, theoremEntries } from "../lezione/glossary";
 import { isWritten } from "../programma";
 import { closeSheet, open, screen, sheet } from "../state";
 import { RichText } from "./RichText";
@@ -58,6 +58,7 @@ export function ReferenceSheet() {
   if (target === undefined) return null;
   const lesson = referenceLesson(target);
   const symbol = findSymbol(target);
+  const proof = theoremEntries.find((theorem) => theorem.id === target && theorem.proved)?.id;
   const previous = sheet.value.at(-2);
   return (
     <div
@@ -74,6 +75,11 @@ export function ReferenceSheet() {
           {previous !== undefined && (
             <button type="button" class="button" onClick={() => (sheet.value = sheet.value.slice(0, -1))}>
               Torna a «{findReference(previous)?.name ?? previous}»
+            </button>
+          )}
+          {proof && !(screen.value.kind === "proof-text" && screen.value.theorem === proof) && (
+            <button type="button" class="button" onClick={() => open({ kind: "proof-text", theorem: proof }, "teoria")}>
+              Leggi la dimostrazione
             </button>
           )}
           {lesson && isWritten(lesson) && !(screen.value.kind === "lesson" && screen.value.code === lesson) && (

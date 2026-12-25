@@ -1,108 +1,100 @@
 // @vitest-environment jsdom
-// Le tre modalità delle dimostrazioni interattive registrano i tentativi (decisione 119): contesto
-// «dimostrazione», teorema e modalità, nessuna abilità. Nel riordino conta il primo «Controlla» di ogni
-// giro; «Ricomincia» apre un giro nuovo. Dimostrazione di prova: Lagrange di riserva.
+// Le dimostrazioni complete da rileggere (difetto DA-05): una sezione in Teoria, sotto il glossario, con tutti i
+// teoremi dimostrati; ogni dimostrazione con enunciato, passaggi e giustificazioni.
 
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { h, render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { proofsOfLesson } from "../../src/app/ripasso/cards";
-import { ProofDrills } from "../../src/app/schermate/Ripasso";
-import { attempts } from "../../src/app/state";
-import { parseLesson } from "../../src/contenuti/formato";
+import { App } from "../../src/app/App";
+import { allProofs } from "../../src/app/ripasso/cards";
+import { attempts, currentSection, dataLoaded, open, screen, type Screen } from "../../src/app/state";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-
-function lagrangeProof() {
-  const text = readFileSync(path.join(root, "src/riserva/v2/m06/t03.md"), "utf8");
-  const source = ["---", "codice: V2.M06.L99", "titolo: Prova", "obiettivo: Prova.", "prerequisiti: []", "durata: 10", "abilita: []", "termini: []", "---", "", text, "", ":::riepilogo", "Fine.", ":::", ""].join("\n");
-  const lesson = parseLesson(source).lesson;
-  const proof = lesson ? proofsOfLesson(lesson)[0] : undefined;
-  if (!proof) throw new Error("dimostrazione di prova non letta");
-  return proof;
-}
-
-let container: HTMLElement | null = null;
-
-function mount(): HTMLElement {
-  container = document.createElement("div");
-  document.body.append(container);
-  act(() => render(h(ProofDrills, { lesson: "V2.M06.L99", theorem: "V2.M06.T03", proof: lagrangeProof() }), container as HTMLElement));
-  return container;
-}
-
+let root: HTMLElement;
 beforeEach(() => {
   attempts.value = [];
+  dataLoaded.value = true;
+  currentSection.value = "teoria";
+  screen.value = { kind: "home" };
+  root = document.createElement("div");
+  document.body.append(root);
+  act(() => render(h(App, {}), root));
 });
-
 afterEach(() => {
-  if (container) render(null, container);
-  container?.remove();
-  container = null;
+  act(() => render(null, root));
+  root.remove();
 });
 
-function click(button: Element | null | undefined): void {
-  if (!button) throw new Error("pulsante mancante");
-  act(() => (button as HTMLButtonElement).click());
-}
+const click = (node: HTMLElement | null | undefined): void => {
+  if (!node) throw new Error("non c'è niente da toccare");
+  act(() => node.click());
+};
+const button = (text: string, within: Element = root): HTMLElement | undefined => [...within.querySelectorAll<HTMLElement>("button")].find((node) => node.textContent?.includes(text));
+const show = (next: Screen): void => {
+  act(() => open(next));
+};
+const rows = (): HTMLElement[] => [...root.querySelectorAll<HTMLElement>("main .list-row")];
+const proofs = allProofs();
 
-const buttonNamed = (node: Element, name: string) => [...node.querySelectorAll("button")].find((button) => button.textContent?.trim() === name);
-const shownOrder = (node: Element): number[] => [...node.querySelectorAll(".reorder li")].map((li) => Number(li.getAttribute("data-item")));
+describe("le dimostrazioni complete", () => {
+  it("in Teoria c'è una scheda, sotto il glossario, con tutti i teoremi dimostrati divisi per modulo", () => {
+    const cards = [...root.querySelectorAll<HTMLElement>("main .card-link")].map((card) => card.querySelector(".eyebrow")?.textContent);
+    expect(cards.slice(-2)).toEqual(["Glossario", "Dimostrazioni"]);
+    click([...root.querySelectorAll<HTMLElement>("main .card-link")].at(-1));
+    expect(screen.value).toEqual({ kind: "proofs" });
+    expect(proofs.length).toBeGreaterThan(60);
+    expect(rows()).toHaveLength(proofs.length);
+    expect([...root.querySelectorAll("main .group-title")].map((node) => node.textContent)).toContain("Geometria euclidea");
+  });
 
-function sortWithArrows(node: Element): void {
-  const count = shownOrder(node).length;
-  for (let item = 0; item < count; item++) {
-    for (let guard = 0; guard < count && shownOrder(node).indexOf(item) > item; guard++) {
-      click(node.querySelector(`.reorder li[data-item="${item}"] button[aria-label^='Sposta su']`));
+  it("si cerca una dimostrazione dal nome del teorema", () => {
+    show({ kind: "proofs" });
+    const field = root.querySelector('input[type="search"]') as HTMLInputElement;
+    const type = (text: string): void => {
+      act(() => {
+        field.value = text;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    };
+    type("pitagora");
+    expect(rows()).toHaveLength(1);
+    click(rows()[0]);
+    expect(root.querySelector("main h1")?.textContent).toMatch(/Pitagora/);
+    show({ kind: "proofs" });
+    type("");
+    expect(rows()).toHaveLength(proofs.length);
+  });
+
+  it("ogni dimostrazione ha l'enunciato e tutti i passaggi in ordine, ciascuno con il suo perché", () => {
+    for (const proof of proofs) {
+      show({ kind: "proof-text", theorem: proof.theorem });
+      expect(root.querySelector("main h1")?.textContent, proof.theorem).toBe(proof.name);
+      expect(root.querySelector(".box-theorem .rich"), proof.theorem).not.toBeNull();
+      const steps = [...root.querySelectorAll(".box-proof ol.steps > li")];
+      expect(steps, proof.theorem).toHaveLength(proof.steps.length);
+      for (const step of steps) expect(step.querySelector(".proof-reason")?.textContent?.trim(), proof.theorem).toBeTruthy();
+      expect(root.innerHTML, proof.theorem).not.toContain("katex-error");
     }
-  }
-}
-
-const shape = { context: "dimostrazione", skill: null, generator: null, seed: null, level: null, lesson: "V2.M06.L99", hints: 0, distraction: false };
-
-describe("dimostrazioni interattive: tentativi registrati", () => {
-  it("riordina: conta il primo «Controlla» del giro; «Ricomincia» ne apre un altro", () => {
-    const node = mount();
-    click(buttonNamed(node, "Controlla"));
-    expect(node.textContent).toContain("Non ancora");
-    expect(attempts.value).toEqual([expect.objectContaining({ ...shape, outcome: "wrong", error: "NON_CLASSIFICATO", proof: { theorem: "V2.M06.T03", mode: "riordina" } })]);
-
-    // Si corregge e si ricontrolla: giusto, ma il tentativo resta quello di prima.
-    sortWithArrows(node);
-    // Spostando, l'esito di prima sparisce: l'ordine giusto non si scopre senza controllare.
-    expect(node.querySelector(".verdict")).toBeNull();
-    click(buttonNamed(node, "Controlla"));
-    expect(node.textContent).toContain("Ordine giusto");
-    expect(node.querySelectorAll(".proof-reason").length).toBeGreaterThan(0);
-    expect(attempts.value).toHaveLength(1);
-
-    click(buttonNamed(node, "Ricomincia"));
-    sortWithArrows(node);
-    click(buttonNamed(node, "Controlla"));
-    expect(attempts.value).toHaveLength(2);
-    expect(attempts.value[1]).toMatchObject({ ...shape, outcome: "correct", error: null, proof: { theorem: "V2.M06.T03", mode: "riordina" } });
   });
 
-  it("trova lo sbagliato: un tentativo per il passaggio toccato", () => {
-    const node = mount();
-    click(buttonNamed(node, "Trova lo sbagliato"));
-    const steps = [...node.querySelectorAll("button.proof-step")];
-    click(steps[0]);
-    const right = node.textContent?.includes("Trovato") ?? false;
-    expect(attempts.value).toEqual([expect.objectContaining({ ...shape, outcome: right ? "correct" : "wrong", proof: { theorem: "V2.M06.T03", mode: "sbagliato" } })]);
-    // I passaggi sono bloccati: un secondo tocco non registra niente.
-    click(steps[1]);
-    expect(attempts.value).toHaveLength(1);
+  it("da lì si va agli esercizi sulla stessa dimostrazione e alla lezione; leggere non registra tentativi", () => {
+    const proof = proofs.find((entry) => entry.theorem === "V1.M06.T01") ?? proofs[0]!;
+    show({ kind: "proof-text", theorem: proof.theorem });
+    click(button("Allenati su questa dimostrazione"));
+    expect(screen.value).toEqual({ kind: "proof", lesson: proof.lesson, theorem: proof.theorem });
+    expect(currentSection.value).toBe("esercizi");
+    click(button("Leggila completa"));
+    expect(screen.value).toEqual({ kind: "proof-text", theorem: proof.theorem });
+    click(button("Apri la lezione"));
+    expect(screen.value).toEqual({ kind: "lesson", code: proof.lesson });
+    expect(attempts.value).toHaveLength(0);
   });
 
-  it("completa: un tentativo per l'opzione scelta, giusta o sbagliata", () => {
-    const node = mount();
-    click(buttonNamed(node, "Completa"));
-    click(node.querySelector(".options .option"));
-    const right = node.querySelector(".verdict-correct") !== null;
-    expect(attempts.value).toEqual([expect.objectContaining({ ...shape, outcome: right ? "correct" : "wrong", error: right ? null : "NON_CLASSIFICATO", proof: { theorem: "V2.M06.T03", mode: "completa" } })]);
+  it("la scheda di un teorema dimostrato porta alla sua dimostrazione", () => {
+    show({ kind: "proof-text", theorem: "V1.M11.T08" });
+    click(root.querySelector<HTMLElement>('main [data-ref^="V1.M11.T"]'));
+    const target = root.querySelector<HTMLElement>('[role="dialog"] .eyebrow')?.textContent?.split(" · ")[1];
+    click(button("Leggi la dimostrazione", root.querySelector('[role="dialog"]') as HTMLElement));
+    expect(screen.value).toEqual({ kind: "proof-text", theorem: target });
+    expect(root.querySelector('[role="dialog"]')).toBeNull();
   });
 });

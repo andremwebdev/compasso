@@ -8,13 +8,14 @@ import { isLessonCode, type ModuleCode } from "../../codici";
 import { findModule, findVolume, programme, skillsOfModule } from "../../contenuti/programma";
 import type { TrackId } from "../../dati";
 import { SYMBOL_GROUPS, SYMBOLS, type SymbolEntry, type SymbolGroup } from "../../glossario/symbols";
-import { BackButton, GroupTitle, MasteryBadge, Tabs } from "../componenti/Common";
+import { BackButton, GroupTitle, MasteryBadge, SearchField, Tabs } from "../componenti/Common";
 import { RichText } from "../componenti/RichText";
 import { openReference } from "../componenti/ReferenceSheet";
 import { glossaryEntries, searchGlossary, type GlossaryEntry } from "../lezione/glossary";
 import { generatorsOfModule, groupLevel, isWritten, knownModules, lessonState, lessonTitle } from "../programma";
 import { checks, masteries, open } from "../state";
 import { canCheckModule, knownCheckPlan } from "./checks";
+import { provedTheorems } from "./Dimostrazioni";
 
 /** Quante lezioni di un gruppo sono scritte e quante completate. */
 function counts(lessons: readonly { code: string }[]): { total: number; written: number; done: number } {
@@ -49,6 +50,11 @@ export function TeoriaHome() {
         <span class="card-text">
           {glossaryEntries.length} termini delle lezioni, {SYMBOLS.length} simboli matematici
         </span>
+      </button>
+      <button type="button" class="card card-link" onClick={() => open({ kind: "proofs" })}>
+        <span class="eyebrow">Dimostrazioni</span>
+        <span class="card-title">Le dimostrazioni complete</span>
+        <span class="card-text">{provedTheorems.length} teoremi delle lezioni, da rileggere passaggio per passaggio</span>
       </button>
     </section>
   );
@@ -167,18 +173,7 @@ export function GlossaryView() {
         <h1>Glossario</h1>
         <p class="muted">Che cosa vuol dire un termine, come si legge un simbolo. Tocca una voce per la spiegazione.</p>
       </header>
-      <input
-        type="search"
-        class="search"
-        value={query}
-        onInput={(event) => (glossaryQuery.value = event.currentTarget.value)}
-        placeholder="Cerca un termine o un simbolo"
-        aria-label="Cerca nel glossario"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck={false}
-        enterkeyhint="search"
-      />
+      <SearchField value={query} onChange={(text) => (glossaryQuery.value = text)} label="Cerca un termine o un simbolo" />
       {query.trim() !== "" ? (
         <GlossaryResults query={query} />
       ) : (

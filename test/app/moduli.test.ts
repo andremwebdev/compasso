@@ -47,6 +47,9 @@ describe("testo ricco", () => {
     const html = renderRichText("in $x = 3$ la frazione vale $0$.", { inline: true });
     expect(html).toMatch(/<span class="math-tail"><span class="formula.*<\/span>\.<\/span>$/);
     expect(html.match(/math-tail/g)).toHaveLength(1);
+    // Anche la parentesi che si apre prima, e un rimando di una parola sola.
+    expect(renderRichText("equivalenti ([[V1.M01.D21]]).", { inline: true })).toMatch(/equivalenti <span class="math-tail">\(<button.*<\/button>\)\.<\/span>$/);
+    expect(renderRichText("vale [[condizione-di-esistenza]].", { inline: true })).not.toContain("math-tail");
     // Una formula lunga deve poter andare a capo al suo interno: niente blocco unico.
     expect(renderRichText("Vale $x^{2} - 5x + 6 = (x - 2)(x - 3)$.", { inline: true })).not.toContain("math-tail");
   });

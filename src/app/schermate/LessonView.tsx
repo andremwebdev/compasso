@@ -12,6 +12,7 @@ import { ExerciseView } from "../componenti/ExerciseView";
 import { RichText } from "../componenti/RichText";
 import { lessonChunks } from "../lezione/chunks";
 import { FigureBlock, GraphBlock } from "../lezione/figure";
+import { ProofText } from "../lezione/proof";
 import { rampLevels } from "../oggi/plan";
 import { isWritten, lessonTitle, missingPrerequisites } from "../programma";
 import { freshSeed } from "../risposta/seeds";
@@ -240,19 +241,7 @@ function BlockView({ block, lesson, onAnswered }: { block: LessonBlock; lesson: 
         </Box>
       );
     case "proof":
-      return (
-        <Box kind="proof" label="Dimostrazione">
-          <RichText text={block.intro} />
-          <ol class="steps">
-            {block.steps.map((step, index) => (
-              <li key={index}>
-                <RichText text={step.text} />
-                <RichText text={step.reason} class="proof-reason" />
-              </li>
-            ))}
-          </ol>
-        </Box>
-      );
+      return <ProofText intro={block.intro} steps={block.steps} />;
     case "example":
       return (
         <Box kind="example" label="Esempio svolto" title={block.title}>

@@ -25,6 +25,9 @@ export type Screen =
   | { readonly kind: "module"; readonly code: ModuleCode }
   | { readonly kind: "lesson"; readonly code: LessonCode }
   | { readonly kind: "glossary" }
+  /** L'elenco delle dimostrazioni complete, e una dimostrazione da leggere. */
+  | { readonly kind: "proofs" }
+  | { readonly kind: "proof-text"; readonly theorem: TheoremCode }
   | { readonly kind: "practice"; readonly plan: PracticePlan; readonly key: string }
   | { readonly kind: "flashcards"; readonly title: string; readonly cards: readonly string[] }
   | { readonly kind: "proof"; readonly lesson: LessonCode; readonly theorem: TheoremCode }

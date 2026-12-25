@@ -28,7 +28,8 @@ const SHORT_FORMULA = 16;
  */
 export function renderRichText(text: string, options: { readonly inline?: boolean; readonly untrusted?: boolean } = {}): string {
   const pieces: string[] = [];
-  // Le formule brevi in riga: la punteggiatura che le segue non deve andare a capo da sola.
+  // Le formule brevi in riga e i rimandi di una parola: la punteggiatura che li segue non deve andare a capo da
+  // sola, e la parentesi che li precede non deve restare da sola in fondo alla riga.
   const short = new Set<number>();
   const hold = (html: string, display: boolean): string => {
     pieces.push(html);
@@ -45,6 +46,7 @@ export function renderRichText(text: string, options: { readonly inline?: boolea
           if (segment.latex.length <= SHORT_FORMULA && !(segment.display && !options.inline)) short.add(pieces.length);
           return hold(renderMath(segment.latex, segment.display && !options.inline), segment.display && !options.inline);
         case "ref":
+          if (!/\s|-/.test(segment.label ?? segment.target)) short.add(pieces.length);
           return hold(`<button type="button" class="ref" data-ref="${escapeHtml(segment.target)}">${escapeHtml(segment.label ?? segment.target.replaceAll("-", " "))}</button>`, false);
       }
     })
@@ -54,6 +56,8 @@ export function renderRichText(text: string, options: { readonly inline?: boolea
     .replace(/<p>@@D(\d+)@@<\/p>/g, (_, index: string) => pieces[Number(index)] ?? "")
     // «…la frazione vale 0.»: il punto resta attaccato alla formula. Solo per le formule brevi: una lunga
     // deve poter andare a capo al suo interno, altrimenti la riga esce dallo schermo del telefono.
-    .replace(/@@M(\d+)@@([.,;:!?»)]+)/g, (whole: string, index: string, tail: string) => (short.has(Number(index)) ? `<span class="math-tail">${pieces[Number(index)] ?? ""}${tail}</span>` : whole))
+    .replace(/([(«]*)@@M(\d+)@@([.,;:!?»)]*)/g, (whole: string, lead: string, index: string, tail: string) =>
+      short.has(Number(index)) && lead + tail !== "" ? `<span class="math-tail">${lead}${pieces[Number(index)] ?? ""}${tail}</span>` : whole,
+    )
     .replace(/@@[DM](\d+)@@/g, (_, index: string) => pieces[Number(index)] ?? "");
 }
