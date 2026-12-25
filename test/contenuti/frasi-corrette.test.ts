@@ -35,7 +35,7 @@ const GONE: Readonly<Record<string, readonly string[]>> = {
     "Il secondo fattore (falso quadrato) non si scompone.",
     "il falso quadrato non si scompone.",
   ],
-  "D05-07": ["3. **Leggi** il risultato come ordine di grandezza, o come valore approssimato.\n\n", "e si legge l'ordine di grandezza del risultato.\n"],
+  "D05-07": ["o come valore approssimato. :::esempio", "e si legge l'ordine di grandezza del risultato. :::"],
   "D06-01": ["il prodotto risulta negativo per $x > 3$ e la soluzione diventa $-1 < x < 3$", "come se ci fossero due zeri distinti finisce per scartare dei numeri che vanno bene"],
   "D06-02": ["Un fattore che non si annulla mai, come $x^2 + 1$ ($\\Delta < 0$), ha una riga di soli «$+$»"],
   "D06-04": ["cambia solo un simbolo per sistema"],
