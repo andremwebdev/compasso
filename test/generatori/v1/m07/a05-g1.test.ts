@@ -5,8 +5,9 @@ import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m07/a05-g1";
 import { expectTolLevel, tolOptions } from "../../livello4";
-import { toLatex } from "../../../../src/motore/expr";
+import { toLatex, evaluate, type Expr } from "../../../../src/motore/expr";
 import type { Matrix } from "../../../../src/motore/linalg";
+import { parseExpression } from "../../../../src/motore/parser";
 
 /** Le caselle come le riempirebbe Andrea: una per riga, con la frazione scritta a/b. */
 const cells = (m: Matrix): string[][] => m.rows.map((row) => row.map((entry) => toLatex(entry).replace(/\\frac\{(\d+)\}\{(\d+)\}/, "$1/$2")));
@@ -81,5 +82,45 @@ describe("V1.M07.A05.g1 — sistemi di secondo grado", () => {
         "una: $(7;\\ -7)": "ALG.RADICE_DEL_QUADRATO",
       },
     });
+  });
+
+  it("isolando l'incognita ogni passaggio ha i segni giusti, anche quando ha il meno davanti (D03-27)", () => {
+    const read = (latex: string): Expr => {
+      const parsed = parseExpression(latex);
+      if (!parsed.ok) throw new Error(latex);
+      return parsed.value;
+    };
+    let turned = 0;
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 5000; seed < 5250; seed++) {
+        const { prompt, steps } = generateExercise(generator, level, seed);
+        const line = /di primo grado è \$(.*?)\$; l'altra/.exec(steps[0]?.text ?? "")?.[1];
+        const text = steps[1]?.text ?? "";
+        if (!line || !text.includes("Isola")) continue;
+        const where = `livello ${level}, seme ${seed}: ${prompt}\n${text}`;
+        const [left, right] = line.split("=").map((side) => read(side)) as [Expr, Expr];
+        // I coefficienti della retta: ax + by = c.
+        const at = (x: number, y: number): number => evaluate(left, { x, y }) - evaluate(right, { x, y });
+        const [a, b, c] = [at(1, 0) - at(0, 0), at(0, 1) - at(0, 0), -at(0, 0)];
+        const formulas = [...text.matchAll(/\$(-?)([xy]) = (.*?)\$/g)];
+        expect(formulas.length, where).toBeGreaterThan(0);
+        for (const [, sign, w, expression] of formulas) {
+          const [mine, other] = w === "x" ? [a, b] : [b, a];
+          const value = read(expression as string);
+          const o = w === "x" ? "y" : "x";
+          for (const t of [0, 1, 3]) {
+            const expected = (c - other * t) / mine;
+            expect((sign === "-" ? -1 : 1) * evaluate(value, { [o]: t }), where).toBeCloseTo(expected, 9);
+          }
+        }
+        // La prima formula è quella ottenuta «con il segno cambiato»: il coefficiente dell'altra lettera è l'opposto di quello della retta.
+        const [, , w, first] = formulas[0] as RegExpMatchArray;
+        const o = w === "x" ? "y" : "x";
+        const slope = evaluate(read(first as string), { [o]: 1 }) - evaluate(read(first as string), { [o]: 0 });
+        expect(slope, where).toBeCloseTo(-(w === "x" ? b : a), 9);
+        if (formulas.length === 2) turned += 1;
+      }
+    }
+    expect(turned).toBeGreaterThan(100);
   });
 });

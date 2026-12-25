@@ -301,7 +301,14 @@ function lineCurveSteps(shape: LineCurve, solutions: readonly Pair[]): SolutionS
   const wLatex = toLatex(wExpr);
   const steps: SolutionStep[] = [];
   steps.push({ text: `**Passo 1.** L'equazione di primo grado è $${toLatex(lineRelation)}$; l'altra è di secondo grado.` });
-  steps.push({ text: `**Passo 2.** Isola $${w}$ nell'equazione di primo grado, portando l'altro termine a destra **con il segno cambiato**: $${w} = ${wLatex}$.` });
+  // Il coefficiente di w è 1 oppure −1. Con il −1 le mosse sono due: il trasporto, poi il cambio di segno in tutti e due i membri.
+  const moved = toLatex(simplify(add(...[num(R(shape.line[2])), term(R(-(shape.line[1 - shape.isolate] as number)), oVar)].filter((part, i) => i > 0 || shape.line[2] !== 0))));
+  steps.push({
+    text:
+      shape.line[shape.isolate] === 1
+        ? `**Passo 2.** Isola $${w}$ nell'equazione di primo grado, portando l'altro termine a destra **con il segno cambiato**: $${w} = ${wLatex}$.`
+        : `**Passo 2.** Isola $${w}$ nell'equazione di primo grado. Porta l'altro termine a destra **con il segno cambiato**, $-${w} = ${moved}$, poi cambia segno a tutti e due i membri: $${w} = ${wLatex}$.`,
+  });
   let a: Rational;
   let b: Rational;
   let c: Rational;
