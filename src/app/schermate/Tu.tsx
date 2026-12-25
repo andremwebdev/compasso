@@ -116,7 +116,7 @@ export function Tu() {
       <div class="card">
         <span class="card-title">Dati</span>
         {dataProblem.value ? (
-          <p class="answer-problem">{dataProblem.value}</p>
+          <p class="answer-problem">{dataProblem.value.text}</p>
         ) : (
           <p class="card-text">
             {store ? `Salvati ${STORE_NAMES[store.kind]}. Versione dei dati: ${store.version}.` : "Apertura dei dati in corso…"} Tentativi nel registro: {log.length}.

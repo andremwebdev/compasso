@@ -2,6 +2,7 @@
 
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
+import { faultyArchive } from "./guasti";
 import {
   DATA_VERSION, DataVersionError, defaultSettings, emptyData, migrateData, openIndexedDbStore, openJsonStore, openStore, skillSummaries, type ExamSession,
   type AttemptRecord, type DataStore, type LessonProgress, type StoredData, type TextStorage,
@@ -134,6 +135,54 @@ describe("dati in IndexedDB", () => {
   });
 });
 
+describe("archivio che si guasta mentre l'app è aperta", () => {
+  // Controllo generale, D08-01: su iPhone il collegamento si chiude dopo ore in secondo piano.
+  it("se il collegamento è stato chiuso si riapre da solo, e la risposta è salvata", async () => {
+    const archive = faultyArchive();
+    const store = await openIndexedDbStore(archive.factory);
+    await store.addAttempt(attempt("a"));
+    archive.closeConnections();
+    await store.addAttempt(attempt("bb"));
+    archive.closeConnections();
+    expect((await store.attempts()).map((item) => item.id)).toEqual(["a", "bb"]);
+    archive.closeConnections();
+    await store.setDistraction("a", true);
+    expect((await (await openIndexedDbStore(archive.factory)).attempts()).map((item) => [item.id, item.distraction])).toEqual([["a", true], ["bb", false]]);
+  });
+
+  it("se non si riesce a riaprirlo, la scrittura dice di no: non lancia un errore che ferma il tocco", async () => {
+    const archive = faultyArchive();
+    const store = await openIndexedDbStore(archive.factory);
+    archive.closeConnections();
+    archive.failOpenings(100);
+    let answer: Promise<void> | null = null;
+    expect(() => {
+      answer = store.addAttempt(attempt("a"));
+    }).not.toThrow();
+    await expect(answer).rejects.toThrow();
+    // Quando l'archivio torna, la stessa scrittura riesce.
+    archive.failOpenings(0);
+    await store.addAttempt(attempt("a"));
+    expect((await store.attempts()).length).toBe(1);
+  });
+
+  // D08-02: la richiesta risponde sì, poi la transazione fallisce.
+  it("con il disco pieno la scrittura dice di no, e niente resta a metà", async () => {
+    const archive = faultyArchive();
+    const store = await openIndexedDbStore(archive.factory);
+    await store.addAttempt(attempt("a"));
+    archive.setFull(true);
+    await expect(store.addAttempt(attempt("bb"))).rejects.toMatchObject({ name: "QuotaExceededError" });
+    await expect(store.saveLessonProgress(progress)).rejects.toThrow();
+    await expect(store.saveSettings(defaultSettings())).rejects.toThrow();
+    await expect(store.replaceAll({ ...emptyData(), attempts: [attempt("ccc")] })).rejects.toThrow();
+    expect((await store.attempts()).map((item) => item.id)).toEqual(["a"]);
+    archive.setFull(false);
+    await store.addAttempt(attempt("bb"));
+    expect((await store.attempts()).length).toBe(2);
+  });
+});
+
 describe("dati nel ripiego (localStorage o memoria)", () => {
   behavesLikeAStore(async () => openJsonStore(fakeStorage()));
   behavesLikeAStore(async () => openJsonStore(null));
@@ -152,10 +201,11 @@ describe("dati nel ripiego (localStorage o memoria)", () => {
     expect(await openJsonStore(fakeStorage({ "compasso.dati": "{non è json" })).attempts()).toEqual([]);
   });
 
-  it("uno spazio pieno non fa perdere i dati della sessione", async () => {
+  // Prima la scrittura non riuscita passava sotto silenzio (controllo generale, D08-02): ora chi chiama lo sa.
+  it("uno spazio pieno non fa perdere i dati della sessione, e lo dice", async () => {
     const full: TextStorage = { getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); } };
     const store = openJsonStore(full);
-    await store.addAttempt(attempt("a"));
+    await expect(store.addAttempt(attempt("a"))).rejects.toThrow("QuotaExceededError");
     expect((await store.attempts()).length).toBe(1);
   });
 });

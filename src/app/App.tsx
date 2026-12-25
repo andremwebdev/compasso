@@ -10,7 +10,7 @@ import { ExamBanner, ExamScreen } from "./schermate/Simulazione";
 import { Test } from "./schermate/Test";
 import { DiaryScreen, MasteryScreen, Tu } from "./schermate/Tu";
 import { GlossaryView, ModuleView, TeoriaHome, VolumeView } from "./schermate/Teoria";
-import { currentSection, dataProblem, screen, updateReady } from "./state";
+import { currentSection, dataProblem, retrySaving, screen, updateReady } from "./state";
 
 /** La pagina iniziale della sezione aperta. */
 function SectionHome() {
@@ -74,9 +74,14 @@ export function App() {
           </div>
         )}
         {dataProblem.value && (
-          <p class="answer-problem" role="alert">
-            {dataProblem.value}
-          </p>
+          <div class="notice data-problem" role="alert">
+            <p class="card-text">{dataProblem.value.text}</p>
+            {dataProblem.value.retry && (
+              <button type="button" class="button" onClick={() => void retrySaving()}>
+                Riprova
+              </button>
+            )}
+          </div>
         )}
         <ExamBanner />
         <CurrentScreen />

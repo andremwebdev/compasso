@@ -5,7 +5,7 @@
 import { computed, effect, signal } from "@preact/signals";
 import type { GeneratorCode, LessonCode, ModuleCode, TheoremCode } from "../codici";
 import {
-  DATA_VERSION, DataVersionError, defaultSettings, emptyBackup, localDate, openStore, skillMasteries, type AttemptContext, type AttemptRecord, type BackupInfo,
+  DATA_VERSION, DataVersionError, defaultSettings, emptyBackup, localDate, mergeData, openStore, skillMasteries, type AttemptContext, type AttemptRecord, type BackupInfo,
   type DataStore, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings, type StoredData, type TextStorage,
   type TodaySession, type TrackId,
 } from "../dati";
@@ -122,8 +122,13 @@ export function connectHistory(): void {
 
 /** Il magazzino dei dati, quando è aperto. */
 export const dataStore = signal<DataStore | null>(null);
-/** Un problema con i dati da dire ad Andrea (dati di una versione futura, scrittura non riuscita). */
-export const dataProblem = signal<string | null>(null);
+/** Un problema con i dati da dire ad Andrea. */
+export interface DataProblem {
+  readonly text: string;
+  /** Vero se riprovare può risolverlo: accanto al messaggio c'è «Riprova». */
+  readonly retry: boolean;
+}
+export const dataProblem = signal<DataProblem | null>(null);
 export const attempts = signal<readonly AttemptRecord[]>([]);
 export const lessonProgress = signal<Readonly<Record<string, LessonProgress>>>({});
 export const days = signal<readonly DayRecord[]>([]);
@@ -177,107 +182,192 @@ function showData(data: StoredData): void {
   examSession.value = data.exam;
 }
 
-/** Apre i dati e li carica nei segnali. Si chiama una volta, all'avvio. */
+/** Tutti i dati come sono in memoria, anche quelli che l'archivio non ha ancora. */
+const memoryData = (): StoredData => ({
+  version: DATA_VERSION,
+  attempts: attempts.value,
+  lessons: Object.values(lessonProgress.value),
+  days: days.value,
+  reviews: reviews.value,
+  checks: checks.value,
+  settings: settings.value,
+  backup: backupInfo.value,
+  session: todaySession.value,
+  exam: examSession.value,
+});
+
+/** Apre i dati e li carica nei segnali: all'avvio, e con «Riprova» se non si erano aperti. */
 export async function loadData(): Promise<void> {
   try {
     const store = await openStore({ indexedDB: safeIndexedDb(), localStorage: safeLocalStorage() });
+    const saved = await store.exportData();
+    // Quello che è stato fatto prima che l'archivio fosse aperto non si perde: si aggiunge ai dati letti e si salva ora.
+    const memory = memoryData();
+    const single = <K extends "settings" | "backup" | "session" | "exam">(row: K): StoredData[K] => (unsaved.has(row) ? memory[row] : saved[row]);
     dataStore.value = store;
-    const data = await store.exportData();
-    // Quello che è stato fatto prima che l'archivio fosse aperto non si perde: si aggiunge ora.
-    const early = attempts.value.filter((attempt) => !data.attempts.some((saved) => saved.id === attempt.id));
-    for (const attempt of early) await store.addAttempt(attempt);
-    showData({ ...data, attempts: [...data.attempts, ...early] });
+    showData({ ...mergeData(saved, memory), settings: single("settings"), backup: single("backup"), session: single("session"), exam: single("exam") });
+    dataProblem.value = null;
+    for (const row of [...unsaved.keys()]) void writeRow(store, row);
   } catch (error) {
-    dataProblem.value = error instanceof DataVersionError ? error.message : "Non riesco ad aprire i dati salvati: per ora i progressi non vengono registrati.";
+    dataProblem.value =
+      error instanceof DataVersionError
+        ? { text: error.message, retry: false }
+        : { text: "Non riesco ad aprire i dati salvati. Quello che fai ora resta in memoria e si salva appena si aprono: tocca «Riprova».", retry: true };
   } finally {
     dataLoaded.value = true;
   }
 }
 
+// Le scritture. I dati in memoria sono sempre completi; una riga che l'archivio non ha ancora confermato
+// resta in `unsaved` finché non riesce. Ogni scrittura rilegge il valore dai segnali quando parte: ripetuta
+// più tardi scrive quello che vale in quel momento, mai uno vecchio.
+
+type Write = (store: DataStore) => Promise<unknown>;
+
+/** Le righe non ancora confermate dall'archivio, con il modo di scriverle. */
+const unsaved = new Map<string, Write>();
+/** Quelle che non sono riuscite almeno una volta: si riprovano appena una scrittura riesce. */
+const failed = new Set<string>();
+
 /** Una scrittura non riuscita (spazio finito, archivio chiuso dal sistema): Andrea deve saperlo, non perdere dati in silenzio. */
-function reportSaveProblem(): void {
-  dataProblem.value = "Non riesco a salvare i progressi su questo dispositivo: quello che fai ora potrebbe andare perso alla chiusura.";
+function reportSaveProblem(error: unknown): void {
+  const full = (error as { name?: string } | null)?.name === "QuotaExceededError";
+  const old = error instanceof DataVersionError;
+  dataProblem.value = {
+    text: old
+      ? "Non riesco a salvare: questa pagina usa una versione vecchia dell'app. Ricaricala; le ultime risposte potrebbero andare perse."
+      : `${full ? "Lo spazio del dispositivo è finito e non riesco a salvare" : "Non riesco a salvare"}: le ultime risposte sono solo in memoria e si perdono se chiudi l'app. ${
+          full ? "Libera un po' di spazio e tocca" : "Tocca"
+        } «Riprova»; se non basta, esporta un backup da «Tu» prima di chiudere: le contiene.`,
+    retry: !old,
+  };
+}
+
+/** Scrive una riga. Restituisce falso se non ci riesce: la riga resta tra quelle da riprovare. */
+async function writeRow(store: DataStore, row: string): Promise<boolean> {
+  const write = unsaved.get(row);
+  if (!write) return true;
+  try {
+    await write(store);
+  } catch (error) {
+    failed.add(row);
+    reportSaveProblem(error);
+    return false;
+  }
+  // Se nel frattempo la riga è cambiata, la conferma che conta è quella della scrittura più nuova.
+  if (unsaved.get(row) === write) {
+    unsaved.delete(row);
+    failed.delete(row);
+  }
+  return true;
+}
+
+/** Riprova le scritture non riuscite, fermandosi alla prima che non riesce ancora. */
+async function retryFailed(store: DataStore): Promise<void> {
+  if (failed.size === 0) return;
+  for (const row of [...failed]) if (!(await writeRow(store, row))) return;
+  if (failed.size === 0) dataProblem.value = null;
+}
+
+/** Salva una riga: subito se l'archivio è aperto, altrimenti appena si apre. */
+function save(row: string, write: Write): void {
+  unsaved.set(row, write);
+  const store = dataStore.value;
+  if (store) void writeRow(store, row).then((done) => (done ? retryFailed(store) : undefined));
+}
+
+/** «Riprova», e a ogni ritorno in primo piano: apre i dati se non sono aperti, e scrive quello che manca. */
+export async function retrySaving(): Promise<void> {
+  const store = dataStore.value;
+  if (store) await retryFailed(store);
+  else await loadData();
+}
+
+/** Quando l'app torna in primo piano si riprovano le scritture non riuscite. Si chiama una volta, all'avvio. */
+export function connectSaving(): void {
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && dataProblem.value?.retry) void retrySaving();
+  });
 }
 
 /** Aggiunge un tentativo al registro. */
 export function recordAttempt(attempt: AttemptRecord): void {
   attempts.value = [...attempts.value, attempt];
-  dataStore.value?.addAttempt(attempt).catch(reportSaveProblem);
+  save(`attempt ${attempt.id}`, (store) => store.addAttempt(attempts.value.find((other) => other.id === attempt.id) ?? attempt));
 }
 
 /** Mette o toglie l'etichetta «distrazione» a un tentativo. */
 export function markDistraction(id: string, distraction: boolean): void {
   attempts.value = attempts.value.map((attempt) => (attempt.id === id ? { ...attempt, distraction } : attempt));
-  dataStore.value?.setDistraction(id, distraction).catch(reportSaveProblem);
+  const changed = attempts.value.find((attempt) => attempt.id === id);
+  if (changed) save(`attempt ${id}`, (store) => store.addAttempt(attempts.value.find((other) => other.id === id) ?? changed));
 }
 
 /** Salva il punto raggiunto in una lezione. */
 export function saveLessonProgress(progress: LessonProgress): void {
   lessonProgress.value = { ...lessonProgress.value, [progress.code]: progress };
-  dataStore.value?.saveLessonProgress(progress).catch(reportSaveProblem);
+  save(`lesson ${progress.code}`, (store) => store.saveLessonProgress(lessonProgress.value[progress.code] ?? progress));
 }
 
 /** Segna completata la sessione di un giorno. */
 export function recordDay(day: DayRecord): void {
   days.value = [...days.value.filter((other) => other.date !== day.date), day];
-  dataStore.value?.addDay(day).catch(reportSaveProblem);
+  save(`day ${day.date}`, (store) => store.addDay(day));
 }
 
 /** Registra l'autovalutazione di una flashcard. */
 export function recordReview(review: FlashcardReview): void {
   reviews.value = [...reviews.value, review];
-  dataStore.value?.addReview(review).catch(reportSaveProblem);
+  save(`review ${review.id}`, (store) => store.addReview(review));
 }
 
 /** Registra un controllo «Lo so già». */
 export function recordCheck(check: KnownCheck): void {
   checks.value = [...checks.value, check];
-  dataStore.value?.addCheck(check).catch(reportSaveProblem);
+  save(`check ${check.id}`, (store) => store.addCheck(check));
 }
 
 export function saveSettings(next: Settings): void {
   settings.value = next;
-  dataStore.value?.saveSettings(next).catch(reportSaveProblem);
+  save("settings", (store) => store.saveSettings(settings.value));
 }
 
 export function saveBackupInfo(next: BackupInfo): void {
   backupInfo.value = next;
-  dataStore.value?.saveBackup(next).catch(reportSaveProblem);
+  save("backup", (store) => store.saveBackup(backupInfo.value));
 }
 
 export function saveTodaySession(next: TodaySession | null): void {
   todaySession.value = next;
-  dataStore.value?.saveSession(next).catch(reportSaveProblem);
+  save("session", (store) => store.saveSession(todaySession.value));
 }
 
 export function saveExamSession(next: ExamSession | null): void {
   examSession.value = next;
-  dataStore.value?.saveExam(next).catch(reportSaveProblem);
+  save("exam", (store) => store.saveExam(examSession.value));
 }
 
-/** Sostituisce tutti i dati (importazione o unione di un backup). */
+/** Sostituisce tutti i dati (importazione o unione di un backup). Se non riesce lancia, e i dati di prima restano. */
 export async function replaceAllData(data: StoredData): Promise<void> {
   const store = dataStore.value;
-  if (store) await store.replaceAll(data);
+  if (!store) throw new Error("L'archivio dei dati non è aperto.");
+  await store.replaceAll(data);
+  unsaved.clear();
+  failed.clear();
   showData(data);
+  dataProblem.value = null;
 }
 
-/** Tutti i dati come sono ora (per l'esportazione). */
+/** Tutti i dati come sono ora (per l'esportazione e l'unione): quelli dell'archivio più quelli che non è riuscito a scrivere. */
 export async function currentData(): Promise<StoredData> {
-  const store = dataStore.value;
-  if (store) return store.exportData();
-  return {
-    version: DATA_VERSION,
-    attempts: attempts.value,
-    lessons: Object.values(lessonProgress.value),
-    days: days.value,
-    reviews: reviews.value,
-    checks: checks.value,
-    settings: settings.value,
-    backup: backupInfo.value,
-    session: todaySession.value,
-    exam: examSession.value,
-  };
+  const memory = memoryData();
+  try {
+    const saved = await dataStore.value?.exportData();
+    return saved ? mergeData(memory, saved) : memory;
+  } catch {
+    // L'archivio non si legge: in memoria c'è tutto quello che si vede nell'app.
+    return memory;
+  }
 }
 
 /**

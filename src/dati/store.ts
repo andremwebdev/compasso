@@ -44,11 +44,22 @@ const STORAGE_KEY = "compasso.dati";
 
 // ───────────────────────────── IndexedDB ─────────────────────────────
 
-const done = <T>(request: IDBRequest<T>): Promise<T> =>
-  new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("Operazione sui dati non riuscita."));
-  });
+/** Oltre questo tempo un'operazione vale come non riuscita: su iPhone un archivio può non rispondere più, senza errori. */
+const WAIT_MILLIS = 10_000;
+/** Sostituire tutto (importazione, unione) con un registro di anni dura di più. */
+const WAIT_ALL_MILLIS = 60_000;
+
+/** L'archivio non ha risposto in tempo. */
+export class StoreTimeoutError extends Error {
+  constructor() {
+    super("L'archivio dei dati non risponde.");
+    this.name = "StoreTimeoutError";
+  }
+}
+
+/** Errori che riaprire l'archivio non risolve: spazio finito, riga che non si può scrivere. */
+const LASTING_ERRORS: ReadonlySet<string> = new Set(["QuotaExceededError", "DataError", "DataCloneError", "ConstraintError", "DataVersionError"]);
+const isLasting = (error: unknown): boolean => LASTING_ERRORS.has((error as { name?: string } | null)?.name ?? "");
 
 /** Crea o aggiorna la struttura della base di dati, dalla versione `from` a DATA_VERSION. */
 function upgrade(db: IDBDatabase, from: number): void {
@@ -71,84 +82,174 @@ function upgrade(db: IDBDatabase, from: number): void {
   // Le versioni successive aggiungono qui i loro passi: if (from < 6) { … }
 }
 
-/** Apre IndexedDB. Rifiuta se il browser non la offre, se è bloccata o se i dati sono di una versione futura. */
-export function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): Promise<DataStore> {
+/** Apre la base di dati. Rifiuta se il browser non la offre, se è bloccata, se non risponde o se i dati sono di una versione futura. */
+function openDatabase(factory: IDBFactory, name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    let request: IDBOpenDBRequest;
-    try {
-      request = factory.open(name, DATA_VERSION);
-    } catch (error) {
-      reject(error instanceof Error ? error : new Error(String(error)));
-      return;
-    }
+    const request = factory.open(name, DATA_VERSION);
+    let late = false;
+    const timer = setTimeout(() => {
+      late = true;
+      reject(new StoreTimeoutError());
+    }, WAIT_MILLIS);
     request.onupgradeneeded = (event) => upgrade(request.result, event.oldVersion);
-    request.onblocked = () => reject(new Error("La base di dati è aperta in un'altra scheda con una versione vecchia."));
+    request.onblocked = () => {
+      clearTimeout(timer);
+      reject(new Error("La base di dati è aperta in un'altra scheda con una versione vecchia."));
+    };
     request.onerror = () => {
+      clearTimeout(timer);
       // VersionError: la base di dati esiste già con un numero di versione più alto.
       const error = request.error;
       reject(error?.name === "VersionError" ? new DataVersionError(Number.NaN) : (error ?? new Error("IndexedDB non disponibile.")));
     };
     request.onsuccess = () => {
-      const db = request.result;
-      db.onversionchange = () => db.close();
-      const read = <T>(store: string): Promise<T[]> => done(db.transaction(store, "readonly").objectStore(store).getAll() as IDBRequest<T[]>);
-      const write = (store: string, value: unknown): Promise<void> => done(db.transaction(store, "readwrite").objectStore(store).put(value)).then(() => undefined);
-      const attempts = async (): Promise<AttemptRecord[]> => (await read<AttemptRecord>("attempts")).sort((a, b) => a.at.localeCompare(b.at));
-      const meta = async (key: string): Promise<unknown> =>
-        ((await done(db.transaction("meta", "readonly").objectStore("meta").get(key) as IDBRequest<{ value: unknown } | undefined>)) ?? { value: undefined }).value;
-      const setMeta = (key: string, value: unknown): Promise<void> => write("meta", { key, value });
-      const exportData = async (): Promise<StoredData> => ({
-        version: db.version,
-        attempts: await attempts(),
-        lessons: await read<LessonProgress>("lessons"),
-        days: await read<DayRecord>("days"),
-        reviews: await read<FlashcardReview>("reviews"),
-        checks: await read<KnownCheck>("checks"),
-        settings: readStoredParts.settings(await meta("settings")),
-        backup: readStoredParts.backup(await meta("backup")),
-        session: readStoredParts.session(await meta("session")),
-        exam: readStoredParts.exam(await meta("exam")),
-      });
-      resolve({
-        kind: "indexeddb",
-        version: db.version,
-        addAttempt: (attempt) => write("attempts", attempt),
-        setDistraction: async (id, distraction) => {
-          const found = await done(db.transaction("attempts", "readonly").objectStore("attempts").get(id) as IDBRequest<AttemptRecord | undefined>);
-          if (found) await write("attempts", { ...found, distraction });
-        },
-        attempts,
-        saveLessonProgress: (progress) => write("lessons", progress),
-        lessonProgress: () => read<LessonProgress>("lessons"),
-        addDay: (day) => write("days", day),
-        addReview: (review) => write("reviews", review),
-        addCheck: (check) => write("checks", check),
-        saveSettings: (settings) => setMeta("settings", settings),
-        saveBackup: (info) => setMeta("backup", info),
-        saveSession: (session) => setMeta("session", session),
-        saveExam: (exam) => setMeta("exam", exam),
-        exportData,
-        replaceAll: (data) =>
-          new Promise<void>((resolveAll, rejectAll) => {
-            // Una sola transazione: o si sostituisce tutto, o niente.
-            const tx = db.transaction([...LIST_STORES, "meta"], "readwrite");
-            for (const name of LIST_STORES) {
-              const store = tx.objectStore(name);
-              store.clear();
-              for (const item of data[name]) store.put(item);
-            }
-            const metaStore = tx.objectStore("meta");
-            metaStore.put({ key: "settings", value: data.settings });
-            metaStore.put({ key: "backup", value: data.backup });
-            metaStore.put({ key: "session", value: data.session });
-            metaStore.put({ key: "exam", value: data.exam });
-            tx.oncomplete = () => resolveAll();
-            tx.onerror = () => rejectAll(tx.error ?? new Error("Sostituzione dei dati non riuscita."));
-            tx.onabort = () => rejectAll(tx.error ?? new Error("Sostituzione dei dati annullata."));
-          }),
-      });
+      clearTimeout(timer);
+      // Arrivata tardi: chi l'aspettava ha già rinunciato.
+      if (late) request.result.close();
+      else resolve(request.result);
     };
   });
+}
+
+/**
+ * Esegue `work` in una transazione e aspetta che sia finita: solo allora i dati sono davvero salvati.
+ * Con il disco pieno la singola richiesta risponde sì e la transazione fallisce subito dopo. Un errore
+ * a metà annulla tutto quello che la transazione aveva già fatto. `give` consegna il risultato.
+ */
+function transact<T>(db: IDBDatabase, stores: readonly string[], mode: IDBTransactionMode, wait: number, work: (tx: IDBTransaction, give: (value: T) => void) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    // Su un collegamento chiuso questa riga lancia: dentro la promessa diventa un rifiuto.
+    const tx = db.transaction([...stores], mode);
+    let result = undefined as T;
+    const timer = setTimeout(() => reject(new StoreTimeoutError()), wait);
+    const fail = (error: unknown): void => {
+      clearTimeout(timer);
+      reject(error ?? new Error("Operazione sui dati non riuscita."));
+    };
+    tx.oncomplete = () => {
+      clearTimeout(timer);
+      resolve(result);
+    };
+    tx.onabort = () => fail(tx.error);
+    try {
+      work(tx, (value) => {
+        result = value;
+      });
+    } catch (error) {
+      try {
+        tx.abort();
+      } catch {
+        // Già annullata.
+      }
+      fail(error);
+    }
+  });
+}
+
+/** Apre il magazzino su IndexedDB. Se il telefono chiude il collegamento (iOS lo fa con le app rimaste in secondo piano), si riapre da solo. */
+export async function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): Promise<DataStore> {
+  let connection: Promise<IDBDatabase> | null = null;
+  const connect = (): Promise<IDBDatabase> => {
+    if (connection) return connection;
+    const opening = openDatabase(factory, name);
+    connection = opening;
+    const forget = (): void => {
+      if (connection === opening) connection = null;
+    };
+    opening.then((db) => {
+      // Un'altra scheda ha una versione più nuova dell'app: le si lascia il posto.
+      db.onversionchange = () => {
+        db.close();
+        forget();
+      };
+      db.onclose = forget;
+    }, forget);
+    return opening;
+  };
+
+  /**
+   * Una transazione; se il collegamento non funziona più, lo riapre e ritenta una volta. Le scritture
+   * dicono «metti questa riga»: farle due volte dà lo stesso risultato.
+   */
+  const run = async <T>(stores: readonly string[], mode: IDBTransactionMode, work: (tx: IDBTransaction, give: (value: T) => void) => void, wait = WAIT_MILLIS): Promise<T> => {
+    const opened = connect();
+    try {
+      return await transact(await opened, stores, mode, wait, work);
+    } catch (error) {
+      if (isLasting(error)) throw error;
+      if (connection === opened) connection = null;
+      opened.then((db) => db.close()).catch(() => undefined);
+      return transact(await connect(), stores, mode, wait, work);
+    }
+  };
+
+  const version = (await connect()).version;
+  const readAll = <T>(store: string): Promise<T[]> =>
+    run<T[]>([store], "readonly", (tx, give) => {
+      const request = tx.objectStore(store).getAll() as IDBRequest<T[]>;
+      request.onsuccess = () => give(request.result);
+    });
+  const write = (store: string, value: unknown): Promise<void> => run<void>([store], "readwrite", (tx) => void tx.objectStore(store).put(value));
+  const setMeta = (key: string, value: unknown): Promise<void> => write("meta", { key, value });
+
+  return {
+    kind: "indexeddb",
+    version,
+    addAttempt: (attempt) => write("attempts", attempt),
+    setDistraction: (id, distraction) =>
+      run<void>(["attempts"], "readwrite", (tx) => {
+        const store = tx.objectStore("attempts");
+        const request = store.get(id) as IDBRequest<AttemptRecord | undefined>;
+        request.onsuccess = () => {
+          if (request.result) store.put({ ...request.result, distraction });
+        };
+      }),
+    attempts: async () => (await readAll<AttemptRecord>("attempts")).sort((a, b) => a.at.localeCompare(b.at)),
+    saveLessonProgress: (progress) => write("lessons", progress),
+    lessonProgress: () => readAll<LessonProgress>("lessons"),
+    addDay: (day) => write("days", day),
+    addReview: (review) => write("reviews", review),
+    addCheck: (check) => write("checks", check),
+    saveSettings: (settings) => setMeta("settings", settings),
+    saveBackup: (info) => setMeta("backup", info),
+    saveSession: (session) => setMeta("session", session),
+    saveExam: (exam) => setMeta("exam", exam),
+    exportData: async () => {
+      // Una transazione sola: tutto quello che si legge è dello stesso momento.
+      const parts = await run<Map<string, unknown[]>>([...LIST_STORES, "meta"], "readonly", (tx, give) => {
+        const found = new Map<string, unknown[]>();
+        for (const store of [...LIST_STORES, "meta"]) {
+          const request = tx.objectStore(store).getAll() as IDBRequest<unknown[]>;
+          request.onsuccess = () => found.set(store, request.result);
+        }
+        give(found);
+      });
+      const items = <T>(store: string): T[] => (parts.get(store) ?? []) as T[];
+      const meta = (key: string): unknown => items<{ key: string; value: unknown }>("meta").find((item) => item.key === key)?.value;
+      return {
+        version,
+        attempts: items<AttemptRecord>("attempts").sort((a, b) => a.at.localeCompare(b.at)),
+        lessons: items<LessonProgress>("lessons"),
+        days: items<DayRecord>("days"),
+        reviews: items<FlashcardReview>("reviews"),
+        checks: items<KnownCheck>("checks"),
+        settings: readStoredParts.settings(meta("settings")),
+        backup: readStoredParts.backup(meta("backup")),
+        session: readStoredParts.session(meta("session")),
+        exam: readStoredParts.exam(meta("exam")),
+      };
+    },
+    replaceAll: (data) =>
+      // Una sola transazione: o si sostituisce tutto, o niente.
+      run<void>([...LIST_STORES, "meta"], "readwrite", (tx) => {
+        for (const store of LIST_STORES) {
+          tx.objectStore(store).clear();
+          for (const item of data[store]) tx.objectStore(store).put(item);
+        }
+        const meta = tx.objectStore("meta");
+        for (const key of ["settings", "backup", "session", "exam"] as const) meta.put({ key, value: data[key] });
+      }, WAIT_ALL_MILLIS),
+  };
 }
 
 // ───────────────────────────── ripiego: un solo valore JSON ─────────────────────────────
@@ -165,13 +266,10 @@ export interface TextStorage {
  */
 export function openJsonStore(storage: TextStorage | null, key = STORAGE_KEY): DataStore {
   let data: StoredData = migrateData(readJson(storage, key));
+  /** Con lo spazio finito o la scrittura vietata lancia, dopo aver tenuto i dati in memoria: chi chiama lo dice ad Andrea. */
   const save = (next: StoredData): void => {
     data = next;
-    try {
-      storage?.setItem(key, JSON.stringify(next));
-    } catch {
-      // Spazio finito o scrittura vietata: i dati restano in memoria fino alla chiusura.
-    }
+    storage?.setItem(key, JSON.stringify(next));
   };
   const byKey = <T>(items: readonly T[], item: T, key: (value: T) => string): T[] => [...items.filter((other) => key(other) !== key(item)), item];
   return {
