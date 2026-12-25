@@ -35,6 +35,41 @@ describe("V1.M11.A05.g1 — figure simili", () => {
     expect([...errors].sort()).toEqual([...generator.errors].sort());
   }, 60_000);
 
+  it("i dati vanno insieme: una figura con quelle misure esiste davvero (D01-01, D01-07)", () => {
+    const seen = { cubi: 0, rombi: 0, solidi: 0 };
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 0; seed < 1500; seed++) {
+        const { prompt } = generateExercise(generator, level, seed);
+        const where = `livello ${level}, seme ${seed}: ${prompt}`;
+        const figure = /^Due ([a-z]+) simili/.exec(prompt)?.[1] as string;
+        const find = (pattern: RegExp): number | null => {
+          const found = pattern.exec(prompt)?.[1];
+          return found === undefined ? null : Number(found);
+        };
+        // Le misure della prima figura che il testo dà.
+        const side = find(/corrispondenti lunghi \$(\d+)\$/) ?? find(/Un lato del primo è lungo \$(\d+)\$/);
+        const area = find(/hanno aree \$(\d+)\$/) ?? find(/L'area del primo è \$(\d+)\$/);
+        const surface = find(/superfici di area \$(\d+)\$/);
+        const volume = find(/hanno volumi \$(\d+)\$/) ?? find(/Il volume del primo è \$(\d+)\$/);
+        if (figure === "cubi" && side !== null && volume !== null) {
+          expect(volume, where).toBe(side ** 3);
+          seen.cubi += 1;
+        }
+        if (figure === "cubi" && surface !== null && volume !== null) expect((surface / 6) ** 3, where).toBe(volume ** 2);
+        if (figure === "rombi" && side !== null && area !== null) {
+          expect(area, where).toBeLessThanOrEqual(side ** 2);
+          seen.rombi += 1;
+        }
+        if (surface !== null && volume !== null) {
+          // Nessun solido contiene più della sfera con la stessa superficie: 36πV² ≤ S³.
+          expect(36 * Math.PI * volume ** 2, where).toBeLessThan(surface ** 3);
+          seen.solidi += 1;
+        }
+      }
+    }
+    expect(seen.solidi).toBeGreaterThan(300);
+  });
+
   it("gli esempi del TOL: raggio raddoppiato e altezza dimezzata, il cono tagliato a metà altezza", () => {
     expect(tolOptions(generator, 8)).toEqual({
       prompt: "Il raggio di base di un cilindro raddoppia e l'altezza si dimezza. Il volume:",

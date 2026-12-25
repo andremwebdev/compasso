@@ -65,7 +65,7 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 | D03-05 | risposte sopra il mille, dal PC | «12.000» è letto come 12 | K4 | corretto (4670597) |
 | D03-06 | V1.M08.A02 livello 1, A04 livello 3; V1.M04.A09, A10 | «x ≠ ±6» è contato come ℝ, con l'accusa di aver dimenticato il denominatore | K4 | corretto (6b94b30) |
 | D03-18 | V1.M10.A12, A13, A05 | «Quanto misura β in gradi?»: `30` è sbagliato perché manca il simbolo | K4 | corretto (937e2f0) |
-| D04-01 | V1.M11.A03, livello 3 | «Non necessariamente», ma i triangoli sono di sicuro congruenti | K6 | aperto |
+| D04-01 | V1.M11.A03, livello 3 | «Non necessariamente», ma i triangoli sono di sicuro congruenti | K6 | corretto (0a84d7b) |
 | D04-27 | V1.M15.A07, livelli 3 e 5 | il testo dice «come frazione o come decimale», ma 0,875 è rifiutato | K4 | corretto (937e2f0) |
 | D05-01, D06-25, D07-01 | «Riordina» in sei dimostrazioni: V1.M02.T03, V1.M04.T02, V1.M05.T04, V1.M08.T02, V1.M11.T15, V1.M13.T09 | l'ordine giusto non è uno solo, ma l'app accetta solo quello della lezione | K5 | aperto |
 | D02-18, D04-21 (era B) | V1.M03.A10; V1.M14.A01, A02; V1.M15.A04, A07; dal PC | `2,5%` al posto di `2,5` conta come errore, a volte come «percentuale applicata male» | K4 | corretto (937e2f0) |
@@ -159,7 +159,7 @@ In grassetto quelli da cui conviene partire: toccano molti esercizi o la simulaz
 | D01-12, D02-01 | V1.M01.A09, livelli 2 e 3 | frasi false o contrarie al buon senso date per vere | K16 | aperto |
 | D01-14 | V1.M09.A02 livello 2; simulazione | esercizi quasi uguali che il controllo non vede | K23 | aperto |
 | D01-15 | test | nessun test guarda passaggi, indizi e gran parte dei testi | — | aperto |
-| D01-16 | V1.M11.A03, livello 3 | «Non necessariamente» quando i triangoli sono di sicuro **non** congruenti | K6 | aperto |
+| D01-16 | V1.M11.A03, livello 3 | «Non necessariamente» quando i triangoli sono di sicuro **non** congruenti | K6 | corretto (0a84d7b) |
 | D02-03 | V1.M03.A08, A04, V1.M01.A08, V1.M02.A09 | indizi che parlano di un altro esercizio | K10 | aperto |
 | D02-11 | V1.M02.A08 | «in croce» con numeri che non si sa da dove vengono | K9 | aperto |
 | D02-19 (era C) | V1.M03.A10, livello 4 | 2/3 ≈ 0,666: troncato, non arrotondato | K9 | aperto |

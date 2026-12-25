@@ -13,6 +13,11 @@
 //   - un cono, una piramide o un triangolo tagliati parallelamente alla base: la parte sotto rispetto al tutto;
 //   - dal rapporto dei volumi a quello delle superfici, o il contrario.
 //
+// I dati vanno insieme: chi parte da un'altra strada (il lato di un cubo dal suo volume) trova lo stesso numero.
+// Un cubo ha volume lato³ e superficie 6·lato²; un rombo ha area al massimo lato²; un solido di superficie S ha
+// un volume minore di quello della sfera, S√S/(6√π) ≈ 0,094·S√S. Dove i numeri estratti non vanno bene cambia
+// la figura (lati) o la superficie (dalle aree al volume).
+//
 // Errori tipici, rifatti sui numeri:
 //   GEO.SIMILITUDINE            aree o volumi moltiplicati per k (o per k² i volumi), lunghezze per il rapporto
 //                               delle aree, k² al posto di k;
@@ -24,7 +29,8 @@
 //   LOG.DATI_INSUFFICIENTI      «non si può dire», perché le misure non sono date.
 //
 // Verifica: in virgola mobile, con le misure del testo: il rapporto tra risposta e misura nota deve essere
-// la potenza giusta del rapporto tra le lunghezze (o la radice del rapporto delle aree o dei volumi).
+// la potenza giusta del rapporto tra le lunghezze (o la radice del rapporto delle aree o dei volumi), e la prima
+// figura deve poter avere quelle misure.
 
 import type { ErrorCode } from "../../../errori";
 import { defineGenerator, exact, TOL_WRONG, type AnswerSpec, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
@@ -65,6 +71,20 @@ function ratio(rng: Rng_): Rational {
   }
 }
 
+const NOT_CUBES: readonly string[] = SOLID.filter((figure) => figure !== "cubi");
+/** La lunghezza che si confronta: un cono e un cilindro non hanno lati corrispondenti, hanno il raggio di base. */
+const isRound = (figure: string): boolean => figure === "coni" || figure === "cilindri";
+
+/** La figura estratta, se può avere quelle misure; altrimenti un'altra, che con un lato e un'area (o un volume) qualsiasi esiste. */
+function fitting(rng: Rng_, figure: string, side: number, measure: number): string {
+  if (figure === "cubi" && measure !== side ** 3) return rng.fork("figura").pick(NOT_CUBES);
+  if (figure === "rombi" && measure > side ** 2) return rng.fork("figura").pick(PLANE.filter((other) => other !== "rombi"));
+  return figure;
+}
+
+/** Superfici e volume in unità di q² e q³: un cubo di lato q, oppure un solido un po' allungato (V tra 0,03 e 0,05 volte S√S). */
+const SURFACES: Readonly<Record<1 | 2, readonly number[]>> = { 1: [8, 9, 10], 2: [12, 14, 15] };
+
 const den = (k: Rational): number => Number(k.d);
 const numr = (k: Rational): number => Number(k.n);
 
@@ -81,7 +101,8 @@ function buildLevel2(rng: Rng_): Model {
   // La misura nota è un multiplo di q^dim: la risposta viene intera.
   const known = q ** dim * rng.int(1, dim === 2 ? 6 : 3);
   const unit = rng.int(1, 3);
-  return { kind: "scale", k, fromSides: true, dim, known, figure: rng.pick(dim === 2 ? PLANE : SOLID), sides: [q * unit, numr(k) * unit] };
+  const figure = fitting(rng, rng.pick(dim === 2 ? PLANE : SOLID), q * unit, known);
+  return { kind: "scale", k, fromSides: true, dim, known, figure, sides: [q * unit, numr(k) * unit] };
 }
 
 function buildLevel3(rng: Rng_): Model {
@@ -91,11 +112,18 @@ function buildLevel3(rng: Rng_): Model {
   const q = den(k);
   if (form === "areaToVolume") {
     const c = rng.int(1, 3);
-    return { kind: "areaToVolume", k, areas: [q * q * c, p * p * c], known: q ** 3 * rng.int(1, 2), figure: rng.pick(SOLID) };
+    const volume = rng.pick([1, 2] as const);
+    const drawn = rng.pick(SOLID);
+    // Un cubo di volume q³ ha lato q e superficie 6q²; con volume 2q³ non ha un lato razionale: serve un altro solido.
+    const figure = drawn === "cubi" && volume === 2 ? rng.fork("figura").pick(NOT_CUBES) : drawn;
+    const surface = figure === "cubi" ? 6 : (SURFACES[volume][c - 1] as number);
+    return { kind: "areaToVolume", k, areas: [q * q * surface, p * p * surface], known: q ** 3 * volume, figure };
   }
   const dim = form === "side2" ? 2 : 3;
   const c = rng.int(1, dim === 2 ? 4 : 2);
-  return { kind: "side", k, dim, measures: [q ** dim * c, p ** dim * c], known: q * rng.int(1, 4), figure: rng.pick(dim === 2 ? PLANE : SOLID) };
+  const known = q * rng.int(1, 4);
+  const figure = fitting(rng, rng.pick(dim === 2 ? PLANE : SOLID), known, q ** dim * c);
+  return { kind: "side", k, dim, measures: [q ** dim * c, p ** dim * c], known, figure };
 }
 
 function buildModel(level: number, rng: Rng_): Model {
@@ -167,12 +195,12 @@ function promptOf(model: Model): string {
     case "scale": {
       const pair = `Due ${model.figure} simili`;
       const k = model.fromSides
-        ? `${pair} hanno due lati corrispondenti lunghi $${model.sides[0]}$ (nel primo) e $${model.sides[1]}$ (nel secondo).`
+        ? `${pair} hanno ${isRound(model.figure) ? "raggi di base" : "due lati corrispondenti"} lunghi $${model.sides[0]}$ (nel primo) e $${model.sides[1]}$ (nel secondo).`
         : `${pair} hanno rapporto di similitudine $k = ${L(model.k)}$, dal primo al secondo.`;
       return `${k} ${model.dim === 2 ? "L'area" : "Il volume"} del primo è $${model.known}$. Quanto vale ${WHAT[model.dim]} del secondo? ${TAIL}`;
     }
     case "side":
-      return `Due ${model.figure} simili hanno ${model.dim === 2 ? "aree" : "volumi"} $${model.measures[0]}$ (il primo) e $${model.measures[1]}$ (il secondo). Un lato del primo è lungo $${model.known}$. Quanto è lungo il lato corrispondente del secondo? ${TAIL}`;
+      return `Due ${model.figure} simili hanno ${model.dim === 2 ? "aree" : "volumi"} $${model.measures[0]}$ (il primo) e $${model.measures[1]}$ (il secondo). ${isRound(model.figure) ? `Il raggio di base del primo è lungo $${model.known}$. Quanto è lungo quello del secondo?` : `Un lato del primo è lungo $${model.known}$. Quanto è lungo il lato corrispondente del secondo?`} ${TAIL}`;
     case "areaToVolume":
       return `Due ${model.figure} simili hanno superfici di area $${model.areas[0]}$ (il primo) e $${model.areas[1]}$ (il secondo). Il volume del primo è $${model.known}$. Quanto vale il volume del secondo? ${TAIL}`;
   }
@@ -182,7 +210,7 @@ function stepsOf(model: Model): SolutionStep[] {
   const right = rightValue(model);
   switch (model.kind) {
     case "scale": {
-      const first = model.fromSides ? [step(`**Il rapporto di similitudine.** Lato del secondo diviso lato corrispondente del primo:`, `k = \\frac{${model.sides[1]}}{${model.sides[0]}} = ${L(model.k)}`)] : [];
+      const first = model.fromSides ? [step(`**Il rapporto di similitudine.** ${isRound(model.figure) ? "Raggio del secondo diviso raggio del primo" : "Lato del secondo diviso lato corrispondente del primo"}:`, `k = \\frac{${model.sides[1]}}{${model.sides[0]}} = ${L(model.k)}`)] : [];
       return [
         ...first,
         step(`**La potenza giusta.** ${model.dim === 2 ? "Le aree stanno nel rapporto $k^2$" : "I volumi stanno nel rapporto $k^3$"} ([[V1.M11.T12]]): $k^${model.dim} = ${L(pw(model.k, model.dim))}$.`),
@@ -194,7 +222,7 @@ function stepsOf(model: Model): SolutionStep[] {
       return [
         step(`**Il rapporto ${model.dim === 2 ? "delle aree" : "dei volumi"}.** È $k^${model.dim}$:`, `k^${model.dim} = \\frac{${model.measures[1]}}{${model.measures[0]}} = ${L(mr)}`),
         step(`**Il rapporto di similitudine.** ${model.dim === 2 ? "La radice quadrata" : "La radice cubica"}: $k = ${L(model.k)}$ (controllo: $(${L(model.k)})^${model.dim} = ${L(mr)}$).`),
-        step(`**Il lato.** Le lunghezze stanno nel rapporto $k$:`, `${L(model.k)} \\cdot ${model.known} = ${L(right)}`),
+        step(`**${isRound(model.figure) ? "Il raggio" : "Il lato"}.** Le lunghezze stanno nel rapporto $k$:`, `${L(model.k)} \\cdot ${model.known} = ${L(right)}`),
       ];
     }
     case "areaToVolume": {
@@ -212,11 +240,11 @@ function hintsOf(model: Model): readonly [string, string] {
   switch (model.kind) {
     case "scale":
       return [
-        model.fromSides ? "Prima il rapporto di similitudine: lato del secondo diviso lato del primo." : "Con il rapporto di similitudine $k$, per quale potenza di $k$ si moltiplicano lunghezze, aree e volumi?",
+        model.fromSides ? `Prima il rapporto di similitudine: ${isRound(model.figure) ? "raggio del secondo diviso raggio del primo" : "lato del secondo diviso lato del primo"}.` : "Con il rapporto di similitudine $k$, per quale potenza di $k$ si moltiplicano lunghezze, aree e volumi?",
         "Lunghezze per $k$, aree per $k^2$, volumi per $k^3$.",
       ];
     case "side":
-      return [`Il rapporto ${model.dim === 2 ? "delle aree" : "dei volumi"} non è $k$: quale potenza di $k$ è?`, `Fai il rapporto ${model.dim === 2 ? "delle aree e la radice quadrata" : "dei volumi e la radice cubica"}: ottieni $k$, poi moltiplica il lato.`];
+      return [`Il rapporto ${model.dim === 2 ? "delle aree" : "dei volumi"} non è $k$: quale potenza di $k$ è?`, `Fai il rapporto ${model.dim === 2 ? "delle aree e la radice quadrata" : "dei volumi e la radice cubica"}: ottieni $k$, poi moltiplica ${isRound(model.figure) ? "il raggio" : "il lato"}.`];
     case "areaToVolume":
       return ["Dalle aree non passi direttamente ai volumi: ti serve $k$.", "Rapporto delle aree $= k^2$: radice quadrata per $k$, poi $k^3$ per i volumi."];
   }
@@ -490,10 +518,22 @@ function verifyTol(exercise: Exercise, model: TolModel): boolean {
 
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
+/** Vero se la prima figura può avere davvero le misure del testo. */
+function exists(model: Model): boolean {
+  if (model.kind === "areaToVolume") {
+    const [surface, volume] = [model.areas[0], model.known];
+    return model.figure === "cubi" ? (surface / 6) ** 3 === volume ** 2 : 36 * Math.PI * volume ** 2 < surface ** 3;
+  }
+  if (model.kind === "scale" && !model.fromSides) return true;
+  const [side, measure] = model.kind === "scale" ? [model.sides[0], model.known] : [model.known, model.measures[0]];
+  return !(model.figure === "cubi" && measure !== side ** 3) && !(model.figure === "rombi" && measure > side ** 2);
+}
+
 function verify(exercise: Exercise): boolean {
   if (exercise.level === 4) return verifyTol(exercise, buildLevel4(Rng.forExercise(exercise.generator, 4, exercise.seed)));
   if (exercise.answer.kind !== "number") return false;
   const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
+  if (!exists(model)) return false;
   const answer = evaluate(exercise.answer.correct);
   const close = (u: number, v: number): boolean => Math.abs(u - v) < 1e-9 * Math.max(1, Math.abs(v));
   switch (model.kind) {

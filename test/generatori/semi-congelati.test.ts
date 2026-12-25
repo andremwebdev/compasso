@@ -734,7 +734,7 @@ const frozen: readonly (readonly [code: string, level: Level, seed: number, prom
   ["V1.M11.A05.g1", 2, 1, "Due prismi simili hanno due lati corrispondenti lunghi $9$ (nel primo) e $3$ (nel secondo). Il volume del primo è $81$. Quanto vale il volume del secondo? Scrivi il valore esatto."],
   ["V1.M11.A05.g1", 2, 2, "Due triangoli simili hanno due lati corrispondenti lunghi $2$ (nel primo) e $5$ (nel secondo). L'area del primo è $4$. Quanto vale l'area del secondo? Scrivi il valore esatto."],
   ["V1.M11.A05.g1", 3, 1, "Due prismi simili hanno volumi $125$ (il primo) e $8$ (il secondo). Un lato del primo è lungo $5$. Quanto è lungo il lato corrispondente del secondo? Scrivi il valore esatto."],
-  ["V1.M11.A05.g1", 3, 2, "Due coni simili hanno superfici di area $18$ (il primo) e $8$ (il secondo). Il volume del primo è $27$. Quanto vale il volume del secondo? Scrivi il valore esatto."],
+  ["V1.M11.A05.g1", 3, 2, "Due coni simili hanno superfici di area $81$ (il primo) e $36$ (il secondo). Il volume del primo è $27$. Quanto vale il volume del secondo? Scrivi il valore esatto."],
   ["V1.M11.A05.g1", 4, 1, "Il rapporto tra i volumi di due piramidi simili è $\\dfrac{125}{8}$. Il rapporto tra le superfici, nello stesso ordine, è:"],
   ["V1.M11.A05.g1", 4, 2, "Il raggio di base di un cono diventa il quadruplo e l'altezza diventa un quarto. Il volume:"],
   ["V1.M11.A06.g1", 1, 1, "In una circonferenza di centro $O$ l'angolo alla circonferenza $A\\hat{V}B$ misura $50^{\\circ}$. Quanto misura l'angolo al centro $A\\hat{O}B$ che insiste sullo stesso arco? Scrivi la misura in gradi, con il simbolo del grado."],
