@@ -331,11 +331,12 @@ const TESTS = {
     await phone.put("lessons", codes.map(finished));
     let all = 0, dead = 0;
     for (const code of codes) {
+      if (await phone.has(".sheet")) await phone.tap(".sheet button", "Chiudi");
       await phone.lesson(code);
       // Tra tutti i rimandi, quelli con il codice di un teorema (T) o di una definizione (D).
       const places = await phone.run(() => [...document.querySelectorAll("main [data-ref]")].flatMap((e, i) => (/^V\d\.M\d\d\.[TD]\d\d$/.test(e.dataset.ref) ? [i] : [])));
       for (const place of places) {
-        await phone.section("Teoria"); // chiude una scheda rimasta aperta
+        if (await phone.has(".sheet")) await phone.tap(".sheet button", "Chiudi"); // la scheda di quello prima
         await phone.lesson(code);
         await phone.run((i) => document.querySelectorAll("main [data-ref]")[i].click(), place);
         await sleep(200);
