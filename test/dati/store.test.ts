@@ -4,7 +4,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { faultyArchive } from "./guasti";
 import {
-  DATA_VERSION, DataVersionError, defaultSettings, emptyData, migrateData, openIndexedDbStore, openJsonStore, openStore, skillSummaries, type ExamSession,
+  DATA_VERSION, DataVersionError, defaultSettings, emptyData, examRowId, migrateData, openIndexedDbStore, openJsonStore, openStore, skillSummaries, type ExamSession,
   type AttemptRecord, type DataStore, type KnownCheck, type LessonProgress, type StoredData, type TextStorage,
 } from "../../src/dati";
 
@@ -227,6 +227,43 @@ describe("la stessa app in due schede", () => {
     // Chi salva riceve quello che è rimasto nell'archivio: la sua schermata si mette in pari.
     expect(kept).toEqual(expected);
     expect(await b.lessonProgress()).toEqual([expected]);
+  });
+
+  // Le righe di una prova di due domande, con le risposte date in una scheda.
+  const rows = (choices: readonly (number | null)[]): AttemptRecord[] =>
+    choices.map((choice, index) =>
+      attempt(examRowId("prova", index + 1), {
+        context: "simulazione",
+        outcome: choice === null ? "skipped" : choice === 0 ? "correct" : "wrong",
+        error: choice === null || choice === 0 ? null : "DISEQ.ESTREMI",
+        exam: { id: "prova", question: index + 1, choice, doubt: false },
+      }),
+    );
+  const running: ExamSession = {
+    id: "prova",
+    startedAt: "2026-12-22T10:00:00.000Z",
+    current: 0,
+    questions: [1, 2].map((seed) => ({ generator: "V1.M06.A04.g1", level: 4, seed, choice: null, doubt: false, millis: 0 })),
+  };
+
+  it.each(pairs)("una prova consegnata non si riscrive più, e non torna in corso (%s)", async (_, openBoth) => {
+    const [a, b] = await openBoth();
+    expect(await a.saveExam(running)).toBe(true);
+    expect(await a.handInExam(rows([0, 3]))).toEqual(rows([0, 3]));
+    expect((await a.exportData()).exam).toBeNull();
+    // L'altra scheda, dimenticata senza risposte, salva il suo stato e poi consegna a tempo finito.
+    expect(await b.saveExam(running)).toBe(false);
+    expect(await b.handInExam(rows([null, null]))).toEqual(rows([0, 3]));
+    const data = await b.exportData();
+    expect(data.exam).toBeNull();
+    expect(data.attempts).toEqual(rows([0, 3]));
+  });
+
+  it.each(pairs)("una consegna rimasta a metà si completa con le righe che mancano (%s)", async (_, openBoth) => {
+    const [a] = await openBoth();
+    await a.addAttempt(rows([0, 3])[0]!);
+    expect(await a.saveExam(running)).toBe(true);
+    expect(await a.handInExam(rows([2, 3]))).toEqual(rows([0, 3]));
   });
 
   it.each(pairs)("i tentativi fatti nelle due schede restano tutti (%s)", async (_, openBoth) => {

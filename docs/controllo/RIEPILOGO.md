@@ -52,7 +52,7 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 | D08-03 | apertura dell'app | se l'archivio non si apre una volta, app vuota, e le risposte di quella volta finiscono in un secondo archivio che poi non si vede più | K1 | corretto (e955a28) |
 | D08-04 | Oggi | la sessione che passa la mezzanotte si perde | K3 | aperto |
 | D08-05 | Tu → Backup | un file di backup rovinato cancella i dati del telefono, e a volte l'app non si apre più | K1 | corretto (3500661) |
-| D08-06 | la stessa lezione in due schede | una lezione completata torna «da finire» | K2 | aperto |
+| D08-06 | la stessa lezione in due schede | una lezione completata torna «da finire» | K2 | corretto (c1923b1) |
 | D08-09 | la simulazione in due schede | una prova già consegnata viene riscritta con zero punti | K2 | aperto |
 | DA-01 (Andrea) | Esercizi | se si esce dagli esercizi, anche per sbaglio, la serie in corso si perde | — | aperto |
 

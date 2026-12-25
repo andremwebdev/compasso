@@ -39,6 +39,9 @@ export interface ExamAnswer {
   readonly doubt: boolean;
 }
 
+/** L'identificatore della riga di una domanda (da 1) di una simulazione: dipende solo dalla prova, così consegnarla due volte non crea doppioni. */
+export const examRowId = (exam: string, question: number): string => `${exam}-${String(question).padStart(2, "0")}`;
+
 /** Un tentativo: una riga del registro (specifica, sezione 9). */
 export interface AttemptRecord {
   /** Identificatore unico della riga. */

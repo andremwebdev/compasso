@@ -2,14 +2,15 @@
 // La simulazione del TOL nelle schermate, nei casi che la prova intera in Chrome (test/build.test.ts) non
 // percorre: abbandono, tempo finito ad app chiusa, consegna ripetuta, prova che non si può più riprendere.
 
+import { IDBFactory } from "fake-indexeddb";
 import { h, render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/app/App";
 import { composeExam } from "../../src/app/simulazione/compose";
 import { examAttempts, newExam } from "../../src/app/simulazione/session";
-import { attempts, currentSection, dataLoaded, examSession, screen } from "../../src/app/state";
-import type { ExamSession } from "../../src/dati";
+import { attempts, currentSection, dataLoaded, dataProblem, dataStore, examSession, loadData, screen } from "../../src/app/state";
+import { openIndexedDbStore, type ExamSession } from "../../src/dati";
 import { generateExercise } from "../../src/esercizi";
 import { findGenerator, generatorInfos } from "../../src/generatori";
 
@@ -49,6 +50,54 @@ afterEach(() => {
 const mount = (): void => {
   act(() => render(h(App, {}), container));
 };
+
+// Controllo generale, D08-09: una scheda dimenticata riconsegnava la prova con zero punti.
+describe("la stessa simulazione in due schede", () => {
+  const settle = (): Promise<void> => act(async () => new Promise((resolve) => setTimeout(resolve, 60)));
+  const rowsOf = (exam: ExamSession) => examAttempts(exam, (q) => generateExercise(findGenerator(q.generator)!, q.level, q.seed), Date.now());
+
+  beforeEach(async () => {
+    window.localStorage.clear();
+    Object.defineProperty(window, "indexedDB", { value: new IDBFactory(), configurable: true });
+    dataStore.value = null;
+    await loadData();
+  });
+  afterEach(() => {
+    dataStore.value = null;
+    dataProblem.value = null;
+  });
+
+  it("consegnata nell'altra, qui il tempo che finisce non cambia il risultato", async () => {
+    const mine = started(300);
+    const exam: ExamSession = { ...mine, questions: mine.questions.map((question) => ({ ...question, choice: null })) };
+    const theirs = rowsOf({ ...exam, questions: exam.questions.map((question, index) => ({ ...question, choice: index < 6 ? 0 : null, millis: 900 })) });
+    const other = await openIndexedDbStore(window.indexedDB);
+    await other.handInExam(theirs);
+    examSession.value = exam;
+    mount();
+    press("Vedi il risultato");
+    await settle();
+    expect(screen.value).toEqual({ kind: "exam-result", id: "vista" });
+    expect(container.querySelector(".exam-points")?.textContent).toBe("6");
+    expect(attempts.value).toEqual(theirs);
+    expect((await other.exportData()).attempts).toEqual(theirs);
+    expect((await other.exportData()).exam).toBeNull();
+  });
+
+  it("se si consegna nell'altra mentre qui si sta rispondendo, qui si apre l'esito", async () => {
+    const exam = started(10);
+    const theirs = rowsOf({ ...exam, questions: exam.questions.map((question) => ({ ...question, choice: 0, millis: 900 })) });
+    examSession.value = exam;
+    screen.value = { kind: "exam" };
+    mount();
+    await (await openIndexedDbStore(window.indexedDB)).handInExam(theirs);
+    press("? Dubbio");
+    await settle();
+    expect(examSession.value).toBeNull();
+    expect(screen.value).toEqual({ kind: "exam-result", id: "vista" });
+    expect(container.querySelector(".exam-points")?.textContent).toBe("25");
+  });
+});
 
 describe("simulazione nelle schermate", () => {
   it("si abbandona solo dopo una conferma, e nel registro non resta niente", () => {

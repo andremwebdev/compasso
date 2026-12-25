@@ -5,7 +5,7 @@
 // domanda invece conta solo quando la domanda è davvero sullo schermo.
 
 import { skillOf } from "../../codici";
-import type { AttemptRecord, ExamQuestion, ExamSession } from "../../dati";
+import { examRowId, type AttemptRecord, type ExamQuestion, type ExamSession } from "../../dati";
 import { evaluateResponse, type Exercise } from "../../esercizi";
 import type { ExamPick } from "./compose";
 
@@ -61,7 +61,7 @@ export function examAttempts(exam: ExamSession, exerciseOf: (question: ExamQuest
     const evaluation = question.choice === null ? null : evaluateResponse(exerciseOf(question), { kind: "choice", index: question.choice });
     const outcome = evaluation?.outcome === "correct" || evaluation?.outcome === "wrong" ? evaluation.outcome : "skipped";
     return {
-      id: `${exam.id}-${String(index + 1).padStart(2, "0")}`,
+      id: examRowId(exam.id, index + 1),
       at,
       skill: skillOf(question.generator),
       generator: question.generator,

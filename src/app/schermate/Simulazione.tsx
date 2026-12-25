@@ -13,7 +13,7 @@ import { OptionList } from "../componenti/OptionList";
 import { RichText } from "../componenti/RichText";
 import { clockText } from "../simulazione/analysis";
 import { addTime, answeredCount, chooseOption, examAttempts, goToQuestion, remainingMillis, screenTime, toggleDoubt } from "../simulazione/session";
-import { attempts, currentSection, examSession, open, recordAttempt, replaceScreen, saveExamSession, screen } from "../state";
+import { currentSection, examSession, handInExam, open, replaceScreen, saveExamSession, screen } from "../state";
 
 /** Ogni quanto si salva il tempo passato su una domanda, se Andrea non tocca niente. */
 const SAVE_EVERY_MILLIS = 10_000;
@@ -137,12 +137,7 @@ function RunningExamView({ exam }: { exam: ExamSession }) {
     const current = examSession.peek();
     if (!current || !exercises) return;
     const byQuestion = new Map(current.questions.map((question, index) => [question, exercises[index] as Exercise]));
-    const known = new Set(attempts.peek().map((attempt) => attempt.id));
-    for (const attempt of examAttempts(current, (question) => byQuestion.get(question) as Exercise, Date.now())) {
-      if (!known.has(attempt.id)) recordAttempt(attempt);
-    }
-    // Per ultima: se l'app si chiude a metà, la prova c'è ancora e si riconsegna senza doppioni.
-    saveExamSession(null);
+    handInExam(current.id, examAttempts(current, (question) => byQuestion.get(question) as Exercise, Date.now()));
     replaceScreen({ kind: "exam-result", id: current.id });
   };
 

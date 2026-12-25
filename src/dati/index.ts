@@ -2,7 +2,7 @@
 // serie di giorni, diario degli errori e backup, tutti ricavati dai dati salvati.
 
 export {
-  DATA_VERSION, defaultSettings, emptyBackup, emptyData, SESSION_MINUTES, TRACKS,
+  DATA_VERSION, defaultSettings, emptyBackup, emptyData, examRowId, SESSION_MINUTES, TRACKS,
   type AttemptContext, type AttemptRecord, type ProofAttempt, type ProofMode, type BackupInfo, type DayRecord, type ExamAnswer, type ExamQuestion, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress,
   type SessionMinutes, type Settings, type StoredData, type ThemeChoice, type TodaySession, type TrackId,
 } from "./types";

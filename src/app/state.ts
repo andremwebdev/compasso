@@ -362,7 +362,30 @@ export function saveTodaySession(next: TodaySession | null): void {
 
 export function saveExamSession(next: ExamSession | null): void {
   examSession.value = next;
-  save("exam", (store) => store.saveExam(examSession.value));
+  save("exam", async (store) => {
+    const exam = examSession.value;
+    if ((await store.saveExam(exam)) || !exam) return;
+    // La stessa prova è già stata consegnata in un'altra scheda: qui finisce, con quel risultato.
+    showHandedIn(exam.id, (await store.attempts()).filter((attempt) => attempt.exam?.id === exam.id));
+    if (examSession.value?.id === exam.id) examSession.value = null;
+    if (screen.value.kind === "exam") replaceScreen({ kind: "exam-result", id: exam.id });
+  });
+}
+
+/** Mette nel registro in memoria le righe di una prova consegnata, al posto di quelle che c'erano. */
+function showHandedIn(id: string, rows: readonly AttemptRecord[]): void {
+  attempts.value = [...attempts.value.filter((attempt) => attempt.exam?.id !== id), ...rows];
+}
+
+/**
+ * Consegna una simulazione: le righe vanno nel registro tutte insieme, e la prova non è più in corso.
+ * Se era già stata consegnata, in un'altra scheda o prima di una chiusura improvvisa, valgono le righe di allora.
+ */
+export function handInExam(id: string, rows: readonly AttemptRecord[]): void {
+  const known = new Map(attempts.value.map((attempt) => [attempt.id, attempt]));
+  showHandedIn(id, rows.map((row) => known.get(row.id) ?? row));
+  examSession.value = null;
+  save(`hand-in ${id}`, async (store) => showHandedIn(id, await store.handInExam(attempts.value.filter((attempt) => attempt.exam?.id === id))));
 }
 
 /** Sostituisce tutti i dati (importazione o unione di un backup). Se non riesce lancia, e i dati di prima restano. */

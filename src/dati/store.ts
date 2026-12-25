@@ -6,9 +6,9 @@
 
 import { mergeData, mergeLesson } from "./backup";
 import { DataVersionError, migrateData, readData } from "./migrate";
-import { readLesson } from "./rows";
+import { readAttempt, readLesson } from "./rows";
 import {
-  DATA_VERSION, type AttemptRecord, type BackupInfo, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings,
+  DATA_VERSION, examRowId, type AttemptRecord, type BackupInfo, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings,
   type StoredData, type TodaySession,
 } from "./types";
 
@@ -36,8 +36,16 @@ export interface DataStore {
   saveBackup(info: BackupInfo): Promise<void>;
   /** La sessione di Oggi in corso; null la cancella. */
   saveSession(session: TodaySession | null): Promise<void>;
-  /** La simulazione del TOL in corso; null la cancella. */
-  saveExam(exam: ExamSession | null): Promise<void>;
+  /**
+   * La simulazione del TOL in corso; null la cancella. Restituisce falso, senza scrivere, se quella prova
+   * è già stata consegnata (in un'altra scheda).
+   */
+  saveExam(exam: ExamSession | null): Promise<boolean>;
+  /**
+   * Consegna una prova: le sue righe entrano nel registro, e la prova non è più in corso. Tutto insieme.
+   * Una riga che c'è già resta com'è: una prova consegnata non si cambia più. Restituisce le righe rimaste.
+   */
+  handInExam(rows: readonly AttemptRecord[]): Promise<AttemptRecord[]>;
   /** Tutti i dati in una forma sola (per il backup, per l'avvio e per i test). */
   exportData(): Promise<StoredData>;
   /** Sostituisce tutti i dati (importazione e unione di un backup). */
@@ -248,7 +256,32 @@ export async function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): P
     saveSettings: (settings) => setMeta("settings", settings),
     saveBackup: (info) => setMeta("backup", info),
     saveSession: (session) => setMeta("session", session),
-    saveExam: (exam) => setMeta("exam", exam),
+    saveExam: (exam) =>
+      run<boolean>(["attempts", "meta"], "readwrite", (tx, give) => {
+        const put = (): void => {
+          tx.objectStore("meta").put({ key: "exam", value: exam });
+          give(true);
+        };
+        if (!exam) return put();
+        // L'ultima riga c'è solo se la consegna è completa.
+        const last = tx.objectStore("attempts").count(examRowId(exam.id, exam.questions.length));
+        last.onsuccess = () => (last.result > 0 ? give(false) : put());
+      }),
+    handInExam: (rows) =>
+      run<AttemptRecord[]>(["attempts", "meta"], "readwrite", (tx, give) => {
+        const store = tx.objectStore("attempts");
+        const kept = [...rows];
+        rows.forEach((row, index) => {
+          const request = store.get(row.id);
+          request.onsuccess = () => {
+            const before = readAttempt(request.result);
+            if (before) kept[index] = before;
+            else store.put(row);
+          };
+        });
+        tx.objectStore("meta").put({ key: "exam", value: null });
+        give(kept);
+      }),
     exportData,
     replaceAll: (data) =>
       // Una sola transazione: o si sostituisce tutto, o niente.
@@ -320,7 +353,17 @@ export function openJsonStore(storage: TextStorage | null, key = STORAGE_KEY, te
     saveSettings: async (settings) => save((now) => ({ ...now, settings })),
     saveBackup: async (backup) => save((now) => ({ ...now, backup })),
     saveSession: async (session) => save((now) => ({ ...now, session })),
-    saveExam: async (exam) => save((now) => ({ ...now, exam })),
+    saveExam: async (exam) => {
+      if (exam && current().attempts.some((item) => item.id === examRowId(exam.id, exam.questions.length))) return false;
+      save((now) => ({ ...now, exam }));
+      return true;
+    },
+    handInExam: async (rows) => {
+      const known = new Map(current().attempts.map((item) => [item.id, item]));
+      const kept = rows.map((row) => known.get(row.id) ?? row);
+      save((now) => ({ ...now, exam: null, attempts: [...now.attempts, ...kept.filter((row) => !known.has(row.id))] }));
+      return kept;
+    },
     exportData: async () => ({ ...current(), attempts: byDate(current().attempts) }),
     replaceAll: async (next) => save(() => ({ ...next, version: DATA_VERSION })),
   };
