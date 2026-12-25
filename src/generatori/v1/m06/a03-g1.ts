@@ -364,7 +364,7 @@ function draftOf(model: Model): ExerciseDraft {
       answer: { kind: "set", variable: "x", correct, wrong: wrongAnswers(model, correct) },
       steps: steps(model, correct),
       hints: model.powers
-        ? ["Le due potenze hanno la stessa base: viene voglia di dividere. Il divisore ha sempre lo stesso segno?", "Porta tutto da una parte e raccogli la potenza con l'esponente minore; poi studia il segno di ogni fattore. Di una potenza conta se l'esponente è pari o dispari."]
+        ? ["Le due potenze hanno la stessa base: viene voglia di dividere. Ma il divisore può valere zero? E ha sempre lo stesso segno?", "Porta tutto da una parte e raccogli la potenza con l'esponente minore; poi studia il segno di ogni fattore. Di una potenza conta se l'esponente è pari o dispari."]
         : ["Di ogni potenza conta solo una cosa: l'esponente è pari o dispari?", "Con l'esponente dispari il fattore ha il segno della sua base; con l'esponente pari non è mai negativo, ma il suo zero conta. Poi fai la tabella dei segni."],
     };
   }

@@ -28,6 +28,7 @@ const GONE: Readonly<Record<string, readonly string[]>> = {
   ],
   "D06-01": ["il prodotto risulta negativo per $x > 3$ e la soluzione diventa $-1 < x < 3$", "come se ci fossero due zeri distinti finisce per scartare dei numeri che vanno bene"],
   "D06-02": ["Un fattore che non si annulla mai, come $x^2 + 1$ ($\\Delta < 0$), ha una riga di soli «$+$»"],
+  "D06-04": ["cambia solo un simbolo per sistema"],
   "D06-10": ["Radice al denominatore: radicando $> 0$.", "Con una radice al denominatore la condizione è $> 0$, non $\\ge 0$.", "(strettamente positivi se la radice sta al denominatore)", "Se la radice sta **al denominatore**, le due condizioni si fondono", "- Radice al denominatore o logaritmo di un logaritmo"],
   "D05-10": ["sono infinite e non si ripetono mai"],
   // Domande lampo con più di una risposta vera.
@@ -111,5 +112,18 @@ describe("il dominio con una radice al denominatore (D06-10)", () => {
     expect(samples.filter(plusOne)).toEqual(samples.filter((x) => x >= -4));
     expect(lesson("m08/l02.md")).toContain("$D = [-4;\\ -3) \\cup (-3;\\ +\\infty)$");
     expect(lesson("m08/l02.md")).toContain("$D = [-4;\\ +\\infty)$");
+  });
+});
+
+describe("radice e ≤ (D03-02, D06-04)", () => {
+  it("√A ≤ B vuole B ≥ 0: con B > 0 si perde il punto dove A e B valgono zero insieme", () => {
+    const right = (x: number): boolean => Math.sqrt(6 * x + 12) <= x + 2;
+    const system = (x: number): boolean => 6 * x + 12 >= 0 && x + 2 >= 0 && 6 * x + 12 <= (x + 2) ** 2;
+    const strict = (x: number): boolean => 6 * x + 12 >= 0 && x + 2 > 0 && 6 * x + 12 <= (x + 2) ** 2;
+    expect(samples.filter(system)).toEqual(samples.filter(right));
+    expect(samples.filter(right)).toEqual(samples.filter((x) => x === -2 || x >= 4));
+    expect(samples.filter(strict)).toEqual(samples.filter((x) => x >= 4));
+    // La lezione porta proprio questo esempio.
+    expect(lesson("m06/l06.md")).toContain("$\\sqrt{6x + 12} \\le x + 2$");
   });
 });

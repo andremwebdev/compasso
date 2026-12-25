@@ -355,6 +355,12 @@ function tolStep(model: Model): SolutionStep[] {
   return reading || warning ? [step(`**Prima di cominciare.** ${reading}${warning}`.trimEnd())] : [];
 }
 
+/** I due schemi, con gli uguali dell'esercizio: con ≤ serve B ≥ 0, o si perde il punto dove A e B valgono zero insieme. */
+const schemes = (rel: SignRelation): string =>
+  isStrict(rel)
+    ? "Radice minore di $B$ → un sistema ($A \\ge 0$, $B > 0$, $A < B^2$); radice maggiore di $B$ → l'unione di $\\{B < 0,\\ A \\ge 0\\}$ e $\\{B \\ge 0,\\ A > B^2\\}$."
+    : "Radice minore o uguale a $B$ → un sistema ($A \\ge 0$, $B \\ge 0$, $A \\le B^2$); radice maggiore o uguale a $B$ → l'unione di $\\{B < 0,\\ A \\ge 0\\}$ e $\\{B \\ge 0,\\ A \\ge B^2\\}$.";
+
 function draftOf(model: Model): ExerciseDraft {
   const correct = answerOf(model);
   if (model.tol) {
@@ -365,7 +371,7 @@ function draftOf(model: Model): ExerciseDraft {
       steps: [...tolStep(model), ...steps(model, correct)],
       hints: [
         "La radice è minore o maggiore dell'altro membro? Da questo dipende lo schema. E l'altro membro può essere negativo?",
-        "Radice minore di $B$ → un sistema ($A \\ge 0$, $B > 0$, $A < B^2$); radice maggiore di $B$ → l'unione di $\\{B < 0,\\ A \\ge 0\\}$ e $\\{B \\ge 0,\\ A > B^2\\}$. Non «semplificare» la radice.",
+        `${schemes(model.rel)} Non «semplificare» la radice.`,
       ],
     };
   }
@@ -376,8 +382,8 @@ function draftOf(model: Model): ExerciseDraft {
     hints: [
       "È una disequazione irrazionale: una radice quadrata esiste solo se il radicando è maggiore o uguale a zero, e il quadrato conserva l'ordine solo tra numeri non negativi. Quale dei due schemi serve?",
       model.c !== 0
-        ? "Isola prima la radice. Poi: radice minore di $B$ → un sistema ($A \\ge 0$, $B > 0$, $A < B^2$); radice maggiore di $B$ → l'unione di $\\{B < 0,\\ A \\ge 0\\}$ e $\\{B \\ge 0,\\ A > B^2\\}$."
-        : "Radice minore di $B$ → un sistema ($A \\ge 0$, $B > 0$, $A < B^2$); radice maggiore di $B$ → l'unione di $\\{B < 0,\\ A \\ge 0\\}$ e $\\{B \\ge 0,\\ A > B^2\\}$. Se $B$ è un numero, il suo segno lo sai già.",
+        ? `Isola prima la radice. Poi scegli lo schema. ${schemes(model.rel)}`
+        : `${schemes(model.rel)} Se $B$ è un numero, il suo segno lo sai già.`,
     ],
   };
 }

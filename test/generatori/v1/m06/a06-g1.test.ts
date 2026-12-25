@@ -85,4 +85,21 @@ describe("V1.M06.A06.g1 — disequazioni irrazionali", () => {
       },
     });
   });
+
+  it("lo schema dell'indizio ha gli uguali dell'esercizio: con ≤ e ≥ serve B ≥ 0 (D03-02)", () => {
+    const seen = { stretto: 0, largo: 0 };
+    for (const level of [1, 2, 3, 4] as const) {
+      for (let seed = 5000; seed < 5120; seed++) {
+        const { prompt, hints } = generateExercise(generator, level, seed);
+        const where = `livello ${level}, seme ${seed}: ${prompt}`;
+        const wide = /\\[lg]e(?![a-z])/.test(prompt);
+        seen[wide ? "largo" : "stretto"] += 1;
+        const text = hints.join(" ");
+        expect(text, where).toContain(wide ? "$A \\ge 0$, $B \\ge 0$, $A \\le B^2$" : "$A \\ge 0$, $B > 0$, $A < B^2$");
+        expect(text, where).toContain(wide ? "\\{B \\ge 0,\\ A \\ge B^2\\}" : "\\{B \\ge 0,\\ A > B^2\\}");
+      }
+    }
+    expect(seen.stretto).toBeGreaterThan(100);
+    expect(seen.largo).toBeGreaterThan(100);
+  });
 });

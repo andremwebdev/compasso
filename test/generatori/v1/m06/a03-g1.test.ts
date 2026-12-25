@@ -75,4 +75,15 @@ describe("V1.M06.A03.g1 — disequazioni prodotto", () => {
       },
     });
   });
+
+  it("potenze con la stessa base: l'indizio chiede prima di tutto se il divisore può valere zero (D03-02)", () => {
+    let seen = 0;
+    for (let seed = 5000; seed < 5400; seed++) {
+      const { prompt, hints } = generateExercise(generator, 4, seed);
+      if (!hints[0].includes("viene voglia di dividere")) continue;
+      expect(hints[0], `seme ${seed}: ${prompt}`).toContain("può valere zero");
+      seen += 1;
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
 });
