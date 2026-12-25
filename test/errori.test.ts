@@ -153,4 +153,19 @@ describe("catalogo errori: accesso", () => {
     expect(UNCLASSIFIED).toBe("NON_CLASSIFICATO");
     expect(findError(UNCLASSIFIED)).toBeUndefined();
   });
+
+  it("la spiegazione vale per tutti gli esercizi che usano il codice: seno e coseno, equazioni e giri (D03-21)", () => {
+    const lost = findError("TRIG.SOLUZIONI_PERSE")?.explanation ?? "";
+    // Per il seno l'altra soluzione è π − x₁, per il coseno −x₁: dirne una sola manda fuori strada con l'altra funzione.
+    expect(lost).toMatch(/\\pi\s*-\s*x_1/);
+    expect(lost).toContain("coseno");
+    expect(lost).toMatch(/\$-x_1\$/);
+    for (const x of [0.3, 1.1, 2.4]) {
+      expect(Math.sin(Math.PI - x)).toBeCloseTo(Math.sin(x), 12);
+      expect(Math.cos(-x)).toBeCloseTo(Math.cos(x), 12);
+      expect(Math.cos(Math.PI - x)).not.toBeCloseTo(Math.cos(x), 3);
+    }
+    // V1.M10.A01 usa la periodicità per un angolo da riportare in [0; 2π): non c'è nessuna equazione.
+    expect(findError("TRIG.PERIODICITA")?.explanation).toMatch(/giro/);
+  });
 });

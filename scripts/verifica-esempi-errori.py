@@ -568,6 +568,7 @@ def _():
 def _():
     assert set(solveset(Eq(cos(x), Rational(1, 2)), x, Interval.Ropen(0, 2 * pi))) == {pi / 3, 5 * pi / 3}
     assert -pi / 3 + 2 * pi == 5 * pi / 3  # ±π/3 + 2kπ copre entrambe
+    assert simplify(sin(x + 2 * pi) - sin(x)) == 0 and simplify(cos(x + 2 * pi) - cos(x)) == 0  # un giro in più
     for k in range(-3, 4):
         assert simplify(cos(pi / 3 + 2 * k * pi) - Rational(1, 2)) == 0
         assert simplify(cos(-pi / 3 + 2 * k * pi) - Rational(1, 2)) == 0
@@ -579,8 +580,13 @@ def _():
     window = Interval.Ropen(0, 2 * pi)
     assert set(solveset(Eq(sin(x), Rational(1, 2)), x, window)) == {pi / 6, 5 * pi / 6}
     assert pi - pi / 6 == 5 * pi / 6
+    assert set(solveset(Eq(cos(x), Rational(1, 2)), x, window)) == {pi / 3, 5 * pi / 3}
+    assert 2 * pi - pi / 3 == 5 * pi / 3
     for value in (Rational(-9, 10), Rational(-1, 2), Integer(0), Rational(3, 4)):
         assert len(solveset(Eq(sin(x), value), x, window)) == 2  # |a| < 1: due soluzioni
+        assert len(solveset(Eq(cos(x), value), x, window)) == 2
+    assert simplify(sin(pi - x) - sin(x)) == 0 and simplify(cos(-x) - cos(x)) == 0
+    assert ne(cos(pi - pi / 3), cos(pi / 3))  # π − x₁ non va bene per il coseno
 
 
 @check("TRIG.SOMMA_ARGOMENTI")
