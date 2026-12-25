@@ -847,7 +847,7 @@ export const errorCatalog = [
     code: "GEO.CRITERIO_CONGRUENZA",
     name: "Criterio di congruenza che non esiste",
     category: "GEO",
-    explanation: tex`I criteri sono tre: due lati e l'angolo **compreso**, un lato e i due angoli **adiacenti** (o, per la somma degli angoli, due angoli e un lato corrispondente), tre lati. Tre angoli congruenti non bastano, e due lati con un angolo **non compreso** nemmeno.`,
+    explanation: tex`I criteri sono tre: due lati e l'angolo **compreso**, un lato e i due angoli **adiacenti** (o, per la somma degli angoli, due angoli e un lato corrispondente), tre lati. Tre angoli congruenti non bastano, e in generale nemmeno due lati con un angolo **non compreso**: bastano solo se quell'angolo è retto, cioè ipotenusa e un cateto.`,
     example: tex`Un triangolo equilatero di lato $1$ e uno di lato $2$ hanno tutti gli angoli di $60^\circ$ ma non sono congruenti. I triangoli con $AB = 6$, $AC = 4$, $\hat B = 30^\circ$ sono due, con $BC = 3\sqrt3 + \sqrt7$ oppure $BC = 3\sqrt3 - \sqrt7$.`,
     reference: "V1.M11.L03",
   },
