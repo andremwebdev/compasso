@@ -54,7 +54,7 @@ function unionBy<T>(first: readonly T[], second: readonly T[], key: (item: T) =>
 }
 
 /** Lo stato di una lezione fatto su due dispositivi: vale il punto più avanti. */
-function mergeLesson(a: LessonProgress, b: LessonProgress): LessonProgress {
+export function mergeLesson(a: LessonProgress, b: LessonProgress): LessonProgress {
   const completedAt = [a.completedAt, b.completedAt].filter((x): x is string => x !== null).sort()[0] ?? null;
   return {
     code: a.code,

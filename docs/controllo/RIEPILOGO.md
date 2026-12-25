@@ -51,7 +51,7 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 | D08-02 | ogni salvataggio | memoria piena: niente viene salvato e l'app non lo dice | K1 | corretto (18e29cc) |
 | D08-03 | apertura dell'app | se l'archivio non si apre una volta, app vuota, e le risposte di quella volta finiscono in un secondo archivio che poi non si vede più | K1 | corretto (e955a28) |
 | D08-04 | Oggi | la sessione che passa la mezzanotte si perde | K3 | aperto |
-| D08-05 | Tu → Backup | un file di backup rovinato cancella i dati del telefono, e a volte l'app non si apre più | K1 | aperto |
+| D08-05 | Tu → Backup | un file di backup rovinato cancella i dati del telefono, e a volte l'app non si apre più | K1 | corretto (3500661) |
 | D08-06 | la stessa lezione in due schede | una lezione completata torna «da finire» | K2 | aperto |
 | D08-09 | la simulazione in due schede | una prova già consegnata viene riscritta con zero punti | K2 | aperto |
 | DA-01 (Andrea) | Esercizi | se si esce dagli esercizi, anche per sbaglio, la serie in corso si perde | — | aperto |
@@ -304,7 +304,7 @@ In grassetto quelli da cui conviene partire: toccano molti esercizi o la simulaz
 | D07-13 | V1.M13.L01-L04, L07 | piccole cose | — | aperto |
 | D07-15 | V1.M14.L01-L05 | piccole cose | — | aperto |
 | D07-18 | V1.M15.L02, L05, L06 | piccole cose | — | aperto |
-| D08-16 | apertura con dati di una versione futura | «versione NaN» | K1 | aperto |
+| D08-16 | apertura con dati di una versione futura | «versione NaN» | K1 | corretto (3500661) |
 | D08-17, D09-11 | Oggi e Teoria | la durata della scaletta, non quella della lezione | — | aperto |
 | D08-18 | Tu, «Lo so già» | segni di formattazione e note di lavoro in 15 abilità | K24 | aperto |
 | D08-19 | scheda del glossario | Esc non la chiude, «indietro» lascia la lezione | — | aperto |

@@ -17,4 +17,4 @@ export {
 export { cardSchedules, dueCards, GRADE_LABELS, type CardSchedule } from "./flashcards";
 export { FREE_DAYS_PER_WEEK, streakInfo, type StreakInfo } from "./streak";
 export { diaryCategories, diaryEntries, trendOf, viewOf, weakestErrors, type CategoryEntry, type DiaryEntry, type DiaryView, type Trend } from "./diary";
-export { BACKUP_EVERY_DAYS, BACKUP_EVERY_LESSONS, backupDue, backupFileName, backupFileText, mergeData, readBackupFile, type BackupReadResult } from "./backup";
+export { BACKUP_EVERY_DAYS, BACKUP_EVERY_LESSONS, backupDue, backupFileName, backupFileText, mergeData, mergeLesson, readBackupFile, type BackupReadResult } from "./backup";

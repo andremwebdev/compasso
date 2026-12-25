@@ -205,6 +205,39 @@ describe("archivio che si guasta mentre l'app è aperta", () => {
   });
 });
 
+// D08-06 e D08-09: ogni scheda ricorda i dati di quando si è aperta; quello che scrive non deve cancellare quello dell'altra.
+describe("la stessa app in due schede", () => {
+  const pairs: [string, () => Promise<[DataStore, DataStore]>][] = [
+    ["IndexedDB", async () => {
+      const factory = new IDBFactory();
+      return [await openIndexedDbStore(factory), await openIndexedDbStore(factory)];
+    }],
+    ["localStorage", async () => {
+      const storage = fakeStorage();
+      return [openJsonStore(storage), openJsonStore(storage)];
+    }],
+  ];
+
+  it.each(pairs)("una lezione finita in una scheda resta finita, anche se l'altra era più indietro (%s)", async (_, openBoth) => {
+    const [a, b] = await openBoth();
+    await a.saveLessonProgress({ ...progress, reached: 2 });
+    await b.saveLessonProgress({ ...progress, reached: 6, completed: true, updatedAt: "2026-11-12T09:20:00.000Z", completedAt: "2026-11-12T09:20:00.000Z" });
+    const kept = await a.saveLessonProgress({ ...progress, reached: 3, updatedAt: "2026-11-12T09:30:00.000Z" });
+    const expected = { ...progress, reached: 6, completed: true, updatedAt: "2026-11-12T09:30:00.000Z", completedAt: "2026-11-12T09:20:00.000Z" };
+    // Chi salva riceve quello che è rimasto nell'archivio: la sua schermata si mette in pari.
+    expect(kept).toEqual(expected);
+    expect(await b.lessonProgress()).toEqual([expected]);
+  });
+
+  it.each(pairs)("i tentativi fatti nelle due schede restano tutti (%s)", async (_, openBoth) => {
+    const [a, b] = await openBoth();
+    await a.addAttempt(attempt("a"));
+    await b.addAttempt(attempt("bb"));
+    await a.addAttempt(attempt("ccc"));
+    expect((await b.exportData()).attempts.map((item) => item.id)).toEqual(["a", "bb", "ccc"]);
+  });
+});
+
 describe("dati nel ripiego (localStorage o memoria)", () => {
   behavesLikeAStore(async () => openJsonStore(fakeStorage()));
   behavesLikeAStore(async () => openJsonStore(null));

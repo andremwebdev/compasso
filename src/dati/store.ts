@@ -4,8 +4,9 @@
 // tutto in un solo valore JSON (localStorage, oppure solo memoria se nemmeno quello è disponibile).
 // openStore() sceglie la prima che funziona.
 
-import { mergeData } from "./backup";
+import { mergeData, mergeLesson } from "./backup";
 import { DataVersionError, migrateData, readData } from "./migrate";
+import { readLesson } from "./rows";
 import {
   DATA_VERSION, type AttemptRecord, type BackupInfo, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings,
   type StoredData, type TodaySession,
@@ -22,7 +23,11 @@ export interface DataStore {
   /** Cambia l'etichetta «distrazione» di un tentativo già registrato. */
   setDistraction(id: string, distraction: boolean): Promise<void>;
   attempts(): Promise<AttemptRecord[]>;
-  saveLessonProgress(progress: LessonProgress): Promise<void>;
+  /**
+   * Salva il punto raggiunto in una lezione. Se nell'archivio ce n'è uno più avanti (la stessa lezione in
+   * un'altra scheda) resta quello; restituisce quello che è rimasto.
+   */
+  saveLessonProgress(progress: LessonProgress): Promise<LessonProgress>;
   lessonProgress(): Promise<LessonProgress[]>;
   addDay(day: DayRecord): Promise<void>;
   addReview(review: FlashcardReview): Promise<void>;
@@ -225,7 +230,17 @@ export async function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): P
         };
       }),
     attempts: async () => [...(await exportData()).attempts],
-    saveLessonProgress: (progress) => write("lessons", progress),
+    saveLessonProgress: (progress) =>
+      run<LessonProgress>(["lessons"], "readwrite", (tx, give) => {
+        const store = tx.objectStore("lessons");
+        const request = store.get(progress.code);
+        request.onsuccess = () => {
+          const before = readLesson(request.result);
+          const kept = before ? mergeLesson(before, progress) : progress;
+          store.put(kept);
+          give(kept);
+        };
+      }),
     lessonProgress: async () => [...(await exportData()).lessons],
     addDay: (day) => write("days", day),
     addReview: (review) => write("reviews", review),
@@ -262,31 +277,52 @@ export interface TextStorage {
  * Lancia DataVersionError se i dati salvati sono di una versione futura.
  */
 export function openJsonStore(storage: TextStorage | null, key = STORAGE_KEY, temporary = false): DataStore {
+  let text = readText(storage, key);
   let data: StoredData = migrateData(readJson(storage, key));
-  /** Con lo spazio finito o la scrittura vietata lancia, dopo aver tenuto i dati in memoria: chi chiama lo dice ad Andrea. */
-  const save = (next: StoredData): void => {
-    data = next;
-    storage?.setItem(key, JSON.stringify(next));
+  /** I dati di adesso: se un'altra scheda ha scritto nel frattempo, si rileggono. */
+  const current = (): StoredData => {
+    const written = readText(storage, key);
+    if (written !== null && written !== text) {
+      data = migrateData(readJson(storage, key));
+      text = written;
+    }
+    return data;
+  };
+  /** Cambia i dati e li ricopia. Con lo spazio finito o la scrittura vietata lancia, dopo aver tenuto i dati in memoria: chi chiama lo dice ad Andrea. */
+  const save = (change: (now: StoredData) => StoredData): void => {
+    data = change(current());
+    if (!storage) return;
+    const next = JSON.stringify(data);
+    storage.setItem(key, next);
+    text = next;
   };
   const byKey = <T>(items: readonly T[], item: T, key: (value: T) => string): T[] => [...items.filter((other) => key(other) !== key(item)), item];
   return {
     kind: storage ? "localstorage" : "memory",
     version: data.version,
     temporary,
-    addAttempt: async (attempt) => save({ ...data, attempts: byKey(data.attempts, attempt, (item) => item.id) }),
-    setDistraction: async (id, distraction) => save({ ...data, attempts: data.attempts.map((item) => (item.id === id ? { ...item, distraction } : item)) }),
-    attempts: async () => byDate(data.attempts),
-    saveLessonProgress: async (progress) => save({ ...data, lessons: byKey(data.lessons, progress, (item) => item.code) }),
-    lessonProgress: async () => [...data.lessons],
-    addDay: async (day) => save({ ...data, days: byKey(data.days, day, (item) => item.date) }),
-    addReview: async (review) => save({ ...data, reviews: byKey(data.reviews, review, (item) => item.id) }),
-    addCheck: async (check) => save({ ...data, checks: byKey(data.checks, check, (item) => item.id) }),
-    saveSettings: async (settings) => save({ ...data, settings }),
-    saveBackup: async (backup) => save({ ...data, backup }),
-    saveSession: async (session) => save({ ...data, session }),
-    saveExam: async (exam) => save({ ...data, exam }),
-    exportData: async () => ({ ...data, attempts: byDate(data.attempts) }),
-    replaceAll: async (next) => save({ ...next, version: DATA_VERSION }),
+    addAttempt: async (attempt) => save((now) => ({ ...now, attempts: byKey(now.attempts, attempt, (item) => item.id) })),
+    setDistraction: async (id, distraction) => save((now) => ({ ...now, attempts: now.attempts.map((item) => (item.id === id ? { ...item, distraction } : item)) })),
+    attempts: async () => byDate(current().attempts),
+    saveLessonProgress: async (progress) => {
+      let kept = progress;
+      save((now) => {
+        const before = now.lessons.find((item) => item.code === progress.code);
+        kept = before ? mergeLesson(before, progress) : progress;
+        return { ...now, lessons: byKey(now.lessons, kept, (item) => item.code) };
+      });
+      return kept;
+    },
+    lessonProgress: async () => [...current().lessons],
+    addDay: async (day) => save((now) => ({ ...now, days: byKey(now.days, day, (item) => item.date) })),
+    addReview: async (review) => save((now) => ({ ...now, reviews: byKey(now.reviews, review, (item) => item.id) })),
+    addCheck: async (check) => save((now) => ({ ...now, checks: byKey(now.checks, check, (item) => item.id) })),
+    saveSettings: async (settings) => save((now) => ({ ...now, settings })),
+    saveBackup: async (backup) => save((now) => ({ ...now, backup })),
+    saveSession: async (session) => save((now) => ({ ...now, session })),
+    saveExam: async (exam) => save((now) => ({ ...now, exam })),
+    exportData: async () => ({ ...current(), attempts: byDate(current().attempts) }),
+    replaceAll: async (next) => save(() => ({ ...next, version: DATA_VERSION })),
   };
 }
 

@@ -5,7 +5,7 @@
 import { computed, effect, signal } from "@preact/signals";
 import type { GeneratorCode, LessonCode, ModuleCode, TheoremCode } from "../codici";
 import {
-  DATA_VERSION, DataVersionError, defaultSettings, emptyBackup, localDate, mergeData, openStore, skillMasteries, type AttemptContext, type AttemptRecord, type BackupInfo,
+  DATA_VERSION, DataVersionError, defaultSettings, emptyBackup, localDate, mergeData, mergeLesson, openStore, skillMasteries, type AttemptContext, type AttemptRecord, type BackupInfo,
   type DataStore, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings, type StoredData, type TextStorage,
   type TodaySession, type TrackId,
 } from "../dati";
@@ -318,7 +318,13 @@ export function markDistraction(id: string, distraction: boolean): void {
 /** Salva il punto raggiunto in una lezione. */
 export function saveLessonProgress(progress: LessonProgress): void {
   lessonProgress.value = { ...lessonProgress.value, [progress.code]: progress };
-  save(`lesson ${progress.code}`, (store) => store.saveLessonProgress(lessonProgress.value[progress.code] ?? progress));
+  save(`lesson ${progress.code}`, async (store) => {
+    const kept = await store.saveLessonProgress(lessonProgress.value[progress.code] ?? progress);
+    // Se la stessa lezione, in un'altra scheda, era più avanti, questa si mette in pari.
+    const mine = lessonProgress.value[progress.code] ?? progress;
+    const joined = mergeLesson(mine, kept);
+    if (joined.completed !== mine.completed || joined.reached !== mine.reached) lessonProgress.value = { ...lessonProgress.value, [progress.code]: joined };
+  });
 }
 
 /** Segna completata la sessione di un giorno. */
