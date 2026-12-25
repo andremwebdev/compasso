@@ -628,7 +628,7 @@ Il motore si progetta **una volta sola per l'intero perimetro** dei tre volumi, 
 
 - Un **parser tollerante** trasforma quello che Andrea scrive (con la tastiera matematica o, su PC, con la tastiera fisica) in un'espressione del motore.
 - Moltiplicazione implicita: 2x vale 2·x, 2(x+1) vale 2·(x+1).
-- Accetta virgola e punto come separatore decimale, e scritture testuali come sqrt(2), x^2, pi.
+- Accetta virgola e punto come separatore decimale, e scritture testuali come sqrt(2), x^2, pi. Un numero scritto a gruppi di tre cifre è letto all'italiana: 12.000 e 12 000 valgono dodicimila (un punto come in 1.125 resta anche un possibile decimale: la risposta è giusta se lo è in una delle due letture).
 - Mostra in tempo reale l'anteprima disegnata di quello che si sta scrivendo, così gli errori di battitura si vedono prima di confermare.
 
 ### Cosa NON deve fare

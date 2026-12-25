@@ -1,5 +1,5 @@
 // Analisi lessicale: spezza il testo scritto da Andrea in simboli (numeri, nomi, operatori).
-// È tollerante: accetta virgola o punto decimale, i simboli della tastiera matematica (√, π, ·, −, ≤…)
+// È tollerante: accetta virgola o punto decimale, i gruppi di tre cifre (12.000, 160 000), i simboli della tastiera matematica (√, π, ·, −, ≤…)
 // e le scritture da tastiera fisica (sqrt, pi, ^, *, <=…).
 
 import { functionNames, functionTable } from "../expr/functions";
@@ -210,6 +210,13 @@ export function tokenize(text: string, options: LexOptions = {}): { tokens: Toke
   return { tokens };
 }
 
+/**
+ * Un numero scritto a gruppi di tre cifre: con il punto, all'italiana (12.000, 1.234.567), o con lo spazio
+ * (160 000, come lo scrive l'app nei testi). Il punto decimale resta dove questa lettura non è possibile:
+ * 1.5, 0.125, 3.14.
+ */
+const GROUPED = /[1-9]\d{0,2}(?:(?:\.\d{3})+|(?:[ \u00a0\u2009\u202f]\d{3})+)(?![\d.])/y;
+
 type NumberRead = { readonly tokens: Token[]; readonly end: number } | { readonly error: LexError };
 
 /**
@@ -224,8 +231,19 @@ type NumberRead = { readonly tokens: Token[]; readonly end: number } | { readonl
 function readNumber(text: string, pos: number): NumberRead {
   let end = pos;
   while (isDigit(text[end])) end += 1;
-  const integer = text.slice(pos, end);
+  let integer = text.slice(pos, end);
   let fraction = "";
+  GROUPED.lastIndex = pos;
+  const grouped = GROUPED.exec(text)?.[0];
+  if (grouped !== undefined) {
+    end = pos + grouped.length;
+    integer = grouped.replace(/\D/g, "");
+    // Dopo i gruppi può venire solo la virgola: 1.234,5.
+    if (text[end] !== "," || !isDigit(text[end + 1])) return { tokens: [{ type: "num", text: integer, pos }], end };
+    let stop = end + 1;
+    while (isDigit(text[stop])) stop += 1;
+    return { tokens: [{ type: "num", text: `${integer}${text.slice(end, stop)}`, pos }], end: stop };
+  }
   const separator = text[end];
   const hasFraction = (separator === "," || separator === ".") && isDigit(text[end + 1]);
   const periodOnly = (separator === "," || separator === ".") && text[end + 1] === "(" && integer !== "" && periodAhead(text, end + 2);

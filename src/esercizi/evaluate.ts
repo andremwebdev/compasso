@@ -48,8 +48,31 @@ const recognized = ({ error, part, step }: Omit<ExpectedWrong<unknown>, "value">
   ...(step !== undefined ? { step } : {}),
 });
 
-/** Valuta la risposta di Andrea a un esercizio. */
+/** «1.125»: il motore lo legge 1125, all'italiana; con il punto decimale (il tasto dei numeri a destra sul PC) sarebbe 1,125. */
+const POINT_DECIMAL = /(?<![\d.,])([1-9]\d{0,2})\.(?!000)(\d{3})(?![\d.,])/g;
+
+/** La stessa risposta con quei punti letti come decimali; null se non ce ne sono. */
+function withPointDecimals(response: Response): Response | null {
+  const read = (text: string): string => text.replace(POINT_DECIMAL, "$1,$2");
+  if (response.kind === "text") return read(response.text) === response.text ? null : { kind: "text", text: read(response.text) };
+  if (response.kind !== "matrix" || response.cells.every((row) => row.every((cell) => read(cell) === cell))) return null;
+  return { kind: "matrix", cells: response.cells.map((row) => row.map(read)) };
+}
+
+/**
+ * Valuta la risposta di Andrea a un esercizio. Un numero come «1.125» si può leggere in due modi: se in
+ * uno dei due la risposta è giusta è giusta, e se in uno dei due si riconosce l'errore vale quello.
+ */
 export function evaluateResponse(exercise: Exercise, response: Response): Evaluation {
+  const evaluation = evaluateReading(exercise, response);
+  const other = evaluation.outcome === "correct" ? null : withPointDecimals(response);
+  if (!other) return evaluation;
+  const second = evaluateReading(exercise, other);
+  const better = second.outcome === "correct" || (second.outcome === "wrong" && second.cause !== "unclassified" && evaluation.outcome === "wrong" && evaluation.cause === "unclassified");
+  return better ? second : evaluation;
+}
+
+function evaluateReading(exercise: Exercise, response: Response): Evaluation {
   if (response.kind === "skip") return { outcome: "skipped" };
   const { answer } = exercise;
   const mismatch = (): never => {
@@ -206,6 +229,7 @@ function judgeLimit(given: LimitValue, correct: LimitValue, wrong: readonly Expe
 
 function judgeMatrix(cells: readonly (readonly string[])[], correct: Matrix, wrong: readonly ExpectedWrong<Matrix>[]): Evaluation {
   const rows: Expr[][] = [];
+  const onlyNumbers = correct.rows.every((row) => row.every(isConstant));
   for (const row of cells) {
     const parsedRow: Expr[] = [];
     for (const cell of row) {
@@ -213,6 +237,7 @@ function judgeMatrix(cells: readonly (readonly string[])[], correct: Matrix, wro
       const parsed = parseExpression(cell);
       if (!parsed.ok) return { outcome: "invalid", message: parsed.error.message, position: parsed.error.position };
       if (!parsed.complete) return INCOMPLETE;
+      if (onlyNumbers && !isConstant(parsed.value)) return { outcome: "invalid", message: "Nelle caselle servono solo numeri, senza lettere né unità di misura." };
       parsedRow.push(parsed.value);
     }
     rows.push(parsedRow);
