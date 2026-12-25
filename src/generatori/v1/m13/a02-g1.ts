@@ -358,8 +358,8 @@ const SIGNALS: readonly { readonly text: (n: number, lengths: string, repeat: bo
 const NUMBER_WORDS = ["zero", "uno", "due", "tre", "quattro"];
 
 const SEATS: readonly { readonly text: (n: number, d: number) => string; readonly place: string; readonly who: string; readonly ns: readonly number[] }[] = [
-  { ns: [5], place: "al volante", who: "chi ha la patente", text: (n, d) => `$${n}$ amici partono in un'auto con $${n}$ posti; solo $${d}$ di loro hanno la patente. I modi diversi di occupare i posti, con qualcuno che possa guidare, sono:` },
-  { ns: [6, 7], place: "al volante", who: "chi ha la patente", text: (n, d) => `Una squadra di $${n}$ persone parte in un pulmino con $${n}$ posti; solo $${d}$ di loro possono guidarlo. I modi diversi di occupare i posti, con qualcuno che possa guidare, sono:` },
+  { ns: [5], place: "al volante", who: "chi ha la patente", text: (n, d) => `$${n}$ amici partono in un'auto con $${n}$ posti; solo $${d}$ di loro hanno la patente. I modi diversi di occupare i posti, con al volante qualcuno che ha la patente, sono:` },
+  { ns: [6, 7], place: "al volante", who: "chi ha la patente", text: (n, d) => `Una squadra di $${n}$ persone parte in un pulmino con $${n}$ posti; solo $${d}$ di loro possono guidarlo. I modi diversi di occupare i posti, con al volante qualcuno che può guidarlo, sono:` },
   { ns: [5, 6, 7], place: "all'inizio", who: "un romanzo", text: (n, d) => `Su uno scaffale si mettono in fila $${n}$ libri diversi, di cui $${d}$ romanzi. I modi di disporli con un romanzo al primo posto a sinistra sono:` },
   { ns: [5, 6, 7], place: "all'inizio", who: "un bambino", text: (n, d) => `Per una foto si mettono in fila $${n}$ persone, di cui $${d}$ bambini. I modi di disporsi con un bambino al primo posto a sinistra sono:` },
   { ns: [5, 6, 7], place: "all'inizio", who: "un brano allegro", text: (n, d) => `In un concerto si suonano $${n}$ brani diversi, di cui $${d}$ allegri. Gli ordini possibili, se il primo brano deve essere allegro, sono:` },

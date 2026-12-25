@@ -9,6 +9,18 @@ import { expectTolLevel } from "../../livello4";
 import { plainText } from "../../scrivi";
 
 describe("V1.M13.A02.g1 — disposizioni e permutazioni", () => {
+  it("auto e pulmini: il testo dice che chi ha la patente sta al volante (D04-18)", () => {
+    let seen = 0;
+    for (let seed = 0; seed < 1200; seed++) {
+      const { prompt } = generateExercise(generator, 4, seed);
+      if (!/un'auto con|un pulmino con/.test(prompt)) continue;
+      seen += 1;
+      // «Con qualcuno che possa guidare» si può leggere «in macchina c'è qualcuno con la patente»: sempre vero.
+      expect(prompt, `seme ${seed}`).toMatch(/al volante/);
+    }
+    expect(seen).toBeGreaterThan(30);
+  });
+
   it("supera la verifica automatica (2.000 semi per livello, zero problemi e zero avvisi)", () => {
     const report = verifyGenerator(generator);
     expect(report.problems, formatReport(report)).toEqual([]);
