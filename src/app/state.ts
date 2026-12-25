@@ -196,6 +196,18 @@ const memoryData = (): StoredData => ({
   exam: examSession.value,
 });
 
+/** Quello che Andrea deve sapere su dove finiscono i progressi, se non è il posto giusto. */
+function storeProblem(store: DataStore): DataProblem | null {
+  if (store.temporary) {
+    return {
+      text: "I tuoi progressi ci sono ancora, ma in questo momento il telefono non riesce ad aprirli. Non importare un backup: tocca «Riprova», oppure chiudi e riapri l'app. Quello che fai intanto è salvato a parte e si unisce da solo.",
+      retry: true,
+    };
+  }
+  if (store.kind === "memory") return { text: "Questo browser non lascia salvare i progressi: si perdono quando chiudi la pagina. Per tenerli, esporta un backup da «Tu».", retry: false };
+  return null;
+}
+
 /** Apre i dati e li carica nei segnali: all'avvio, e con «Riprova» se non si erano aperti. */
 export async function loadData(): Promise<void> {
   try {
@@ -206,7 +218,7 @@ export async function loadData(): Promise<void> {
     const single = <K extends "settings" | "backup" | "session" | "exam">(row: K): StoredData[K] => (unsaved.has(row) ? memory[row] : saved[row]);
     dataStore.value = store;
     showData({ ...mergeData(saved, memory), settings: single("settings"), backup: single("backup"), session: single("session"), exam: single("exam") });
-    dataProblem.value = null;
+    dataProblem.value = storeProblem(store);
     for (const row of [...unsaved.keys()]) void writeRow(store, row);
   } catch (error) {
     dataProblem.value =
@@ -266,7 +278,7 @@ async function writeRow(store: DataStore, row: string): Promise<boolean> {
 async function retryFailed(store: DataStore): Promise<void> {
   if (failed.size === 0) return;
   for (const row of [...failed]) if (!(await writeRow(store, row))) return;
-  if (failed.size === 0) dataProblem.value = null;
+  if (failed.size === 0) dataProblem.value = storeProblem(store);
 }
 
 /** Salva una riga: subito se l'archivio è aperto, altrimenti appena si apre. */
@@ -279,7 +291,7 @@ function save(row: string, write: Write): void {
 /** «Riprova», e a ogni ritorno in primo piano: apre i dati se non sono aperti, e scrive quello che manca. */
 export async function retrySaving(): Promise<void> {
   const store = dataStore.value;
-  if (store) await retryFailed(store);
+  if (store && !store.temporary) await retryFailed(store);
   else await loadData();
 }
 
@@ -350,12 +362,12 @@ export function saveExamSession(next: ExamSession | null): void {
 /** Sostituisce tutti i dati (importazione o unione di un backup). Se non riesce lancia, e i dati di prima restano. */
 export async function replaceAllData(data: StoredData): Promise<void> {
   const store = dataStore.value;
-  if (!store) throw new Error("L'archivio dei dati non è aperto.");
+  if (!store || store.temporary) throw new Error("L'archivio dei dati non è aperto.");
   await store.replaceAll(data);
   unsaved.clear();
   failed.clear();
   showData(data);
-  dataProblem.value = null;
+  dataProblem.value = storeProblem(store);
 }
 
 /** Tutti i dati come sono ora (per l'esportazione e l'unione): quelli dell'archivio più quelli che non è riuscito a scrivere. */

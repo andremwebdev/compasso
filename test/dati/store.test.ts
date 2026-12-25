@@ -31,7 +31,7 @@ const progress: LessonProgress = { code: "V1.M06.L04", reached: 3, completed: fa
 /** Un localStorage finto, in memoria. */
 function fakeStorage(initial: Record<string, string> = {}): TextStorage & { readonly items: Record<string, string> } {
   const items = { ...initial };
-  return { items, getItem: (key) => items[key] ?? null, setItem: (key, value) => void (items[key] = value) };
+  return { items, getItem: (key) => items[key] ?? null, setItem: (key, value) => void (items[key] = value), removeItem: (key) => void delete items[key] };
 }
 
 /** Le stesse prove per le due realizzazioni: devono comportarsi allo stesso modo. */
@@ -217,9 +217,52 @@ describe("scelta del magazzino", () => {
     expect((await openStore()).kind).toBe("memory");
   });
 
-  it("se IndexedDB c'è ma non si apre, ripiega su localStorage", async () => {
+  const noPause = async (): Promise<void> => undefined;
+
+  // D08-03. Prima qualunque errore, anche di un istante, apriva un secondo archivio vuoto.
+  it("un errore di passaggio si risolve riprovando: niente ripiego", async () => {
+    const archive = faultyArchive();
+    const storage = fakeStorage();
+    const first = await openStore({ indexedDB: archive.factory, localStorage: storage, pause: noPause });
+    await first.addAttempt(attempt("a"));
+    archive.closeConnections();
+    archive.failOpenings(2);
+    const again = await openStore({ indexedDB: archive.factory, localStorage: storage, pause: noPause });
+    expect([again.kind, again.temporary]).toEqual(["indexeddb", false]);
+    expect((await again.attempts()).length).toBe(1);
+  });
+
+  it("se l'archivio con i progressi non si apre, quello che si fa va in un ripiego dichiarato provvisorio, e poi si unisce", async () => {
+    const archive = faultyArchive();
+    const storage = fakeStorage();
+    const env = { indexedDB: archive.factory, localStorage: storage, pause: noPause };
+    const first = await openStore(env);
+    await first.addAttempt(attempt("a"));
+    await first.saveLessonProgress(progress);
+    await first.saveSettings({ theme: "dark", tracks: ["V1"], defaultMinutes: 60 });
+    archive.closeConnections();
+    archive.failOpenings(100);
+    const meanwhile = await openStore(env);
+    expect([meanwhile.kind, meanwhile.temporary]).toEqual(["localstorage", true]);
+    await meanwhile.addAttempt(attempt("bb"));
+    await meanwhile.saveLessonProgress({ ...progress, reached: 2, updatedAt: "2026-11-13T09:00:00.000Z" });
+
+    archive.failOpenings(0);
+    const back = await openStore(env);
+    expect([back.kind, back.temporary]).toEqual(["indexeddb", false]);
+    const data = await back.exportData();
+    expect(data.attempts.map((item) => item.id)).toEqual(["a", "bb"]);
+    expect(data.lessons).toEqual([{ ...progress, reached: 3, updatedAt: "2026-11-13T09:00:00.000Z" }]);
+    expect(data.settings).toEqual({ theme: "dark", tracks: ["V1"], defaultMinutes: 60 });
+    // Il ripiego è vuoto: la volta dopo non c'è più niente da unire.
+    expect(storage.items["compasso.dati"]).toBeUndefined();
+    expect((await (await openStore(env)).attempts()).length).toBe(2);
+  });
+
+  it("dove IndexedDB non si è mai aperto, il ripiego su localStorage è quello normale", async () => {
     const broken = { open: () => { throw new Error("SecurityError"); } } as unknown as IDBFactory;
-    expect((await openStore({ indexedDB: broken, localStorage: fakeStorage() })).kind).toBe("localstorage");
+    const store = await openStore({ indexedDB: broken, localStorage: fakeStorage(), pause: noPause });
+    expect([store.kind, store.temporary]).toEqual(["localstorage", false]);
   });
 });
 

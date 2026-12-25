@@ -4,6 +4,7 @@
 // tutto in un solo valore JSON (localStorage, oppure solo memoria se nemmeno quello è disponibile).
 // openStore() sceglie la prima che funziona.
 
+import { mergeData } from "./backup";
 import { DataVersionError, migrateData, readStoredParts } from "./migrate";
 import {
   DATA_VERSION, type AttemptRecord, type BackupInfo, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings,
@@ -15,6 +16,8 @@ export interface DataStore {
   readonly kind: "indexeddb" | "localstorage" | "memory";
   /** La versione dei dati salvati. */
   readonly version: number;
+  /** Vero se è un ripiego provvisorio: i progressi stanno nell'archivio, che adesso non si apre. */
+  readonly temporary: boolean;
   addAttempt(attempt: AttemptRecord): Promise<void>;
   /** Cambia l'etichetta «distrazione» di un tentativo già registrato. */
   setDistraction(id: string, distraction: boolean): Promise<void>;
@@ -195,6 +198,7 @@ export async function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): P
   return {
     kind: "indexeddb",
     version,
+    temporary: false,
     addAttempt: (attempt) => write("attempts", attempt),
     setDistraction: (id, distraction) =>
       run<void>(["attempts"], "readwrite", (tx) => {
@@ -258,13 +262,14 @@ export async function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): P
 export interface TextStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
 }
 
 /**
  * Magazzino che tiene tutto in memoria e, se c'è, lo ricopia in un TextStorage a ogni modifica.
  * Lancia DataVersionError se i dati salvati sono di una versione futura.
  */
-export function openJsonStore(storage: TextStorage | null, key = STORAGE_KEY): DataStore {
+export function openJsonStore(storage: TextStorage | null, key = STORAGE_KEY, temporary = false): DataStore {
   let data: StoredData = migrateData(readJson(storage, key));
   /** Con lo spazio finito o la scrittura vietata lancia, dopo aver tenuto i dati in memoria: chi chiama lo dice ad Andrea. */
   const save = (next: StoredData): void => {
@@ -275,6 +280,7 @@ export function openJsonStore(storage: TextStorage | null, key = STORAGE_KEY): D
   return {
     kind: storage ? "localstorage" : "memory",
     version: data.version,
+    temporary,
     addAttempt: async (attempt) => save({ ...data, attempts: byKey(data.attempts, attempt, (item) => item.id) }),
     setDistraction: async (id, distraction) => save({ ...data, attempts: data.attempts.map((item) => (item.id === id ? { ...item, distraction } : item)) }),
     attempts: async () => [...data.attempts].sort((a, b) => a.at.localeCompare(b.at)),
@@ -292,9 +298,17 @@ export function openJsonStore(storage: TextStorage | null, key = STORAGE_KEY): D
   };
 }
 
-function readJson(storage: TextStorage | null, key: string): unknown {
+function readText(storage: TextStorage | null, key: string): string | null {
   try {
-    const text = storage?.getItem(key);
+    return storage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function readJson(storage: TextStorage | null, key: string): unknown {
+  const text = readText(storage, key);
+  try {
     return text ? (JSON.parse(text) as unknown) : null;
   } catch {
     return null;
@@ -303,18 +317,60 @@ function readJson(storage: TextStorage | null, key: string): unknown {
 
 // ───────────────────────────── scelta ─────────────────────────────
 
+/** Nel localStorage: su questo dispositivo IndexedDB si è già aperto, quindi i progressi stanno lì. */
+const ARCHIVE_KEY = "compasso.archivio";
+/** Le attese prima di riprovare ad aprire: un guasto di passaggio di solito dura meno. */
+const RETRY_PAUSES = [100, 400, 1000] as const;
+
+export interface StoreEnvironment {
+  readonly indexedDB?: IDBFactory | undefined;
+  readonly localStorage?: TextStorage | undefined;
+  /** Come si aspetta tra un tentativo e l'altro (le prove automatiche non aspettano). */
+  readonly pause?: (millis: number) => Promise<void>;
+}
+
+const pauseFor = (millis: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, millis));
+
 /**
  * Apre il magazzino dei dati: IndexedDB se funziona, altrimenti localStorage, altrimenti solo memoria.
+ * Se IndexedDB qui ha già funzionato e adesso non si apre, il ripiego è provvisorio (`temporary`): chi
+ * chiama lo dice ad Andrea, e alla prima apertura riuscita quello che ci è finito si unisce ai progressi.
  * Se i dati sono di una versione futura l'errore passa a chi chiama: non si deve scrivere sopra.
  */
-export async function openStore(env: { indexedDB?: IDBFactory | undefined; localStorage?: TextStorage | undefined } = {}): Promise<DataStore> {
-  if (env.indexedDB) {
+export async function openStore(env: StoreEnvironment = {}): Promise<DataStore> {
+  const { indexedDB, localStorage = null, pause = pauseFor } = env;
+  if (!indexedDB) return openJsonStore(localStorage);
+  for (const wait of [0, ...RETRY_PAUSES]) {
+    if (wait > 0) await pause(wait);
     try {
-      return await openIndexedDbStore(env.indexedDB);
+      const store = await openIndexedDbStore(indexedDB);
+      rememberArchive(localStorage);
+      await joinFallback(store, localStorage);
+      return store;
     } catch (error) {
       if (error instanceof DataVersionError) throw error;
-      // IndexedDB c'è ma non si apre (file aperto con doppio clic in certi browser, navigazione privata): si ripiega.
+      // Un guasto di passaggio, oppure un browser che IndexedDB non la dà (file aperto con doppio clic, navigazione privata).
     }
   }
-  return openJsonStore(env.localStorage ?? null);
+  return openJsonStore(localStorage, STORAGE_KEY, readText(localStorage, ARCHIVE_KEY) !== null);
+}
+
+function rememberArchive(storage: TextStorage | null): void {
+  try {
+    storage?.setItem(ARCHIVE_KEY, "indexeddb");
+  } catch {
+    // Spazio finito: resta il segno di prima, se c'era.
+  }
+}
+
+/** I progressi finiti nel ripiego mentre l'archivio non si apriva entrano nell'archivio; poi il ripiego si svuota. */
+async function joinFallback(store: DataStore, storage: TextStorage | null): Promise<void> {
+  const saved = readJson(storage, STORAGE_KEY);
+  if (saved === null) return;
+  try {
+    await store.replaceAll(mergeData(await store.exportData(), migrateData(saved)));
+    storage?.removeItem?.(STORAGE_KEY);
+  } catch {
+    // Non è riuscita (spazio finito): il ripiego resta dov'è e si riprova alla prossima apertura.
+  }
 }

@@ -7,9 +7,10 @@ import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App } from "../../src/app/App";
 import {
-  attempts, currentData, currentSection, dataLoaded, dataProblem, dataStore, days, lessonProgress, loadData, recordAttempt, recordDay, saveLessonProgress, saveTodaySession, screen, todaySession,
+  attempts, currentData, currentSection, dataLoaded, dataProblem, dataStore, days, lessonProgress, loadData, recordAttempt, recordDay, replaceAllData, saveLessonProgress, saveTodaySession,
+  screen, todaySession,
 } from "../../src/app/state";
-import { openIndexedDbStore, type AttemptRecord, type StoredData, type TodaySession } from "../../src/dati";
+import { emptyData, openIndexedDbStore, type AttemptRecord, type StoredData, type TodaySession } from "../../src/dati";
 import { faultyArchive, type FaultyArchive } from "../dati/guasti";
 
 const attempt = (id: string): AttemptRecord => ({
@@ -130,4 +131,28 @@ describe("memoria del telefono piena", () => {
     await settle();
     expect((await saved()).session?.phase).toBe(3);
   });
+});
+
+describe("archivio che non si apre all'avvio", () => {
+  it("dice che i progressi ci sono ancora, non lascia importare sopra, e riaperto unisce quello fatto nel frattempo", async () => {
+    recordAttempt(attempt("a"));
+    await settle();
+    archive.closeConnections();
+    archive.failOpenings(100);
+    // La volta dopo: l'app riparte da zero e l'archivio non si apre.
+    dataStore.value = null;
+    attempts.value = [];
+    await act(async () => loadData());
+    expect(container.querySelector("[role=alert]")?.textContent).toContain("I tuoi progressi ci sono ancora");
+    recordAttempt(attempt("b"));
+    await settle();
+    await expect(replaceAllData(emptyData())).rejects.toThrow();
+    expect(attempts.value.map((item) => item.id)).toEqual(["b"]);
+
+    archive.failOpenings(0);
+    await press("Riprova");
+    expect(container.querySelector("[role=alert]")).toBeNull();
+    expect(attempts.value.map((item) => item.id).sort()).toEqual(["a", "b"]);
+    expect((await saved()).attempts.map((item) => item.id).sort()).toEqual(["a", "b"]);
+  }, 20_000);
 });
