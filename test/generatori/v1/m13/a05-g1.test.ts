@@ -7,6 +7,7 @@ import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m13/a05-g1";
 import { expectTolLevel } from "../../livello4";
 import { plainText } from "../../scrivi";
+import { falseEqualities, falseSteps } from "../../uguaglianze";
 
 describe("V1.M13.A05.g1 — evento contrario e unione", () => {
   it("supera la verifica automatica (2.000 semi per livello, zero problemi e zero avvisi)", () => {
@@ -51,4 +52,16 @@ describe("V1.M13.A05.g1 — evento contrario e unione", () => {
     });
     for (const [, form] of forms) expect(seen.get(form) ?? 0, form).toBeGreaterThan(50);
   }, 60_000);
+
+  it("le uguaglianze scritte nei passaggi sono vere, membro per membro (D01-02)", () => {
+    for (const level of [1, 2, 3, 4] as const) {
+      for (let seed = 1000; seed < 1500; seed++) {
+        const exercise = generateExercise(generator, level, seed);
+        expect(falseSteps(exercise), `livello ${level}, seme ${seed}: ${exercise.prompt}`).toEqual([]);
+      }
+    }
+    // Il lettore di formule vede davvero una catena falsa, e non inventa errori.
+    expect(falseEqualities("P(A \\cup B) = \\dfrac{10}{40} = \\frac{1}{4} + \\dfrac{4}{40} = \\frac{1}{10} - \\frac{1}{40} = \\frac{13}{40}")).toHaveLength(3);
+    expect(falseEqualities("P = 1 - \\frac{1}{4} = \\frac{3}{4} = 0{,}75")).toEqual([]);
+  });
 });

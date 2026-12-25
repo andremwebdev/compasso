@@ -335,7 +335,7 @@ function stepsOf(model: Model): SolutionStep[] {
           : { a: `carte di ${SUITS[model.suit]}`, b: `carte che sono ${CARD_KINDS[model.card]?.one}`, ab: `carte che sono tutte e due le cose` };
       const steps = [
         step(`**Gli eventi.** $A$: ${names.a}, $${count(pa)}$ casi su $${total}$. $B$: ${names.b}, $${count(pb)}$. $A \\cap B$: ${names.ab}, $${count(pab)}$.`),
-        step(`**L'unione.** $A$ e $B$ non sono incompatibili: l'intersezione si toglie una volta.`, `P(A \\cup B) = ${fracChain(count(pa), total)} + ${fracChain(count(pb), total)} - ${fracChain(count(pab), total)} = ${L(union)}`),
+        step(`**L'unione.** $A$ e $B$ non sono incompatibili: l'intersezione si toglie una volta.`, `P(A \\cup B) = ${rawFrac(count(pa), total)} + ${rawFrac(count(pb), total)} - ${rawFrac(count(pab), total)} = ${fracChain(count(pa) + count(pb) - count(pab), total)}`),
       ];
       if (model.neither) steps.push(step(`**Né $A$ né $B$.** È il contrario di «$A$ oppure $B$»:`, `P = 1 - ${L(union)} = ${L(right)}`));
       return steps;

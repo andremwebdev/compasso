@@ -72,7 +72,7 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 | D02-31, D03-07 (era B) | ogni risposta «insieme» | `ℝ ∖ {4}`, come insegna la lezione, non è accettato e il messaggio dice una cosa falsa; `{-4,6}` è letto −4,6 e conta come errore | K4 | corretto (9c4e651) |
 | D03-08 (era B) | V1.M08.A08, livello 3 | «In quale punto va P?» ha due risposte giuste, l'app ne accetta una | K7 | corretto (9e24d9e) |
 | D04-09 (era B) | V1.M12.A10, livello 1 | «5x² + 5y² = 8 è un'ellisse»: vero per la lezione, falso per l'esercizio | K7 | corretto (d54b1c4) |
-| D04-18 (era B) | V1.M13.A02, livello 4 | «con qualcuno che possa guidare»: non dice dove, e alla lettera è giusta un'altra opzione | K7 | aperto |
+| D04-18 (era B) | V1.M13.A02, livello 4 | «con qualcuno che possa guidare»: non dice dove, e alla lettera è giusta un'altra opzione | K7 | corretto (dcb373a) |
 | D05-08, D06-26 (era B) | «Trova lo sbagliato» e «Completa»: V1.M01.T04, V1.M02.T01, V1.M08.T01, V1.M08.T03 | cinque passaggi dati per sbagliati che in quel punto sono veri | K5 | corretto (a119612) |
 | D05-09 (era B) | V1.M04.L04, L05, domande lampo | due domande con più di una risposta difendibile | K7 | corretto (a3f32b1) |
 
