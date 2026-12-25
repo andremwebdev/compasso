@@ -39,6 +39,10 @@ const GONE: Readonly<Record<string, readonly string[]>> = {
   "D06-01": ["il prodotto risulta negativo per $x > 3$ e la soluzione diventa $-1 < x < 3$", "come se ci fossero due zeri distinti finisce per scartare dei numeri che vanno bene"],
   "D06-02": ["Un fattore che non si annulla mai, come $x^2 + 1$ ($\\Delta < 0$), ha una riga di soli «$+$»"],
   "D06-04": ["cambia solo un simbolo per sistema"],
+  "D06-22": ["nei due casi seno e coseno hanno segni opposti"],
+  "D07-04": ["Non ci sono altri criteri. **Tre angoli**", "né due lati con un angolo non compreso. :::", "con l'ipotenusa $OP$ in comune e i cateti $r$ congruenti. :::esempio"],
+  "D07-09": ["le medie delle coordinate dei tre vertici, divise per $3$"],
+  "D07-11": ["Si comincia dalla tappa con più vincoli, così il numero di possibilità delle altre non dipende dalle scelte fatte."],
   "D06-10": ["Radice al denominatore: radicando $> 0$.", "Con una radice al denominatore la condizione è $> 0$, non $\\ge 0$.", "(strettamente positivi se la radice sta al denominatore)", "Se la radice sta **al denominatore**, le due condizioni si fondono", "- Radice al denominatore o logaritmo di un logaritmo"],
   "D05-10": ["sono infinite e non si ripetono mai"],
   // Domande lampo con più di una risposta vera.
@@ -184,5 +188,29 @@ describe("stime con una cifra significativa (D05-07)", () => {
     // L'esempio della lezione, che è il seme 3042 di V1.M03.A08: stima 4, prodotto vero 5,754.
     expect(1370 * 0.0042).toBeCloseTo(5.754, 9);
     expect(text).toContain("$1{,}37 \\cdot 4{,}2 = 5{,}754$");
+  });
+});
+
+describe("triangoli rettangoli e numeri pari (D07-04, D07-11)", () => {
+  it("due lati e un angolo non compreso: con 30° escono due triangoli, con l'angolo retto uno solo", () => {
+    // Il terzo lato BC, dati AB, AC e l'angolo in B: AC² = AB² + BC² − 2·AB·BC·cos B.
+    const thirdSides = (ab: number, ac: number, b: number): number[] => {
+      const half = ab * Math.cos((b * Math.PI) / 180);
+      const delta = half * half - (ab * ab - ac * ac);
+      return delta < 0 ? [] : [half - Math.sqrt(delta), half + Math.sqrt(delta)].filter((side) => side > 1e-9);
+    };
+    expect(thirdSides(6, 4, 30)).toHaveLength(2);
+    // Angolo retto: AB cateto e AC ipotenusa. Resta un solo valore, quello di Pitagora.
+    expect(thirdSides(5, 13, 90)).toHaveLength(1);
+    expect(thirdSides(5, 13, 90)[0]).toBeCloseTo(12, 9);
+    expect(lesson("m11/l03.md")).toContain("ipotenusa");
+  });
+
+  it("i numeri di tre cifre tutte diverse: 320 dispari e 328 pari, contati uno per uno", () => {
+    const all = Array.from({ length: 900 }, (_, k) => String(100 + k)).filter((n) => new Set(n).size === 3);
+    const even = all.filter((n) => Number(n) % 2 === 0);
+    expect([all.length, even.length, all.length - even.length]).toEqual([648, 328, 320]);
+    expect([even.filter((n) => n.endsWith("0")).length, even.filter((n) => !n.endsWith("0")).length]).toEqual([1 * 9 * 8, 4 * 8 * 8]);
+    expect(lesson("m13/l01.md")).toContain("$72 + 256 = 328$");
   });
 });
