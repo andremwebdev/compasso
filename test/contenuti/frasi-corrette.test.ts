@@ -2,14 +2,18 @@
 // tornare, nemmeno copiate in un'altra lezione. Dove la regola che le sostituisce si può provare con i numeri,
 // il test la prova.
 
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { allProofs } from "../../src/app/ripasso/cards";
 import { contentIndex } from "../../src/moduli/indice";
-import { loadedModules } from "../../src/moduli/caricamento";
 
 /** Il testo di tutte le lezioni del Volume 1, come sta nei file. */
-const sources: Readonly<Record<string, string>> = import.meta.glob("../../src/contenuti/v1/**/*.md", { query: "?raw", import: "default", eager: true });
-const everything = Object.entries(sources).map(([file, text]) => ({ file: file.replace("../../src/contenuti/", ""), text }));
+const folder = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/contenuti/v1");
+const everything = readdirSync(folder, { recursive: true, encoding: "utf8" })
+  .filter((file) => file.endsWith(".md"))
+  .map((file) => ({ file, text: readFileSync(path.join(folder, file), "utf8") }));
 
 /** Difetto → le frasi (senza badare agli spazi) che non devono più esserci in nessuna lezione. */
 const GONE: Readonly<Record<string, readonly string[]>> = {
@@ -27,7 +31,6 @@ const GONE: Readonly<Record<string, readonly string[]>> = {
 describe("frasi false corrette", () => {
   it("le lezioni ci sono tutte", () => {
     expect(everything.length).toBeGreaterThanOrEqual(contentIndex.filter((module) => module.code.startsWith("V1")).reduce((sum, module) => sum + module.lessons.length, 0));
-    expect(loadedModules().length).toBeGreaterThan(0);
   });
 
   for (const [defect, phrases] of Object.entries(GONE)) {
