@@ -129,6 +129,8 @@ function ExerciseChooser() {
   const [wanted, setDifficulty] = useState<Difficulty>("auto");
   const difficulty = difficulties.some((option) => option.value === wanted) ? wanted : "auto";
   const [quantity, setQuantity] = useState(10);
+  // Il livello più alto è in pochi moduli: se l'argomento scelto non ce l'ha si dice dove trovarlo.
+  const hardest = difficulties.some((option) => option.value === 5) ? [] : modulesAt(withExercises, 5);
 
   return (
     <>
@@ -194,6 +196,26 @@ function ExerciseChooser() {
             <span class="field-label">Difficoltà</span>
             <Choice options={difficulties} value={difficulty} onChange={setDifficulty} label="Difficoltà" />
             <p class="muted">Automatica: parte dalla tua padronanza, scende dopo due errori di fila, sale dopo tre risposte giuste di fila.</p>
+            {hardest[0] && (
+              <p class="muted">
+                Il livello {levelLabel(5)} c'è solo in {hardest.map((m) => `«${m.title}»`).join(", ")}.{" "}
+                {hardest.length === 1 && (
+                  <button
+                    type="button"
+                    class="link"
+                    onClick={() => {
+                      const target = hardest[0] as { code: ModuleCode };
+                      setVolume(target.code.slice(0, 2));
+                      setModule(target.code);
+                      setTopic("tutto");
+                      setDifficulty(5);
+                    }}
+                  >
+                    Passa a questo modulo
+                  </button>
+                )}
+              </p>
+            )}
             <span class="field-label">Quantità</span>
             <Choice options={QUANTITIES} value={quantity} onChange={setQuantity} label="Quantità" />
             <div class="exercise-actions">
@@ -230,55 +252,69 @@ function ExerciseChooser() {
   );
 }
 
+/** I moduli che hanno almeno un'abilità alla difficoltà scelta. */
+const modulesAt = <T extends { readonly code: ModuleCode }>(modules: readonly T[], difficulty: Difficulty): readonly T[] =>
+  modules.filter((module) => withDifficulty(generatorsOfModule(module.code), difficulty).length > 0);
+
 /** Ripasso misto: esercizi da più moduli, mescolati, per allenarsi a riconoscere che esercizio si ha davanti. */
 function MixedReview({ modules }: { modules: readonly { code: ModuleCode; title: string }[] }) {
   const [chosen, setChosen] = useState<ReadonlySet<ModuleCode>>(new Set());
   const [quantity, setQuantity] = useState(10);
   const [difficulty, setDifficulty] = useState<Difficulty>("auto");
-  const all = modules.filter((m) => chosen.has(m.code)).flatMap((m) => generatorsOfModule(m.code));
+  // Si vedono solo i moduli che hanno il livello: per questo la difficoltà sta sopra l'elenco. Se ce l'ha uno
+  // solo (il «5 · sfida», oggi, è solo in V1.M15) basta quello: chiederne un secondo non servirebbe a niente.
+  const available = modulesAt(modules, difficulty);
+  const only = available.length === 1 ? available[0] : undefined;
+  const picked = only ? [only] : available.filter((m) => chosen.has(m.code));
+  const enough = picked.length >= (only ? 1 : 2);
+  const all = picked.flatMap((m) => generatorsOfModule(m.code));
   // Con la difficoltà automatica sceglie l'app: i composti aspettano la loro lezione. Con un livello
   // fisso (il «4 · TOL» per allenarsi al test) sceglie Andrea, ed entrano tutti.
   const pool = difficulty === "auto" ? eligibleGenerators(all) : all;
   const waiting = pool.length < all.length;
-  // Un livello che nessuna abilità dei moduli scelti ha: lo si dice, invece di cambiarlo di nascosto.
-  const missing = difficulty !== "auto" && chosen.size >= 2 && withDifficulty(pool, difficulty).length === 0;
   return (
     <div class="card">
       <span class="card-title">Ripasso misto</span>
       <p class="card-text">Esercizi da più moduli, mescolati: il tipo di esercizio non te lo dice nessuno.</p>
-      {modules.map((m) => (
-        <label key={m.code} class="check-row">
-          <input
-            type="checkbox"
-            checked={chosen.has(m.code)}
-            onChange={(event) => {
-              const next = new Set(chosen);
-              if ((event.target as HTMLInputElement).checked) next.add(m.code);
-              else next.delete(m.code);
-              setChosen(next);
-            }}
-          />
-          <span>
-            {m.title} <span class="muted-inline">{m.code}</span>
-          </span>
-        </label>
-      ))}
       <span class="field-label">Difficoltà</span>
       <Choice options={difficultyOptions(generators)} value={difficulty} onChange={setDifficulty} label="Difficoltà del ripasso misto" />
-      {difficulty !== "auto" && <p class="muted">Le abilità che non hanno il livello {levelLabel(difficulty)} restano fuori.</p>}
+      {difficulty !== "auto" && !only && <p class="muted">Le abilità che non hanno il livello {levelLabel(difficulty)} restano fuori.</p>}
+      <span class="field-label">Moduli</span>
+      {only && difficulty !== "auto" ? (
+        <p class="muted">
+          Il livello {levelLabel(difficulty)} c'è solo in «{only.title}»: basta questo modulo.
+        </p>
+      ) : (
+        available.map((m) => (
+          <label key={m.code} class="check-row">
+            <input
+              type="checkbox"
+              checked={picked.includes(m)}
+              onChange={(event) => {
+                const next = new Set(chosen);
+                if ((event.target as HTMLInputElement).checked) next.add(m.code);
+                else next.delete(m.code);
+                setChosen(next);
+              }}
+            />
+            <span>
+              {m.title} <span class="muted-inline">{m.code}</span>
+            </span>
+          </label>
+        ))
+      )}
       <span class="field-label">Quantità</span>
       <Choice options={QUANTITIES} value={quantity} onChange={setQuantity} label="Quantità del ripasso misto" />
       <button
         type="button"
         class="button button-primary"
-        disabled={chosen.size < 2 || missing || pool.length === 0}
+        disabled={!enough || pool.length === 0}
         onClick={() => startPlan({ title: "Ripasso misto", items: seriesItems(pool, quantity, difficulty), endless: false, context: "esercizi", lesson: null, check: null })}
       >
         Inizia il ripasso misto
       </button>
-      {chosen.size < 2 && <p class="muted">Scegli almeno due moduli.</p>}
+      {!enough && <p class="muted">Scegli almeno due moduli.</p>}
       {waiting && <p class="muted">Gli esercizi composti entrano dopo aver completato la loro lezione, oppure se scegli tu il livello.</p>}
-      {missing && <p class="muted">Nessuna abilità dei moduli scelti ha il livello {levelLabel(difficulty)}.</p>}
     </div>
   );
 }

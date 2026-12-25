@@ -133,19 +133,16 @@ describe("scelta della difficoltà in Esercizi", () => {
     expect(planItems().every((item) => item.level === 4)).toBe(true);
   });
 
-  it("ripasso misto al livello 4: restano fuori le abilità senza; se non ne resta nessuna, lo dice", () => {
+  // Prima si potevano scegliere anche i moduli senza il livello, e ne servivano due comunque (difetto DA-02).
+  it("ripasso misto al livello 4: restano fuori le abilità senza; se un modulo solo ha il livello, basta quello", () => {
     const root = mount(h(Esercizi, {}));
-    const toggle = (code: string): void => {
-      const row = [...root.querySelectorAll(".check-row")].find((node) => node.textContent?.includes(code));
-      click(row?.querySelector("input") as HTMLInputElement);
-    };
-    toggle("V1.M03");
-    toggle("V1.M04");
+    const box = (code: string): HTMLInputElement | null | undefined =>
+      [...root.querySelectorAll(".check-row")].find((node) => node.textContent?.includes(code))?.querySelector("input");
+    click(box("V1.M03") as HTMLInputElement);
+    click(box("V1.M04") as HTMLInputElement);
     click(buttonNamed(group(root, "Difficoltà del ripasso misto"), "4 · TOL"));
-    expect(root.textContent).toContain("Nessuna abilità dei moduli scelti ha il livello 4 · TOL.");
-    expect(buttonNamed(root, "Inizia il ripasso misto").disabled).toBe(true);
-    toggle("V1.M02");
-    expect(root.textContent).not.toContain("Nessuna abilità dei moduli scelti");
+    expect([box("V1.M03"), box("V1.M04")]).toEqual([undefined, undefined]);
+    expect(root.textContent).toContain("basta questo modulo");
     click(buttonNamed(root, "Inizia il ripasso misto"));
     expect(planItems()).toHaveLength(10);
     expect(planItems().every((item) => item.level === 4 && [FIVE, COMPOSED].includes(item.generator))).toBe(true);
