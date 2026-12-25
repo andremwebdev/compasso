@@ -259,7 +259,9 @@ function stepsOf(model: Model, correct: RealSet): SolutionStep[] {
       ? `con $x = ${surdLatex(v)}$ il secondo membro vale $${surdLatex(b)} \\ge 0$ e la radice vale lo stesso: va bene`
       : `con $x = ${surdLatex(v)}$ il secondo membro vale $${surdLatex(b)}$, negativo, mentre una radice non è mai negativa: è estranea`;
   });
-  result.push(step(`**Passo 4.** Verifica nell'equazione di partenza: ${checks.join("; ")}.`, final));
+  // Il «secondo membro» dei controlli è quello con la radice da sola: nell'equazione di partenza c'è ancora il numero spostato.
+  const where = model.c === 0 ? "nell'equazione di partenza" : "nell'equazione del passo 1, con la radice isolata (equivale a quella di partenza)";
+  result.push(step(`**Passo 4.** Verifica ${where}: ${checks.join("; ")}.`, final));
   return result;
 }
 

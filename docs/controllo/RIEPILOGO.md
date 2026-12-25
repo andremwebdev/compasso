@@ -82,7 +82,7 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 | --- | --- | --- | --- | --- |
 | D01-02 | V1.M13.A05, livelli 1 e 3, passaggi | catena di uguaglianze false: «10/40 = 1/4 + 4/40 = …» | K9 | corretto (017134d) |
 | D02-02 | V1.M01.A07, livello 4, passaggi | la regola per negare con «nessuno» è scritta al contrario | K9 | corretto (069f419) |
-| D02-22 | V1.M04.A09, livello 3, passaggi | «il denominatore non si annulla mai», e invece si annulla | K9 | aperto |
+| D02-22 | V1.M04.A09, livello 3, passaggi | «il denominatore non si annulla mai», e invece si annulla | K9 | corretto (aae9bd1) |
 | D02-27 | V1.M05.A06, livelli 2 e 3, passaggi | la verifica «nell'equazione di partenza» usa un'altra equazione | K9 | aperto |
 | D06-01 | V1.M06.L03, riquadro; L02, riga 172 | il riquadro sullo zero doppio dice negativo dove è positivo | K8 | aperto |
 | D06-02 | V1.M06.L03 | «un fattore che non si annulla mai si può togliere»: falso se è sempre negativo | K8 | aperto |

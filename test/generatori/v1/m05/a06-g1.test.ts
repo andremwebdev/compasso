@@ -6,6 +6,8 @@ import { evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m05/a06-g1";
 import { solutionsText } from "../../scrivi";
+import { evaluate } from "../../../../src/motore/expr";
+import { parseExpression } from "../../../../src/motore/parser";
 
 describe("V1.M05.A06.g1 — equazioni irrazionali", () => {
   it("supera la verifica automatica (2.000 semi per livello, zero problemi e zero avvisi)", () => {
@@ -37,5 +39,32 @@ describe("V1.M05.A06.g1 — equazioni irrazionali", () => {
       if (answer.kind === "set" && answer.correct.kind === "realset") kinds.add(Math.min(answer.correct.pieces.length, 1));
     }
     expect([...kinds].sort()).toEqual([0, 1]);
+  });
+
+  it("la verifica dice in quale equazione si sostituisce, e lì il secondo membro vale davvero quello scritto (D02-27)", () => {
+    const read = (latex: string) => {
+      const parsed = parseExpression(latex.replace(/\\left|\\right/g, "").replace(/\\sqrt\{([^{}]*)\}/g, "sqrt($1)").replace(/\^\{(\d+)\}/g, "^$1"));
+      if (!parsed.ok) throw new Error(latex);
+      return parsed.value;
+    };
+    let checked = 0;
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 2000; seed < 2300; seed++) {
+        const { prompt, steps } = generateExercise(generator, level, seed);
+        const last = steps[steps.length - 1]?.text ?? "";
+        const claims = [...last.matchAll(/con \$x = (-?\d+)\$ il secondo membro vale \$(-?\d+)/g)];
+        if (claims.length === 0) continue;
+        const where = `livello ${level}, seme ${seed}: ${prompt}`;
+        const given = /equazione \$(.*)\$/.exec(prompt)?.[1] as string;
+        const isolated = /\$\$(.*)\$\$/s.exec(steps[0]?.text ?? "")?.[1];
+        const equation = last.includes("nell'equazione di partenza:") ? given : isolated;
+        const right = read((equation as string).split("=")[1] as string);
+        for (const [, x, value] of claims) {
+          expect(evaluate(right, { x: Number(x) }), where).toBeCloseTo(Number(value), 9);
+          checked += 1;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(500);
   });
 });
