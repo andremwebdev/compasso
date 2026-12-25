@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { allProofs } from "../../src/app/ripasso/cards";
 import { contentIndex } from "../../src/moduli/indice";
+import { equivalent } from "../../src/motore/equivalence/equivalence";
+import { parseExpression } from "../../src/motore/parser";
 
 /** Il testo di tutte le lezioni del Volume 1, come sta nei file. */
 const folder = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/contenuti/v1");
@@ -25,6 +27,13 @@ const GONE: Readonly<Record<string, readonly string[]>> = {
   "D06-26": [
     "Se $f$ è strettamente crescente, $f(x_1) \\le f(x_2)$",
     "Per ogni $x \\in A$ esiste uno e un solo $y \\in B$ con $f(x) = y$.",
+  ],
+  "D05-06": [
+    "una somma di quadrati $A^2 + B^2$ non si scompone",
+    "Una somma di quadrati non si scompone.",
+    "ha $AB$ e non $2AB$, e non si scompone",
+    "Il secondo fattore (falso quadrato) non si scompone.",
+    "il falso quadrato non si scompone.",
   ],
   "D06-01": ["il prodotto risulta negativo per $x > 3$ e la soluzione diventa $-1 < x < 3$", "come se ci fossero due zeri distinti finisce per scartare dei numeri che vanno bene"],
   "D06-02": ["Un fattore che non si annulla mai, come $x^2 + 1$ ($\\Delta < 0$), ha una riga di soli «$+$»"],
@@ -125,5 +134,29 @@ describe("radice e ≤ (D03-02, D06-04)", () => {
     expect(samples.filter(strict)).toEqual(samples.filter((x) => x >= 4));
     // La lezione porta proprio questo esempio.
     expect(lesson("m06/l06.md")).toContain("$\\sqrt{6x + 12} \\le x + 2$");
+  });
+});
+
+describe("somme di quadrati e falsi quadrati (D05-06)", () => {
+  const same = (a: string, b: string): boolean => {
+    const [first, second] = [parseExpression(a), parseExpression(b)];
+    return first.ok && second.ok && equivalent(first.value, second.value);
+  };
+
+  it("con A e B di grado più alto si scompongono: gli esempi della lezione sono veri", () => {
+    expect(same("x^4 + 4", "(x^2 + 2x + 2)(x^2 - 2x + 2)")).toBe(true);
+    expect(same("x^4 + x^2 + 1", "(x^2 + x + 1)(x^2 - x + 1)")).toBe(true);
+    expect(same("x^6 - 1", "(x + 1)(x^2 - x + 1)(x - 1)(x^2 + x + 1)")).toBe(true);
+    expect(lesson("m04/l07.md")).toContain("$x^4 + 4 = \\left(x^2 + 2x + 2\\right)\\left(x^2 - 2x + 2\\right)$");
+    expect(lesson("m04/l07.md")).toContain("$x^6 - 1");
+  });
+
+  it("con A = kx e B un numero no: il discriminante è negativo", () => {
+    for (const k of [1, 2, 3, 5]) {
+      for (const b of [1, 2, 3, 7]) {
+        expect(0 - 4 * k * k * b * b).toBeLessThan(0); // (kx)² + b²
+        for (const sign of [1, -1]) expect((sign * k * b) ** 2 - 4 * k * k * b * b).toBeLessThan(0); // (kx)² ± kb·x + b²
+      }
+    }
   });
 });
