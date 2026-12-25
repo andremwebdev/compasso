@@ -126,7 +126,9 @@ function recognizeModel(rng: Rng_): Model {
       break;
   }
   // L'affermazione: vera metà delle volte; se falsa, un'altra figura.
-  const claimed = rng.bool() ? figure : rng.pick(FIGURES.filter((f) => f !== figure && f !== "vuoto"));
+  const drawn = rng.bool() ? figure : rng.pick(FIGURES.filter((f) => f !== figure && f !== "vuoto"));
+  // Una circonferenza è anche un'ellisse (con i semiassi uguali, V1.M12.L07): l'affermazione non sarebbe falsa.
+  const claimed = figure === "circonferenza" && drawn === "ellisse" ? rng.fork("affermazione").pick(["iperbole", "parabola"] as const) : drawn;
   return { form: "recognize", A, B, D, F: G, figure, claimed };
 }
 
@@ -285,7 +287,7 @@ function setSteps(model: Model & { form: "horizontal" | "line" }): SolutionStep[
 
 function hintsOf(model: Model): readonly [string, string] {
   if (model.form === "recognize")
-    return ["Guarda i coefficienti di $x^2$ e $y^2$: sono uguali, dello stesso segno, di segno opposto, o uno è nullo?", "Uguali: circonferenza; stesso segno e diversi: ellisse; segni opposti: iperbole; uno nullo: parabola. Controlla anche il segno del secondo membro."];
+    return ["Guarda i coefficienti di $x^2$ e $y^2$: sono uguali, dello stesso segno, di segno opposto, o uno è nullo?", "Uguali: circonferenza (un'ellisse con i semiassi uguali); stesso segno e diversi: ellisse; segni opposti: iperbole; uno nullo: parabola. Controlla anche il segno del secondo membro."];
   return [
     "$y = \\sqrt{r^2 - x^2}$ è una mezza circonferenza: quale metà? Disegna anche il secondo membro e conta i punti comuni.",
     "Eleva al quadrato (con la condizione che il secondo membro non sia negativo) e tieni le ascisse dei punti sulla metà superiore.",

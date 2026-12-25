@@ -2,6 +2,7 @@
 // risposte sbagliate previste.
 
 import { describe, expect, it } from "vitest";
+import { generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m12/a10-g1";
 import { tolOptions } from "../../livello4";
@@ -17,6 +18,18 @@ describe("V1.M12.A10.g1 — coniche, equazioni e sistemi", () => {
   it("la risposta scritta è accettata, le sbagliate previste sono riconosciute (tre dal livello 2; il livello 1 è vero o falso)", () => {
     checkAnswers(generator, [0, 3, 3]);
   }, 90_000);
+
+  it("di una circonferenza non si chiede mai se è un'ellisse: per la definizione di V1.M12.L07 lo è (D04-09)", () => {
+    let circles = 0;
+    for (let seed = 0; seed < 6000; seed++) {
+      const { prompt } = generateExercise(generator, 1, seed);
+      const [, a, b] = /equazione \$(\d*)x\^\{2\} \+ (\d*)y\^\{2\} = \d+\$/.exec(prompt) ?? [];
+      if (a === undefined || a !== b) continue;
+      circles += 1;
+      expect(prompt, `seme ${seed}`).not.toContain("un'ellisse");
+    }
+    expect(circles).toBeGreaterThan(800);
+  }, 30_000);
 
   it("gli esempi del TOL: un asse e una circonferenza, le soluzioni di un sistema", () => {
     expect(tolOptions(generator, 89)).toEqual({
