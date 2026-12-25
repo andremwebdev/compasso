@@ -127,8 +127,9 @@ async function expectAppWorks(ui: Ui) {
   await ui.click(".card-link", "Fondamenta");
   await ui.click(".card-link", "V1.M06");
   await ui.click(".card-link", "Disequazioni fratte");
-  // I prerequisiti mancanti sono segnalati, ma la lezione si apre.
-  expect((await ui.text(".notice"))).toContain("Prerequisiti non ancora fatti");
+  // I prerequisiti mancanti sono segnalati, ma la lezione si apre. (In cima alla pagina può esserci un altro
+  // avviso, quello sui progressi: dal controllo generale 8 l'app dice quando non riesce a salvarli.)
+  expect((await ui.text(".lesson .notice"))).toContain("Prerequisiti non ancora fatti");
   expect((await ui.text(".lesson-header h1"))).toBe("Disequazioni fratte");
   expect((await ui.text(".box-definition .box-label"))).toContain("Definizione");
   expect((await ui.text(".box-warning .box-label"))).toContain("Attenzione");
@@ -194,6 +195,8 @@ describe("versione PC (file unico)", () => {
     const dom = new JSDOM(html, { runScripts: "dangerously", url: "file:///compasso.html", pretendToBeVisual: true });
     const ui = jsdomUi(dom);
     await ui.settle();
+    // jsdom non ha né IndexedDB né localStorage per i file: l'app funziona lo stesso, e dice che non salva.
+    expect(await ui.text(".data-problem")).toContain("non lascia salvare i progressi");
     await expectAppWorks(ui);
   });
 

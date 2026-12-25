@@ -115,7 +115,8 @@ export function Tu() {
 
       <div class="card">
         <span class="card-title">Dati</span>
-        {dataProblem.value ? (
+        {/* Il problema, se c'è, è già scritto in cima alla pagina: qui serve solo quando i dati non sono aperti. */}
+        {dataProblem.value && !store ? (
           <p class="answer-problem">{dataProblem.value.text}</p>
         ) : (
           <p class="card-text">
