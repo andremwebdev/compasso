@@ -1,3 +1,4 @@
+import { onReferenceClick, ReferenceSheet } from "./componenti/ReferenceSheet";
 import { TabBar } from "./componenti/TabBar";
 import { applyUpdate } from "./register-sw";
 import { LessonView } from "./schermate/LessonView";
@@ -62,7 +63,8 @@ function CurrentScreen() {
 export function App() {
   return (
     <>
-      <main class="page">
+      {/* Un tocco su un termine sottolineato, in qualunque schermata, apre la sua scheda. */}
+      <main class="page" onClick={onReferenceClick}>
         {updateReady.value && (
           <div class="update-banner" role="status">
             <p>
@@ -88,6 +90,7 @@ export function App() {
       </main>
       {/* Durante la prova la barra delle sezioni non c'è: si esce dal pulsante in alto. */}
       {screen.value.kind !== "exam" && <TabBar />}
+      <ReferenceSheet />
     </>
   );
 }

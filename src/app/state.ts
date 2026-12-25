@@ -35,6 +35,15 @@ export type Screen =
 
 export const screen = signal<Screen>({ kind: "home" });
 
+/**
+ * I rimandi aperti nella scheda che sale sopra la schermata (componenti/ReferenceSheet.tsx): l'ultimo è quello
+ * che si vede. Vuoto quando non c'è nessuna scheda. Cambiare schermata la chiude.
+ */
+export const sheet = signal<readonly string[]>([]);
+export const closeSheet = (): void => {
+  if (sheet.value.length > 0) sheet.value = [];
+};
+
 interface HistoryEntry {
   readonly compasso: true;
   readonly section: SectionId;
@@ -55,6 +64,7 @@ function scrollTop(): void {
 export function open(next: Screen, section?: SectionId): void {
   if (section) currentSection.value = section;
   screen.value = next;
+  closeSheet();
   try {
     history.pushState({ compasso: true, section: currentSection.value, screen: next } satisfies HistoryEntry, "");
   } catch {
@@ -66,6 +76,7 @@ export function open(next: Screen, section?: SectionId): void {
 /** Cambia la schermata senza aggiungere un passo alla cronologia: tornando indietro, quella di prima non ricompare. */
 export function replaceScreen(next: Screen): void {
   screen.value = next;
+  closeSheet();
   try {
     history.replaceState({ compasso: true, section: currentSection.value, screen: next } satisfies HistoryEntry, "");
   } catch {
@@ -93,6 +104,12 @@ export function connectHistory(): void {
     history.replaceState({ compasso: true, section: currentSection.value, screen: screen.value } satisfies HistoryEntry, "");
     window.addEventListener("popstate", (event) => {
       if (!isEntry(event.state)) return;
+      // Con una scheda aperta «indietro» chiude la scheda: la schermata torna in cima alla cronologia, com'era.
+      if (sheet.value.length > 0) {
+        closeSheet();
+        history.pushState({ compasso: true, section: currentSection.value, screen: screen.value } satisfies HistoryEntry, "");
+        return;
+      }
       currentSection.value = event.state.section;
       screen.value = event.state.screen;
       scrollTop();

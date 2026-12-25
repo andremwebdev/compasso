@@ -2,14 +2,12 @@
 // Le lezioni previste dalle scalette ma non ancora scritte compaiono come «in arrivo». C'è anche il
 // glossario, con i termini definiti dalle lezioni scritte.
 
-import { useState } from "preact/hooks";
 import type { ModuleCode } from "../../codici";
 import { findModule, findVolume, programme, skillsOfModule } from "../../contenuti/programma";
 import type { TrackId } from "../../dati";
 import { BackButton, GroupTitle, MasteryBadge } from "../componenti/Common";
-import { RichText } from "../componenti/RichText";
-import { modulesWithLessons, WithModules } from "../caricamento";
-import { allGlossaryItems, glossaryTermCount, type GlossaryItem } from "../lezione/glossary";
+import { openReference } from "../componenti/ReferenceSheet";
+import { glossaryEntries } from "../lezione/glossary";
 import { generatorsOfModule, groupLevel, isWritten, knownModules, lessonState, lessonTitle } from "../programma";
 import { checks, masteries, open } from "../state";
 import { canCheckModule, knownCheckPlan } from "./checks";
@@ -44,7 +42,7 @@ export function TeoriaHome() {
       <button type="button" class="card card-link" onClick={() => open({ kind: "glossary" })}>
         <span class="eyebrow">Glossario</span>
         <span class="card-title">Termini definiti nelle lezioni</span>
-        <span class="card-text">{glossaryTermCount()} termini finora</span>
+        <span class="card-text">{glossaryEntries.length} termini finora</span>
       </button>
     </section>
   );
@@ -151,57 +149,15 @@ export function GlossaryView() {
         <h1>Glossario</h1>
         <p class="muted">I termini definiti nelle lezioni scritte. Tocca un termine per leggerne la definizione.</p>
       </header>
-      {/* Le definizioni sono nelle lezioni: servono i moduli che ne hanno. */}
-      <WithModules modules={modulesWithLessons}>{() => <GlossaryList />}</WithModules>
-    </section>
-  );
-}
-
-function GlossaryList() {
-  const [term, setTerm] = useState<GlossaryItem | null>(null);
-  const items = allGlossaryItems();
-  return (
-    <>
+      {/* L'elenco sta nell'indice; la definizione si legge dalla lezione quando si apre la scheda. */}
       <div class="list">
-        {items.map((item) => (
-          <button key={item.term} type="button" class="list-row" onClick={() => setTerm(item)}>
-            <span>{item.name}</span>
-            <span class="muted-inline">{item.lesson}</span>
+        {glossaryEntries.map((entry) => (
+          <button key={entry.term} type="button" class="list-row" onClick={() => openReference(entry.term)}>
+            <span>{entry.name}</span>
+            <span class="muted-inline">{entry.lesson}</span>
           </button>
         ))}
       </div>
-      {term && <GlossarySheet item={term} onClose={() => setTerm(null)} />}
-    </>
-  );
-}
-
-/** La definizione di un termine in un foglio che sale dal basso. */
-export function GlossarySheet({ item, onClose }: { item: GlossaryItem; onClose: () => void }) {
-  const lesson = item.lesson;
-  return (
-    <div class="sheet-backdrop" onClick={onClose}>
-      <div class="sheet" role="dialog" aria-modal="true" aria-label={item.name} onClick={(event) => event.stopPropagation()}>
-        <p class="eyebrow">Glossario · {item.lesson}</p>
-        <h2>{item.name}</h2>
-        <RichText text={item.body} />
-        <div class="exercise-actions">
-          {isWritten(lesson) && (
-            <button
-              type="button"
-              class="button"
-              onClick={() => {
-                onClose();
-                open({ kind: "lesson", code: lesson }, "teoria");
-              }}
-            >
-              Apri la lezione
-            </button>
-          )}
-          <button type="button" class="button" onClick={onClose}>
-            Chiudi
-          </button>
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }

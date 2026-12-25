@@ -112,7 +112,7 @@ In grassetto quelli da cui conviene partire: toccano molti esercizi o la simulaz
 
 | Codice | Dove | Che cosa non va | Causa | Stato |
 | --- | --- | --- | --- | --- |
-| DA-02 | Esercizi → Ripasso misto | la difficoltà 5 si sceglie solo qui, servono due moduli, ma ad averla è solo V1.M15: il secondo modulo non serve a niente | — | aperto |
+| DA-02 | Esercizi → Ripasso misto | la difficoltà 5 si sceglie solo qui, servono due moduli, ma ad averla è solo V1.M15: il secondo modulo non serve a niente | — | corretto (dac902c) |
 | DA-03 | Teoria → Glossario | mancano i simboli (⊂, ∪, ∈…); manca una barra di ricerca | — | aperto |
 | D08-12, DA-04 | lezioni, flashcard, dimostrazioni, soluzioni | teoremi e definizioni sottolineati che, toccati, non aprono niente (149 su 630) | — | aperto |
 | DA-05 | Teoria | manca un posto dove rileggere le dimostrazioni già complete | — | aperto |

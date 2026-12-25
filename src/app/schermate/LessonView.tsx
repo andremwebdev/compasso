@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { isLessonCode, moduleOf, type LessonCode } from "../../codici";
+import { moduleOf, type LessonCode } from "../../codici";
 import { figureSource, loadLesson } from "../../contenuti";
 import { moduleOfLesson } from "../../contenuti/programma";
 import type { LessonBlock, QuestionOption } from "../../contenuti/formato";
@@ -12,13 +12,11 @@ import { ExerciseView } from "../componenti/ExerciseView";
 import { RichText } from "../componenti/RichText";
 import { lessonChunks } from "../lezione/chunks";
 import { FigureBlock, GraphBlock } from "../lezione/figure";
-import { loadGlossaryItem, type GlossaryItem } from "../lezione/glossary";
 import { rampLevels } from "../oggi/plan";
 import { isWritten, lessonTitle, missingPrerequisites } from "../programma";
 import { freshSeed } from "../risposta/seeds";
 import { lessonProgress, newId, open, randomSeed, recordAttempt, saveLessonProgress } from "../state";
 import { VisualizationBlock } from "../../visualizzazioni";
-import { GlossarySheet } from "./Teoria";
 
 interface LessonViewProps {
   code: LessonCode;
@@ -43,7 +41,6 @@ function LessonContent({ code, embedded }: LessonViewProps) {
   const [reached, setReached] = useState(() => Math.min(Math.max(saved?.reached ?? 1, 1), Math.max(chunks.length, 1)));
   // Le domande a cui è stata data una risposta in questa visita (per riga del blocco).
   const [answered, setAnswered] = useState<ReadonlySet<number>>(new Set());
-  const [term, setTerm] = useState<GlossaryItem | null>(null);
   const newest = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
 
@@ -96,22 +93,8 @@ function LessonContent({ code, embedded }: LessonViewProps) {
   const skill = lesson.meta.skills[0];
   const generator = skill ? findGeneratorInfo(`${skill}.g1`) : undefined;
 
-  // Un rimando toccato: un termine del glossario apre la sua definizione, una lezione si apre.
-  const onRef = (event: MouseEvent): void => {
-    const target = (event.target as HTMLElement | null)?.closest?.("[data-ref]")?.getAttribute("data-ref");
-    if (!target) return;
-    if (isLessonCode(target)) {
-      if (isWritten(target)) open({ kind: "lesson", code: target }, "teoria");
-      return;
-    }
-    // Il termine può essere definito in una lezione di un altro modulo: si carica quel modulo.
-    void loadGlossaryItem(target).then((item) => {
-      if (item) setTerm(item);
-    });
-  };
-
   return (
-    <section class="section lesson" onClick={onRef}>
+    <section class="section lesson">
       {backButton}
       <header class="lesson-header">
         <p class="eyebrow">
@@ -223,7 +206,6 @@ function LessonContent({ code, embedded }: LessonViewProps) {
         )}
       </div>
 
-      {term && <GlossarySheet item={term} onClose={() => setTerm(null)} />}
     </section>
   );
 }
