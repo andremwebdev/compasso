@@ -49,7 +49,7 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 | --- | --- | --- | --- | --- |
 | D08-01 | ogni schermata che salva | se il telefono chiude l'archivio mentre l'app è aperta, la risposta si perde e l'app si blocca, senza dirlo | K1 | corretto (18e29cc) |
 | D08-02 | ogni salvataggio | memoria piena: niente viene salvato e l'app non lo dice | K1 | corretto (18e29cc) |
-| D08-03 | apertura dell'app | se l'archivio non si apre una volta, app vuota, e le risposte di quella volta finiscono in un secondo archivio che poi non si vede più | K1 | aperto |
+| D08-03 | apertura dell'app | se l'archivio non si apre una volta, app vuota, e le risposte di quella volta finiscono in un secondo archivio che poi non si vede più | K1 | corretto (e955a28) |
 | D08-04 | Oggi | la sessione che passa la mezzanotte si perde | K3 | aperto |
 | D08-05 | Tu → Backup | un file di backup rovinato cancella i dati del telefono, e a volte l'app non si apre più | K1 | aperto |
 | D08-06 | la stessa lezione in due schede | una lezione completata torna «da finire» | K2 | aperto |

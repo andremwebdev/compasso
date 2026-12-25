@@ -5,7 +5,7 @@
 // openStore() sceglie la prima che funziona.
 
 import { mergeData } from "./backup";
-import { DataVersionError, migrateData, readStoredParts } from "./migrate";
+import { DataVersionError, migrateData, readData } from "./migrate";
 import {
   DATA_VERSION, type AttemptRecord, type BackupInfo, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type Settings,
   type StoredData, type TodaySession,
@@ -64,6 +64,9 @@ export class StoreTimeoutError extends Error {
 const LASTING_ERRORS: ReadonlySet<string> = new Set(["QuotaExceededError", "DataError", "DataCloneError", "ConstraintError", "DataVersionError"]);
 const isLasting = (error: unknown): boolean => LASTING_ERRORS.has((error as { name?: string } | null)?.name ?? "");
 
+/** I tentativi in ordine di data. */
+const byDate = (attempts: readonly AttemptRecord[]): AttemptRecord[] => [...attempts].sort((a, b) => a.at.localeCompare(b.at));
+
 /** Crea o aggiorna la struttura della base di dati, dalla versione `from` a DATA_VERSION. */
 function upgrade(db: IDBDatabase, from: number): void {
   if (from < 1) {
@@ -103,7 +106,7 @@ function openDatabase(factory: IDBFactory, name: string): Promise<IDBDatabase> {
       clearTimeout(timer);
       // VersionError: la base di dati esiste già con un numero di versione più alto.
       const error = request.error;
-      reject(error?.name === "VersionError" ? new DataVersionError(Number.NaN) : (error ?? new Error("IndexedDB non disponibile.")));
+      reject(error?.name === "VersionError" ? new DataVersionError(null) : (error ?? new Error("IndexedDB non disponibile.")));
     };
     request.onsuccess = () => {
       clearTimeout(timer);
@@ -187,11 +190,24 @@ export async function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): P
   };
 
   const version = (await connect()).version;
-  const readAll = <T>(store: string): Promise<T[]> =>
-    run<T[]>([store], "readonly", (tx, give) => {
-      const request = tx.objectStore(store).getAll() as IDBRequest<T[]>;
-      request.onsuccess = () => give(request.result);
+  /** Tutto l'archivio in una transazione sola: quello che si legge è dello stesso momento. Le righe rovinate restano fuori. */
+  const exportData = async (): Promise<StoredData> => {
+    const stores = [...LIST_STORES, "meta"];
+    const parts = await run<Record<string, unknown>>(stores, "readonly", (tx, give) => {
+      const found: Record<string, unknown> = {};
+      for (const store of LIST_STORES) {
+        const request = tx.objectStore(store).getAll();
+        request.onsuccess = () => void (found[store] = request.result);
+      }
+      const meta = tx.objectStore("meta").getAll() as IDBRequest<{ key: string; value: unknown }[]>;
+      meta.onsuccess = () => {
+        for (const { key, value } of meta.result) found[key] = value;
+      };
+      give(found);
     });
+    const { data } = readData(parts);
+    return { ...data, attempts: byDate(data.attempts) };
+  };
   const write = (store: string, value: unknown): Promise<void> => run<void>([store], "readwrite", (tx) => void tx.objectStore(store).put(value));
   const setMeta = (key: string, value: unknown): Promise<void> => write("meta", { key, value });
 
@@ -208,9 +224,9 @@ export async function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): P
           if (request.result) store.put({ ...request.result, distraction });
         };
       }),
-    attempts: async () => (await readAll<AttemptRecord>("attempts")).sort((a, b) => a.at.localeCompare(b.at)),
+    attempts: async () => [...(await exportData()).attempts],
     saveLessonProgress: (progress) => write("lessons", progress),
-    lessonProgress: () => readAll<LessonProgress>("lessons"),
+    lessonProgress: async () => [...(await exportData()).lessons],
     addDay: (day) => write("days", day),
     addReview: (review) => write("reviews", review),
     addCheck: (check) => write("checks", check),
@@ -218,31 +234,7 @@ export async function openIndexedDbStore(factory: IDBFactory, name = DB_NAME): P
     saveBackup: (info) => setMeta("backup", info),
     saveSession: (session) => setMeta("session", session),
     saveExam: (exam) => setMeta("exam", exam),
-    exportData: async () => {
-      // Una transazione sola: tutto quello che si legge è dello stesso momento.
-      const parts = await run<Map<string, unknown[]>>([...LIST_STORES, "meta"], "readonly", (tx, give) => {
-        const found = new Map<string, unknown[]>();
-        for (const store of [...LIST_STORES, "meta"]) {
-          const request = tx.objectStore(store).getAll() as IDBRequest<unknown[]>;
-          request.onsuccess = () => found.set(store, request.result);
-        }
-        give(found);
-      });
-      const items = <T>(store: string): T[] => (parts.get(store) ?? []) as T[];
-      const meta = (key: string): unknown => items<{ key: string; value: unknown }>("meta").find((item) => item.key === key)?.value;
-      return {
-        version,
-        attempts: items<AttemptRecord>("attempts").sort((a, b) => a.at.localeCompare(b.at)),
-        lessons: items<LessonProgress>("lessons"),
-        days: items<DayRecord>("days"),
-        reviews: items<FlashcardReview>("reviews"),
-        checks: items<KnownCheck>("checks"),
-        settings: readStoredParts.settings(meta("settings")),
-        backup: readStoredParts.backup(meta("backup")),
-        session: readStoredParts.session(meta("session")),
-        exam: readStoredParts.exam(meta("exam")),
-      };
-    },
+    exportData,
     replaceAll: (data) =>
       // Una sola transazione: o si sostituisce tutto, o niente.
       run<void>([...LIST_STORES, "meta"], "readwrite", (tx) => {
@@ -283,7 +275,7 @@ export function openJsonStore(storage: TextStorage | null, key = STORAGE_KEY, te
     temporary,
     addAttempt: async (attempt) => save({ ...data, attempts: byKey(data.attempts, attempt, (item) => item.id) }),
     setDistraction: async (id, distraction) => save({ ...data, attempts: data.attempts.map((item) => (item.id === id ? { ...item, distraction } : item)) }),
-    attempts: async () => [...data.attempts].sort((a, b) => a.at.localeCompare(b.at)),
+    attempts: async () => byDate(data.attempts),
     saveLessonProgress: async (progress) => save({ ...data, lessons: byKey(data.lessons, progress, (item) => item.code) }),
     lessonProgress: async () => [...data.lessons],
     addDay: async (day) => save({ ...data, days: byKey(data.days, day, (item) => item.date) }),
@@ -293,7 +285,7 @@ export function openJsonStore(storage: TextStorage | null, key = STORAGE_KEY, te
     saveBackup: async (backup) => save({ ...data, backup }),
     saveSession: async (session) => save({ ...data, session }),
     saveExam: async (exam) => save({ ...data, exam }),
-    exportData: async () => ({ ...data, attempts: [...data.attempts].sort((a, b) => a.at.localeCompare(b.at)) }),
+    exportData: async () => ({ ...data, attempts: byDate(data.attempts) }),
     replaceAll: async (next) => save({ ...next, version: DATA_VERSION }),
   };
 }

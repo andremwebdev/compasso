@@ -2,7 +2,7 @@
 // perdere nulla, ricorda quando è il momento di farne uno.
 
 import { daysBetween } from "./dates";
-import { DataVersionError, migrateData } from "./migrate";
+import { DataVersionError, isWholeSave, migrateAndCount } from "./migrate";
 import type { BackupInfo, DayRecord, LessonProgress, StoredData } from "./types";
 
 /** Il contrassegno dei file di backup di Compasso. */
@@ -16,7 +16,11 @@ export function backupFileText(data: StoredData, exportedAt: string): string {
   return JSON.stringify({ app: APP_MARK, exportedAt, data });
 }
 
-export type BackupReadResult = { readonly ok: true; readonly data: StoredData; readonly exportedAt: string | null } | { readonly ok: false; readonly message: string };
+export type BackupReadResult =
+  /** `dropped`: quante righe rovinate del file sono rimaste fuori. */
+  { readonly ok: true; readonly data: StoredData; readonly exportedAt: string | null; readonly dropped: number } | { readonly ok: false; readonly message: string };
+
+const BROKEN = "Il backup è rovinato: ne manca una parte. I dati di questo dispositivo sono rimasti com'erano.";
 
 /** Legge un file di backup: controlla che sia di Compasso e lo porta alla versione attuale dei dati. */
 export function readBackupFile(text: string): BackupReadResult {
@@ -31,11 +35,14 @@ export function readBackupFile(text: string): BackupReadResult {
   }
   const record = parsed as Record<string, unknown>;
   try {
-    const data = migrateData(record["data"]);
-    return { ok: true, data, exportedAt: typeof record["exportedAt"] === "string" ? record["exportedAt"] : null };
+    // Un file a cui manca un pezzo non è un backup vuoto: importarlo cancellerebbe i progressi.
+    const { data, dropped } = migrateAndCount(record["data"]);
+    if (!isWholeSave(record["data"])) return { ok: false, message: BROKEN };
+    if (dropped > 0 && data.attempts.length + data.lessons.length + data.days.length + data.reviews.length + data.checks.length === 0) return { ok: false, message: BROKEN };
+    return { ok: true, data, exportedAt: typeof record["exportedAt"] === "string" ? record["exportedAt"] : null, dropped };
   } catch (error) {
     if (error instanceof DataVersionError) return { ok: false, message: error.message };
-    return { ok: false, message: "Il backup è rovinato: non si riesce a leggerlo." };
+    return { ok: false, message: BROKEN };
   }
 }
 

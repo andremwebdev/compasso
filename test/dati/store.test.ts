@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { faultyArchive } from "./guasti";
 import {
   DATA_VERSION, DataVersionError, defaultSettings, emptyData, migrateData, openIndexedDbStore, openJsonStore, openStore, skillSummaries, type ExamSession,
-  type AttemptRecord, type DataStore, type LessonProgress, type StoredData, type TextStorage,
+  type AttemptRecord, type DataStore, type KnownCheck, type LessonProgress, type StoredData, type TextStorage,
 } from "../../src/dati";
 
 const attempt = (id: string, patch: Partial<AttemptRecord> = {}): AttemptRecord => ({
@@ -131,6 +131,8 @@ describe("dati in IndexedDB", () => {
       request.onerror = () => reject(request.error);
     });
     await expect(openIndexedDbStore(factory)).rejects.toBeInstanceOf(DataVersionError);
+    // D08-16: il messaggio non dice più «versione NaN».
+    await expect(openIndexedDbStore(factory)).rejects.toThrow("di una versione più nuova");
     await expect(openStore({ indexedDB: factory, localStorage: fakeStorage() })).rejects.toBeInstanceOf(DataVersionError);
   });
 });
@@ -164,6 +166,26 @@ describe("archivio che si guasta mentre l'app è aperta", () => {
     archive.failOpenings(0);
     await store.addAttempt(attempt("a"));
     expect((await store.attempts()).length).toBe(1);
+  });
+
+  // D08-05: prima la cancellazione dei dati vecchi restava, e delle righe nuove si salvavano solo quelle prima dell'errore.
+  it("sostituire i dati con una riga che non si può scrivere non cambia niente", async () => {
+    const store = await openIndexedDbStore(new IDBFactory());
+    await store.addAttempt(attempt("a"));
+    await store.saveLessonProgress(progress);
+    const broken = { ...emptyData(), attempts: [attempt("bb"), { ...attempt("x"), id: undefined as unknown as string }] };
+    await expect(store.replaceAll(broken)).rejects.toThrow();
+    expect(await store.exportData()).toEqual({ ...emptyData(), attempts: [attempt("a")], lessons: [progress] });
+  });
+
+  it("righe rovinate già nell'archivio non fermano l'app: si leggono solo quelle buone", async () => {
+    const store = await openIndexedDbStore(new IDBFactory());
+    await store.addAttempt(attempt("a"));
+    await store.addAttempt({ id: "senza-data" } as AttemptRecord);
+    await store.addAttempt({ ...attempt("bb"), at: "ieri" });
+    await store.addCheck({ id: "c1", at: attempt("a").at, module: "V1.M01", passed: true } as unknown as KnownCheck);
+    expect(await store.exportData()).toEqual({ ...emptyData(), attempts: [attempt("a")] });
+    expect((await store.attempts()).map((item) => item.id)).toEqual(["a"]);
   });
 
   // D08-02: la richiesta risponde sì, poi la transazione fallisce.

@@ -194,13 +194,27 @@ const formatDate = (iso: string): string => {
   }
 };
 
+/** Un file di backup letto e pronto da usare. */
+interface BackupFile {
+  readonly data: StoredData;
+  readonly exportedAt: string | null;
+  /** Le righe rovinate del file, che restano fuori. */
+  readonly dropped: number;
+}
+
+const droppedText = (dropped: number): string =>
+  dropped === 0 ? "" : dropped === 1 ? " Una riga del file è rovinata e resta fuori." : ` ${dropped} righe del file sono rovinate e restano fuori.`;
+
+/** Che cosa dire se i dati non si sono potuti cambiare. */
+const NOT_REPLACED = "Non è stato possibile scrivere i dati: quelli di prima sono rimasti com'erano. Se l'app dice che l'archivio non si apre o che lo spazio è finito, risolvi quello e riprova.";
+
 function BackupCard() {
   const info = backupInfo.value;
   const t = today();
   const completed = Object.values(lessonProgress.value).filter((progress) => progress.completed).length;
   const due = backupDue(info, completed, days.value.length, t);
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, setPending] = useState<{ data: StoredData; exportedAt: string | null } | null>(null);
+  const [pending, setPending] = useState<BackupFile | null>(null);
   const importInput = useRef<HTMLInputElement>(null);
   const mergeInput = useRef<HTMLInputElement>(null);
 
@@ -222,7 +236,7 @@ function BackupCard() {
     setMessage(`Backup pronto: ${name}. Tienilo in un posto sicuro (File, iCloud, una mail a te stesso).`);
   };
 
-  const readFile = async (input: HTMLInputElement | null): Promise<{ data: StoredData; exportedAt: string | null } | null> => {
+  const readFile = async (input: HTMLInputElement | null): Promise<BackupFile | null> => {
     const file = input?.files?.[0];
     if (!file || !input) return null;
     input.value = "";
@@ -231,7 +245,7 @@ function BackupCard() {
       setMessage(result.message);
       return null;
     }
-    return { data: result.data, exportedAt: result.exportedAt };
+    return result;
   };
 
   const canShare = typeof navigator !== "undefined" && typeof navigator.canShare === "function" && (() => {
@@ -292,8 +306,12 @@ function BackupCard() {
           if (!read) return;
           const local = await currentData();
           const merged = mergeData(local, read.data);
-          await replaceAllData(merged);
-          setMessage(`Dati uniti: ${merged.attempts.length - local.attempts.length} tentativi e ${merged.days.length - local.days.length} giorni di studio in più.`);
+          try {
+            await replaceAllData(merged);
+            setMessage(`Dati uniti: ${merged.attempts.length - local.attempts.length} tentativi e ${merged.days.length - local.days.length} giorni di studio in più.${droppedText(read.dropped)}`);
+          } catch {
+            setMessage(NOT_REPLACED);
+          }
         }}
       />
       {pending && (
@@ -301,16 +319,20 @@ function BackupCard() {
           <p class="notice-title">Sostituire i dati?</p>
           <p class="card-text">
             Il file {pending.exportedAt ? `è del ${formatDate(pending.exportedAt)} e ` : ""}contiene {pending.data.attempts.length} tentativi e{" "}
-            {pending.data.lessons.filter((l) => l.completed).length} lezioni completate. I dati attuali di questo dispositivo verranno sostituiti. Se vuoi tenerli tutti e due, usa «Unisci».
+            {pending.data.lessons.filter((l) => l.completed).length} lezioni completate.{droppedText(pending.dropped)} I dati attuali di questo dispositivo verranno sostituiti. Se vuoi tenerli tutti e due, usa «Unisci».
           </p>
           <div class="exercise-actions">
             <button
               type="button"
               class="button button-primary"
               onClick={async () => {
-                await replaceAllData({ ...pending.data, session: null, exam: null });
+                try {
+                  await replaceAllData({ ...pending.data, session: null, exam: null });
+                  setMessage("Dati importati.");
+                } catch {
+                  setMessage(NOT_REPLACED);
+                }
                 setPending(null);
-                setMessage("Dati importati.");
               }}
             >
               Sostituisci

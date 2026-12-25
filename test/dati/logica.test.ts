@@ -241,7 +241,7 @@ describe("backup", () => {
 
   it("esporta e reimporta senza perdere nulla; un file estraneo o rovinato viene rifiutato", () => {
     const back = readBackupFile(backupFileText(data, "2026-11-20T18:00:00.000Z"));
-    expect(back).toEqual({ ok: true, data, exportedAt: "2026-11-20T18:00:00.000Z" });
+    expect(back).toEqual({ ok: true, data, exportedAt: "2026-11-20T18:00:00.000Z", dropped: 0 });
     expect(readBackupFile("{ non json").ok).toBe(false);
     expect(readBackupFile(JSON.stringify({ app: "altro", data })).ok).toBe(false);
     const future = readBackupFile(JSON.stringify({ app: "compasso", data: { ...data, version: 99 } }));
@@ -256,6 +256,45 @@ describe("backup", () => {
     const round = readBackupFile(backupFileText(withLevels, "2026-12-21T18:00:00.000Z"));
     expect(round.ok && round.data).toEqual(withLevels);
     expect(round.ok && mergeData(data, round.data).attempts.map((a) => a.level)).toEqual([2, 2, 4, 5]);
+  });
+
+  // Controllo generale, D08-05: prima un file così cancellava i dati, o lasciava l'app con lo schermo bianco.
+  it("un backup con righe rovinate: quelle si lasciano fuori e si contano, le buone restano", () => {
+    const file = (patch: Record<string, unknown>): string => JSON.stringify({ app: "compasso", data: { ...data, ...patch } });
+    const { id: _id, ...noId } = attempt("2026-11-20");
+    const { at: _at, ...noDate } = attempt("2026-11-20");
+    const check = { id: "c1", at: noon("2026-11-20"), module: "V1.M04", passed: true, skills: ["V1.M04.A07"], failed: [] };
+    const { skills: _skills, ...noSkills } = check;
+    const cases: [Record<string, unknown>, number][] = [
+      [{ attempts: [...data.attempts, noId] }, 1],
+      [{ attempts: [...data.attempts, noDate, { ...attempt("2026-11-20"), at: "ieri" }, null, { ...attempt("2026-11-20"), outcome: "boh" }] }, 4],
+      [{ lessons: [...data.lessons, { reached: 3, completed: true }] }, 1],
+      [{ days: [...data.days, { date: "20 novembre", minutes: 40 }] }, 1],
+      [{ checks: [noSkills] }, 1],
+      [{ reviews: [{ id: "r1", at: noon("2026-11-20"), card: "V1.M01.D01", grade: 7 }] }, 1],
+    ];
+    for (const [patch, dropped] of cases) {
+      const read = readBackupFile(file(patch));
+      expect(read, JSON.stringify(patch).slice(0, 80)).toEqual({ ok: true, data, exportedAt: null, dropped });
+    }
+    // Una lezione con il codice giusto non si butta: le date rovinate si aggiustano, il punto raggiunto resta.
+    const lesson = readBackupFile(file({ lessons: [{ code: "V1.M06.L04", reached: 4, completed: true, startedAt: "?", updatedAt: noon("2026-11-20"), completedAt: 3 }] }));
+    expect(lesson.ok && lesson.data.lessons).toEqual([{ code: "V1.M06.L04", reached: 4, completed: true, startedAt: noon("2026-11-20"), updatedAt: noon("2026-11-20"), completedAt: noon("2026-11-20") }]);
+    // Campi strani in una riga buona: la riga resta, il campo torna a un valore che l'app capisce.
+    const strange = readBackupFile(file({ attempts: [{ ...data.attempts[0], skill: "X", seed: "7", hints: 9, millis: -1, distraction: "sì", context: "?", proof: 3, exam: {} }] }));
+    expect(strange.ok && strange.data.attempts).toEqual([{ ...data.attempts[0], skill: null, seed: null, hints: 0, millis: 0, distraction: false, context: "esercizi" }]);
+  });
+
+  it("un backup a cui manca una parte non è un backup vuoto: si rifiuta", () => {
+    const { attempts: _attempts, ...noAttempts } = data;
+    const { days: _days, ...noDays } = data;
+    const { version: _version, ...noVersion } = data;
+    for (const broken of [undefined, null, "testo", [], {}, noAttempts, noDays, noVersion, { ...data, version: "5" }, { ...data, lessons: "nessuna" }]) {
+      const read = readBackupFile(JSON.stringify({ app: "compasso", data: broken }));
+      expect(read.ok, JSON.stringify(broken)?.slice(0, 60)).toBe(false);
+    }
+    // Se di righe ce n'erano e nemmeno una è leggibile, non c'è niente da importare.
+    expect(readBackupFile(JSON.stringify({ app: "compasso", data: { ...emptyData(), attempts: [{ at: 3 }, {}] } })).ok).toBe(false);
   });
 
   it("unisce due dispositivi: tentativi senza doppioni, lezione al punto più avanti, giorni uniti", () => {
