@@ -210,10 +210,21 @@ function fractionExpr(model: Model): Expr {
 const factoredFraction = (model: Model): Expr => div(sideExpr(model.num.c, model.num.factors), sideExpr(model.den.c, model.den.factors));
 const r$ = (r: Rational): string => toLatex(num(r));
 
+/** Le condizioni dei fattori con due lettere, x + 5y ≠ 0: «x \\ne -5y», ognuna una volta. */
+function conditionsWithY(factors: readonly Poly[]): string[] {
+  const conditions = factors.flatMap((factor) => {
+    const [first, second] = [factor.find((m) => m.x === 1 && m.y === 0), factor.find((m) => m.x === 0 && m.y === 1)];
+    if (factor.length !== 2 || !first || !second) return [];
+    const k = second.c.neg().div(first.c);
+    return [`x \\ne ${k.eq(1) ? "" : k.eq(-1) ? "-" : r$(k)}y`];
+  });
+  return [...new Set(conditions)];
+}
+
 function draftOf(model: Model): ExerciseDraft {
   const fraction = toLatex(fractionExpr(model)).replace(/^\\frac/, "\\dfrac");
   const zeros = zerosOf(model.den.factors);
-  const ce = zeros.map((z) => `x \\ne ${r$(z)}`).join(",\\ ");
+  const ce = [...zeros.map((z) => `x \\ne ${r$(z)}`), ...conditionsWithY(model.den.factors)].join(",\\ ");
   const noZero = model.den.factors.filter((f) => zerosOf([f]).length === 0 && f.some((m) => m.x === 2));
   const scomposta = `$${toLatex(sideExpr(model.den.c, model.den.factors))}$`;
   if (model.kind === "domain") {
@@ -239,7 +250,7 @@ function draftOf(model: Model): ExerciseDraft {
     answer: { kind: "expression", correct, wrong: distinctWrongExpressions(correct, wrongSimplifications(model)), form: ["reducedFraction"] },
     steps: [
       { text: `**Passo 1.** Si scompongono numeratore e denominatore: $$${toLatex(factoredFraction(model)).replace(/^\\frac/, "\\dfrac")}$$` },
-      { text: `**Passo 2.** C.E. dal denominatore scomposto: ${zeros.length ? `$${ce}$` : "nessuna, il denominatore non si annulla mai"}${model.den.factors.some((f) => f.some((m) => m.y > 0)) ? " (e il fattore con la $y$ diverso da zero)" : ""}.` },
+      { text: `**Passo 2.** C.E. dal denominatore scomposto${ce ? `, ogni fattore diverso da zero: $${ce}$` : ": nessuna, il denominatore non si annulla mai"}.` },
       { text: `**Passo 3.** Si semplificano i fattori comuni${hasOpposite ? ", e due fattori opposti lasciano un $-1$" : ""}${model.num.c !== 1 || model.den.c !== 1 ? ", e si riducono i numeri" : ""}.` },
       { text: `**Passo 4.** $$${toLatex(fractionExpr(model)).replace(/^\\frac/, "\\dfrac")} = ${toLatex(correct).replace(/\\frac/, "\\dfrac")}$$ con le C.E. del passo 2.` },
     ],

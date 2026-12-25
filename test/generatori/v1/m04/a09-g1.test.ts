@@ -8,6 +8,9 @@ import generator from "../../../../src/generatori/v1/m04/a09-g1";
 import { expectTolLevel, tolOptions } from "../../livello4";
 import { setToLatex, type SolutionSet } from "../../../../src/motore/sets";
 import { plainText } from "../../scrivi";
+import { evaluate, num } from "../../../../src/motore/expr";
+import { substitute } from "../../../../src/motore/expr/walk";
+import { parseExpression } from "../../../../src/motore/parser";
 
 /** Un insieme scritto come lo si scrive con la tastiera: unione di intervalli. */
 const typedSet = (set: SolutionSet): string =>
@@ -104,4 +107,29 @@ describe("V1.M04.A09.g1 — condizioni di esistenza e semplificazione", () => {
       },
     });
   });
+
+  it("le condizioni di esistenza scritte nei passaggi sono tutte e sole quelle del denominatore, anche con la y (D02-22)", () => {
+    let withY = 0;
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 2000; seed < 2400; seed++) {
+        const { prompt, steps } = generateExercise(generator, level, seed);
+        if (!prompt.startsWith("Semplifica")) continue;
+        const where = `livello ${level}, seme ${seed}: ${prompt}`;
+        // Il denominatore del testo, tra le ultime graffe della frazione.
+        const fraction = /\$\\dfrac\{(.*)\}\$/.exec(prompt)?.[1] ?? "";
+        const denominator = parseExpression(fraction.slice(fraction.indexOf("}{") + 2).replace(/\\left|\\right/g, "").replace(/\^\{(\d+)\}/g, "^$1"));
+        if (!denominator.ok) throw new Error(where);
+        const hasY = prompt.includes("y");
+        const at = (x: number): number => evaluate(substitute(denominator.value, { x: num(x), y: num(1) }));
+        // Con y = 1 la condizione x ≠ 5y diventa x ≠ 5.
+        const zeros = Array.from({ length: 81 }, (_, k) => k - 40).filter((x) => Math.abs(at(x)) < 1e-9);
+        const text = steps[1]?.text ?? "";
+        const written = [...text.matchAll(/x \\ne (-?)(\d*)(y?)/g)].map(([, sign, digits, y]) => (sign === "-" ? -1 : 1) * (digits === "" ? (y ? 1 : NaN) : Number(digits)));
+        if (written.every(Number.isInteger)) expect([...new Set(written)].sort((a, b) => a - b), where).toEqual(zeros);
+        if (zeros.length > 0) expect(text, where).not.toContain("non si annulla mai");
+        if (hasY) withY += 1;
+      }
+    }
+    expect(withY).toBeGreaterThan(80);
+  }, 30_000);
 });
