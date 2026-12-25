@@ -43,8 +43,9 @@ src/
 │  ├─ index.ts          ✅ elenco delle lezioni (i .md entrano come testo), loadLesson
 │  ├─ v1/m06/l04.md     ✅ la lezione di riferimento (disequazioni fratte)
 │  └─ formato/          ✅ sintassi delle lezioni: tipi, lettura, controllo di una lezione, verifica tra le lezioni
+├─ glossario/           ✅ symbols.ts: i simboli matematici, come si leggono e i comandi LaTeX che li disegnano
 ├─ dati/                ✅ registro dei tentativi e progressi delle lezioni: IndexedDB con versione (DATA_VERSION),
-│                          ripiego su localStorage e memoria, migrazioni, riassunto per abilità
+│                          ripiego su localStorage e memoria, migrazioni, lettura riga per riga (rows.ts), riassunto per abilità
 ├─ app/                 ✅ fetta verticale: stato (state.ts), testo ricco (testo/), anteprima e tastiera (risposta/),
 │                          schermata di esercizio e tastiera (componenti/), lezione a tratti e serie di esercizi (schermate/)
 └─ errori/              ✅ catalogo unico (sessione 0)
@@ -316,7 +317,7 @@ Tutto ciò che il motore mostra passa da LaTeX (KaTeX, caratteri incorporati) o 
 
 Ordine dei controlli per una risposta scritta (specifica, sezioni 5 e 7):
 
-1. si legge il testo → se non si capisce o è incompleto: `invalid`;
+1. si legge il testo → se non si capisce o è incompleto: `invalid` (anche quando è un modo di scrivere ambiguo: si spiega e si riscrive, non si conta);
 2. è equivalente alla risposta giusta?
    - sì, ma contiene decimali e l'esercizio chiede la forma esatta → sbagliata, `FORMA.DECIMALE`;
    - sì, ma non rispetta un vincolo di forma → sbagliata, `FORMA.NON_RICHIESTA`, con il motivo;
@@ -326,6 +327,8 @@ Ordine dei controlli per una risposta scritta (specifica, sezioni 5 e 7):
 5. altrimenti → sbagliata, `NON_CLASSIFICATO`.
 
 In modalità **approssimazione** (solo tipo `number`, tolleranza dichiarata) si confrontano i valori entro la tolleranza e i decimali sono ammessi.
+
+**Scritture che la domanda permette**, dichiarate dal generatore nella risposta: `unit` («percent»: `12` vale `12%`; «degrees»: `30` vale `30°`), `decimals` (un decimale esatto vale la frazione), `upToSign` (MCD e mcm di polinomi). La verifica automatica (controllo 4) legge il testo dell'esercizio e chiede che dica la stessa cosa.
 
 **Insiemi di soluzioni**: stessi passi, con `parseSolutionSet` e `setsEqual` al posto di `parseExpression` ed `equivalent`. Un decimale negli estremi dove la risposta giusta non ne ha è `FORMA.DECIMALE`; con `canonicalForm: true` un insieme giusto ma non scritto in forma canonica è `FORMA.NON_RICHIESTA`.
 
@@ -358,15 +361,15 @@ Gli **avvisi** non bocciano: `verify` mancante, codici dichiarati ma mai prodott
 
 **Markdown.** Il parser di Compasso si occupa solo della struttura propria (blocchi, sezioni, rimandi, formule). Il Markdown ordinario dentro i testi (paragrafi, grassetto, elenchi, tabelle) lo trasforma una libreria: **`marked`**, da installare quando l'app mostra la prima lezione (fase 3). L'ordine è fisso: prima `splitInline` toglie formule e rimandi, poi `marked` lavora sulle sole parti di testo. Così il LaTeX non viene mai toccato dal Markdown (in LaTeX `_` e `*` hanno un altro significato), e le formule si possono disegnare man mano che si scorre.
 
-Dalle lezioni si ricavano senza riscrivere nulla: le **flashcard automatiche** (ogni blocco definizione o teorema: `nome` davanti, enunciato dietro), il **glossario** (blocchi definizione con `termine` e blocchi glossario), le **dimostrazioni interattive** (i passaggi con le versioni sbagliate).
+Dalle lezioni si ricavano senza riscrivere nulla: le **flashcard automatiche** (ogni blocco definizione o teorema: `nome` davanti, enunciato dietro), il **glossario** (blocchi definizione con `termine` e blocchi glossario), le **dimostrazioni interattive** (i passaggi con le versioni sbagliate; `{dopo=…}` dice da quali passaggi dipende uno, e «Riordina» accetta ogni ordine che li rispetta) e quelle **complete da rileggere** (Teoria → Dimostrazioni).
 
 ## 15 bis. Generatori, dati e app (sessione 3) ✅
 
 **Generatori** (`src/generatori/`). Ogni generatore è un modulo con `export default defineGenerator(...)`; `index.ts` li elenca (`generators`, `findGenerator`, `generatorLevels` per la verifica dei contenuti). Tutti hanno la stessa struttura: un **modello** con i pochi dati che definiscono l'esercizio, `buildModel(level, rng)` che è l'unico punto con la casualità, `draftOf(model)` che ricava risposta, errori, passaggi e indizi, e `verify` che ricostruisce il modello dal seme e controlla la risposta per un'altra strada. `comuni/wrong.ts` tiene le risposte sbagliate che hanno senso (diverse dalla giusta e tra loro); `comuni/exact.ts` valuta un'espressione razionale in un punto con conti esatti. Gli esercizi composti sono una catena di pezzi percorsa da `compose` (`comuni/composti.ts`), che ricava le risposte sbagliate con `part` e `step`; `comuni/domains.ts` ha gli strumenti dei domini e `definedAt`, che dice se una formula con radici, logaritmi e frazioni esiste in un punto. Come si replica un generatore: `REGOLE.md`.
 
-**Dati** (`src/dati/`). `AttemptRecord` è una riga del registro (specifica, sezione 7); `LessonProgress` dice fino a quale tratto è arrivata una lezione. `DataStore` è l'interfaccia; `openStore()` prova IndexedDB (base `compasso`, magazzini `attempts` e `lessons`, versione della base = `DATA_VERSION`), poi localStorage (un solo valore JSON `{ version, attempts, lessons }`), poi la sola memoria. Dati di una versione più nuova di quella che l'app conosce non si aprono (`DataVersionError`): mai scrivere sopra dati che non si capiscono. `skillSummaries` ricava i conteggi per abilità dal registro; la formula della padronanza (fase 8) partirà da lì. In Chromium IndexedDB funziona anche nel file aperto con doppio clic.
+**Dati** (`src/dati/`). `AttemptRecord` è una riga del registro (specifica, sezione 7); `LessonProgress` dice fino a quale tratto è arrivata una lezione. `DataStore` è l'interfaccia; `openStore()` prova IndexedDB (base `compasso`, magazzini `attempts` e `lessons`, versione della base = `DATA_VERSION`), poi localStorage (un solo valore JSON `{ version, attempts, lessons }`), poi la sola memoria. Dati di una versione più nuova di quella che l'app conosce non si aprono (`DataVersionError`): mai scrivere sopra dati che non si capiscono. Una scrittura è riuscita solo quando la transazione è finita; quella che non riesce resta in memoria, si dice e si riprova; se l'archivio che ha già funzionato non si apre, il ripiego è provvisorio e poi si unisce (come si usa tutto questo: `REGOLE.md`, «Dati, padronanza e ripasso»). `skillSummaries` ricava i conteggi per abilità dal registro; la formula della padronanza (fase 8) partirà da lì. In Chromium IndexedDB funziona anche nel file aperto con doppio clic.
 
-**App** (`src/app/`). Preact con segnali. Una sola schermata di esercizio (`ExerciseView`) per tutti i contesti: sceglie il modo di rispondere dal tipo di risposta (campo con anteprima, caselle per matrici e vettori, scelta multipla quando è chiesta e l'esercizio ha tre risposte sbagliate previste, vero o falso), valuta con `evaluateResponse`, mostra l'errore riconosciuto con la spiegazione del catalogo e registra il tentativo. L'anteprima usa gli stessi parser della valutazione. La lezione (`LessonView`) si mostra a tratti che finiscono con una domanda lampo (`lessonChunks`): le formule di un tratto si disegnano solo quando il tratto si apre. Il testo ricco passa da `renderRichText`: formule e rimandi vengono tolti prima di dare il testo a marked e rimessi dopo.
+**App** (`src/app/`). Preact con segnali. Una sola schermata di esercizio (`ExerciseView`) per tutti i contesti: sceglie il modo di rispondere dal tipo di risposta (campo con anteprima, caselle per matrici e vettori, scelta multipla quando è chiesta e l'esercizio ha tre risposte sbagliate previste, vero o falso), valuta con `evaluateResponse`, mostra l'errore riconosciuto con la spiegazione del catalogo e registra il tentativo. L'anteprima usa gli stessi parser della valutazione. La lezione (`LessonView`) si mostra a tratti che finiscono con una domanda lampo (`lessonChunks`): le formule di un tratto si disegnano solo quando il tratto si apre. Il testo ricco passa da `renderRichText`: formule e rimandi vengono tolti prima di dare il testo a marked e rimessi dopo. I rimandi toccati li ascolta solo `App`, che apre la scheda `ReferenceSheet` sopra qualunque schermata.
 
 ## 16. Come si estende
 

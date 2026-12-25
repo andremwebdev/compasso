@@ -175,7 +175,9 @@ Navigazione per volume → modulo → lezione, con lo stato di ogni lezione (non
 - **Visualizzazione**, dove prevista.
 - **Riepilogo finale** e flashcard della lezione.
 
-I termini tecnici già spiegati in lezioni precedenti sono **toccabili**: un tocco apre la definizione del glossario, senza rispiegarla nel testo. Lezioni libere, con avviso se mancano prerequisiti.
+I termini tecnici già spiegati in lezioni precedenti sono **toccabili**: un tocco apre la definizione del glossario, senza rispiegarla nel testo. Vale in ogni schermata, anche per i teoremi e le definizioni citati con il loro codice. Lezioni libere, con avviso se mancano prerequisiti.
+
+Sotto i volumi ci sono il **glossario**, con i termini, i simboli matematici e una barra di ricerca, e le **dimostrazioni** complete delle lezioni, da rileggere passaggio per passaggio.
 
 ### La schermata di esercizio
 
@@ -197,7 +199,8 @@ In un angolo della schermata, in modo discreto, sono visibili codice del generat
 Tre schede: **Esercizi, Flashcard, Dimostrazioni**.
 
 - Si sceglie argomento (volume, modulo, lezione o abilità), difficoltà (automatica oppure uno dei livelli che l'abilità ha, da 1 a 5) e quantità.
-- **Ripasso misto**: pesca da più moduli scelti, mescolando i tipi di esercizio. Allena a riconoscere che esercizio si ha davanti. La difficoltà è automatica oppure un livello scelto: le abilità che non ce l'hanno restano fuori.
+- **Ripasso misto**: pesca da più moduli scelti, mescolando i tipi di esercizio. Allena a riconoscere che esercizio si ha davanti. La difficoltà è automatica oppure un livello scelto: le abilità che non ce l'hanno restano fuori. I moduli sono almeno due; se il livello scelto c'è in un modulo solo, basta quello.
+- Una serie lasciata a metà si riprende dall'esercizio a cui era arrivata.
 - Le flashcard compaiono anche da sole nel ripasso di Oggi; la scheda serve per ripassarle a scelta.
 
 **Difficoltà automatica**: il livello di partenza dipende dalla padronanza dell'abilità.
@@ -302,6 +305,7 @@ Testo con un rimando al glossario: [[segno-di-una-frazione]].
 
 - Ogni termine ha: codice, nome, definizione breve (1-2 frasi), lezione in cui nasce.
 - Il termine si definisce **una sola volta**, nella lezione dove compare per la prima volta lungo i prerequisiti. Nelle lezioni successive diventa toccabile e apre la definizione.
+- I **simboli matematici** hanno una voce loro: come si legge, che cosa vuol dire, un esempio. Ogni simbolo usato in una lezione o in un esercizio ha la sua.
 - Regola per i modelli: prima di definire un termine, controllare il glossario. Se una lezione usa un termine non definito in nessuno dei suoi prerequisiti, lo definisce lei.
 
 ### Generatori

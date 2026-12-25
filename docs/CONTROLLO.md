@@ -1,6 +1,6 @@
 # Controllo generale del Volume 1 e della preparazione al TOL
 
-Stato: chat 1-10 **fatte** (24 dicembre 2026), 239 difetti; la 11 è **in corso** (25 dicembre 2026). L'elenco unico, con gravità rivista e stato, è in `docs/controllo/RIEPILOGO.md`. Serve a trovare falle, bug e parti deboli prima di considerare finiti il Volume 1 e la preparazione al TOL.
+Stato: chat 1-11 **fatte** (25 dicembre 2026). Dei 239 difetti delle chat 1-10 e dei 5 di Andrea sono corretti tutti quelli di gravità A; restano 86 righe B e 80 C. L'elenco unico, con gravità rivista, stato e domande per Andrea, è in `docs/controllo/RIEPILOGO.md`. Serve a trovare falle, bug e parti deboli prima di considerare finiti il Volume 1 e la preparazione al TOL.
 
 ## 1. Perché serve
 
@@ -45,7 +45,7 @@ Tutte le chat con **Claude Opus 5.6**, ognuna in una chat nuova del Progetto Com
 | 8 | App e dati: provare a romperla | max | — | fatta: 23 difetti (A 7, B 8, C 8) |
 | 9 | Uno studente finto per 60 giorni: Oggi, padronanza, ripasso | alto | — | fatta: 14 difetti (B 10, C 4), 3 domande |
 | 10 | Confronto con il TOL vero (allegare i 5 file del Politecnico) | alto | 1 | fatta: 9 difetti (B 7, C 2), 2 domande |
-| 11 | Riordino dei difetti e correzioni di gravità A | max | 1-10 | in corso |
+| 11 | Riordino dei difetti e correzioni di gravità A | max | 1-10 | fatta: A 46 corretti su 46, più 9 tra B e C; 8 domande |
 | 12 | Correzioni di gravità B | alto | 11 | da fare |
 | 13 | Correzioni di gravità C, ricontrollo a campione e chiusura | alto | 12 | da fare |
 

@@ -1,6 +1,14 @@
 # Controllo generale, riepilogo dei difetti
 
-Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-01.md` … `parte-10.md`, tutti finiti, e i difetti trovati da Andrea. Qui c'è una riga per difetto; i dettagli (semi, citazioni, conti) restano nel file della sua parte, sotto lo stesso codice.
+Stato: **finito** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-01.md` … `parte-10.md`, tutti finiti, e i difetti trovati da Andrea. Qui c'è una riga per difetto; i dettagli (semi, citazioni, conti) restano nel file della sua parte, sotto lo stesso codice. Lo stato aggiornato è quello di questo file: nelle parti resta «aperto», com'era quando sono state scritte.
+
+| Gravità | Righe | Corrette | Restano |
+| --- | --- | --- | --- |
+| **A** | 46 | 46 | **0** |
+| **B** | 93 | 7 | **86** (4 aspettano una risposta di Andrea) |
+| **C** | 82 | 2 | **80** (1 aspetta una risposta di Andrea) |
+
+Restano alla chat 12 (B) e alla 13 (C). Le otto domande per Andrea sono in fondo.
 
 ## Come si legge
 
@@ -115,7 +123,7 @@ In grassetto quelli da cui conviene partire: toccano molti esercizi o la simulaz
 | DA-02 | Esercizi → Ripasso misto | la difficoltà 5 si sceglie solo qui, servono due moduli, ma ad averla è solo V1.M15: il secondo modulo non serve a niente | — | corretto (dac902c) |
 | DA-03 | Teoria → Glossario | mancano i simboli (⊂, ∪, ∈…); manca una barra di ricerca | — | corretto (231b92a) |
 | D08-12, DA-04 | lezioni, flashcard, dimostrazioni, soluzioni | teoremi e definizioni sottolineati che, toccati, non aprono niente (149 su 630) | — | corretto (2e7edb3) |
-| DA-05 | Teoria | manca un posto dove rileggere le dimostrazioni già complete | — | aperto |
+| DA-05 | Teoria | manca un posto dove rileggere le dimostrazioni già complete | — | corretto (05e500b) |
 
 ### Simulazione del TOL
 
@@ -131,7 +139,7 @@ In grassetto quelli da cui conviene partire: toccano molti esercizi o la simulaz
 | D01-08 | livello 4, 15 generatori | tra i valori in ordine la giusta è sempre allo stesso posto | K15 | aperto |
 | D10-05 | V1.M15.A01, livello 4 | \|b\| = b e √(b²) = b insieme: si scartano tutte e due | K15 | aperto |
 | D10-06 | domini, disequazioni, parametri | soluzioni scritte come intervalli, che al TOL non si usano | — | aperto |
-| D10-07 | V1.M01.A09, livello 4 | «a meno che» in un regolamento: due letture, tutte e due tra le opzioni | K7 | aspetta Andrea (domanda 8) |
+| D10-07 | V1.M01.A09, livello 4 | «a meno che» in un regolamento: due letture, tutte e due tra le opzioni | K7 | aspetta Andrea (domanda 7) |
 | D01-11 | V1.M15.A10, V1.M04.A09, V1.M06.A03, livello 4 | livelli 4 non più difficili del 3 | — | aperto |
 
 ### Risposte ed errori riconosciuti
@@ -144,7 +152,7 @@ In grassetto quelli da cui conviene partire: toccano molti esercizi o la simulaz
 | **D03-20, D04-04** | V1.M06, V1.M09-M15 | altri errori tipici non riconosciuti, o con il nome sbagliato | K12 | aperto |
 | D02-28, D03-01 | V1.M05.A01, V1.M06.A01, livello 3 | «0 · x = −13» letto x = −13 non è riconosciuto: l'app aspetta il numero di prima di togliere i denominatori | K12 | aperto |
 | D02-30, D04-12 | V1.M05, V1.M04.A04 e A05, V1.M12 | `1,25` al posto di 5/4 è rifiutato e il testo non dice che serve la frazione; `2(x+1)` al posto di 2x + 2 | K4 | aspetta Andrea (domanda 6) |
-| D02-17 | V1.M03.A05, A06, V1.M04.A06, A09, V1.M02.A05, V1.M05 | l'app dà il nome sbagliato all'errore; `x = −4 e x = 6` è letto ∅ | K12, K4 | aperto (l'ultimo punto aspetta Andrea, domanda 7) |
+| D02-17 | V1.M03.A05, A06, V1.M04.A06, A09, V1.M02.A05, V1.M05 | l'app dà il nome sbagliato all'errore; `x = −4 e x = 6` è letto ∅ | K12, K4 | aperto (l'ultimo punto è corretto: decisione 401) |
 | D03-03 | V1.M06.A01, livelli 1-3 | verso girato scambiato per una divisione rovesciata, e viceversa | K12 | aperto |
 | D03-10 | V1.M08.A06, livello 4 | funzione pari trattata da dispari: spiegato un altro errore | K12 | aperto |
 | D04-02 | V1.M11.A04, livello 4 | l'opzione «ipotenusa trattata come un cateto» non viene da quell'errore | K12 | aperto |
@@ -187,7 +195,7 @@ In grassetto quelli da cui conviene partire: toccano molti esercizi o la simulaz
 | D05-12 (era C) | V1.M02.L03 | Euclide, «l'ultimo resto diverso da 0»: con 48 e 12 non c'è | K8 | aperto |
 | D05-14 (era C) | V1.M01.L03 | nel metodo manca un passo per tre insiemi | K8 | aperto |
 | D05-18 (era C) | V1.M02.L05, teorema T05 | manca x > 0 | K8 | aperto |
-| D05-23, D07-17 | V1.M02.L02, V1.M05.L01, V1.M06.L01, L04, V1.M07.L01, V1.M12.L02, L03, V1.M15.L01, L02, L04, L05 | lezioni molto più lunghe di quello che dichiarano | — | aspetta Andrea (domanda 9) |
+| D05-23, D07-17 | V1.M02.L02, V1.M05.L01, V1.M06.L01, L04, V1.M07.L01, V1.M12.L02, L03, V1.M15.L01, L02, L04, L05 | lezioni molto più lunghe di quello che dichiarano | — | aspetta Andrea (domanda 8) |
 | D05-25 | 19 riquadri «Attenzione» | il titolo del riquadro è la formula falsa | K24 | aperto |
 | D06-03 | V1.M06.L06 | la prima domanda arriva prima della spiegazione | K17 | aperto |
 | **D06-05** | V1.M06.L03, L04 | punto isolato e divisione per un quadrato non spiegati | K17 | aperto |
@@ -320,6 +328,69 @@ In grassetto quelli da cui conviene partire: toccano molti esercizi o la simulaz
 
 ## Domande per Andrea
 
-Le correzioni qui sotto cambiano la specifica o il modo di studiare: restano ferme finché non rispondi. Le prime cinque vengono dalle parti 9 e 10, dove ci sono anche i numeri.
+Le correzioni qui sotto cambiano la specifica o il modo di studiare: restano ferme finché Andrea non risponde. Le prime cinque vengono dalle parti 9 e 10, dove ci sono tutti i numeri. Basta rispondere, per esempio, «1B, 2A, 3B…»; per una domanda senza risposta resta tutto com'è.
 
-*(da completare a fine chat)*
+### 1. Oggi deve portarti al TOL, o alla fine del Volume 1? (D09-12)
+
+Una lezione al giorno in ordine, come dice la specifica, finisce il Volume 1 il 28 aprile 2027 senza saltare mai, verso il 17 giugno con due giorni liberi a settimana. Le finestre del TOL sono 10 marzo - 29 maggio e, dal 4 giugno, la seconda. Il 10 marzo saresti alla quarta lezione di goniometria: senza geometria, probabilità e statistica.
+
+- **A.** Come oggi, in ordine. Niente da costruire. Punti attesi nella simulazione il 28 aprile, per uno studente medio: 12 su 25.
+- **B.** «Percorso TOL»: prima le 62 lezioni che servono al test, poi allenamento ogni giorno; le altre 62 dopo. Punti attesi il 28 aprile: 20 su 25. Costa circa una chat, e 43 di quelle lezioni avviseranno che manca un prerequisito. **Consigliata.**
+- **C.** Due lezioni al giorno. 63 giorni in tutto, ma sessioni di più di un'ora e il doppio da ripassare.
+
+### 2. Quanto tempo al ripasso?
+
+Per far tornare tutto quando dice la specifica servirebbero circa 20 minuti al giorno; la specifica ne dà 8 su 40, quindi la coda cresce finché ci sono lezioni nuove.
+
+- **A.** Restano 8 minuti. Dopo 60 giorni uno studente medio ha 49 abilità in ritardo.
+- **B.** 16 minuti, tolti agli altri esercizi (2 dopo la lezione invece di 5). In ritardo ne restano 31.
+- **C.** Giornate di solo ripasso quando le abilità in ritardo sono più di 15. Si impara meglio (esercizi difficili riusciti: 80% invece di 66%), ma in 60 giorni si fanno 48 lezioni invece di 60.
+
+**Consiglio**: con il percorso TOL della domanda 1, A fino al test e C dopo; restando in ordine, B.
+
+### 3. Quando un errore è corretto?
+
+I «Punti deboli» seguono gli errori più frequenti e non guardano le risposte giuste: si può restare per settimane sullo stesso errore anche dopo averlo superato.
+
+- **A.** Come oggi.
+- **B.** Un errore esce dopo tre risposte giuste di fila negli esercizi che lo prevedono; se torna, rientra. **Consigliata.**
+
+### 4. Quanti quesiti per area nella simulazione? (D10-03)
+
+Nell'ordine: logica, aritmetica, algebra, funzioni, geometria, trigonometria, statistica.
+
+- **A.** Come adesso: 3, 3, 4, 4, 6, 3, 2.
+- **B.** Come nei due test ufficiali: 5, 3, 4, 3, 6, 2, 2. I punteggi per area di prima e di dopo non si confrontano più bene. **Consigliata.**
+
+### 5. Solo quesiti di livello 4 nella simulazione? (D10-03)
+
+- **A.** Sì, come adesso: la prova resta un po' più dura di quella vera.
+- **B.** 20-21 di livello 4 e 4-5 più facili: tempi e punteggio più vicini al vero, prove meno ripetitive. **Consigliata.**
+
+### 6. `1,25` vale come 5/4? (D02-30, D04-12)
+
+La specifica (sezione 7) accetta i decimali solo dove il testo li chiede: «Risolvi 4x² − 6x − 5 = −9x + 5» rifiuta `1,25` e vuole 5/4, ma il testo non lo dice.
+
+- **A.** Accettare un decimale quando è **esattamente** uguale (1,25 sì, 0,33 al posto di 1/3 no), tranne dove l'esercizio chiede apposta una frazione. Cambia la specifica. **Consigliata.**
+- **B.** Continuare a rifiutarlo, scrivendolo nel testo di una decina di generatori («Scrivi le soluzioni come frazioni»).
+- **C.** Non contarlo come errore: l'app chiede di riscriverlo come frazione.
+
+### 7. «A meno che» nei regolamenti (D10-07)
+
+«Un socio vota, a meno che abbia al più 12 mesi di iscrizione»: la lezione insegna che la frase non dice niente su chi ha al più 12 mesi, ma in un regolamento vero si capisce che non vota. Tutte e due le risposte sono tra le opzioni, e ne vale una. Capita in un esercizio su quattro di V1.M01.A09 al livello 4.
+
+- **A.** Togliere i regolamenti con «a meno che» dal livello 4: nei test ufficiali questa frase non c'è mai. La lezione la spiega ancora. **Consigliata.**
+- **B.** Tenerli e scrivere nel testo quale lettura vale.
+- **C.** Lasciare com'è.
+
+### 8. Lezioni molto più lunghe di quello che dicono (D05-23, D07-17)
+
+Undici lezioni dichiarano al massimo 20 minuti e ne chiedono di più: V1.M15.L01 circa 45, V1.M15.L04 circa 37, V1.M15.L05 circa 34, V1.M02.L02 e V1.M06.L04 circa 31, le altre sei tra 24 e 27.
+
+- **A.** Scrivere la durata vera. Costo minimo, ma quei giorni Oggi supera i 40 minuti.
+- **B.** Dividere in due le cinque più lunghe e scrivere la durata vera delle altre. Cinque giorni di programma in più, circa una chat; i codici esistenti non cambiano. **Consigliata**: è quello che dice già `REGOLE.md` («se si sfora, la lezione va divisa in due»).
+
+### Già deciso, da cambiare solo se non ti va
+
+- **«x = −4 e x = 6»**: in logica quella «e» dà l'insieme vuoto, a parole è un modo normale di elencare due soluzioni. L'app ora non lo conta come errore: spiega di scrivere `x = −4 ∨ x = 6` oppure `{−4; 6}`, e si riscrive (D02-17).
+- Le dieci **aggiunte** per somigliare di più al TOL vero (`parte-10.md`, sezione 6) non sono correzioni: si scelgono alla fine del controllo.
