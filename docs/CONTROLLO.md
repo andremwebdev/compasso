@@ -1,6 +1,6 @@
 # Controllo generale del Volume 1 e della preparazione al TOL
 
-Stato: **piano pronto** (23 dicembre 2026), nessuna chat ancora fatta. Serve a trovare falle, bug e parti deboli prima di considerare finiti il Volume 1 e la preparazione al TOL.
+Stato: chat 1-10 **fatte** (24 dicembre 2026), 239 difetti; la 11 è **in corso** (25 dicembre 2026). L'elenco unico, con gravità rivista e stato, è in `docs/controllo/RIEPILOGO.md`. Serve a trovare falle, bug e parti deboli prima di considerare finiti il Volume 1 e la preparazione al TOL.
 
 ## 1. Perché serve
 
@@ -36,16 +36,16 @@ Tutte le chat con **Claude Opus 5.6**, ognuna in una chat nuova del Progetto Com
 | # | Chat | Impegno | Dopo | Stato |
 | --- | --- | --- | --- | --- |
 | 1 | Setaccio automatico dei generatori e script di esportazione | alto | — | fatta: 28 difetti (A 2, B 14, C 12) |
-| 2 | Matematica alla cieca, V1.M01-M05 | max | 1 | da fare |
-| 3 | Matematica alla cieca, V1.M06-M10 | max | 1 | da fare |
-| 4 | Matematica alla cieca, V1.M11-M15 | max | 1 | da fare |
-| 5 | Lezioni, V1.M01-M05 | max | — | da fare |
-| 6 | Lezioni, V1.M06-M10 | max | — | da fare |
-| 7 | Lezioni, V1.M11-M15 | max | — | da fare |
-| 8 | App e dati: provare a romperla | max | — | da fare |
-| 9 | Uno studente finto per 60 giorni: Oggi, padronanza, ripasso | alto | — | da fare |
-| 10 | Confronto con il TOL vero (allegare i 5 file del Politecnico) | alto | 1 | da fare |
-| 11 | Riordino dei difetti e correzioni di gravità A | max | 1-10 | da fare |
+| 2 | Matematica alla cieca, V1.M01-M05 | max | 1 | fatta: 34 difetti (A 4, B 14, C 16) |
+| 3 | Matematica alla cieca, V1.M06-M10 | max | 1 | fatta: 29 difetti (A 3, B 20, C 6) |
+| 4 | Matematica alla cieca, V1.M11-M15 | max | 1 | fatta: 32 difetti (A 2, B 11, C 19) |
+| 5 | Lezioni, V1.M01-M05 | max | — | fatta: 25 difetti (A 1, B 11, C 13) |
+| 6 | Lezioni, V1.M06-M10 | max | — | fatta: 27 difetti (A 4, B 16, C 7) |
+| 7 | Lezioni, V1.M11-M15 | max | — | fatta: 18 difetti (A 1, B 11, C 6) |
+| 8 | App e dati: provare a romperla | max | — | fatta: 23 difetti (A 7, B 8, C 8) |
+| 9 | Uno studente finto per 60 giorni: Oggi, padronanza, ripasso | alto | — | fatta: 14 difetti (B 10, C 4), 3 domande |
+| 10 | Confronto con il TOL vero (allegare i 5 file del Politecnico) | alto | 1 | fatta: 9 difetti (B 7, C 2), 2 domande |
+| 11 | Riordino dei difetti e correzioni di gravità A | max | 1-10 | in corso |
 | 12 | Correzioni di gravità B | alto | 11 | da fare |
 | 13 | Correzioni di gravità C, ricontrollo a campione e chiusura | alto | 12 | da fare |
 
