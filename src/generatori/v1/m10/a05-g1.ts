@@ -16,7 +16,8 @@
 //   TRIG.SENO_COSENO         l'inversa dell'altra funzione (arccos al posto di arcsin; per l'arcotangente
 //                            la frazione capovolta), oppure il numero dato ripetuto come seno o coseno;
 //   TRIG.SEGNO_QUADRANTE     il segno perso: arcsin(−1/2) = π/6, arccos(−1/2) = π/3, cos(arcsin a) < 0;
-//   TRIG.GRADI_RADIANTI      il numero dei gradi senza il simbolo (30 al posto di π/6, o di 30°);
+//   TRIG.GRADI_RADIANTI      il numero dei gradi dove si chiedono i radianti (30 al posto di π/6), oppure π rimasto
+//                            nella conversione (30π al posto di 30°: 30 da solo è giusto, i gradi sono nel testo);
 //   ALG.RADICE_SOMMA         √(1 − a²) scritta 1 − |a|.
 //
 // Verifica: il testo è un'espressione del motore (arcsin, arccos, arctan, sin, cos, tan), che si calcola in
@@ -24,7 +25,7 @@
 
 import type { ErrorCode } from "../../../errori";
 import { defineGenerator, exact, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
-import { add, evaluate, fn, num, sub, toLatex, type Expr } from "../../../motore/expr";
+import { add, evaluate, fn, mul, num, pi, sub, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
@@ -175,8 +176,9 @@ function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
   switch (model.kind) {
     case "single": {
       for (const mistake of termMistakes(model.term)) candidates.push({ error: mistake.error, value: angleExpr(mistake.r, model.inDegrees) });
-      // Il numero dei gradi senza il simbolo: in radianti è un altro angolo.
-      if (!model.term.r.isZero()) candidates.push({ error: "TRIG.GRADI_RADIANTI", value: num(degreeValue(model.term.r)) });
+      // Il numero dei gradi dove si chiedono i radianti; se si chiedono i gradi, π/6 · 180 = 30π senza dividere per π.
+      const inDegrees = num(degreeValue(model.term.r));
+      if (!model.term.r.isZero()) candidates.push({ error: "TRIG.GRADI_RADIANTI", value: model.inDegrees ? mul(inDegrees, pi) : inDegrees });
       break;
     }
     case "sum": {
@@ -284,7 +286,7 @@ function draftOf(model: Model): ExerciseDraft {
   const degreesAnswer = model.kind === "single" && model.inDegrees;
   return {
     prompt: promptOf(model),
-    answer: { kind: "number", correct: correctExpr(model), wrong: wrongAnswers(model), mode: exact, ...(degreesAnswer ? { form: ["degrees" as const] } : {}) },
+    answer: { kind: "number", correct: correctExpr(model), wrong: wrongAnswers(model), mode: exact, ...(degreesAnswer ? { form: ["degrees" as const], unit: "degrees" as const } : {}) },
     steps: stepsOf(model),
     hints:
       model.kind === "compose"

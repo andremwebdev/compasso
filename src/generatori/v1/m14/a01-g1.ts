@@ -305,7 +305,7 @@ function hintsOf(m: Model): readonly [string, string] {
 function draftOf(m: Model): ExerciseDraft {
   return {
     prompt: promptOf(m),
-    answer: { kind: "number", correct: statExpr(rightValue(m)), wrong: asExpected(wrongCandidates(m)), mode: exact },
+    answer: { kind: "number", correct: statExpr(rightValue(m)), wrong: asExpected(wrongCandidates(m)), mode: exact, ...(m.ask.kind === "percent" || m.ask.kind === "cumPercent" ? { unit: "percent" as const } : {}) },
     steps: stepsOf(m),
     hints: hintsOf(m),
   };

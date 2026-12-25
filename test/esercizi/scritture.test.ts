@@ -5,10 +5,13 @@ import { describe, expect, it } from "vitest";
 import { previewText } from "../../src/app/risposta/preview";
 import { approx, evaluateResponse, exact, generateExercise, type AnswerSpec, type Evaluation, type Exercise } from "../../src/esercizi";
 import { findGenerator } from "../../src/generatori";
-import { decimal, frac, num, sqrt, sym, type Expr } from "../../src/motore/expr";
+import { verifyExercise } from "../../src/esercizi/verify";
+import { decimal, degrees, evaluate, frac, mul, num, pi, sqrt, sym, type Expr } from "../../src/motore/expr";
 import { matrix } from "../../src/motore/linalg";
+import { Rational } from "../../src/motore/numbers/rational";
 import { parseSolutionSet } from "../../src/motore/parser/sets";
 import { atLeast, points, setComplement, setDifference, setsEqual, setToLatex, type SolutionSet } from "../../src/motore/sets";
+import { plainText } from "../generatori/scrivi";
 
 const exerciseWith = (answer: AnswerSpec): Exercise => ({ generator: "V1.M02.A01.g1", level: 1, seed: 0, prompt: "Prova", answer, steps: [{ text: "…" }], hints: ["a", "b"] });
 const number = (correct: Expr, patch: Partial<Extract<AnswerSpec, { kind: "number" }>> = {}): Exercise => exerciseWith({ kind: "number", correct, wrong: [], mode: exact, ...patch });
@@ -188,5 +191,111 @@ describe("insiemi scritti in modo normale (D02-31, D03-07 e l'ultimo punto di D0
       }
     }
     expect(seen).toBeGreaterThan(10);
+  });
+});
+
+/** Il numero della risposta giusta, come lo scrive Andrea dal computer; null se non è un numero razionale. */
+const typedNumber = (expr: Expr): string | null => (expr.kind === "num" ? expr.value.toDecimalString(12).replace(/0+$/, "").replace(/,$/, "") : null);
+
+describe("la percentuale scritta con il simbolo (D02-18, D04-21)", () => {
+  it("dove il testo chiede una percentuale, «12%» vale «12»", () => {
+    const answer = number(num(12), { unit: "percent", wrong: [{ error: "CALC.PERCENTUALE", value: num(88) }] });
+    for (const text of ["12", "12%", "12 %", " 12% "]) expect(verdict(judge(answer, text)), text).toBe("correct");
+    expect(verdict(judge(answer, "88%"))).toBe("CALC.PERCENTUALE");
+    // «0,12%» resta un altro numero, e «12%» dove non si chiede una percentuale resta 0,12.
+    expect(verdict(judge(answer, "0,12%"))).toBe("NON_CLASSIFICATO");
+    expect(verdict(judge(number(num(12)), "12%"))).toBe("NON_CLASSIFICATO");
+    expect(verdict(judge(number(decimal("0,12")), "12%"))).toBe("correct");
+  });
+
+  it("gli esercizi delle parti 2 e 4: con o senza il simbolo la risposta è giusta", () => {
+    const seen = new Map<string, number>();
+    for (const [code, levels] of [["V1.M03.A10.g1", [1, 2]], ["V1.M14.A01.g1", [1, 2, 3]], ["V1.M14.A02.g1", [3]], ["V1.M15.A04.g1", [2, 3, 5]], ["V1.M15.A07.g1", [3, 5]]] as const) {
+      for (const level of levels) {
+        for (let seed = 5000; seed < 5060; seed += 1) {
+          const exercise = real(code, level, seed);
+          if (exercise.answer.kind !== "number" || !/senza il simbolo/.test(exercise.prompt)) continue;
+          const text = typedNumber(exercise.answer.correct);
+          if (text === null || text.length > 8) continue;
+          expect(verdict(judge(exercise, text)), `${code} ${level} ${seed}: ${text}`).toBe("correct");
+          expect(verdict(judge(exercise, `${text}%`)), `${code} ${level} ${seed}: ${text}%`).toBe("correct");
+          seen.set(code, (seen.get(code) ?? 0) + 1);
+        }
+      }
+    }
+    expect([...seen.keys()].length).toBe(5);
+    for (const [code, times] of seen) expect(times, code).toBeGreaterThan(10);
+  });
+});
+
+describe("i gradi senza il simbolo, quando sono già nella domanda (D03-18)", () => {
+  it("«Quanto misura β in gradi?»: 30 e 30° valgono, π/6 va scritto in gradi", () => {
+    const answer = number(degrees(30), { unit: "degrees", form: ["degrees"], wrong: [{ error: "TRIG.SENO_COSENO", value: degrees(60) }, { error: "TRIG.GRADI_RADIANTI", value: mul(30, pi) }] });
+    for (const text of ["30", "30°", "30 °", " 30 "]) expect(verdict(judge(answer, text)), text).toBe("correct");
+    for (const text of ["60", "60°"]) expect(verdict(judge(answer, text)), text).toBe("TRIG.SENO_COSENO");
+    expect(verdict(judge(answer, "30π"))).toBe("TRIG.GRADI_RADIANTI");
+    expect(verdict(judge(answer, "π/6"))).toBe("FORMA.NON_RICHIESTA");
+    // Dove il testo chiede il simbolo resta com'era.
+    const strict = number(degrees(30), { form: ["degrees"], wrong: [{ error: "TRIG.GRADI_RADIANTI", value: num(30) }] });
+    expect(verdict(judge(strict, "30"))).toBe("TRIG.GRADI_RADIANTI");
+  });
+
+  it("gli esercizi della parte 3: il numero dei gradi è giusto anche senza il simbolo", () => {
+    const seen = new Map<string, number>();
+    for (const [code, levels] of [["V1.M10.A12.g1", [1]], ["V1.M10.A13.g1", [3]], ["V1.M10.A05.g1", [1, 2]]] as const) {
+      for (const level of levels) {
+        for (let seed = 5000; seed < 5200; seed += 1) {
+          const exercise = real(code, level, seed);
+          const { answer } = exercise;
+          if (answer.kind !== "number" || !answer.form?.includes("degrees")) continue;
+          const value = String(Math.round((evaluate(answer.correct) * 180) / Math.PI));
+          for (const text of [value, `${value}°`]) expect(verdict(judge(exercise, text)), `${code} ${level} ${seed}: ${text}`).toBe("correct");
+          // L'app non scrive più tra le sbagliate la misura giusta senza il simbolo.
+          for (const wrong of answer.wrong) expect(verdict(judge(exercise, plainText(wrong.value))), `${code} ${level} ${seed}: ${plainText(wrong.value)}`).toBe(wrong.error);
+          seen.set(code, (seen.get(code) ?? 0) + 1);
+        }
+      }
+    }
+    for (const code of ["V1.M10.A12.g1", "V1.M10.A13.g1", "V1.M10.A05.g1"]) expect(seen.get(code), code).toBeGreaterThan(15);
+  });
+});
+
+describe("il decimale, quando il testo lo permette (D04-27)", () => {
+  it("«come frazione o come decimale»: 0,875 vale 7/8, l'approssimazione no", () => {
+    const answer = number(frac(7, 8), { decimals: true });
+    for (const text of ["7/8", "0,875", "0.875", "14/16"]) expect(verdict(judge(answer, text)), text).toBe("correct");
+    expect(verdict(judge(answer, "0,88"))).toBe("FORMA.DECIMALE");
+    expect(verdict(judge(number(frac(7, 8)), "0,875"))).toBe("FORMA.DECIMALE");
+    expect(verdict(judge(number(frac(1, 3), { decimals: true }), "0,33"))).toBe("FORMA.DECIMALE");
+  });
+
+  it("gli esercizi della parte 4", () => {
+    let seen = 0;
+    for (const level of [3, 5] as const) {
+      for (let seed = 5000; seed < 5120; seed += 1) {
+        const exercise = real("V1.M15.A07.g1", level, seed);
+        if (exercise.answer.kind !== "number" || !/come decimale/.test(exercise.prompt)) continue;
+        const text = typedNumber(exercise.answer.correct);
+        const { correct } = exercise.answer;
+        if (text === null || correct.kind !== "num" || !Rational.parseDecimal(text).value.eq(correct.value)) continue;
+        expect(verdict(judge(exercise, text)), `${level} ${seed}: ${text}`).toBe("correct");
+        seen += 1;
+      }
+    }
+    expect(seen).toBeGreaterThan(30);
+  });
+});
+
+describe("il testo e la valutazione dicono la stessa cosa", () => {
+  it("la verifica automatica boccia un generatore che chiede una scrittura e ne accetta un'altra", () => {
+    const problems = (patch: Partial<Exercise>): string[] => {
+      const exercise = { ...number(degrees(30), { form: ["degrees"], wrong: [] }), ...patch };
+      return verifyExercise(findGenerator("V1.M10.A12.g1")!, exercise).filter(({ check }) => check === 4).map(({ message }) => message);
+    };
+    expect(problems({ prompt: "Quanto misura l'angolo in gradi?" })).toHaveLength(1);
+    expect(problems({ prompt: "Quanto misura l'angolo? Scrivi la misura in gradi, con il simbolo del grado." })).toHaveLength(0);
+    expect(problems({ prompt: "Che percentuale è? Scrivi solo il numero, senza il simbolo $\\%$.", answer: { kind: "number", correct: num(12), wrong: [], mode: exact } })).toHaveLength(1);
+    expect(problems({ prompt: "Scrivi il valore esatto, come frazione o come decimale.", answer: { kind: "number", correct: frac(7, 8), wrong: [], mode: exact } })).toHaveLength(1);
+    expect(problems({ prompt: "Scrivi il valore esatto, come frazione o come decimale.", answer: { kind: "number", correct: frac(1, 3), wrong: [], mode: exact } })).toHaveLength(0);
   });
 });

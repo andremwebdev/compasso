@@ -16,9 +16,11 @@ import type { Expr } from "../motore/expr/types";
 import { children, isConstant } from "../motore/expr/walk";
 import { checkForms } from "../motore/form/constraints";
 import { matricesEquivalent, matrixSize, matrixToLatex, type Matrix } from "../motore/linalg/matrix";
+import type { Rational } from "../motore/numbers/rational";
 import { Rng } from "../motore/random/rng";
 import { canonicalSet, isCanonicalSet, setsEqual, setToLatex, type SolutionSet } from "../motore/sets";
 import { checkVerdict, sameUnderCheck } from "./checks";
+import { isPlainMeasure } from "./evaluate";
 import { draftProblems, errorCodesOf } from "./generate";
 import type { AnswerSpec, CleanLimits, Exercise, ExpectedWrong, GeneratorDefinition, Level } from "./schema";
 
@@ -286,6 +288,29 @@ function checkCorrect(definition: GeneratorDefinition, exercise: Exercise): stri
   return null;
 }
 
+/** Vero se la frazione è un decimale finito: 7/8 sì, 1/3 no. */
+function isFiniteDecimal(value: Rational): boolean {
+  let rest = value.d;
+  for (const prime of [2n, 5n]) while (rest % prime === 0n) rest /= prime;
+  return rest === 1n;
+}
+
+/**
+ * Il testo e la valutazione devono dire la stessa cosa: se il testo dice come si scrive il numero (senza %,
+ * in gradi, «come frazione o come decimale»), la risposta deve dichiararlo, o quella scrittura conta come errore.
+ */
+function checkWriting(prompt: string, answer: AnswerSpec): string | null {
+  if (answer.kind !== "number") return null;
+  if (/senza il simbolo \$\\%\$/.test(prompt) && answer.unit !== "percent") return "il testo chiede una percentuale «senza il simbolo %»: serve `unit: \"percent\"`, o chi scrive 12% al posto di 12 ha sbagliato.";
+  const degreesAsked = answer.form?.includes("degrees") === true && !/simbolo del grado/.test(prompt);
+  if (degreesAsked && answer.unit !== "degrees") return "il testo non chiede il simbolo del grado: serve `unit: \"degrees\"`, o chi scrive 30 al posto di 30° ha sbagliato.";
+  if (!degreesAsked && answer.unit === "degrees") return "con `unit: \"degrees\"` il numero vale anche senza simbolo, ma il testo lo chiede.";
+  const fraction = answer.correct.kind === "num" && answer.correct.decimals === undefined ? answer.correct.value : null;
+  const finite = fraction !== null && !fraction.isInteger() && isFiniteDecimal(fraction);
+  if (/decimale o come frazione|frazione o come decimale/.test(prompt) && finite && !answer.decimals) return "il testo permette il decimale, ma la risposta giusta è scritta come frazione: serve `decimals: true`.";
+  return null;
+}
+
 /** Controllo 4: la risposta giusta è nella forma che l'esercizio chiede. */
 function checkCorrectForm(answer: AnswerSpec): string | null {
   if ((answer.kind === "number" || answer.kind === "expression") && answer.form) {
@@ -306,6 +331,7 @@ function checkWrongAnswers(answer: AnswerSpec): string | null {
     const versusCorrect = sameValue(answer, candidate.value, correct);
     if (versusCorrect === "same") return `la risposta sbagliata prevista n. ${i + 1} (${candidate.error}) vale quanto la risposta giusta.`;
     if (versusCorrect === "undecided") return `non si riesce a confrontare la risposta sbagliata prevista n. ${i + 1} (${candidate.error}) con la giusta.`;
+    if (answer.kind === "number" && answer.unit === "degrees" && isPlainMeasure(candidate.value as Expr)) return `la risposta sbagliata prevista n. ${i + 1} (${candidate.error}) è un numero senza gradi, che qui vale come misura in gradi.`;
     for (let j = 0; j < i; j++) {
       const versusOther = sameValue(answer, candidate.value, (wrong[j] as ExpectedWrong<unknown>).value);
       if (versusOther === "same") return `le risposte sbagliate previste n. ${j + 1} e n. ${i + 1} hanno lo stesso valore.`;
@@ -396,7 +422,7 @@ export function verifyExercise(definition: GeneratorDefinition, exercise: Exerci
     if (message) findings.push({ check, message });
   };
   run(3, () => checkCorrect(definition, exercise));
-  run(4, () => checkCorrectForm(exercise.answer));
+  run(4, () => checkCorrectForm(exercise.answer) ?? checkWriting(exercise.prompt, exercise.answer));
   run(5, () => checkWrongAnswers(exercise.answer));
   run(6, () => checkErrorCodes(definition, exercise.answer));
   run(7, () => checkCleanNumbers(definition, exercise.answer));

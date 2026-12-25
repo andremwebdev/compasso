@@ -21,7 +21,8 @@
 //   TRIG.SEGNO_QUADRANTE       il segno dell'angolo ottuso perso: un'area negativa, o 60° invece di 120°;
 //   ALG.COEFFICIENTE_INVERTITO la proporzione capovolta: b = a sin α / sin β;
 //   TRIG.SOMMA_ARGOMENTI       sin γ = sin(α + β) scritto sin α + sin β;
-//   TRIG.GRADI_RADIANTI        l'angolo senza il simbolo del grado.
+//   TRIG.GRADI_RADIANTI        π rimasto nella conversione (60π invece di 60°); 60 da solo è giusto, «in gradi» è
+//                              già nella domanda.
 // Solo al livello 4:
 //   TRIG.SOLUZIONI_PERSE       dal seno solo l'angolo acuto, senza il supplementare;
 //   COND.SOLUZIONI_ESTRANEE    il supplementare tenuto anche se la somma degli angoli supera 180°;
@@ -37,7 +38,7 @@
 
 import type { ErrorCode } from "../../../errori";
 import { defineGenerator, exact, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type RichText, type SolutionStep } from "../../../esercizi";
-import { degrees, evaluate, num, toLatex, type Expr } from "../../../motore/expr";
+import { degrees, evaluate, mul, num, pi, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
@@ -155,7 +156,7 @@ function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
     }
     case "cosines":
       candidates.push({ error: "TRIG.SEGNO_QUADRANTE", value: degrees(num(180 - model.gamma)) });
-      candidates.push({ error: "TRIG.GRADI_RADIANTI", value: num(model.gamma) });
+      candidates.push({ error: "TRIG.GRADI_RADIANTI", value: mul(num(model.gamma), pi) });
       // L'angolo che ha come seno il valore trovato per il coseno: 1/2 → 30°, −1/2 → −30°.
       candidates.push({ error: "TRIG.SENO_COSENO", value: degrees(num(model.gamma === 60 ? 30 : -30)) });
       break;
@@ -212,7 +213,7 @@ function stepsOf(model: Model): SolutionStep[] {
 function draftOf(model: Model): ExerciseDraft {
   return {
     prompt: promptOf(model),
-    answer: { kind: "number", correct: correctExpr(model), wrong: wrongAnswers(model), mode: exact, ...(model.kind === "cosines" ? { form: ["degrees" as const] } : {}) },
+    answer: { kind: "number", correct: correctExpr(model), wrong: wrongAnswers(model), mode: exact, ...(model.kind === "cosines" ? { form: ["degrees" as const], unit: "degrees" as const } : {}) },
     steps: stepsOf(model),
     hints:
       model.kind === "area"

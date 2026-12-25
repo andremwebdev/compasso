@@ -1029,9 +1029,9 @@ const isPercentForm = (form: Form): boolean => form === "defect" || form === "tr
 
 /** Le probabilità senza «in percentuale» si mostrano come frazioni, come nei passaggi. */
 function specOf(level: Level, form: Form, composite: Composite<Value>): AnswerSpec {
-  if (form !== "given" && form !== "bayes" && form !== "random") return answerOf(level, composite, (value) => (value === "insufficient" ? NOT_ENOUGH : `$${isPercentForm(form) ? P(value) : N(value)}$`));
+  if (form !== "given" && form !== "bayes" && form !== "random") return answerOf(level, composite, (value) => (value === "insufficient" ? NOT_ENOUGH : `$${isPercentForm(form) ? P(value) : N(value)}$`), form === "survey" || form === "common" || form === "twice");
   const { correct, wrong } = composite;
-  return { kind: "number", mode: exact, correct: num(correct as Rational), wrong: wrong.map((item) => ({ ...item, value: num(item.value as Rational) })) };
+  return { kind: "number", mode: exact, correct: num(correct as Rational), wrong: wrong.map((item) => ({ ...item, value: num(item.value as Rational) })), decimals: true };
 }
 
 const draftOf = (level: Level, model: Model, composite: Composite<Value>): ExerciseDraft => ({

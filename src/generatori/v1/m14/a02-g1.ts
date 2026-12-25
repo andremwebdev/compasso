@@ -305,7 +305,7 @@ function draftOf(m: Model): ExerciseDraft {
     const wrong: ExpectedWrong<Expr>[] = [...asExpected(wrongs, (r) => degrees(statExpr(r))), { error: "TRIG.GRADI_RADIANTI", value: statExpr(rightValue(m)) }];
     return { prompt: promptOf(m), answer: { kind: "number", correct: deg(rightValue(m)), wrong, mode: exact, form: ["degrees"] }, steps: stepsOf(m), hints: hintsOf(m) };
   }
-  return { prompt: promptOf(m), answer: { kind: "number", correct: statExpr(rightValue(m)), wrong: asExpected(wrongs), mode: exact }, steps: stepsOf(m), hints: hintsOf(m) };
+  return { prompt: promptOf(m), answer: { kind: "number", correct: statExpr(rightValue(m)), wrong: asExpected(wrongs), mode: exact, ...(m.kind === "histPercent" ? { unit: "percent" as const } : {}) }, steps: stepsOf(m), hints: hintsOf(m) };
 }
 
 // ───────────────────────────── verifica indipendente ─────────────────────────────

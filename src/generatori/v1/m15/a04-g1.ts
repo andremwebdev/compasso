@@ -870,7 +870,7 @@ function optionText(model: Model, value: Value): string {
 
 const draftOf = (level: Level, model: Model, composite: Composite<Value>): ExerciseDraft => ({
   prompt: promptOf(model),
-  answer: answerOf(level, composite, (value) => optionText(model, value)),
+  answer: answerOf(level, composite, (value) => optionText(model, value), model.form === "share" || model.form === "mixed" || model.form === "middle" || model.form === "hidden"),
   steps: composite.steps,
   hints: hintsOf(model),
 });

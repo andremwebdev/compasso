@@ -176,6 +176,9 @@ const changeWord = (p: number): string => (p > 0 ? `aumenta del $${p}\\%$` : `di
 const factorLatex = (p: number): string => decLatex(factorOf(p));
 const PERCENT_ANSWER = "Scrivi la percentuale come numero con il segno, senza il simbolo $\\%$ (per esempio $-12{,}5$).";
 
+/** Vero se si chiede una percentuale: il numero vale con o senza il simbolo. */
+const isPercentage = (m: Model): boolean => m.kind === "ratio" || m.kind === "variation" || m.kind === "overall";
+
 function promptOf(m: Model): string {
   switch (m.kind) {
     case "change":
@@ -239,7 +242,7 @@ function stepsOf(m: Model): string[] {
 function draftOf(m: Model): ExerciseDraft {
   return {
     prompt: promptOf(m),
-    answer: { kind: "number", correct: decExpr(correctValue(m)), wrong: wrongOf(m), mode: exact },
+    answer: { kind: "number", correct: decExpr(correctValue(m)), wrong: wrongOf(m), mode: exact, ...(isPercentage(m) ? { unit: "percent" as const } : {}) },
     steps: stepsOf(m).map((text) => ({ text })),
     hints: [
       "Trasforma ogni variazione in un fattore: un aumento del $p\\%$ è «per $1 + \\dfrac{p}{100}$», una diminuzione «per $1 - \\dfrac{p}{100}$».",

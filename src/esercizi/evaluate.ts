@@ -15,6 +15,7 @@ import { limitsEqual, parseLimitValue, type LimitValue } from "../motore/calculu
 import { equivalent } from "../motore/equivalence/equivalence";
 import { EngineError } from "../motore/errors";
 import { evaluate } from "../motore/expr/evaluate";
+import { degrees } from "../motore/expr/build";
 import type { Expr } from "../motore/expr/types";
 import { containsDecimal, isConstant, some } from "../motore/expr/walk";
 import { checkForms, type FormConstraint } from "../motore/form/constraints";
@@ -95,14 +96,18 @@ function evaluateReading(exercise: Exercise, response: Response): Evaluation {
     case "number":
     case "expression": {
       if (response.kind !== "text") return mismatch();
-      const parsed = parseExpression(response.text, { complex: answer.complex ?? false });
+      // «Che percentuale…?»: 12% è il numero 12, non 0,12.
+      const text = answer.kind === "number" && answer.unit === "percent" ? response.text.replace(/\s*%\s*$/, "") : response.text;
+      const parsed = parseExpression(text, { complex: answer.complex ?? false });
       if (!parsed.ok) return { outcome: "invalid", message: parsed.error.message, position: parsed.error.position };
       if (!parsed.complete) return INCOMPLETE;
       if (answer.kind === "number") {
         if (!isConstant(parsed.value)) return { outcome: "invalid", message: "Qui serve un numero, senza lettere." };
         if (answer.mode.kind === "approx") return judgeApproximation(parsed.value, answer, answer.mode.tolerance);
+        const given = answer.unit === "degrees" && isPlainMeasure(parsed.value) ? withDegrees(parsed.value) : parsed.value;
+        return judgeExpression(given, answer.correct, answer.wrong, answer.form ?? [], answer.decimals);
       }
-      if (answer.kind === "expression" && answer.check) return judgeChecked(parsed.value, answer.correct, answer.wrong, answer.check);
+      if (answer.check) return judgeChecked(parsed.value, answer.correct, answer.wrong, answer.check);
       return judgeExpression(parsed.value, answer.correct, answer.wrong, answer.form ?? []);
     }
 
@@ -144,17 +149,30 @@ function evaluateReading(exercise: Exercise, response: Response): Evaluation {
   }
 }
 
+/** Vero per una misura scritta con il solo numero: senza gradi, primi e secondi e senza π. */
+export const isPlainMeasure = (expr: Expr): boolean =>
+  !some(expr, (node) => (node.kind === "const" && node.name === "pi") || (node.kind === "fn" && (node.name === "deg" || node.name === "arcmin" || node.name === "arcsec")));
+
+/** 30 → 30°, −90 → −90° (il meno resta fuori, come quando il simbolo c'è). */
+function withDegrees(expr: Expr): Expr {
+  if (expr.kind === "neg") return { kind: "neg", arg: withDegrees(expr.arg) };
+  if (expr.kind === "num" && expr.value.sign() < 0) return { kind: "neg", arg: degrees({ ...expr, value: expr.value.neg() }) };
+  return degrees(expr);
+}
+
 /** Valutazione in forma esatta di un'espressione (o di un numero). */
 function judgeExpression(
   given: Expr,
   correct: Expr,
   wrong: readonly ExpectedWrong<Expr>[],
   form: readonly FormConstraint[],
+  decimalsAllowed = false,
 ): Evaluation {
-  // Un decimale è ammesso solo se la risposta giusta stessa è scritta con i decimali.
+  // Un decimale esatto è ammesso se la risposta giusta stessa è scritta con i decimali, o se il testo lo permette;
+  // uno approssimato no, mai.
   const decimalNotAllowed = containsDecimal(given) && !containsDecimal(correct);
   if (equivalent(given, correct)) {
-    if (decimalNotAllowed) return DECIMAL_WRONG;
+    if (decimalNotAllowed && !decimalsAllowed) return DECIMAL_WRONG;
     const check = checkForms(given, form);
     if (!check.ok) return { outcome: "wrong", error: "FORMA.NON_RICHIESTA", cause: "form", message: check.reason };
     return CORRECT;

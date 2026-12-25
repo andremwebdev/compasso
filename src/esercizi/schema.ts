@@ -79,6 +79,14 @@ export interface NumberAnswer {
   readonly form?: readonly FormConstraint[];
   /** Vero se la risposta è un numero complesso: la lettera i è l'unità immaginaria. */
   readonly complex?: boolean;
+  /**
+   * L'unità è già nella domanda, e il simbolo si può scrivere o no: «Che percentuale…?» accetta 12 e 12%
+   * (`correct` è il numero, 12), «Quanto misura β in gradi?» accetta 30° e 30 (`correct` è 30°). Dove il
+   * testo chiede il simbolo del grado non si mette: lì il numero da solo è TRIG.GRADI_RADIANTI.
+   */
+  readonly unit?: "percent" | "degrees";
+  /** Vero se il testo permette il decimale («come frazione o come decimale») e `correct` è una frazione. */
+  readonly decimals?: boolean;
 }
 
 /** Un'espressione con lettere: si valuta per equivalenza, più gli eventuali vincoli di forma. */

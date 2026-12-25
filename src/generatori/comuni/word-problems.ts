@@ -59,13 +59,14 @@ export function isTidy(value: Rational, digits: number, maxDenominator = 1): boo
 
 /**
  * La risposta nello schema: al livello 4 cinque opzioni scritte da `optionText`, agli altri livelli un numero da
- * scrivere (decimale finito, oppure frazione).
+ * scrivere (decimale finito, oppure frazione). `percent`: il testo chiede una percentuale, che si può scrivere
+ * con o senza il simbolo.
  */
-export function answerOf(level: Level, { correct, wrong }: Composite<Value>, optionText: (value: Value) => string): AnswerSpec {
+export function answerOf(level: Level, { correct, wrong }: Composite<Value>, optionText: (value: Value) => string, percent = false): AnswerSpec {
   if (level === 4) return { kind: "choice", correct: optionText(correct), wrong: wrong.slice(0, 4).map((item) => ({ ...item, value: optionText(item.value) })) };
   // Fuori dal livello 4 «i dati non bastano» non si può scrivere: nessuna catena lo produce.
   const expr = (value: Value) => statExpr(value as Rational);
-  return { kind: "number", mode: exact, correct: expr(correct), wrong: wrong.map((item) => ({ ...item, value: expr(item.value) })) };
+  return { kind: "number", mode: exact, correct: expr(correct), wrong: wrong.map((item) => ({ ...item, value: expr(item.value) })), ...(percent ? { unit: "percent" as const } : {}) };
 }
 
 /** Il numero in LaTeX: 37{,}5, \dfrac{100}{3}. */

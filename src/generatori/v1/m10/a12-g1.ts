@@ -18,7 +18,8 @@
 //                              l'adiacente, la tangente al posto dell'una o dell'altra); per l'angolo, il
 //                              complementare;
 //   ALG.COEFFICIENTE_INVERTITO dividere invece di moltiplicare, o il contrario (b = a / sin β);
-//   TRIG.GRADI_RADIANTI        l'angolo senza il simbolo del grado (30 invece di 30°).
+//   TRIG.GRADI_RADIANTI        π rimasto nella conversione (30π invece di 30°). Il numero da solo, 30, è giusto:
+//                              «in gradi» è già nella domanda.
 // Solo al livello 4:
 //   GEO.PITAGORA_IPOTENUSA     i quadrati sommati invece che sottratti, o il contrario;
 //   ALG.RADICE_SOMMA           √(a² − b²) = a − b;
@@ -32,7 +33,7 @@
 
 import type { ErrorCode } from "../../../errori";
 import { defineGenerator, exact, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
-import { degrees, evaluate, num, toLatex, type Expr } from "../../../motore/expr";
+import { degrees, evaluate, mul, num, pi, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
@@ -160,7 +161,8 @@ function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
   if (model.wanted === "angle") {
     const d = model.beta.mul(180);
     candidates.push({ error: "TRIG.SENO_COSENO", value: degrees(num(R(90).sub(d))) });
-    candidates.push({ error: "TRIG.GRADI_RADIANTI", value: num(d) });
+    // π/6 · 180 = 30π: il fattore 180/π applicato a metà.
+    candidates.push({ error: "TRIG.GRADI_RADIANTI", value: mul(num(d), pi) });
   } else if (model.wanted === "area") {
     const all = sides(model);
     // Il lato che manca sbagliato, poi l'area con quello.
@@ -231,7 +233,7 @@ function stepsOf(model: Model): SolutionStep[] {
 function draftOf(model: Model): ExerciseDraft {
   return {
     prompt: promptOf(model),
-    answer: { kind: "number", correct: correctExpr(model), wrong: wrongAnswers(model), mode: exact, ...(model.wanted === "angle" ? { form: ["degrees" as const] } : {}) },
+    answer: { kind: "number", correct: correctExpr(model), wrong: wrongAnswers(model), mode: exact, ...(model.wanted === "angle" ? { form: ["degrees" as const], unit: "degrees" as const } : {}) },
     steps: stepsOf(model),
     hints: [
       "Disegna il triangolo: il cateto che ti serve tocca il vertice di $\\beta$ (adiacente) oppure no (opposto)?",
