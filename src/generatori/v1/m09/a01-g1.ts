@@ -169,7 +169,7 @@ function basesForm(rng: Rng_, truth: boolean): Statement {
   const [b1, b2] = rng.sample([rat(2), { kind: "e" } as const, rat(3), rat(5), rat(3, 2)] as readonly Base[], 2) as [Base, Base];
   const m = rng.pick([Rational.of(-3), Rational.of(-2), Rational.of(-1), Rational.of(-3, 2), Rational.of(1, 2), Rational.of(-1, 2)]);
   const order = Math.sign(baseValue(b1) - baseValue(b2)) * m.sign();
-  const detail = `**I grafici.** Gli esponenti sono uguali ($${ratLatex(m)}$) e le basi diverse: guarda i grafici di $y = ${baseLatex(b1)}^x$ e $y = ${baseLatex(b2)}^x$ in $x = ${ratLatex(m)}$. Per $x > 0$ sta più in alto la curva con la base maggiore, per $x < 0$ quella con la base minore (le due curve si incontrano in $(0;\\ 1)$).`;
+  const detail = `**I grafici.** Gli esponenti sono uguali ($${ratLatex(m)}$) e le basi diverse: guarda i grafici di $y = ${toLatex(powerOf(b1, x))}$ e $y = ${toLatex(powerOf(b2, x))}$ in $x = ${ratLatex(m)}$. Per $x > 0$ sta più in alto la curva con la base maggiore, per $x < 0$ quella con la base minore (le due curve si incontrano in $(0;\\ 1)$).`;
   return { kind: "compare", form: "bases", truth, common: b1, detail, rel: relOf(order, truth), left: { shown: powerOf(b1, m) }, right: { shown: powerOf(b2, m) } };
 }
 

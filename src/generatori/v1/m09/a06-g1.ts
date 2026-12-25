@@ -396,7 +396,7 @@ function stepsOf(model: Model): SolutionStep[] {
       const kLatex = model.asLog || exponentOf(model.base, K) === null ? `\\log_{${a}} ${K}` : String(exponentOf(model.base, K));
       return [
         step(`**Condizioni** sull'equazione di partenza: $${toLatex(linear(1, -p1))} > 0$ e $${toLatex(linear(1, -p2))} > 0$, tutte e due insieme: $x > ${p2}$.`),
-        step(`**Un logaritmo per membro.** La somma dei logaritmi è il logaritmo del **prodotto**: $\\log_{${a}}\\big(${toLatex(p1 === 0 ? x : linear(1, -p1))}\\big)\\big(${toLatex(linear(1, -p2))}\\big) = ${kLatex}$.`),
+        step(`**Un logaritmo per membro.** La somma dei logaritmi è il logaritmo del **prodotto**: $\\log_{${a}}\\big(${p1 === 0 ? "x" : `(${toLatex(linear(1, -p1))})`}(${toLatex(linear(1, -p2))})\\big) = ${kLatex}$.`),
         step(`**Togli i logaritmi.** $(${toLatex(p1 === 0 ? x : linear(1, -p1))})(${toLatex(linear(1, -p2))}) = ${K}$, cioè $${toLatex(sum(pow(x, 2), times(-(p1 + p2), x), num(p1 * p2 - K)))} = 0$: $x = ${r}$ oppure $x = ${r2}$.`),
         step(`**Controlla.** Si tengono solo le soluzioni con $x > ${p2}$: ${[r, r2].map((value) => `$${value}$ ${value > p2 ? "va bene" : "si scarta"}`).join(", ")}. ${S}.`),
       ];

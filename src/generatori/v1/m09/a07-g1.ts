@@ -37,7 +37,7 @@
 
 import type { ErrorCode } from "../../../errori";
 import { defineGenerator, TOL_WRONG, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
-import { add, div, e, evaluate, ln, log, num, pow, sym, toLatex, type Expr } from "../../../motore/expr";
+import { add, div, e, evaluate, ln, log, mul, num, pow, sub, sym, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
@@ -475,7 +475,7 @@ function stepsOf(model: Model): SolutionStep[] {
       const [r1, r2] = [Math.round((p - disc) / 2), Math.round((p + disc) / 2)];
       return [
         step(`**Condizioni.** $x > 0$ e $x - ${p} > 0$: insieme, $x > ${p}$.`),
-        step(`**Un logaritmo per membro.** Somma di logaritmi = logaritmo del **prodotto**: $${toLatex(logOf(model.base, x))}\\big(x - ${p}\\big) ${rel} ${toLatex(logOf(model.base, num(K)))}$.`),
+        step(`**Un logaritmo per membro.** Somma di logaritmi = logaritmo del **prodotto**: $${toLatex(logOf(model.base, mul(x, sub(x, p))))} ${rel} ${toLatex(logOf(model.base, num(K)))}$.`),
         step(`**Verso.** ${baseSentence(model.base)}:`, `x^{2} - ${p}x - ${K} ${rel} 0 \\quad\\Longrightarrow\\quad (x - ${r2})(x + ${-r1}) ${rel} 0`),
         step(`**Sistema.** ${model.rel === "<" || model.rel === "<=" ? `Valori interni a $${r1}$ e $${r2}$` : `Valori esterni a $${r1}$ e $${r2}$`}, insieme a $x > ${p}$. ${S(model)}.`),
       ];
