@@ -2,7 +2,7 @@
 // fasi sempre nello stesso ordine, con la taratura iniziale dei tempi; binari che si alternano giorno
 // per giorno. Qui ci sono solo i conti: la schermata è in Oggi.tsx.
 
-import { closestLevel, type DayRecord, type SessionMinutes, type TrackId } from "../../dati";
+import { addDays, closestLevel, localDate, type DayRecord, type SessionMinutes, type TodaySession, type TrackId } from "../../dati";
 import type { Level } from "../../esercizi";
 
 export const PHASE_NAMES = ["Ripasso", "Lezione nuova", "Esercizi sulla lezione", "Punti deboli", "Chiusura"] as const;
@@ -23,6 +23,20 @@ export const FLASHCARD_MINUTES = 0.5;
 export function phaseMinutes(minutes: SessionMinutes, hasLesson: boolean): [number, number, number, number, number] {
   const [review, lesson, exercises, weak, closing] = PHASE_MINUTES[minutes];
   return hasLesson ? [review, lesson, exercises, weak, closing] : [review, 0, exercises + lesson, weak, closing];
+}
+
+/** Una sessione cominciata ieri sera vale ancora per qualche ora dopo il suo inizio: la più lunga dura un'ora, più le pause. */
+const SESSION_HOURS = 4;
+
+/**
+ * Vero se la sessione salvata è ancora quella da fare (o da guardare finita): è di oggi, oppure è
+ * cominciata ieri da poche ore. Passata la mezzanotte si finisce, e conta per il giorno in cui è cominciata.
+ */
+export function sessionIsOpen(session: TodaySession, now: Date): boolean {
+  const today = localDate(now);
+  if (session.date === today) return true;
+  const age = now.getTime() - Date.parse(session.startedAt);
+  return session.date === addDays(today, -1) && age >= 0 && age < SESSION_HOURS * 3_600_000;
 }
 
 /** Quanti esercizi stanno in una fase di `budget` minuti (almeno uno). */

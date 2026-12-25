@@ -144,8 +144,27 @@ export const updateReady = signal(false);
 /** Vero quando i dati salvati sono stati letti (prima, Oggi non sa ancora se c'è una sessione in corso). */
 export const dataLoaded = signal(false);
 
-/** La data di oggi sul dispositivo. Si rilegge a ogni uso: l'app può restare aperta oltre la mezzanotte. */
-export const today = (): string => localDate(new Date());
+/** Il giorno in cui l'app è stata guardata l'ultima volta (serve solo a far ridisegnare chi legge `today`). */
+const lastDay = signal(localDate(new Date()));
+
+/**
+ * La data di oggi sul dispositivo. Si rilegge a ogni uso: l'app può restare aperta oltre la mezzanotte.
+ * Una schermata (o un calcolo) che la legge si aggiorna da sola quando il giorno cambia.
+ */
+export const today = (): string => {
+  void lastDay.value;
+  return localDate(new Date());
+};
+
+/** Si accorge che il giorno è cambiato: al ritorno in primo piano (su iPhone l'app resta sospesa, non si chiude) e ogni mezzo minuto. */
+export function connectDay(): void {
+  const look = (): void => {
+    lastDay.value = localDate(new Date());
+  };
+  document.addEventListener("visibilitychange", look);
+  window.addEventListener("focus", look);
+  setInterval(look, 30_000);
+}
 
 /** Padronanza e ripasso di ogni abilità toccata, ricalcolati quando cambiano tentativi o controlli. */
 export const masteries = computed(() => skillMasteries(attempts.value, checks.value, new Date(), today()));

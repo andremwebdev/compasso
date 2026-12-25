@@ -1,8 +1,8 @@
 // Conti della sessione di Oggi: taratura dei tempi, ripasso, difficoltà crescente, alternanza dei binari.
 
 import { describe, expect, it } from "vitest";
-import type { DayRecord } from "../../src/dati";
-import { exerciseCount, PHASE_MINUTES, phaseMinutes, rampLevels, reviewPlan, trackForToday } from "../../src/app/oggi/plan";
+import type { DayRecord, TodaySession } from "../../src/dati";
+import { exerciseCount, PHASE_MINUTES, phaseMinutes, rampLevels, reviewPlan, sessionIsOpen, trackForToday } from "../../src/app/oggi/plan";
 
 const day = (date: string, track: DayRecord["track"]): DayRecord => ({ date, minutes: 40, track, completedAt: `${date}T18:00:00.000Z` });
 
@@ -39,6 +39,18 @@ describe("sessione di Oggi", () => {
     expect(rampLevels(5, [1, 2])).toEqual([1, 1, 2, 2, 2]);
     expect(rampLevels(1, [2, 3, 4, 5])).toEqual([2]);
     expect(rampLevels(1, [3, 4])).toEqual([3]);
+  });
+
+  it("la sessione cominciata ieri sera vale fino a quattro ore dopo l'inizio, quella di ieri mattina no", () => {
+    const begun = (when: string): TodaySession => ({ date: when.slice(0, 10), minutes: 40, track: "V1", lesson: null, phase: 2, doneInPhase: 0, startedAt: new Date(when).toISOString() });
+    const open = (when: string, now: string): boolean => sessionIsOpen(begun(when), new Date(now));
+    expect(open("2027-01-12T09:00:00", "2027-01-12T23:59:00")).toBe(true);
+    expect(open("2027-01-12T23:50:00", "2027-01-13T00:05:00")).toBe(true);
+    expect(open("2027-01-12T21:30:00", "2027-01-13T01:29:00")).toBe(true);
+    expect(open("2027-01-12T21:30:00", "2027-01-13T01:31:00")).toBe(false);
+    expect(open("2027-01-11T23:50:00", "2027-01-13T00:05:00")).toBe(false);
+    // L'orologio del telefono è tornato indietro: non è una sessione di oggi.
+    expect(open("2027-01-13T10:00:00", "2027-01-12T10:00:00")).toBe(false);
   });
 
   it("i binari attivi si alternano giorno per giorno; una lezione a metà continua il giorno dopo", () => {

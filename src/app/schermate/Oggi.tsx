@@ -11,7 +11,7 @@ import { findError } from "../../errori";
 import { generatorInfos as generators, type GeneratorInfo } from "../../generatori";
 import { Choice, GroupTitle } from "../componenti/Common";
 import { ExerciseSeries } from "../componenti/ExerciseSeries";
-import { CLOSING_PHASE, exerciseCount, PHASE_NAMES, phaseMinutes, rampLevels, reviewPlan, trackForToday } from "../oggi/plan";
+import { CLOSING_PHASE, exerciseCount, PHASE_NAMES, phaseMinutes, rampLevels, reviewPlan, sessionIsOpen, trackForToday } from "../oggi/plan";
 import { eligibleGenerators, generatorOfSkill, generatorsOfLesson, generatorsOfModule, isWritten, lessonState, lessonTitle, nextLessonOfTrack } from "../programma";
 import {
   attempts, backupInfo, dataLoaded, days, lessonProgress, masteries, open, recordDay, reviews, saveTodaySession, settings, today, todaySession, type PracticeItem,
@@ -121,10 +121,25 @@ function goTo(session: TodaySession, phase: number): void {
   saveTodaySession({ ...session, phase, doneInPhase: 0 });
 }
 
+/** Il binario e la lezione nuova di un giorno. */
+function dayPlan(date: string): { track: TrackId | null; lesson: LessonCode | null } {
+  const track = trackForToday(settings.value.tracks, days.value, date, hasLessonInProgress);
+  return { track, lesson: track ? nextLessonOfTrack(track) : null };
+}
+
+/** Comincia la sessione. La data si legge adesso, al tocco: la schermata può essere stata disegnata ieri. */
+function startSession(minutes: SessionMinutes): void {
+  const date = today();
+  const session: TodaySession = { date, minutes, ...dayPlan(date), phase: 0, doneInPhase: 0, startedAt: new Date().toISOString() };
+  saveTodaySession({ ...session, phase: phaseHasWork(0, session) ? 0 : nextPhase(session, 0) });
+  sessionActive.value = true;
+}
+
 // ───────────────────────────── schermate ─────────────────────────────
 
 export function Oggi() {
-  const t = today();
+  // Chi legge `today` si ridisegna quando il giorno cambia.
+  today();
   const session = todaySession.value;
   if (!dataLoaded.value) {
     return (
@@ -134,7 +149,7 @@ export function Oggi() {
       </section>
     );
   }
-  if (session && session.date === t) {
+  if (session && sessionIsOpen(session, new Date())) {
     if (session.phase < CLOSING_PHASE && !sessionActive.value) return <SessionPaused session={session} />;
     return <SessionView session={session} />;
   }
@@ -144,8 +159,7 @@ export function Oggi() {
 function SessionStart() {
   const [minutes, setMinutes] = useState<SessionMinutes>(settings.value.defaultMinutes);
   const t = today();
-  const track = trackForToday(settings.value.tracks, days.value, t, hasLessonInProgress);
-  const lesson = track ? nextLessonOfTrack(track) : null;
+  const { track, lesson } = dayPlan(t);
   const doneToday = days.value.some((day) => day.date === t);
   const streak = streakInfo(days.value, t);
   const budgets = phaseMinutes(minutes, lesson !== null);
@@ -183,15 +197,7 @@ function SessionStart() {
             </li>
           ))}
         </ol>
-        <button
-          type="button"
-          class="button button-primary"
-          onClick={() => {
-            const session: TodaySession = { date: t, minutes, track, lesson, phase: 0, doneInPhase: 0, startedAt: new Date().toISOString() };
-            saveTodaySession({ ...session, phase: phaseHasWork(0, session) ? 0 : nextPhase(session, 0) });
-            sessionActive.value = true;
-          }}
-        >
+        <button type="button" class="button button-primary" onClick={() => startSession(minutes)}>
           Inizia la sessione
         </button>
       </div>
@@ -340,15 +346,17 @@ function ExercisePhase({ session, title, items, onDone }: { session: TodaySessio
 
 function Closing({ session }: { session: TodaySession }) {
   const t = today();
-  // Entrare nella chiusura vuol dire aver completato la sessione: il giorno conta per la serie.
+  // Entrare nella chiusura vuol dire aver completato la sessione: conta per la serie il giorno in cui è
+  // cominciata, anche se nel frattempo è passata la mezzanotte.
+  const { date } = session;
   useEffect(() => {
-    if (!days.value.some((day) => day.date === t)) recordDay({ date: t, minutes: session.minutes, track: session.track, completedAt: new Date().toISOString() });
+    if (!days.value.some((day) => day.date === date)) recordDay({ date, minutes: session.minutes, track: session.track, completedAt: new Date().toISOString() });
   }, []);
   const done = attempts.value.filter((a) => a.context === "oggi" && a.at >= session.startedAt);
   const before = new Set(attempts.value.filter((a) => a.at < session.startedAt && a.error).map((a) => a.error));
   const newErrors = [...new Set(done.filter((a) => a.outcome === "wrong" && a.error && !before.has(a.error)).map((a) => a.error as string))];
   const cards = reviews.value.filter((r) => r.at >= session.startedAt).length;
-  const streak = streakInfo(days.value, t);
+  const streak = streakInfo(days.value, date);
   const completedLessons = Object.values(lessonProgress.value).filter((p) => p.completed).length;
   const remindBackup = backupDue(backupInfo.value, completedLessons, days.value.length, t);
   return (
@@ -384,6 +392,14 @@ function Closing({ session }: { session: TodaySession }) {
             <li key={code}>{findError(code)?.name ?? "Risposta non classificata"}</li>
           ))}
         </ul>
+      )}
+      {date !== t && (
+        <>
+          <p>È passata la mezzanotte: questa sessione vale per ieri.</p>
+          <button type="button" class="button" onClick={() => saveTodaySession(null)}>
+            Comincia la sessione di oggi
+          </button>
+        </>
       )}
       {remindBackup && (
         <div class="notice" role="note">
