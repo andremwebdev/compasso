@@ -59,4 +59,27 @@ describe("V1.M10.A10.g1 — equazioni goniometriche riconducibili", () => {
       },
     });
   });
+
+  it("con 2x e 3x passaggi e indizi parlano di 2x e 3x, e con la tangente nessun valore si scarta (D03-22, D03-23)", () => {
+    const plain = /\\(?:sin|cos|tan)(?:\^\{?2\}?)?\s*x(?![a-z0-9])/;
+    let [multiple, tangents] = [0, 0];
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 5000; seed < 5300; seed++) {
+        const { prompt, steps, hints } = generateExercise(generator, level, seed);
+        const where = `livello ${level}, seme ${seed}: ${prompt}`;
+        const texts = [...steps.map((step) => step.text), ...hints];
+        const equation = /equazione \$(.*?)\$\./.exec(prompt)?.[1] as string;
+        if (/\\(?:sin|cos|tan)(?:\^\{2\})?\s*(?:\\left\()?[23]x/.test(equation)) {
+          multiple += 1;
+          expect(texts.filter((text) => plain.test(text)), where).toEqual([]);
+        }
+        if (/^\\tan|^\d?\\tan/.test(equation)) {
+          tangents += 1;
+          expect(hints.join(" "), where).not.toContain("scarta i valori");
+        }
+      }
+    }
+    expect(multiple).toBeGreaterThan(150);
+    expect(tangents).toBeGreaterThan(20);
+  });
 });

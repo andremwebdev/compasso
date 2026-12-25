@@ -90,7 +90,7 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 | D02-10, D05-10 (era B) | V1.M02.A07, indizio; V1.M02.L06 | le cifre di un irrazionale «non si ripetono mai»: si ripetono, non c'è un periodo | K10 | aperto |
 | D03-02, D06-04 (era B) | V1.M06.A06, indizio; V1.M06.L06 | con ≤ si perde il punto in cui radicando e secondo membro valgono zero | K8, K10 | aperto |
 | D03-12 (era B) | V1.M09.A06 livello 2, A07 livello 3, A01, passaggi | «log₂(x − 4)(x − 7)» senza parentesi vuol dire un'altra cosa | K9 | corretto (9c52022) |
-| D03-21 (era B) | V1.M10.A09, A10, A01, spiegazione dell'errore | «l'altra soluzione è π − x₁»: per il coseno è falso | K11 | aperto |
+| D03-21 (era B) | V1.M10.A09, A10, A01, spiegazione dell'errore | «l'altra soluzione è π − x₁»: per il coseno è falso | K11 | corretto (44a7b27) |
 | D03-22 (era B) | V1.M10.A10 livello 1, indizio | «scarta i valori fuori da [−1; 1]» anche con la tangente | K10 | aperto |
 | D03-23 (era B) | V1.M10.A10 livelli 1 e 2, passaggi | «Da tan² x = 1» quando l'equazione è tan² 2x = 1 | K9 | aperto |
 | D03-27 (era B) | V1.M07.A05, livelli 1-3, passaggi | «portando l'altro termine a destra con il segno cambiato», ma il segno non cambia | K9 | aperto |

@@ -376,26 +376,30 @@ function elementaryLatex(eq: Elementary, b: number): string {
   return `\\${eq.f} ${arg} = ${surdLatex(eq.value)}`;
 }
 
+const argument = (model: Model): string => (model.b === 1 ? "x" : `${model.b}x`);
+
 function stepsOf(model: Model): SolutionStep[] {
   const eqs = elementaries(model);
   const possible = eqs.filter((eq) => principal(eq.f, eq.value) !== null);
   const impossible = eqs.filter((eq) => principal(eq.f, eq.value) === null);
+  // L'argomento com'è nell'equazione: x, 2x, 3x.
+  const u = argument(model);
   const first = ((): string => {
     switch (model.kind) {
       case "quadratic":
-        return `${model.viaSine ? "Sostituisci $\\sin^2 x = 1 - \\cos^2 x$: l'equazione ha solo il coseno. " : ""}Poni $t = \\${model.f} ${model.b === 1 ? "x" : `${model.b}x`}$: un'equazione di secondo grado in $t$, con soluzioni $t = ${toLatex(num(model.t1))}$ e $t = ${toLatex(num(model.t2))}$.`;
+        return `${model.viaSine ? `Sostituisci $\\sin^2 ${u} = 1 - \\cos^2 ${u}$: l'equazione ha solo il coseno. ` : ""}Poni $t = \\${model.f} ${u}$: un'equazione di secondo grado in $t$, con soluzioni $t = ${toLatex(num(model.t1))}$ e $t = ${toLatex(num(model.t2))}$.`;
       case "square":
-        return `Da $\\${model.f}^{2} x = ${surdLatex(model.a.mul(model.a))}$: $\\${model.f} x = ${surdLatex(model.a)}$ oppure $\\${model.f} x = ${surdLatex(model.a.neg())}$ (tutte e due le radici).`;
+        return `Da $\\${model.f}^{2} ${u} = ${surdLatex(model.a.mul(model.a))}$: $\\${model.f} ${u} = ${surdLatex(model.a)}$ oppure $\\${model.f} ${u} = ${surdLatex(model.a.neg())}$ (tutte e due le radici).`;
       case "factor":
-        return `Raccogli $\\${model.g} x$ e usa la legge di annullamento del prodotto (non dividere per $\\${model.g} x$, che può essere zero).`;
+        return `Raccogli $\\${model.g} ${u}$ e usa la legge di annullamento del prodotto (non dividere per $\\${model.g} ${u}$, che può essere zero).`;
       case "linear0":
-        return "Dividi per $\\cos x$: si può, perché dove $\\cos x = 0$ il seno vale $\\pm 1$ e l'equazione sarebbe falsa. Resta un'equazione nella tangente.";
+        return `Dividi per $\\cos ${u}$: si può, perché dove $\\cos ${u} = 0$ il seno vale $\\pm 1$ e l'equazione sarebbe falsa. Resta un'equazione nella tangente.`;
       case "added": {
         const radius = model.radius === "2" ? "2" : "\\sqrt{2}";
-        return `Angolo aggiunto: $R = ${radius}$, e il primo membro è $${radius}\\sin\\left(${model.b === 1 ? "x" : `${model.b}x`} ${model.phi.sign() > 0 ? "+" : "-"} ${toLatex(radians(model.phi.abs()))}\\right)$ (formula di addizione). Dividi per $${radius}$.`;
+        return `Angolo aggiunto: $R = ${radius}$, e il primo membro è $${radius}\\sin\\left(${u} ${model.phi.sign() > 0 ? "+" : "-"} ${toLatex(radians(model.phi.abs()))}\\right)$ (formula di addizione). Dividi per $${radius}$.`;
       }
       case "homogeneous":
-        return "Omogenea di secondo grado con $\\sin^2 x$: dividi per $\\cos^2 x$ (dove $\\cos x = 0$ il primo membro non si annulla) e scomponi in $\\tan x$.";
+        return `Omogenea di secondo grado con $\\sin^2 ${u}$: dividi per $\\cos^2 ${u}$ (dove $\\cos ${u} = 0$ il primo membro non si annulla) e scomponi in $\\tan ${u}$.`;
     }
   })();
   const steps: SolutionStep[] = [step(`**Passo 1.** ${first}`)];
@@ -406,18 +410,24 @@ function stepsOf(model: Model): SolutionStep[] {
 }
 
 function hintsOf(model: Model): [string, string] {
+  const u = argument(model);
+  const last = model.b === 1 ? "" : ` Alla fine dividi tutto per $${model.b}$, periodo compreso.`;
   switch (model.kind) {
     case "quadratic":
     case "square":
-      return ["C'è una sola funzione goniometrica: che sostituzione la rende un'equazione algebrica?", "Risolvi in $t$, scarta i valori fuori da $[-1; 1]$, poi torna a $x$ con un'equazione elementare per ogni valore."];
+      return [
+        "C'è una sola funzione goniometrica: che sostituzione la rende un'equazione algebrica?",
+        // Seno e coseno stanno tra −1 e 1; la tangente prende tutti i valori, e lì non si scarta niente.
+        `Risolvi in $t$${model.f === "tan" ? " (la tangente può valere qualunque numero: vanno bene tutti)" : ", scarta i valori fuori da $[-1; 1]$"}, poi torna a $${u}$ con un'equazione elementare per ogni valore.${last}`,
+      ];
     case "factor":
-      return ["C'è un fattore comune ai due termini?", "Raccogli e usa la legge di annullamento del prodotto: ogni fattore uguale a zero è un'equazione elementare."];
+      return ["C'è un fattore comune ai due termini?", `Raccogli e usa la legge di annullamento del prodotto: ogni fattore uguale a zero è un'equazione elementare.${last}`];
     case "linear0":
-      return ["Il secondo membro è zero: per che cosa puoi dividere?", "Dividendo per $\\cos x$ resta un'equazione in $\\tan x$, con periodo $\\pi$."];
+      return ["Il secondo membro è zero: per che cosa puoi dividere?", `Dividendo per $\\cos ${u}$ resta un'equazione in $\\tan ${u}$, con periodo $\\pi$.${last}`];
     case "added":
-      return ["Il primo membro si può scrivere come un solo seno?", "Con $R = \\sqrt{a^2 + b^2}$ raccogli $R$ e riconosci $\\sin(x + \\varphi)$; poi risolvi l'elementare e sottrai $\\varphi$."];
+      return ["Il primo membro si può scrivere come un solo seno?", `Con $R = \\sqrt{a^2 + b^2}$ raccogli $R$ e riconosci $\\sin(${u} + \\varphi)$; poi risolvi l'elementare e sottrai $\\varphi$.${last}`];
     case "homogeneous":
-      return ["Ogni termine ha grado due in seno e coseno: per che cosa puoi dividere?", "Dividi per $\\cos^2 x$: ottieni un'equazione di secondo grado in $\\tan x$."];
+      return ["Ogni termine ha grado due in seno e coseno: per che cosa puoi dividere?", `Dividi per $\\cos^2 ${u}$: ottieni un'equazione di secondo grado in $\\tan ${u}$.${last}`];
   }
 }
 
