@@ -398,7 +398,7 @@ function draftOf(model: Model): ExerciseDraft {
       steps: stepsOf(model, num(0)).map((text) => ({ text })),
       hints: [
         "Le C.E. si raccolgono da tutta l'espressione: i denominatori, e anche quello per cui si divide.",
-        "Dividere per una frazione vuol dire moltiplicare per il suo reciproco: il suo numeratore diventa un denominatore e va posto diverso da zero. Scrivi le esclusioni come unione di intervalli.",
+        "Dividere per una frazione vuol dire moltiplicare per il suo reciproco: il suo numeratore diventa un denominatore e va posto diverso da zero. I valori esclusi si scrivono uno dopo l'altro, per esempio $x \\ne 2;\\ x \\ne 3$.",
       ],
     };
   }

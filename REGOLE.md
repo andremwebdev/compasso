@@ -394,7 +394,7 @@ Per la scelta multipla scritta a mano il riferimento è `V2.M11.A01.g1`; per il 
 
 - Sulla tastiera del telefono le lettere sono solo `x`, `y`, `n`, `k`, `c`: nel calcolo letterale si usano `x` e `y` (mai `a`, `b`).
 - Una risposta già nella forma del testo è equivalente alla giusta: negli esercizi «calcola», «sviluppa», «semplifica» serve il vincolo (`expanded`, `factored`, `reducedFraction`), e il test controlla che il testo copiato dia `FORMA.NON_RICHIESTA`.
-- Le condizioni di esistenza come insieme: sul telefono non c'è un tasto per «e» (∧), quindi negli indizi si suggerisce l'unione di intervalli; `x ≠ ±3` si legge come «oppure» e vale ℝ.
+- Le condizioni di esistenza come insieme: sul telefono non c'è un tasto per «e» (∧), ma i valori esclusi si scrivono uno dopo l'altro, `x ≠ 2; x ≠ 3` (o `x ≠ 2; 3`, `x ≠ ±3`): si escludono tutti. `x ≠ 2 ∨ x ≠ 3` invece vale ℝ, come dice la logica.
 
 **Trappole emerse con i generatori di V1.M05.**
 

@@ -62,7 +62,7 @@ Stato: **in corso** (chat 11, 25 dicembre 2026). Raccoglie i dieci file `parte-0
 | --- | --- | --- | --- | --- |
 | D01-01 | V1.M11.A05, livelli 2 e 3 | cubi con lato e volume che non vanno insieme: chi parte dal volume trova un altro numero | K6 | aperto |
 | D02-21 | V1.M04.A08, livello 3 | un mcm giusto è rifiutato per il verso di un fattore, (5 − x) al posto di (x − 5) | K12 | aperto |
-| D03-05 | risposte sopra il mille, dal PC | «12.000» è letto come 12 | K4 | aperto |
+| D03-05 | risposte sopra il mille, dal PC | «12.000» è letto come 12 | K4 | corretto (4670597) |
 | D03-06 | V1.M08.A02 livello 1, A04 livello 3; V1.M04.A09, A10 | «x ≠ ±6» è contato come ℝ, con l'accusa di aver dimenticato il denominatore | K4 | aperto |
 | D03-18 | V1.M10.A12, A13, A05 | «Quanto misura β in gradi?»: `30` è sbagliato perché manca il simbolo | K4 | aperto |
 | D04-01 | V1.M11.A03, livello 3 | «Non necessariamente», ma i triangoli sono di sicuro congruenti | K6 | aperto |

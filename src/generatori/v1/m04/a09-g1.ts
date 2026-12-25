@@ -228,7 +228,7 @@ function draftOf(model: Model): ExerciseDraft {
       ],
       hints: [
         "La frazione esiste dove il denominatore è diverso da zero: scomponilo in fattori.",
-        "Ogni fattore del denominatore va posto diverso da zero. Scrivi le esclusioni come unione di intervalli, per esempio $(-\\infty; 2) \\cup (2; 3) \\cup (3; +\\infty)$; con la tastiera del computer vale anche $x \\ne 2$ e $x \\ne 3$.",
+        "Ogni fattore del denominatore va posto diverso da zero. I valori esclusi si scrivono uno dopo l'altro, per esempio $x \\ne 2;\\ x \\ne 3$; vale anche l'unione di intervalli $(-\\infty; 2) \\cup (2; 3) \\cup (3; +\\infty)$.",
       ],
     };
   }

@@ -52,6 +52,7 @@ const CLOSED_INFINITY = "L'infinito non è un numero e non può essere incluso: 
 const PLUS_INFINITY = /^\+?(∞|inf|infinito|oo)$/i;
 const MINUS_INFINITY = /^-(∞|inf|infinito|oo)$/i;
 const RELATION = /(<=|>=|=<|=>|!=|≠|≤|≥|<|>|=)/;
+const EXCLUDED = /≠|!=/;
 const UNION = /∪|∨|\s+(?:o|oppure|or|vel)\s+/i;
 // La congiunzione «e» sta tra due condizioni complete: prima c'è la fine di un numero o di una lettera, dopo
 // l'inizio di un'altra condizione. Il numero e (di Nepero) invece segue un segno o un'operazione, oppure
@@ -249,9 +250,10 @@ class SetReader {
     const start = offset + lead;
     if (body === "") throw new SetFailure("Manca un pezzo dell'insieme.", offset);
     if (body.includes("±")) {
-      // ± vale per due: una volta con il più, una con il meno.
+      // ± vale per due: una volta con il più, una con il meno. «x = ±6» li prende tutti e due; «x ≠ ±6» li esclude tutti e due.
       const plus = /(^|[=<>≤≥≠(;{,[\]]\s*)±/.test(body) ? body.replace(/±\s*/, "") : body.replace("±", "+");
-      return setUnionAsWritten(this.atom(plus, start), this.atom(body.replace("±", "-"), start));
+      const [first, second] = [this.atom(plus, start), this.atom(body.replace("±", "-"), start)];
+      return EXCLUDED.test(body) ? setIntersection(first, second) : setUnionAsWritten(first, second);
     }
     // Le parole note sono scritte con la x: l'incognita dell'esercizio vale come lei («∀t ∈ ℝ»).
     const name = this.variable.toLowerCase();
@@ -344,7 +346,13 @@ export function parseSolutionSet(text: string, options: SetParseOptions = {}): P
   // Più soluzioni di un'equazione separate da «;» (o da virgola e spazio): «x = 1; x = 2», «3; 5».
   // Con le disuguaglianze il separatore sarebbe ambiguo (unione o sistema?): lì si chiede ∨ oppure ∧.
   const cuts = topLevelSeparators(source) ?? [];
-  if (cuts.length > 0) {
+  // Un elenco di valori esclusi non è ambiguo: «x ≠ 2; x ≠ 3» (o «x ≠ 2; 3») li esclude tutti.
+  const variable = options.variable ?? "x";
+  const onlyExcluded = EXCLUDED.test(source) && !/[<>≤≥]/.test(source) && !/(^|[^!])=/.test(source);
+  if (cuts.length > 0 && onlyExcluded) {
+    const parts = [...cuts, source.length].map((cut, index) => source.slice(index === 0 ? 0 : (cuts[index - 1] as number) + 1, cut));
+    source = parts.map((part) => (EXCLUDED.test(part) || part.trim() === "" ? part : `${variable} ≠ ${part.trim()}`)).join("∧");
+  } else if (cuts.length > 0) {
     if (/[<>≤≥≠]|!=/.test(source)) {
       const message = "Tra due disuguaglianze scrivi $\\lor$ (oppure) o $\\land$ (e): il punto e virgola da solo è ambiguo.";
       return { ok: false, error: { message, position: cuts[0] as number } };
@@ -358,7 +366,7 @@ export function parseSolutionSet(text: string, options: SetParseOptions = {}): P
     }
     source = rebuilt + source.slice(from);
   }
-  const reader = new SetReader(options.variable ?? "x");
+  const reader = new SetReader(variable);
   try {
     const value = reader.read(source);
     return { ok: true, value, complete: reader.complete };

@@ -7,6 +7,8 @@ import { approx, evaluateResponse, exact, generateExercise, type AnswerSpec, typ
 import { findGenerator } from "../../src/generatori";
 import { decimal, frac, num, sqrt, sym, type Expr } from "../../src/motore/expr";
 import { matrix } from "../../src/motore/linalg";
+import { parseSolutionSet } from "../../src/motore/parser/sets";
+import { points, setComplement, setToLatex } from "../../src/motore/sets";
 
 const exerciseWith = (answer: AnswerSpec): Exercise => ({ generator: "V1.M02.A01.g1", level: 1, seed: 0, prompt: "Prova", answer, steps: [{ text: "…" }], hints: ["a", "b"] });
 const number = (correct: Expr, patch: Partial<Extract<AnswerSpec, { kind: "number" }>> = {}): Exercise => exerciseWith({ kind: "number", correct, wrong: [], mode: exact, ...patch });
@@ -55,5 +57,48 @@ describe("numeri sopra il mille (D03-05)", () => {
     // Dove la risposta giusta ha delle lettere, le lettere si possono scrivere.
     const letters = exerciseWith({ kind: "matrix", correct: matrix([[sym("k")], [num(1)]]), wrong: [] });
     expect(verdict(evaluateResponse(letters, { kind: "matrix", cells: [["k"], ["1"]] }))).toBe("correct");
+  });
+});
+
+describe("valori esclusi (D03-06)", () => {
+  const set = (text: string): string => {
+    const parsed = parseSolutionSet(text);
+    return parsed.ok ? setToLatex(parsed.value) : `errore: ${parsed.error.message}`;
+  };
+  const without = (...values: number[]): string => setToLatex(setComplement(points(...values)));
+
+  it("x ≠ ±6 esclude tutti e due i numeri, x = ±6 li prende tutti e due", () => {
+    expect(set("x ≠ ±6")).toBe(without(-6, 6));
+    expect(set("x != ±6")).toBe(without(-6, 6));
+    expect(set("±6 ≠ x")).toBe(without(-6, 6));
+    expect(set("x = ±6")).toBe(setToLatex(points(-6, 6)));
+    expect(set("x ≠ 2 ∧ x ≠ ±6")).toBe(without(-6, 2, 6));
+  });
+
+  it("un elenco di valori esclusi si può scrivere con il punto e virgola: sul telefono «e» non c'è", () => {
+    for (const text of ["x ≠ 2; x ≠ 3", "x ≠ 2, x ≠ 3", "x ≠ 2; 3", "x ≠ 2 e x ≠ 3", "x≠2;x≠3", "x ≠ 2 ∧ x ≠ 3"]) expect(set(text), text).toBe(without(2, 3));
+    expect(set("x ≠ -1; ±4")).toBe(without(-4, -1, 4));
+    // Con le altre disuguaglianze il punto e virgola resta ambiguo; con «oppure» resta l'unione, cioè tutti.
+    expect(set("x > 2; x < 5")).toContain("errore");
+    expect(set("x ≠ 2; x > 3")).toContain("errore");
+    expect(set("x ≠ 2 ∨ x ≠ 3")).toBe("\\mathbb{R}");
+  });
+
+  it("gli esercizi della parte 3: la risposta più comune è giusta, non «denominatore dimenticato»", () => {
+    const seen = new Map<string, number>();
+    for (const [code, level, from] of [["V1.M08.A02.g1", 1, 5000], ["V1.M08.A04.g1", 3, 5000], ["V1.M04.A09.g1", 2, 2000]] as const) {
+      for (let seed = from; seed < from + 120; seed += 1) {
+        const exercise = real(code, level, seed);
+        if (exercise.answer.kind !== "set") continue;
+        const solution = setToLatex(exercise.answer.correct);
+        for (let value = 1; value <= 12; value += 1) {
+          if (solution !== without(-value, value)) continue;
+          expect(verdict(judge(exercise, `x ≠ ±${value}`)), `${code} ${level} ${seed}`).toBe("correct");
+          seen.set(code, (seen.get(code) ?? 0) + 1);
+        }
+      }
+    }
+    expect(seen.get("V1.M08.A02.g1")).toBeGreaterThan(20);
+    expect(seen.get("V1.M08.A04.g1")).toBeGreaterThan(5);
   });
 });
