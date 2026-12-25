@@ -141,6 +141,13 @@ function transformed(model: Model): Expr {
   return model.d > 0 ? add(scaled, num(model.d)) : sub(scaled, num(-model.d));
 }
 
+/**
+ * La stessa funzione detta con f: 2\,f(3x + 6) - 1. Al livello 3 il testo la scrive: dalla sola formula 1/(2x − 4)
+ * si potrebbe anche raccogliere e portare fuori il 2, ½·f(x − 2), che manda P in un altro punto dello stesso grafico.
+ */
+const symbolic = (model: Model): string =>
+  `${model.a === 1 ? "" : model.a === -1 ? "-" : `${model.a}\\,`}f(${toLatex(inner(model))}) ${model.d > 0 ? "+" : "-"} ${Math.abs(model.d)}`;
+
 const l = (value: Rational): string => toLatex(num(value));
 const point = ([u, v]: readonly [Rational, Rational]): string => `(${l(u)};\\ ${l(v)})`;
 
@@ -174,7 +181,7 @@ function draftOf(model: Model): ExerciseDraft {
   const fill = "Scrivi le coordinate nelle caselle, nell'ordine $x$, $y$.";
   const prompt = model.task === "vertex"
     ? `Il grafico di $y = ${g}$ si ottiene da quello di $y = ${f}$. In quale punto va il vertice $(0;\\ 0)$? ${fill}`
-    : `Il punto $P${point([Rational.of(model.x0), startY(model)])}$ sta sul grafico di $f(x) = ${f}$. In quale punto va sul grafico di $y = ${g}$? ${fill}`;
+    : `Il punto $P${point([Rational.of(model.x0), startY(model)])}$ sta sul grafico di $f(x) = ${f}$. In quale punto va sul grafico di ${model.b === 1 ? "" : `$y = ${symbolic(model)}$, cioè `}$y = ${g}$? ${fill}`;
   return {
     prompt,
     answer: { kind: "matrix", correct: vector(image(model)), wrong: wrongAnswers(model) },
