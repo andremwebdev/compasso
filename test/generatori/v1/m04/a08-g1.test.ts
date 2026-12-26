@@ -28,8 +28,7 @@ describe("V1.M04.A08.g1 — MCD e mcm di polinomi", () => {
         expect(answer.wrong.length, `livello ${level}, seme ${seed}: ${prompt}`).toBeGreaterThanOrEqual(level === 1 ? 2 : 3);
       }
     }
-    // Da solo dura tre secondi; con il computer occupato può superare i cinque del limite normale.
-  }, 30_000);
+  });
 
   it("la risposta scomposta è giusta, il polinomio sviluppato è un errore di forma, gli errori tipici sono riconosciuti", () => {
     for (const level of [1, 2, 3] as const) {

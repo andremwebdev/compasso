@@ -418,7 +418,6 @@ Altro:
 - `README.md` con il solo titolo.
 - GitHub Actions avvisa che `actions/checkout@v4`, `setup-node@v4` e `upload-artifact@v4` usano Node 20, deprecato: passare alle versioni successive quando si tocca il workflow.
 - Alcuni commit passati hanno il controllo rosso (corretti dai successivi): conta solo l'ultimo stato del ramo.
-- Su un computer lento la verifica di `V1.M04.A08.g1` supera il suo tempo massimo di 60 secondi (22 dicembre 2026: circa 80, anche con il codice della chat 1; con più tempo passa, e su GitHub passa sempre). Non è un errore dell'esercizio: se dà fastidio, si alza il tempo massimo in `test/generatori/v1/m04/a08-g1.test.ts`.
 
 ## Domande aperte (decide Andrea)
 

@@ -28,6 +28,9 @@ export default defineConfig({
   },
   test: {
     include: ["test/**/*.test.ts"],
+    // Il limite serve solo a fermare un test bloccato. Con i 5 secondi di partenza una prova che in locale ne dura
+    // 3 falliva sulle macchine più lente di GitHub, che impiegano fino al doppio.
+    testTimeout: 30_000,
     environment: "node",
     // Prima di ogni file di test si caricano tutti i moduli (test/setup.ts).
     setupFiles: ["test/setup.ts"],
