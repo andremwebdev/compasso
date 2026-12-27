@@ -371,6 +371,62 @@ p {
   overflow-y: hidden;
 }
 
+/* Le tabelle delle lezioni: con le righe e con spazio tra le colonne, altrimenti due colonne vicine si leggono come una
+   formula sola («Δ > 0  x < x₁ ∨ x > x₂»). Se non ci stanno scorrono di lato, come le formule. */
+.rich table {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--s-3) 0;
+  border-collapse: collapse;
+  font-size: 0.95em;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.rich th,
+.rich td {
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--linea);
+  text-align: left;
+}
+
+/* Una formula in una cella non si spezza: «Δ > 0» su due righe si leggeva male. */
+.rich th .formula,
+.rich td .formula {
+  white-space: nowrap;
+}
+
+.rich th {
+  background: var(--carta-alta);
+  font-weight: 700;
+}
+
+/* Quando non ci sta tutto (testo/overflow.ts): in basso una barra dice quanta parte si vede, e «continua →» che c'è altro.
+   Barra e scritta restano ferme mentre il contenuto scorre. */
+[data-overflow] {
+  padding-bottom: var(--s-2);
+  background:
+    linear-gradient(var(--blu), var(--blu)) no-repeat calc(var(--from) * 100%) 100% / calc(var(--shown) * 100%) 3px,
+    linear-gradient(var(--linea), var(--linea)) no-repeat 0 100% / 100% 3px;
+}
+
+[data-overflow]::after {
+  content: "continua →";
+  position: sticky;
+  left: 0;
+  display: block;
+  color: var(--blu);
+  font-family: var(--font-ui);
+  font-size: var(--testo-minimo);
+  line-height: 1.4;
+  text-align: right;
+}
+
+[data-overflow="end"]::after {
+  visibility: hidden;
+}
+
 .rich > :last-child {
   margin-bottom: 0;
 }

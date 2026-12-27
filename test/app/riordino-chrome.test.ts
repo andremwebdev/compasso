@@ -111,9 +111,21 @@ describe("esercizio di riordino in Chrome (telefono simulato)", () => {
         writeFileSync(path.join(photos, `riordino-giusta-${width}-${theme}.png`), await page.screenshot());
       }
 
-      // Esercizio simile: si conferma l'ordine di partenza, che non è mai quello giusto.
+      // Esercizio simile: l'ordine di partenza non è una risposta (D08-15); con uno spostamento sì, ed è sbagliata.
       await tap(page, await buttonNamed(page, "Esercizio simile"));
       expect(await page.evaluate<boolean>(`!!document.querySelector(".reorder .proof-step-moves")`)).toBe(true);
+      const first = await shownOrder(page);
+      await tap(page, await buttonNamed(page, "Conferma"));
+      expect(await page.evaluate<string>(`document.querySelector(".answer-problem")?.textContent ?? ""`)).toContain("ordine di partenza");
+      expect(await page.evaluate<unknown[]>("compassoAttempts()")).toHaveLength(1);
+      // Il primo elemento che si può spostare in modo che l'ordine resti sbagliato.
+      for (const item of first) {
+        const down = `.reorder li[data-item="${item}"] button[aria-label^="Sposta giù"]:not([disabled])`;
+        if (!(await page.evaluate<boolean>(`!!document.querySelector(${JSON.stringify(down)})`))) continue;
+        await tap(page, down);
+        const now = await shownOrder(page);
+        if (now.some((value, index) => value !== index) && String(now) !== String(first)) break;
+      }
       await tap(page, await buttonNamed(page, "Conferma"));
       expect(await page.evaluate<string>(`document.querySelector(".verdict-error")?.textContent ?? ""`)).toContain("Ordine delle operazioni sbagliato");
       expect(await page.evaluate<number>(`document.querySelectorAll(".reorder-wrong").length`)).toBeGreaterThan(0);

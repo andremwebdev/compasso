@@ -160,8 +160,9 @@ export function ExerciseView({ exercise, context, preferChoice = false, onSimila
       case "limit":
         return (cells[0]?.[0] ?? "").trim() === "" ? null : { kind: "text", text: cells[0]?.[0] ?? "" };
       case "ordering":
-        // Anche l'ordine di partenza è una risposta (mai quella giusta): si conferma quando si vuole.
-        return { kind: "ordering", order };
+        // L'ordine di partenza non è una risposta (non è mai quello giusto): un doppio tocco su «Avanti» cade su «Conferma»
+        // dell'esercizio dopo, e segnava come sbagliato un esercizio mai guardato (docs/controllo, D08-15).
+        return orderingStart(exercise).every((item, index) => item === order[index]) ? null : { kind: "ordering", order };
       case "choice":
         return null;
     }
@@ -227,7 +228,13 @@ export function ExerciseView({ exercise, context, preferChoice = false, onSimila
   const confirm = (): void => {
     const response = currentResponse();
     if (!response) {
-      setProblem(options || answer.kind === "truefalse" ? "Scegli una risposta, oppure tocca «Non lo so»." : "Scrivi la risposta, oppure tocca «Non lo so».");
+      setProblem(
+        options || answer.kind === "truefalse"
+          ? "Scegli una risposta, oppure tocca «Non lo so»."
+          : answer.kind === "ordering"
+            ? "Questo è l'ordine di partenza: sposta gli elementi con le frecce, oppure tocca «Non lo so»."
+            : "Scrivi la risposta, oppure tocca «Non lo so».",
+      );
       return;
     }
     finish(response);

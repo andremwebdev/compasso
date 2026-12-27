@@ -4,7 +4,7 @@
 //   node scripts/controllo-08-prove.mjs D08-04 D08-07    solo queste
 //   node scripts/controllo-08-prove.mjs --senza-build    usa dist/telefono così com'è
 // Tocca i pulsanti come un dito, su uno schermo da iPhone XR. Non cambia niente nel repository e non fa parte di
-// `npm test`. Fuori restano D08-11, D08-14, D08-17, D08-21 e D08-23: si guardano a occhio, o servono Safari.
+// `npm test`. Fuori restano D08-14, D08-17, D08-21 e D08-23: si guardano a occhio, o servono Safari.
 
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -323,6 +323,22 @@ const TESTS = {
       tight += gaps.filter((gap) => gap < 8).length;
     }
     return { there: tight > 0, seen: `${tight} tabelle su ${tables} con due colonne a meno di 8 px` };
+  }],
+
+  "D08-11": ["formule lunghe tagliate senza nessun segno", async ({ chrome, base }) => {
+    const phone = await Phone.open(chrome, base);
+    const codes = ["V1.M04.L03", "V1.M04.L10", "V1.M10.L10", "V1.M11.L10", "V1.M06.L05"];
+    await phone.put("lessons", codes.map(finished));
+    let long = 0, silent = 0;
+    for (const code of codes) {
+      await phone.lesson(code);
+      const marks = await phone.run(() => [...document.querySelectorAll("main .formula-display, main .rich table")]
+        .filter((e) => e.scrollWidth - e.clientWidth > 4)
+        .map((e) => /continua/.test(getComputedStyle(e, "::after").content) && getComputedStyle(e, "::after").visibility === "visible"));
+      long += marks.length;
+      silent += marks.filter((mark) => !mark).length;
+    }
+    return { there: long === 0 || silent > 0, seen: `${silent} su ${long} formule e tabelle più larghe dello schermo non dicono che continuano` };
   }],
 
   "D08-12": ["rimandi a teoremi e definizioni che non aprono niente", async ({ chrome, base }) => {

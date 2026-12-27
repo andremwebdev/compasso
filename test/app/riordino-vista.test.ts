@@ -107,9 +107,25 @@ describe("risposta ordering nella schermata di esercizio", () => {
     expect(attempts.value[0]).toMatchObject({ generator: "V1.M03.A99.g1", skill: "V1.M03.A99", seed: 7, level: 2, outcome: "correct", error: null, context: "esercizi" });
   });
 
+  it("l'ordine di partenza non è una risposta: un doppio tocco su «Avanti» non registra niente (D08-15)", () => {
+    const root = mount(generateExercise(generator, 1, 3));
+    click(buttonNamed(root, "Conferma"));
+    expect(root.querySelector(".verdict-wrong")).toBeNull();
+    expect(root.querySelector(".answer-problem")?.textContent).toContain("ordine di partenza");
+    expect(attempts.value).toEqual([]);
+  });
+
   it("un ordine sbagliato: errore riconosciuto, posti segnati ✓ e ✗, ordine giusto mostrato, tentativo registrato", () => {
     const exercise = generateExercise(generator, 1, 3);
     const root = mount(exercise);
+    // Uno spostamento che non mette tutto in ordine.
+    const arrow = [...root.querySelectorAll<HTMLButtonElement>(".proof-step-moves button:not([disabled])")].find((button) => {
+      const before = shownOrder(root);
+      click(button);
+      const after = shownOrder(root);
+      return String(after) !== String(before) && after.some((value, index) => value !== index);
+    });
+    expect(arrow).toBeDefined();
     const start = shownOrder(root);
     click(buttonNamed(root, "Conferma"));
 

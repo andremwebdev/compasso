@@ -12,7 +12,8 @@ import { ExamBanner, ExamScreen } from "./schermate/Simulazione";
 import { Test } from "./schermate/Test";
 import { DiaryScreen, MasteryScreen, Tu } from "./schermate/Tu";
 import { GlossaryView, ModuleView, TeoriaHome, VolumeView } from "./schermate/Teoria";
-import { currentSection, dataProblem, retrySaving, screen, updateReady } from "./state";
+import { currentSection, dataProblem, retrySaving, screen } from "./state";
+import { updateNotice } from "./update-notice";
 
 /** La pagina iniziale della sezione aperta. */
 function SectionHome() {
@@ -70,7 +71,7 @@ export function App() {
     <>
       {/* Un tocco su un termine sottolineato, in qualunque schermata, apre la sua scheda. */}
       <main class="page" onClick={onReferenceClick}>
-        {updateReady.value && (
+        {updateNotice.value && (
           <div class="update-banner" role="status">
             <p>
               <strong>Versione nuova disponibile.</strong> I progressi restano.

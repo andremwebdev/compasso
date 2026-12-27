@@ -147,7 +147,7 @@ export const todaySession = signal<TodaySession | null>(null);
 export const examSession = signal<ExamSession | null>(null);
 /** La serie di esercizi in corso, se c'è: si riprende dalla sezione Esercizi. */
 export const seriesSession = signal<SeriesSession | null>(null);
-/** Vero quando il service worker ha scaricato una versione nuova, che si attiva con «Aggiorna». */
+/** Vero quando il service worker ha scaricato una versione nuova, che si attiva con «Aggiorna» (quando dirlo: update-notice.ts). */
 export const updateReady = signal(false);
 /** Vero quando i dati salvati sono stati letti (prima, Oggi non sa ancora se c'è una sessione in corso). */
 export const dataLoaded = signal(false);

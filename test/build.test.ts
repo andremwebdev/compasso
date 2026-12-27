@@ -437,18 +437,26 @@ describe("versione telefono (PWA)", () => {
           expect(before.attempts).toHaveLength(2);
           expect(before.lessons?.length).toBeGreaterThan(0);
 
-          // Nuova pubblicazione. L'app torna in primo piano: controlla, scarica B e avvisa.
+          // Nuova pubblicazione. L'app torna in primo piano: controlla e scarica B. L'avviso sposterebbe la pagina sotto il
+          // dito, quindi compare solo cambiando pagina (D08-13).
+          const downloaded = "navigator.serviceWorker.getRegistration().then((r) => r !== undefined && r.waiting !== null)";
           current = dirB;
           await page.evaluate('document.dispatchEvent(new Event("visibilitychange")), true');
-          await waitFor(page, banner, "l'avviso dopo il ritorno in primo piano");
+          await waitFor(page, downloaded, "la pubblicazione B scaricata");
+          await ui.settle();
+          expect(await page.evaluate(banner)).toBe(false);
+          await ui.click("nav.tab-bar button", "Teoria");
+          expect(await page.evaluate(banner)).toBe(true);
           // Finché Andrea non tocca «Aggiorna», resta la versione A, intera.
           expect(await page.evaluate("document.querySelector('meta[name=pubblicazione]') === null")).toBe(true);
           expect((await cacheNames(page)).sort()).toEqual(["compasso-b00000000000", `compasso-${versionA[0]}`].sort());
 
-          // Riaprendo l'app (senza aver aggiornato) l'avviso c'è di nuovo, subito.
+          // Riaprendo l'app (senza aver aggiornato) l'avviso c'è di nuovo, al primo cambio di pagina.
           await page.reload();
           await ui.settle();
-          await waitFor(page, banner, "l'avviso alla riapertura");
+          await waitFor(page, downloaded, "la pubblicazione B ancora in attesa");
+          await ui.click("nav.tab-bar button", "Esercizi");
+          await waitFor(page, banner, "l'avviso dopo la riapertura");
           expect(await page.evaluate("document.querySelector('meta[name=pubblicazione]') === null")).toBe(true);
 
           // «Aggiorna»: la versione B prende il comando e la pagina si ricarica da sola.
