@@ -382,7 +382,7 @@ Generatori e lezioni (generale, Volumi 2 e 3, visualizzazioni):
 Generatori del Volume 1, per modulo (limiti scelti dalle sessioni dei generatori; le scelte con il motivo sono in «Decisioni da rivedere»):
 
 - **V1.M02**
-  - Il motore non ha un vincolo «scrivi come numero decimale»: in `V1.M02.A05.g1` (da frazione a decimale, livello 1) chi scrive la frazione giusta è accettato. Neppure una risposta «scrittura in base b»: le conversioni verso una base diversa da 10 (`V1.M02.A09.g1`) sono a scelta multipla.
+  - Il motore non ha una risposta «scrittura in base b»: le conversioni verso una base diversa da 10 (`V1.M02.A09.g1`) sono a scelta multipla.
 - **V1.M04**
   - Passaggi di `V1.M04.A07.g1` (motore, `src/motore/steps/factor.ts`): il trinomio con primo coefficiente diverso da 1 si scompone con la «formula risolutiva», che arriva solo in V1.M05. La lezione `V1.M04.L07` insegna il metodo «somma $b$, prodotto $ac$» e avvisa che nelle soluzioni può comparire l'altra strada.
   - `V1.M04.A05.g1` non chiede di elencare gli zeri razionali (l'altra metà dell'abilità): non c'è un errore in catalogo per la frazione p/q capovolta o per lo zero non intero dimenticato. La ricerca degli zeri si allena con il parametro k (livello 3) e con Ruffini nella scomposizione (`A07`, livello 3).

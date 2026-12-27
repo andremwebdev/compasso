@@ -97,7 +97,7 @@ Le modifiche le fa la prima chat dell'impalcatura (sezione 7, chat 1), anche nel
 
 - la risposta sbagliata porta il codice dell'errore, **l'abilità del pezzo** (`part`) e **il passaggio** in cui nasce (`step`), così l'app può dire «l'errore è nel passaggio 2, il dominio» e portare alla lezione di quel passaggio (impalcatura I2);
 - se un errore rende impossibile il pezzo dopo (un argomento negativo, un valore di $t$ irrazionale dove servirebbe una potenza), il candidato vale `null` e si scarta, come oggi; se capita spesso, si scelgono numeri per cui i cinque errori principali danno risultati puliti e diversi (estrazione ripetuta, come nel generatore dei determinanti);
-- **due errori insieme non si modellano**: danno `NON_CLASSIFICATO`. Per l'ordine delle opzioni contano gli errori più frequenti al TOL: la condizione dimenticata viene prima del segno sbagliato.
+- **due errori insieme** si modellano solo al livello 4, per le opzioni (chat 12 del controllo generale, D01-03: se ogni opzione ha un errore solo, la giusta è quella che somiglia a tutte e si indovina); in una risposta scritta danno `NON_CLASSIFICATO`. Per l'ordine delle opzioni contano gli errori più frequenti al TOL: la condizione dimenticata viene prima del segno sbagliato.
 
 **Forme del TOL** (si applicano ai composti e al livello 4 dei generatori esistenti):
 
@@ -304,7 +304,9 @@ Esempio C12, livello 3. *Siano $a$ e $b$ interi positivi con $3a = 2b$. Quale de
 - **Errori**: `ALG.RUFFINI_SEGNO`, `CALC.REGOLA_SEGNI`, `CALC.MENO_POTENZA`, `ALG.PARAMETRO_COEFFICIENTE`, `ALG.SISTEMA_TERMINI_NOTI`, `DISEQ.SECONDO_GRADO`.
 - **Costruzione**: si sceglie il valore del parametro, poi il polinomio o l'equazione; i polinomi si scelgono in modo che gli errori di segno diano valori diversi (attenzione ai polinomi in cui $P(1)$ e $P(-1)$ coincidono). **Verifica**: con la divisione del motore (`dividePolynomials`) e il discriminante.
 
-Esempio C14, livello 4. *Il resto della divisione di* $2x^3 + kx^2 - x + 3$ *per* $x + 1$ *è 7. Allora $k$ vale*:
+Al livello 4 il resto si chiede in due mosse (chat 12, D01-11: trovare solo $k$ è l'esercizio del livello 2): *Il polinomio* $P(x) = x^3 + 4x^2 + kx - 6$ *è divisibile per* $x - 2$. *Il resto della divisione di* $P(x)$ *per* $x + 1$ *è*: $6$, perché $P(2) = 0$ dà $k = -9$ e $P(-1) = 6$.
+
+Esempio C14, livello 2. *Il resto della divisione di* $2x^3 + kx^2 - x + 3$ *per* $x + 1$ *è 7. Allora $k$ vale*:
 
 - A. $5$ — giusta: $P(-1) = -2 + k + 1 + 3 = k + 2 = 7$
 - B. $3$ — `ALG.RUFFINI_SEGNO` ($P(1) = 7$)
@@ -341,7 +343,7 @@ Due esempi verificati di livello 4 su un'abilità sola:
 
 Esempio T3, livello 4 di `V1.M01.A03`. *In una città il 45% legge il giornale A, il 30% il B, il 15% il C; il 12% legge A e B, l'8% A e C, il 6% B e C, il 3% tutti e tre. Che percentuale non legge nessun giornale?* A. 33% (giusta); B. 36% `LOG.INCLUSIONE_ESCLUSIONE` (dimenticato chi li legge tutti e tre); C. 39% `LOG.INCLUSIONE_ESCLUSIONE` (tolto invece che aggiunto); D. 10% `STAT.EVENTI_NON_DISGIUNTI`; E. 67% `LOG.COMPLEMENTARE` (chi ne legge almeno uno).
 
-Esempio T4, livello 4 di `V1.M14.A05`. *12 persone hanno età media 25 anni. Ne arrivano altre 3 e l'età media diventa 27. L'età media delle 3 nuove è*: A. 35 (giusta: $15 \cdot 27 - 12 \cdot 25 = 105$, diviso 3); B. 29 `STAT.MEDIA_PONDERATA` ($\frac{25 + m}{2} = 27$); C. 8 `STAT.MEDIA_AGGIORNATA` (il vecchio numero di persone); D. 105 `STAT.MEDIA_AGGIORNATA` (il totale al posto della media); E. 135 `STAT.MEDIA_AGGIORNATA` (tutto il nuovo totale diviso per i nuovi).
+Esempio T4, livello 4 di `V1.M14.A05`. *12 persone hanno età media 25 anni. Ne arrivano altre 3 e l'età media diventa 27. L'età media delle 3 nuove è*: A. 35 (giusta: $15 \cdot 27 - 12 \cdot 25 = 105$, diviso 3); B. 29 `STAT.MEDIA_PONDERATA` ($\frac{25 + m}{2} = 27$); C. 8 `STAT.MEDIA_AGGIORNATA` (i 2 anni in più per 12 persone invece di 15, divisi per 3: di quanto i nuovi superano la media, non la loro età); D. 33 e E. 19 `STAT.MEDIA_AGGIORNATA` (gli stessi 8 anni aggiunti alla vecchia media, o tolti dalla nuova). Il totale al posto della media, qui 105 o 135 anni, si vede solo quando può essere un'età (chat 12, D04-22).
 
 ## 4. Codici
 
@@ -411,6 +413,7 @@ Nessuna fase nuova: cambia che cosa entra nelle fasi di oggi.
 
 - 25 quesiti in 65 minuti, 5 opzioni, punteggio +1, −0,25, 0 (specifica, sezione 8).
 - Ogni quesito è al livello 4 del suo generatore; un generatore senza livello 4 può entrare al livello 3 solo se ha almeno quattro risposte sbagliate previste per quel seme (sennò resta fuori).
+- Una prova non ripete i tipi di quesito della prova prima, se nell'area ce ne sono altri: al posto di una ripetizione può entrare un quesito di livello 3 (chat 12 del controllo generale: da 15 a 4 tipi in comune tra due prove di fila; nei due test ufficiali sono 6).
 - **Distribuzione proposta**, in proporzione ai capitoli del Politest (122 quesiti letti), da confrontare con la Demo TOL:
 
 | Area | Quesiti | Da dove |

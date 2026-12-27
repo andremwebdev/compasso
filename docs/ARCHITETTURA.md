@@ -227,8 +227,13 @@ Costo: decimi di millisecondo per le espressioni tipiche (c'è un test che lo co
 | `scientificNotation` | «scrivi in notazione scientifica» | `a·10^n` (anche `10^n`, anche scritto `aEn`) con `a` numero scritto, in valore assoluto almeno 1 e minore di 10, e `n` intero scritto |
 | `degrees` | «converti in gradi» | gradi, primi e secondi scritti con il loro simbolo, in quest'ordine e una volta sola, con numeri non negativi; primi e secondi minori di 60; niente π |
 | `radians` | «converti in radianti» | nessun simbolo di gradi, primi o secondi |
+| `singleFraction` | «scrivi come una sola frazione» | al più una linea di frazione, che non sta dentro un'altra: `2/x + 3/(x+1)` e `(1/x)/(x+1)` no |
+| `singleRadical` | «scrivi come un solo radicale» | un solo segno di radice (o esponente frazionario) |
+| `decimalNumber` | «scrivi come numero decimale» | il numero è scritto in cifre (`0,125`), non come frazione |
 
 `algebraicForm` accetta una parte reale con più termini quando non si possono sommare tra loro (`1 + √2 + i` sì, `1 + 2 + i` no).
+
+**Il conto finito** (`checkFinished(data, giusta)`, chat 12 del controllo generale). Quando la risposta è un numero (`number`) si controlla sempre, senza dichiarare niente, che non ci sia ancora un conto da fare: `36·42/6`, `√16`, `2√3 + √3`, `sin 30°` hanno il valore giusto ma non sono il risultato. Si chiede solo quello che la risposta giusta fa vedere: se è `2⁴³` o `3,2·10⁵` non si controlla niente, se contiene un logaritmo il logaritmo va bene. I fattoriali si accettano sempre (`7!/3!`). Le espressioni con le lettere restano come prima: lì una forma precisa si chiede con un vincolo.
 
 **Irriducibilità.** `algebra/upoly.ts` contiene i polinomi in una variabile a coefficienti razionali: divisione con resto, MCD, radici razionali, ricerca dei fattori di secondo grado (metodo di Kronecker), scomposizione sui razionali. Il test è **completo fino al grado 5**; dal grado 6 un polinomio senza fattori di primo e secondo grado è considerato irriducibile (limite dichiarato: non si incontra negli esercizi previsti).
 
@@ -289,7 +294,7 @@ Un solo tipo `RealSet` copre intervalli aperti, chiusi, illimitati, unioni, punt
 - `solveQuadratic(a, b, c)`: discriminante, soluzioni reali esatte in ordine crescente (anche con radicali), e con `complex: true` le due soluzioni complesse coniugate;
 - `ruffini(p, r)`: le tre righe della tabella come dati, quoziente, resto, e la tabella in LaTeX (`ruffiniTableToLatex`);
 - `dividePolynomials(a, b)`: divisione con resto, un termine del quoziente per giro;
-- `factorPolynomial(p)`: scomposizione sui razionali con le tecniche che si usano a mano, nell'ordine: raccoglimento totale, differenza di quadrati, quadrato di binomio, trinomio speciale (somma e prodotto), formula risolutiva, somma o differenza di cubi, Ruffini su una radice razionale (con la tabella), prodotto di polinomi di grado più alto. Il risultato rispetta il vincolo `factored`; i fattori di primo grado sono scritti per radice crescente;
+- `factorPolynomial(p)`: scomposizione sui razionali con le tecniche che si usano a mano, nell'ordine: raccoglimento totale, differenza di quadrati, quadrato di binomio, trinomio speciale (somma e prodotto), trinomio in x², raccoglimento a coppie, formula risolutiva, somma o differenza di cubi, Ruffini su una radice razionale (con la tabella), prodotto di polinomi di grado più alto. Il risultato rispetta il vincolo `factored`; i fattori di primo grado sono scritti per radice crescente;
 - la riduzione di Gauss e la derivata registrano i passaggi nei loro moduli (`gaussElimination`, `deriveWithSteps`); lo studio del segno in `display` (`signStudySteps`).
 
 I polinomi delle procedure sono `UPoly` (coefficienti razionali, `algebra/upoly.ts`, dove ci sono anche `upGcd` e `upLcm`); `exprToUPoly` e `upolyToExpr` fanno la conversione.
@@ -320,7 +325,7 @@ Ordine dei controlli per una risposta scritta (specifica, sezioni 5 e 7):
 1. si legge il testo → se non si capisce o è incompleto: `invalid` (anche quando è un modo di scrivere ambiguo: si spiega e si riscrive, non si conta);
 2. è equivalente alla risposta giusta?
    - sì, ma contiene decimali e l'esercizio chiede la forma esatta → sbagliata, `FORMA.DECIMALE`;
-   - sì, ma non rispetta un vincolo di forma → sbagliata, `FORMA.NON_RICHIESTA`, con il motivo;
+   - sì, ma non rispetta un vincolo di forma, o è un numero con un conto ancora da fare (sezione 8) → sbagliata, `FORMA.NON_RICHIESTA`, con il motivo;
    - sì → giusta;
 3. è equivalente a una risposta sbagliata prevista? → sbagliata, con quel codice;
 4. è un decimale che approssima la risposta giusta? → sbagliata, `FORMA.DECIMALE`;

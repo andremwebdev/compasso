@@ -321,7 +321,7 @@ Codice TypeScript con uno schema fisso, che la sessione 1 traduce in tipi. Il ge
 - risposta giusta;
 - modalità di valutazione: forma esatta oppure approssimazione con tolleranza dichiarata nel testo;
 - vincoli di forma, se l'esercizio li richiede (es. "fattorizzata");
-- **risposte sbagliate previste**, ognuna con il codice dell'errore tipico che la produce: diventano le opzioni sbagliate della scelta multipla e servono a riconoscere l'errore nelle risposte scritte. In un esercizio composto possono dire anche in quale passaggio della soluzione nasce l'errore e a quale delle abilità combinate appartiene;
+- **risposte sbagliate previste**, ognuna con il codice dell'errore tipico che la produce: diventano le opzioni sbagliate della scelta multipla e servono a riconoscere l'errore nelle risposte scritte. Al livello 4 un'opzione può nascere da due errori insieme, e allora porta tutti e due i codici. In un esercizio composto possono dire anche in quale passaggio della soluzione nasce l'errore e a quale delle abilità combinate appartiene;
 - passaggi della soluzione;
 - due indizi progressivi.
 
@@ -431,17 +431,17 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | CALC.ARROTONDAMENTO | Arrotondamento sbagliato | Si guarda la prima cifra tolta; le cifre significative partono dalla prima diversa da 0: 2,4651 → 2,5; 0,04567 → 0,046 | V1.M03.L07 |
 | CALC.PERCENTUALE | Percentuale applicata male | Il p% è p/100 della quantità giusta: da 50 a 40 è −20% (non −25%, non −10%); 80 scontato del 15% è 68 (non 65, non 12) | V1.M03.L08 |
 | CALC.RAPPORTO\_PARTE\_TUTTO | Rapporto tra le parti confuso con la frazione del totale | Parti in rapporto a : b: la prima è a/(a+b) del totale, non a/b | V1.M15.L03 |
-| ALG.QUADRATO\_BINOMIO | (a+b)² = a²+b² | Manca il doppio prodotto 2ab | V1.M04 |
-| ALG.RADICE\_SOMMA | √(a+b) = √a+√b | La radice non si distribuisce sulla somma | V1.M03 |
-| ALG.RADICE\_DEL\_QUADRATO | √(x²) = x anche per x negativo | √(x²) = \|x\|: con x = −3 vale 3, non −3 | V1.M03 |
+| ALG.QUADRATO\_BINOMIO | (a+b)² sviluppato come a²+b² | Manca il doppio prodotto 2ab | V1.M04 |
+| ALG.RADICE\_SOMMA | √(a+b) spezzata in √a+√b | La radice non si distribuisce sulla somma | V1.M03 |
+| ALG.RADICE\_DEL\_QUADRATO | √(x²) presa come x anche per x negativo | √(x²) = \|x\|: con x = −3 vale 3, non −3 | V1.M03 |
 | ALG.SEMPLIFICAZIONE\_ADDENDI | Semplificati degli addendi | Si semplificano solo fattori: (x+2)/2 ≠ x+1 | V1.M04 |
 | ALG.SOMMA\_QUADRATI | a²+b² scomposto | a²+b² non si scompone nei reali | V1.M04 |
 | ALG.RUFFINI\_SEGNO | Ruffini con la radice di segno sbagliato | Dividendo per x−a si usa a, per x+a si usa −a | V1.M04 |
 | ALG.MCD\_MCM | MCD e mcm scambiati | mcm: fattori comuni e non comuni con esponente massimo | V1.M04 |
 | ALG.DIVISIONE\_PER\_INCOGNITA | Divisione per un'espressione che può valere zero | Dividendo per x si perde la soluzione x = 0 | V1.M05 |
 | ALG.FORMULA\_RISOLUTIVA | Formula risolutiva con segni sbagliati | x = (−b ± √(b²−4ac))/(2a): errori tipici su −b e su 2a | V1.M05 |
-| ALG.LOG\_SOMMA | log(a+b) = log a + log b | È log(ab) a valere log a + log b; log(a+b) non si spezza | V1.M09 |
-| ALG.ESPONENZIALE\_SOMMA | aˣ⁺ʸ = aˣ + aʸ | aˣ⁺ʸ = aˣ · aʸ | V1.M09 |
+| ALG.LOG\_SOMMA | log(a+b) spezzato in log a + log b | È log(ab) a valere log a + log b; log(a+b) non si spezza | V1.M09 |
+| ALG.ESPONENZIALE\_SOMMA | aˣ⁺ʸ spezzato in aˣ + aʸ | aˣ⁺ʸ = aˣ · aʸ | V1.M09 |
 | ALG.LOG\_POTENZA | n·log b preso come log(nb) o (log b)ⁿ | n·logₐb = logₐ(bⁿ): il coefficiente è l'esponente dell'argomento | V1.M09 |
 | ALG.RACCOGLIMENTO | Raccoglimento con un termine non diviso | Ogni termine va diviso per il fattore raccolto: 6x²+9x = 3x(2x+3) | V1.M04 |
 | ALG.SEGNI\_FATTORI | Segni sbagliati nei fattori | Radice r, fattore (x−r): x²−5x+6 = (x−2)(x−3) | V1.M04 |
@@ -498,7 +498,7 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | TRIG.GRADI\_RADIANTI | Gradi e radianti confusi | 180° = π radianti | V1.M10 |
 | TRIG.PERIODICITA | Periodicità dimenticata | Le soluzioni si ripetono: + 2kπ (+ kπ per la tangente) | V1.M10 |
 | TRIG.SOLUZIONI\_PERSE | Seconda soluzione nel periodo persa | sin x = a con \|a\| < 1 ha due soluzioni in \[0, 2π) | V1.M10 |
-| TRIG.SOMMA\_ARGOMENTI | sin(a+b) = sin a + sin b | Servono le formule di addizione | V1.M10 |
+| TRIG.SOMMA\_ARGOMENTI | sin(a+b) spezzato in sin a + sin b | Servono le formule di addizione | V1.M10 |
 | TRIG.SENO\_COSENO | Seno e coseno scambiati | Coseno = ascissa (cateto adiacente), seno = ordinata (cateto opposto) | V1.M10 |
 | TRIG.SEGNO\_QUADRANTE | Segno sbagliato nel quadrante | Il segno si legge dal quadrante: cos 120° = −1/2 | V1.M10 |
 | TRIG.INVERSA\_INTERVALLO | Funzione inversa fuori dal suo intervallo | arcsin e arctan in [−π/2, π/2], arccos in [0, π] | V1.M10 |
@@ -582,9 +582,9 @@ Chi crea un generatore può aggiungere errori nuovi, ma prima controlla che l'er
 | ALIN.PRODOTTO\_COMMUTATIVO | Prodotto di matrici trattato come commutativo | In generale AB ≠ BA | V3.M02 |
 | ALIN.RANGO\_DIMENSIONE | Rango confuso con dimensione o numero di colonne | Il rango è la dimensione dello spazio generato dalle colonne | V3.M02 |
 | ALIN.GAUSS\_TERMINE\_NOTO | Operazione sulle righe non applicata ai termini noti | Ogni operazione di Gauss vale per tutta la riga, termine noto compreso | V3.M02 |
-| ALIN.DET\_SOMMA | det(A+B) = det A + det B | Il determinante non è additivo | V3.M03 |
-| ALIN.DET\_MULTIPLO | det(kA) = k · det A | Per A di ordine n: det(kA) = kⁿ · det A | V3.M03 |
-| ALIN.INVERSA\_PRODOTTO | (AB)⁻¹ = A⁻¹B⁻¹ | (AB)⁻¹ = B⁻¹A⁻¹ | V3.M03 |
+| ALIN.DET\_SOMMA | det(A+B) spezzato in det A + det B | Il determinante non è additivo | V3.M03 |
+| ALIN.DET\_MULTIPLO | det(kA) preso come k · det A | Per A di ordine n: det(kA) = kⁿ · det A | V3.M03 |
+| ALIN.INVERSA\_PRODOTTO | (AB)⁻¹ presa come A⁻¹B⁻¹ | (AB)⁻¹ = B⁻¹A⁻¹ | V3.M03 |
 | ALIN.DET\_SEGNI | Segni sbagliati nel determinante | Ordine 2: ad − bc; Laplace: segno (−1)^(i+j) | V3.M03 |
 | ALIN.DET\_DIAGONALE | Determinante come prodotto della diagonale | Vale solo per le matrici triangolari | V3.M03 |
 | ALIN.AUTOVETTORE\_NULLO | Vettore nullo preso come autovettore | Un autovettore è non nullo per definizione | V3.M06 |
@@ -667,6 +667,8 @@ Lo standard è rigoroso: **forma esatta per default**, e ogni esercizio dichiara
 
 Al livello 4 l'esercizio si mostra sempre come scelta multipla a 5 opzioni, qualunque sia il suo tipo di risposta; al livello 5 si risponde sempre scrivendo.
 
+Le cinque opzioni non devono far indovinare la giusta: le quattro sbagliate si scelgono, tra quelle del generatore, in modo che la giusta non sia sempre quella che somiglia di più alle altre né sempre allo stesso posto tra i numeri in ordine. Gli insiemi sono scritti come al TOL, con disuguaglianze e parole («$x < 2$ oppure $x > 5$», «nessun valore di $x$»), non con gli intervalli.
+
 Nella simulazione TOL le opzioni sono sempre 5; che siano tante anche nel TOL vero è da verificare sulla Demo TOL del Politecnico.
 
 ### Forma esatta e approssimazione
@@ -680,7 +682,8 @@ Nella simulazione TOL le opzioni sono sempre 5; che siano tante anche nel TOL ve
 
 - Quando l'esercizio chiede una forma ("scomponi", "razionalizza", "riduci ai minimi termini", "scrivi in forma algebrica"), la risposta deve essere equivalente **e** nella forma richiesta.
 - Equivalente ma nella forma sbagliata: messaggio che spiega quale forma serve, errore FORMA.NON\_RICHIESTA.
-- Senza vincoli di forma, qualunque risposta equivalente è giusta.
+- Quando la risposta è un numero, il conto va finito: `36·42/6` al posto di 252, `√16` al posto di 4 o la domanda ricopiata (`log₉(1/3)`) non sono un risultato. Messaggio: "fin qui è giusto, ma il conto non è finito", errore FORMA.NON\_RICHIESTA. I fattoriali e i numeri che nemmeno la risposta giusta calcola (2⁴³) vanno bene.
+- Per il resto, senza vincoli di forma qualunque risposta equivalente è giusta.
 
 ### Tastiera matematica
 
@@ -719,7 +722,7 @@ La sezione Test contiene tre cose: la simulazione della sezione di logica, matem
 | Statistica e probabilità | 2 | V1.M13, V1.M14, V1.M15.A05, A07 |
 
 - **Difficoltà**: ogni quesito è al livello 4 del suo generatore. Un generatore senza livello 4 entra al livello 3, e solo con un esercizio che ha almeno quattro risposte sbagliate previste.
-- **Scelta dei quesiti**: in ogni area almeno un esercizio composto, quando c'è (circa un terzo della prova), anche se la sua lezione non è fatta; gli altri a turno tra i moduli dell'area. Mai due quesiti della stessa abilità nella stessa prova. L'ordine mescola le aree.
+- **Scelta dei quesiti**: in ogni area almeno un esercizio composto, quando c'è (circa un terzo della prova), anche se la sua lezione non è fatta; gli altri a turno tra i moduli dell'area. Mai due quesiti della stessa abilità nella stessa prova. I tipi di quesito della prova prima tornano solo se nell'area non ce ne sono altri. L'ordine mescola le aree.
 - **Il cronometro non si ferma**, nemmeno ad app chiusa: la prova si riprende dov'era, e a tempo finito si consegna da sola.
 - **Durante la prova** niente indizi, esiti, soluzioni o codici dei generatori.
 - **Logica**: oltre ai generatori di V1.M01, è ammessa una banca di quesiti scritti a mano e verificati, perché la logica in linguaggio naturale si genera male.
