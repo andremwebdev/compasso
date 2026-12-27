@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateResponse, generateExercise, type Level } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m15/a03-g1";
-import { expectTolLevel, tolOptions } from "../../livello4";
+import { asWritten, expectTolLevel, tolOptions } from "../../livello4";
 import { setText } from "../../scrivi";
 
 const setOf = (level: Level, seed: number) => {
@@ -55,12 +55,14 @@ describe("V1.M15.A03.g1 — disequazioni composte con esponenziali e logaritmi",
     expect([...parts].sort()).toEqual([...(generator.parts ?? [])].sort());
   }, 60_000);
 
-  it("al livello 4 cinque opzioni diverse, sempre con chi toglie il denominatore", () => {
+  it("al livello 4 cinque opzioni diverse, sempre con chi dimentica le condizioni; chi toglie il denominatore è sempre previsto", () => {
     const errors = expectTolLevel(generator, 300, (exercise, where) => {
       if (exercise.answer.kind !== "set") throw new Error(where);
-      expect(exercise.answer.wrong.slice(0, 4).map((wrong) => wrong.error), where).toContain("DISEQ.SEGNO_DENOMINATORE");
+      // La prima è la trappola dell'esercizio e c'è sempre; le altre cambiano, o si riconoscerebbero (D01-03).
+      expect(exercise.answer.wrong[0]?.error, where).toMatch(/^COND\.|^DISEQ\.SEGNO_DENOMINATORE$/);
+      expect(asWritten(generator, exercise.seed).answer, where).toMatchObject({ wrong: expect.arrayContaining([expect.objectContaining({ error: "DISEQ.SEGNO_DENOMINATORE" })]) as unknown });
     });
-    for (const code of ["COND.LOGARITMO", "COND.DENOMINATORE", "ALG.INCOGNITA_AUSILIARIA"]) expect([...errors]).toContain(code);
+    for (const code of ["COND.LOGARITMO", "COND.DENOMINATORE", "ALG.INCOGNITA_AUSILIARIA", "DISEQ.SEGNO_DENOMINATORE"]) expect([...errors]).toContain(code);
   }, 30_000);
 
   it("la tabella dei segni si ferma al dominio, se c'è un logaritmo della x", () => {

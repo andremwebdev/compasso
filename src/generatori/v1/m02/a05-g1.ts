@@ -141,7 +141,7 @@ function draftOf(model: Model): ExerciseDraft {
     ];
     return {
       prompt: `Scrivi la frazione $${fraction}$ come numero decimale.`,
-      answer: { kind: "number", correct: decimal(text), wrong: distinctWrongExpressions(decimal(text), wrong), mode: exact },
+      answer: { kind: "number", correct: decimal(text), wrong: distinctWrongExpressions(decimal(text), wrong), mode: exact, form: ["decimalNumber"] },
       steps: [
         { text: `**Passo 1.** La frazione è irriducibile e $${q} = ${factorText(q)}$: solo fattori $2$ e $5$, il decimale è limitato.` },
         { text: `**Passo 2.** Per arrivare a $${power}$ si moltiplicano numeratore e denominatore per $${factor}$: $${toLatex(div(p, q))} = ${toLatex(div(p * factor, power))}$.` },
@@ -159,7 +159,13 @@ function draftOf(model: Model): ExerciseDraft {
   const candidates: (ExpectedWrong<Expr> | null)[] = [
     { error: POWER, value: reduced(digits, power / 10) },
     { error: POWER, value: reduced(digits, power * 10) },
-    intPart > 0 ? { error: POWER, value: reduced(sign * (Math.abs(digits) % power), power) } : null,
+    intPart > 0
+      ? {
+          error: POWER,
+          value: reduced(sign * (Math.abs(digits) % power), power),
+          note: `Manca la parte intera: davanti alla virgola c'è $${intPart}$, e nella frazione va contato anche quello. Al numeratore si scrive **tutto** il numero senza la virgola, $${Math.abs(digits)}$, non solo le cifre dopo.`,
+        }
+      : null,
     intPart === 0 && k >= 3 ? { error: POWER, value: reduced(digits, power / 100) } : null,
   ];
   const g = gcd(Math.abs(digits), power);

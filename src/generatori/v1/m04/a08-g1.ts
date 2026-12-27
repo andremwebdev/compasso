@@ -32,6 +32,7 @@ import { add, mul, neg, num, pow, sym, toLatex, type Expr } from "../../../motor
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { gcd, lcm } from "../../comuni/primes";
+import { both } from "../../comuni/tol";
 import { distinctWrong, type WrongCandidate } from "../../comuni/wrong";
 
 type Rng_ = GeneratorContext["rng"];
@@ -344,11 +345,18 @@ function listWrongs(model: Model): WrongCandidate<Expr>[] {
   const n = factors.length;
   const right = ask === "MCD" ? MCD(items, n) : MCM(items, n);
   const same: Result[] = [right];
-  const out: WrongCandidate<Expr>[] = [];
-  const push = (error: ErrorCode, value: Result): void => {
+  const out: { readonly error: ErrorCode; readonly also?: ErrorCode; readonly value: Result }[] = [];
+  // Il numero davanti sbagliato: da solo dà un multiplo della giusta, e un MCD vale a meno di un numero. Non è un'opzione
+  // (D02-25), ma quel numero si mette davanti agli altri errori.
+  let front: number | null = null;
+  const push = (error: ErrorCode, value: Result, also: ErrorCode = error): void => {
+    if (value.exps.every((e, j) => e === right.exps[j])) {
+      if (value.c !== right.c) front ??= value.c;
+      return;
+    }
     if (same.some((other) => resultsEqual(other, value))) return;
     same.push(value);
-    out.push({ error, value: resultExpr(model, value) });
+    out.push({ ...both(error, also), value });
   };
   const base = wrongResults(model).flatMap((w) => (w ? [w] : []));
   const [swapped, ...rules] = base.filter((w) => w.error === RULE);
@@ -362,7 +370,8 @@ function listWrongs(model: Model): WrongCandidate<Expr>[] {
   if (ask === "MCD" && items.length > 2) push(RULE, { c: right.c, exps: inTwo(items, n) });
   for (const w of rules) push(w.error, w.value);
   if (swapped) push(swapped.error, swapped.value);
-  return out;
+  if (front !== null) for (const w of [...out]) if (w.value.c === right.c) push(w.error, { ...w.value, c: front }, RULE);
+  return out.map((w) => ({ ...w, value: resultExpr(model, w.value) }));
 }
 
 function drawMissing(rng: Rng_): TolModel {
@@ -387,6 +396,7 @@ function missingWrongs(model: Missing): WrongCandidate<Expr>[] {
     high.map((e, j) => ((low[j] ?? 0) > 0 || (a[j] ?? 0) === 0 ? e : 0)),
     high.map((e, j) => e - (low[j] ?? 0)),
     low,
+    [...a],
   ];
   const seen = [b.join()];
   return candidates.map((exps) => {

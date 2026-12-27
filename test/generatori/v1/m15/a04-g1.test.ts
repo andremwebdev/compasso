@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { choiceOptions, evaluateResponse, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m15/a04-g1";
+import { asWritten, wrongTexts } from "../../livello4";
 import { checkRecognition } from "./problemi";
 
 /** Il titolo in grassetto del passaggio in cui può nascere un errore di ogni abilità (null: la lettura del testo). */
@@ -38,16 +39,16 @@ describe("V1.M15.A04.g1 — percentuali e proporzioni nei problemi", () => {
   }, 30_000);
 
   it("l'esempio C7 di docs/COMPOSTI.md esce, con le sue risposte sbagliate", () => {
-    const exercise = generateExercise(generator, 4, 92);
+    const exercise = asWritten(generator, 199);
     expect(exercise.prompt).toBe("Il prezzo di un articolo aumenta del $25\\%$ e poi diminuisce del $40\\%$. Di quanto per cento deve aumentare per tornare al prezzo iniziale?");
     if (exercise.answer.kind !== "choice") throw new Error("C7 è una scelta multipla");
     expect(exercise.answer.correct).toBe("del $\\dfrac{100}{3}\\%$, cioè circa il $33{,}3\\%$");
-    expect(exercise.answer.wrong.map(({ value, error }) => [value, error]).sort()).toEqual([
+    expect(wrongTexts(exercise)).toEqual(expect.arrayContaining([
       ["del $15\\%$", "CALC.PERCENTUALI_SUCCESSIVE"],
       ["del $25\\%$", "CALC.PERCENTUALI_SUCCESSIVE"],
       ["del $40\\%$", "CALC.PERCENTUALE"],
       ["del $75\\%$", "CALC.PERCENTUALE"],
-    ]);
+    ]));
     // Scelta l'opzione del 40%: l'errore è nel primo passaggio, i fattori.
     const index = exercise.answer.wrong.findIndex(({ value }) => value === "del $40\\%$") + 1;
     expect(evaluateResponse(exercise, { kind: "choice", index })).toMatchObject({ outcome: "wrong", error: "CALC.PERCENTUALE", part: "V1.M03.A10", step: 1 });

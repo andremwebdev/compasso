@@ -6,7 +6,7 @@
 import type { ErrorCode } from "../../errori";
 import { Rational } from "../../motore/numbers/rational";
 import { numLatex, type Outcome } from "./linear-systems";
-import type { TolOption, TolSlip } from "./tol";
+import { both, type TolOption, type TolSlip } from "./tol";
 
 /** Un valore di k che annulla il prodotto in croce, con l'esito del sistema per quel valore. */
 export interface SpecialValue {
@@ -67,5 +67,11 @@ export function parameterSlips(ask: ParameterAsk, specials: readonly SpecialValu
     { ...valuesOption({ except: true, values: specials.map(({ k }) => k) }), error: "LOG.ALTRA_DOMANDA" },
     // «Almeno una» letto «infinite».
     ask === "solvable" ? { ...valuesOption(valuesFor("indeterminate", specials)), error: "LOG.ALTRA_DOMANDA" } : null,
+    // Due errori insieme: i valori speciali trovati male e i termini noti non confrontati, o scambiati.
+    ...zeroSlips.flatMap((item): TolSlip[] => [
+      { ...valuesOption(valuesFor(ask, item.specials.map(({ k }) => ({ k, outcome: wanted })))), ...both(item.error, "ALG.SISTEMA_TERMINI_NOTI") },
+      { ...valuesOption(valuesFor(ask, item.specials.map(flipped))), ...both(item.error, "ALG.SISTEMA_TERMINI_NOTI") },
+      ...item.specials.map((_, index): TolSlip => ({ ...valuesOption(valuesFor(ask, item.specials.map((special, i) => (i === index ? flipped(special) : special)))), ...both(item.error, "ALG.SISTEMA_TERMINI_NOTI") })),
+    ]),
   ];
 }

@@ -336,6 +336,8 @@ function tolSlips(m: TolModel): TolSlip[] {
         slip(m.ps[0] ?? 0),
         // Sommate, e poi quello che resta.
         sign < 0 && Math.abs(sumOf(m.ps)) < 100 ? slip(-(100 + sumOf(m.ps)), SUCCESSIVE) : null,
+        // Sommate, e il risultato letto come quello che si paga in tutto: una sbagliata più grande della giusta.
+        sign > 0 ? slip(sumOf(m.ps) + 100, SUCCESSIVE) : null,
       ];
     }
     case "backAndForth": {
@@ -475,7 +477,7 @@ function tolSteps(m: TolModel): string[] {
       const shown = `${byPercent(value.abs())}${finite ? "" : ","}`;
       return [
         `**Passo 1. Scegli un numero comodo.** Metti ${b} uguale a $100$: allora ${a} è $${decLatex(f.mul(100))}$.`,
-        `**Passo 2. Cambia il riferimento.** La domanda confronta ${b} con ${a}, che ora è il valore di riferimento: $\\dfrac{100 - ${decLatex(f.mul(100))}}{${decLatex(f.mul(100))}} ${finite ? "=" : "\\approx"} ${finite ? decLatex(inv.sub(1)) : `${inv.sign() < 0 || inv.cmp(1) < 0 ? "-" : ""}${inv.sub(1).abs().toDecimalString(3).replace(",", "{,}")}`}$. Si divide per $${decLatex(f.mul(100))}$, non per $100$.`,
+        `**Passo 2. Cambia il riferimento.** La domanda confronta ${b} con ${a}, che ora è il valore di riferimento: $\\dfrac{100 - ${decLatex(f.mul(100))}}{${decLatex(f.mul(100))}} ${finite ? "=" : "\\approx"} ${finite ? decLatex(inv.sub(1)) : `${inv.sign() < 0 || inv.cmp(1) < 0 ? "-" : ""}${inv.sub(1).abs().add(R(1, 2000)).toDecimalString(3).replace(",", "{,}")}`}$. Si divide per $${decLatex(f.mul(100))}$, non per $100$.`,
         `**Passo 3. In percentuale.** ${cap(b)} ${m.p > 0 ? `è inferiore ${shown} ${toA}` : `supera ${shown} ${thisA}`}. Non è la percentuale del testo, perché è cambiato il valore di riferimento.`,
       ];
     }

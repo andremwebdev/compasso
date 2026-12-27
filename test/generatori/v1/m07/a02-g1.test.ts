@@ -13,13 +13,15 @@ describe("V1.M07.A02.g1 — sistemi lineari con un parametro", () => {
     expect(report.warnings).toEqual([]);
   }, 180_000);
 
-  it("tre affermazioni sbagliate per ogni seme, ognuna con il suo errore", () => {
+  const ALWAYS = "Determinato per ogni valore di $k$.";
+
+  it("tre affermazioni sbagliate per ogni seme, ognuna con il suo errore (due errori se il sistema è sempre determinato)", () => {
     for (const level of [1, 2, 3] as const) {
       for (let seed = 0; seed < 300; seed++) {
         const exercise = generateExercise(generator, level, seed);
         if (exercise.answer.kind !== "choice") throw new Error("tipo di risposta inatteso");
         expect(exercise.answer.wrong.length, `livello ${level}, seme ${seed}`).toBe(3);
-        expect(new Set(exercise.answer.wrong.map((wrong) => wrong.error)).size).toBe(3);
+        expect(new Set(exercise.answer.wrong.map((wrong) => wrong.error)).size).toBe(exercise.answer.correct === ALWAYS ? 2 : 3);
         expect(evaluateResponse(exercise, { kind: "choice", index: 0 }).outcome).toBe("correct");
         exercise.answer.wrong.forEach((wrong, index) => {
           expect(evaluateResponse(exercise, { kind: "choice", index: index + 1 })).toMatchObject({ outcome: "wrong", error: wrong.error });
@@ -28,10 +30,19 @@ describe("V1.M07.A02.g1 — sistemi lineari con un parametro", () => {
     }
   }, 30_000);
 
-  it("al livello 2 un valore è impossibile e l'altro indeterminato", () => {
+  it("«determinato per ogni valore di k» a volte è la risposta giusta, a tutti i livelli (D01-06)", () => {
+    for (const level of [1, 2, 3] as const) {
+      const right = Array.from({ length: 400 }, (_, seed) => generateExercise(generator, level, seed)).filter(({ answer }) => answer.kind === "choice" && answer.correct === ALWAYS);
+      expect(right.length, `livello ${level}`).toBeGreaterThan(35);
+      expect(right.length, `livello ${level}`).toBeLessThan(90);
+    }
+  });
+
+  it("al livello 2, se due valori sono speciali, uno è impossibile e l'altro indeterminato", () => {
     for (let seed = 0; seed < 100; seed++) {
       const { answer } = generateExercise(generator, 2, seed);
       if (answer.kind !== "choice") throw new Error("tipo di risposta inatteso");
+      if (answer.correct === ALWAYS) continue;
       expect(answer.correct).toContain("impossibile");
       expect(answer.correct).toContain("indeterminato");
     }

@@ -32,6 +32,7 @@ import { add, div, e, evaluate, ln, log, mul, neg, num, pow, sym, toLatex, type 
 import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
+import { both } from "../../comuni/tol";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 import { powerOf as raised, sum as plus, times } from "../../comuni/writing";
 
@@ -332,6 +333,14 @@ function powerWrongs(model: PowerModel): ExpectedWrong<Expr>[] {
     addCandidate("CALC.PROPRIETA_POTENZE", productValue(model, k * n, m));
     addCandidate("CALC.PROPRIETA_POTENZE", productValue(model, k + n, m));
   }
+  // Il meno dell'esponente perso: sono risposte scritte come quella giusta, un prodotto o una frazione sola.
+  if (n < 0) addCandidate("CALC.ESPONENTE_NEGATIVO", productValue(model, -k * n, k * m));
+  if (m < 0) addCandidate("CALC.ESPONENTE_NEGATIVO", productValue(model, k * n, -k * m));
+  // aᵖ calcolata come a·p: 7² = 14.
+  const p = k * n;
+  if (model.a !== "e" && Math.abs(p) > 1) addCandidate("CALC.PROPRIETA_POTENZE", productValue(model, 0, k * m, R(model.a * Math.abs(p)).pow(Math.sign(p))));
+  // Due errori insieme: il coefficiente del logaritmo come fattore, e il meno perso.
+  if (n < 0 && coefficient > 1) candidates.push({ ...both("ALG.LOG_POTENZA", "CALC.ESPONENTE_NEGATIVO"), value: productValue(model, -k * n, left, R(coefficient).pow(left)) });
   return distinctWrongExpressions(powerCorrect(model), candidates.map((candidate) => (candidate && tidy(candidate.value) ? candidate : null)));
 }
 

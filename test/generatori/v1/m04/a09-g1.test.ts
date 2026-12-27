@@ -86,14 +86,14 @@ describe("V1.M04.A09.g1 — condizioni di esistenza e semplificazione", () => {
   }, 60_000);
 
   it("gli esempi del TOL: la condizione che la semplificazione nasconde", () => {
-    expect(tolOptions(generator, 287)).toEqual({
+    expect(tolOptions(generator, 1312)).toEqual({
       prompt: "La frazione $\\dfrac{x^{2} - 9}{x^{2} - 3x}$, con le sue condizioni di esistenza, è uguale a:",
       options: {
         "\\dfrac{x + 3}{x}$, con $x \\ne 0$ e $x \\ne 3": "giusta",
         "\\dfrac{x + 3}{x}$, con $x \\ne 0": "COND.DENOMINATORE",
+        "\\dfrac{x + 3}{x}$, con $x \\ne -3$, $x \\ne 0$ e $x \\ne 3": "COND.DENOMINATORE",
         "\\dfrac{x - 3}{x}$, con $x \\ne 0$ e $x \\ne 3": "ALG.QUADRATO_BINOMIO",
         "\\dfrac{\\left(x + 3\\right)^{2}}{x\\left(x - 3\\right)}$, con $x \\ne 0$ e $x \\ne 3": "ALG.QUADRATO_BINOMIO",
-        "\\dfrac{3}{x}$, con $x \\ne 0$ e $x \\ne 3": "ALG.SEMPLIFICAZIONE_ADDENDI",
       },
     });
     expect(tolOptions(generator, 156)).toEqual({

@@ -52,7 +52,7 @@ interface Model {
   readonly specials: readonly Special[];
 }
 
-type WrongError = "ALG.SISTEMA_TERMINI_NOTI" | "ALG.PARAMETRO_COEFFICIENTE" | "ALG.COEFFICIENTE_INVERTITO" | "ALG.RADICE_DEL_QUADRATO" | "ALG.SEGNI_FATTORI";
+type WrongError = "CALC.REGOLA_SEGNI" | "ALG.SISTEMA_TERMINI_NOTI" | "ALG.PARAMETRO_COEFFICIENTE" | "ALG.COEFFICIENTE_INVERTITO" | "ALG.RADICE_DEL_QUADRATO" | "ALG.SEGNI_FATTORI";
 
 const C = (beta: number): Coefficient => [0, beta];
 const K = (beta = 0): Coefficient => [1, beta];
@@ -92,7 +92,37 @@ function withKnown(rows: readonly [Row, Row], c: number, c2: number): [Row, Row]
   return [[rows[0][0], rows[0][1], C(c)], [rows[1][0], rows[1][1], C(c2)]];
 }
 
+/**
+ * Un sistema determinato per ogni k: al livello 1 k è solo in un termine noto, al 2 il prodotto in croce è
+ * k² + t², al 3 un trinomio con Δ < 0. Serve perché «determinato per ogni valore di k» è sempre tra le
+ * opzioni: qualche volta deve essere la giusta (docs/controllo, D01-06).
+ */
+function alwaysDetermined(level: number, rng: Rng_): Model {
+  for (;;) {
+    const [c, c2] = [rng.intExcept(-6, 6), rng.intExcept(-6, 6)];
+    if (level === 1) {
+      const [a, b, a2, b2] = [rng.intExcept(-5, 5), rng.intExcept(-5, 5), rng.intExcept(-5, 5), rng.intExcept(-5, 5)];
+      // Il valore di k che metterebbe i termini noti in proporzione con i coefficienti di x: intero, e non zero.
+      if (a * b2 === a2 * b || (c2 * a) % a2 !== 0) continue;
+      return { level, rows: [[C(a), C(b), K()], [C(a2), C(b2), C(c2)]], specials: [] };
+    }
+    if (level === 2) {
+      const [m0, n0] = rng.pick([[1, 4], [4, 1], [2, 2], [1, 9], [9, 1], [3, 3], [2, 8], [8, 2], [4, 4]] as const);
+      const s = rng.sign();
+      return { level, rows: [[K(), C(s * m0), C(c)], [C(-s * n0), K(), C(c2)]], specials: [] };
+    }
+    const [p, q, m, n] = [rng.intExcept(-4, 4), rng.intExcept(-4, 4), rng.int(1, 6) * rng.sign(), rng.int(1, 6)];
+    // (k + p)(k + q) − mn non si annulla mai, ma con il segno di mn sbagliato avrebbe due zeri interi.
+    const [below, above] = [(p - q) ** 2 + 4 * m * n, (p - q) ** 2 - 4 * m * n];
+    const root = Math.sqrt(above);
+    if (below >= 0 || !Number.isInteger(root) || (root - p - q) % 2 !== 0 || Math.abs(root - p - q) > 12 || Math.abs(root + p + q) > 12) continue;
+    return { level, rows: [[K(p), C(m), C(c)], [C(n), K(q), C(c2)]], specials: [] };
+  }
+}
+
 function buildModel(level: number, rng: Rng_): Model {
+  const always = rng.fork("sempre determinato");
+  if (always.bool(0.15)) return alwaysDetermined(level, always);
   for (let attempt = 0; attempt < 500; attempt++) {
     const model = level === 1 ? drawLevel1(rng) : level === 2 ? drawLevel2(rng) : drawLevel3(rng);
     if (model && sane(model)) return model;
@@ -204,7 +234,7 @@ function coefficientTerm(c: Coefficient, variable: Expr): Expr | null {
 
 function rowLatex(row: Row): string {
   const terms = [coefficientTerm(row[0], X), coefficientTerm(row[1], Y)].filter((t): t is Expr => t !== null);
-  return toLatex(relation(add(...terms), "=", num(row[2][1])));
+  return toLatex(relation(add(...terms), "=", row[2][0] === 0 ? num(row[2][1]) : k));
 }
 
 /** Un coefficiente in LaTeX, da solo (per «a = k − 3»). */
@@ -236,6 +266,51 @@ function specialText(model: Model, special: Special): string {
   return `- $k = ${special.k}$: $${system}$. ${why}`;
 }
 
+/** Perché il prodotto in croce non vale mai zero, e le risposte di chi crede di sì. */
+function neverZero({ level, rows }: Model): { readonly why: string; readonly wrong: { readonly error: WrongError; readonly value: string; readonly note?: string }[] } {
+  const cross = crossPolynomial(rows);
+  const at0 = (values: readonly number[], outcome: Special["outcome"]): string => statement(values.map((value) => ({ k: Rational.of(value), outcome })));
+  if (level === 1) {
+    const [a, a2, c2] = [rows[0][0][1], rows[1][0][1], rows[1][2][1]];
+    const k0 = (c2 * a) / a2;
+    const note = `$k$ è solo in un termine noto. Se il sistema è determinato lo dicono i coefficienti di $x$ e di $y$: $ab' - a'b = ${cross[2]}$ non dipende da $k$ e non è zero.`;
+    return {
+      why: "che non dipende da $k$ ($k$ è solo in un termine noto) e non è zero.",
+      wrong: [
+        { error: "ALG.SISTEMA_TERMINI_NOTI", value: at0([k0], "impossible"), note },
+        { error: "ALG.PARAMETRO_COEFFICIENTE", value: at0([0], "impossible"), note },
+        { error: "ALG.SISTEMA_TERMINI_NOTI", value: at0([k0], "indeterminate"), note },
+      ],
+    };
+  }
+  if (level === 2) {
+    const square = cross[2];
+    const t = Math.sqrt(square);
+    const note = `$k^2 + ${square}$ non vale mai zero: $k^2$ non è mai negativo, quindi la somma è almeno $${square}$. La scomposizione in due fattori vale per $k^2 - ${square}$.`;
+    return {
+      why: `che non vale mai $0$: $k^2$ non è mai negativo, quindi la somma è almeno $${square}$.`,
+      wrong: [
+        { error: "ALG.SEGNI_FATTORI", value: at0([-t, t], "impossible"), note },
+        { error: "ALG.RADICE_DEL_QUADRATO", value: at0([-square], "impossible"), note },
+        { error: "ALG.SEGNI_FATTORI", value: at0([t], "impossible"), note },
+      ],
+    };
+  }
+  const [, b, c] = cross;
+  const [p, q] = [rows[0][0][1], rows[1][1][1]];
+  const delta = b * b - 4 * c;
+  const root = Math.sqrt((p - q) ** 2 + 4 * (c - p * q));
+  const zeros = [(-p - q - root) / 2, (-p - q + root) / 2];
+  return {
+    why: `che non vale mai $0$: il suo discriminante è $\\Delta = ${b < 0 ? `(${b})` : b}^2 - 4 \\cdot ${c < 0 ? `(${c})` : c} = ${delta} < 0$.`,
+    wrong: [
+      { error: "CALC.REGOLA_SEGNI", value: at0(zeros, "impossible") },
+      { error: "ALG.PARAMETRO_COEFFICIENTE", value: at0([...new Set([-p, -q])], "impossible"), note: "Questi sono i valori di $k$ che annullano un coefficiente. Il sistema smette di essere determinato quando si annulla il prodotto in croce, che qui non vale mai zero." },
+      { error: "CALC.REGOLA_SEGNI", value: at0(zeros, "indeterminate") },
+    ],
+  };
+}
+
 function draftOf(model: Model): ExerciseDraft {
   const { rows, specials, level } = model;
   const [a, b] = rows[0];
@@ -245,6 +320,13 @@ function draftOf(model: Model): ExerciseDraft {
   const steps: SolutionStep[] = [];
   steps.push({ text: `**Passo 1.** Il sistema è in forma normale, con $a = ${coefficientLatex(a)}$, $b = ${coefficientLatex(b)}$, $a' = ${coefficientLatex(a2)}$, $b' = ${coefficientLatex(b2)}$.` });
   const product = `${factorLatex(a)} \\cdot ${factorLatex(b2)} - ${factorLatex(a2)} \\cdot ${factorLatex(b)}`;
+  if (specials.length === 0) {
+    const { why, wrong } = neverZero(model);
+    const correct = statement([]);
+    steps.push({ text: `**Passo 2.** Prodotto in croce: $ab' - a'b = ${product} = ${polyLatex(cross)}$, ${why}` });
+    steps.push({ text: `**Passo 3.** Dove il prodotto in croce non è zero il sistema è **determinato**: qui succede sempre. In conclusione: ${correct.charAt(0).toLowerCase()}${correct.slice(1)}` });
+    return { prompt: classifyPrompt(system), answer: { kind: "choice", correct, wrong: distinctWrong(correct, wrong, (s, t) => s === t) }, steps, hints: HINTS };
+  }
   const values = specials.map((special) => `$k = ${special.k}$`).join(" e ");
   let zeros: string;
   if (level === 1) {
@@ -277,16 +359,14 @@ function draftOf(model: Model): ExerciseDraft {
   } else {
     candidates.push({ error: "ALG.SEGNI_FATTORI", value: statement(specials.map((special) => ({ k: Rational.of(-special.k), outcome: special.outcome }))) });
   }
-  return {
-    prompt: `Classifica, al variare del parametro reale $k$, il sistema\n\n$$${system}$$\n\nQuale affermazione è vera?`,
-    answer: { kind: "choice", correct, wrong: distinctWrong(correct, candidates, (s, t) => s === t) },
-    steps,
-    hints: [
-      "Calcola il prodotto in croce $ab' - a'b$: dove non vale $0$ il sistema è determinato.",
-      "Trova i valori di $k$ che annullano $ab' - a'b$ e sostituiscili **uno alla volta** nel sistema: per ognuno guarda se anche i termini noti sono nella stessa proporzione.",
-    ],
-  };
+  return { prompt: classifyPrompt(system), answer: { kind: "choice", correct, wrong: distinctWrong(correct, candidates, (s, t) => s === t) }, steps, hints: HINTS };
 }
+
+const classifyPrompt = (system: string): string => `Classifica, al variare del parametro reale $k$, il sistema\n\n$$${system}$$\n\nQuale affermazione è vera?`;
+const HINTS: readonly [string, string] = [
+  "Calcola il prodotto in croce $ab' - a'b$: dove non vale $0$ il sistema è determinato.",
+  "Cerca i valori di $k$ che annullano $ab' - a'b$, se ce ne sono, e sostituiscili **uno alla volta** nel sistema: per ognuno guarda se anche i termini noti sono nella stessa proporzione.",
+];
 
 // ───────────────────────────── livello 4 «TOL» ─────────────────────────────
 
@@ -596,7 +676,7 @@ export default defineGenerator({
   lesson: "V1.M07.L02",
   title: "Sistemi lineari con un parametro",
   levels: [1, 2, 3, 4],
-  errors: ["ALG.SISTEMA_TERMINI_NOTI", "ALG.PARAMETRO_COEFFICIENTE", "ALG.COEFFICIENTE_INVERTITO", "ALG.RADICE_DEL_QUADRATO", "ALG.SEGNI_FATTORI", "LOG.ALTRA_DOMANDA", "LOG.COPPIA_ORDINATA", "CALC.PORTARE_FUORI"],
+  errors: ["ALG.SISTEMA_TERMINI_NOTI", "ALG.PARAMETRO_COEFFICIENTE", "ALG.COEFFICIENTE_INVERTITO", "ALG.RADICE_DEL_QUADRATO", "ALG.SEGNI_FATTORI", "LOG.ALTRA_DOMANDA", "LOG.COPPIA_ORDINATA", "CALC.PORTARE_FUORI", "CALC.REGOLA_SEGNI"],
   limits: { maxInteger: 40, maxDenominator: 12 },
   generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   // Verifica indipendente: si classifica il sistema per ogni intero k da −30 a 30 (sostituendo e
@@ -623,7 +703,7 @@ export default defineGenerator({
     const a1 = (f1 - fm) / 2;
     const degree = a2 !== 0 ? 2 : a1 !== 0 ? 1 : 0;
     const realZeros = degree === 2 ? (a1 * a1 - 4 * a2 * f0 > 0 ? 2 : a1 * a1 - 4 * a2 * f0 === 0 ? 1 : 0) : degree;
-    if (degree === 0 || realZeros !== found.length) return false;
+    if ((degree === 0 && f0 === 0) || realZeros !== found.length) return false;
     return answer.correct === statement(asRational(found));
   },
 });

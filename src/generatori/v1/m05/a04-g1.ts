@@ -134,7 +134,7 @@ function buildLevel3(rng: Rng_): Model {
       }
       case "odd": {
         if (rng.bool(0.4)) {
-          model = { kind: "oddBinomial", k: rng.intExcept(-4, 4, [0, 1, -1]) };
+          model = { kind: "oddBinomial", k: rng.intExcept(-6, 6, [0, 1, -1]) };
         } else {
           const [k1, k2] = rng.sample([-3, -2, -1, 1, 2, 3], 2) as [number, number];
           model = { kind: "trinomial", k1, k2 };
@@ -165,6 +165,7 @@ const COUNT_SHAPES = {
   evenNone: { n: 2, b: 1, c: 1 },
   oddOne: { n: 3, b: 0, c: -1 },
   oddNegative: { n: 3, b: 1, c: 1 },
+  oddPositive: { n: 3, b: -1, c: 1 },
 } as const;
 
 type TolShape = keyof typeof COUNT_SHAPES | "zero" | "shared" | "powers";
@@ -175,7 +176,8 @@ function drawLevel4(rng: Rng_, shape: TolShape): TolModel | null {
     case "evenOne":
     case "evenNone":
     case "oddOne":
-    case "oddNegative": {
+    case "oddNegative":
+    case "oddPositive": {
       const signs = COUNT_SHAPES[shape];
       const [a, b, c] = [rng.pick([1, 1, 2, 3]), rng.int(1, 9) * (signs.b || rng.sign()), rng.int(1, 9) * signs.c];
       const delta = b * b - 4 * a * c;
@@ -202,7 +204,9 @@ function drawLevel4(rng: Rng_, shape: TolShape): TolModel | null {
 }
 
 function buildLevel4(rng: Rng_): TolModel {
-  const shape = rng.pick(["evenBoth", "evenBoth", "evenBoth", "evenOne", "evenNone", "evenNone", "oddOne", "oddNegative", "zero", "shared", "shared", "shared", "shared", "powers"] as const);
+  const drawn = rng.pick(["evenBoth", "evenBoth", "evenBoth", "evenOne", "evenNone", "evenNone", "oddOne", "oddNegative", "zero", "shared", "shared", "shared", "shared", "powers"] as const);
+  // «Tutte e due positive» è la trappola dell'esponente pari: con l'esponente 6 a volte è la giusta (docs/controllo, D01-06).
+  const shape: TolShape = (drawn === "evenBoth" || drawn === "oddNegative") && rng.fork("positive").bool(0.4) ? "oddPositive" : drawn;
   for (;;) {
     const model = drawLevel4(rng, shape);
     if (model && tolWrongCount(model) >= TOL_WRONG) return model;
@@ -539,6 +543,8 @@ function wrongCounts(model: CountModel): (Count & { readonly error: ExpectedWron
     product,
     formula,
     wrongDelta,
+    // Con x negativo i tre addendi sono positivi: soluzioni negative non ce ne sono.
+    t.pos === 2 ? { error: "LOG.RISPOSTA_IMPLAUSIBILE", pos: 2, neg: 1, zero: 0 } : null,
   ];
 }
 
@@ -653,6 +659,7 @@ function countSteps(model: CountModel): SolutionStep[] {
     step(`**Passo 3.** Si torna alla $x$ con $x^{${n}} = t$. ${meaning} ${end}`),
   ];
   if (n === 2) steps.push(step("**Controllo.** Con sole potenze pari, se un numero è soluzione lo è anche il suo opposto: le positive sono tante quante le negative. Le opzioni che non lo rispettano si scartano senza fare conti."));
+  else if (c > 0) steps.push(step(`**Controllo.** Se $x$ è ${b > 0 ? "positivo" : "negativo"} i tre addendi sono tutti positivi, e la somma non può fare zero: le opzioni con soluzioni ${b > 0 ? "positive" : "negative"} si scartano senza fare conti.`));
   return steps;
 }
 

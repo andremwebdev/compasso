@@ -28,7 +28,7 @@ import type { Matrix } from "../../../motore/linalg";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { chain, linearCombination, nl, pl, pointLatex, pointVector, sl, X } from "../../comuni/analytic";
+import { chain, linearCombination, nl, pl, pointLatex, pointVector, rootForgotten, sl, X } from "../../comuni/analytic";
 import { isClean, step } from "../../comuni/equations";
 import { surdExpr } from "../../comuni/trig";
 import { distinctWrongExpressions, distinctWrongMatrices } from "../../comuni/wrong";
@@ -81,7 +81,7 @@ function answers(model: Model): Answers {
   if (model.form === "homographic") {
     const [cx, cy] = center(model);
     const right = pointVector([cx, cy]);
-    const candidates: { error: ErrorCode; value: Matrix }[] = [{ error: "CALC.SEGNO_TRASPORTO", value: pointVector([cx.neg(), cy]) }];
+    const candidates: { error: ErrorCode; value: Matrix; note?: string }[] = [{ error: "CALC.SEGNO_TRASPORTO", value: pointVector([cx.neg(), cy]) }];
     const inverted = Rational.of(-model.r, model.s);
     if (isClean(inverted, 40, 12)) candidates.push({ error: "ALG.COEFFICIENTE_INVERTITO", value: pointVector([inverted, cy]) });
     candidates.push({ error: "LOG.COPPIA_ORDINATA", value: pointVector([cy, cx]) });
@@ -93,7 +93,7 @@ function answers(model: Model): Answers {
   const ellipse = diff === 0 ? null : Surd.sqrt(diff);
   const sum = Surd.from(Rational.of(a + b));
   const axis = Surd.from(Rational.of(focalAxis(model)));
-  const candidates: ({ error: ErrorCode; value: Surd | null })[] =
+  const candidates: ({ error: ErrorCode; value: Surd | null; note?: string })[] =
     model.form === "c"
       ? [
           { error: "GEO.FUOCHI_CONICA", value: ellipse },
@@ -102,13 +102,13 @@ function answers(model: Model): Answers {
       : [
           { error: "GEO.FUOCHI_CONICA", value: ellipse === null ? null : ellipse.div(axis) },
           { error: "GEO.FUOCHI_CONICA", value: sum.div(axis) },
-          { error: "ALG.COEFFICIENTE_INVERTITO", value: axis.div(c) },
+          { error: "ALG.COEFFICIENTE_INVERTITO", value: axis.div(c), note: "L'eccentricità è $c$ diviso il semiasse, con la distanza del fuoco **sopra**. Nell'iperbole i fuochi stanno oltre i vertici, quindi $c$ è maggiore del semiasse ed $e$ è sempre maggiore di $1$: un numero minore di $1$ non può andare bene." },
         ];
   const right = surdExpr(model.form === "c" ? c : c.div(axis));
   return {
     kind: "number",
     right,
-    wrong: distinctWrongExpressions(right, candidates.map((cand) => (cand.value === null ? null : { error: cand.error, value: surdExpr(cand.value) }))),
+    wrong: distinctWrongExpressions(right, candidates.map((cand) => (cand.value === null ? null : { ...cand, value: surdExpr(cand.value) }))),
   };
 }
 
@@ -156,8 +156,23 @@ function hintsOf(model: Model): readonly [string, string] {
   ];
 }
 
-function draftOf(model: Model): ExerciseDraft {
+/** Le risposte da mostrare: quelle di answers, che decide quali numeri vanno bene, più le sviste aggiunte dopo (D04-04). */
+function shownAnswers(model: Model): Answers {
   const a = answers(model);
+  if (a.kind === "matrix" || model.form === "homographic") return a;
+  const { b, right } = model;
+  const late = model.form === "c"
+    ? rootForgotten(model.a ** 2 + b ** 2, "della semidistanza focale")
+    : {
+        error: "GEO.FUOCHI_CONICA" as const,
+        value: surdExpr(cOf(model).div(Surd.from(Rational.of(right === 1 ? b : model.a)))),
+        note: `La distanza del fuoco è giusta, il semiasse no: si divide per quello **dell'asse su cui stanno i fuochi**. ${right === 1 ? "Con $1$ a destra è l'asse $x$, e il semiasse è $a$." : "Con $-1$ a destra è l'asse $y$, e il semiasse è $b$."}`,
+      };
+  return { ...a, wrong: distinctWrongExpressions(a.right, [late, ...a.wrong]) };
+}
+
+function draftOf(model: Model): ExerciseDraft {
+  const a = shownAnswers(model);
   const answer = a.kind === "matrix" ? { kind: "matrix" as const, correct: a.right, wrong: a.wrong } : { kind: "number" as const, correct: a.right, wrong: a.wrong, mode: exact };
   return { prompt: promptOf(model), answer, steps: stepsOf(model), hints: hintsOf(model) };
 }
@@ -193,7 +208,7 @@ export default defineGenerator({
   lesson: "V1.M12.L08",
   title: "L'iperbole",
   levels: [1, 2, 3],
-  errors: ["GEO.FUOCHI_CONICA", "ALG.COEFFICIENTE_INVERTITO", "CALC.SEGNO_TRASPORTO", "LOG.COPPIA_ORDINATA"],
+  errors: ["GEO.FUOCHI_CONICA", "ALG.COEFFICIENTE_INVERTITO", "CALC.SEGNO_TRASPORTO", "LOG.COPPIA_ORDINATA", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: 300, maxDenominator: 300 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   verify,

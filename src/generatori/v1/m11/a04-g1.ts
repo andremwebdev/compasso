@@ -117,6 +117,9 @@ function buildModel(level: number, rng: Rng_): Model {
 // ───────────────────────────── i conti esatti ─────────────────────────────
 
 const sq = (n: number | Rational): Surd => Surd.sqrt(n);
+
+/** √(BH² + HC²): qui non c'è un'ipotenusa trattata da cateto, manca proprio il triangolo (D04-03). */
+const NO_PYTHAGORAS = "$AH$, $BH$ e $HC$ non sono i tre lati di uno stesso triangolo rettangolo, quindi qui il teorema di Pitagora non si applica. Il secondo teorema di Euclide dice che il quadrato dell'altezza è il **prodotto** delle due proiezioni.";
 const R = (n: number): Rational => Rational.of(n);
 
 /** Le grandezze del triangolo: ipotenusa a, cateto «vicino» c (dalla parte scelta), altro cateto b, proiezioni p (di c) e q, altezza h. */
@@ -165,7 +168,7 @@ function answers(model: Model): { right: Expr; wrong: ExpectedWrong<Expr>[] } {
   const t = parts(model);
   const p = t.p ?? Surd.ZERO;
   const q = t.q ?? Surd.ZERO;
-  const candidates: { error: ErrorCode; value: Surd | null }[] = [];
+  const candidates: { error: ErrorCode; value: Surd | null; note?: string }[] = [];
   const sqrtOf = (value: Surd): Surd | null => (value.isRational() && value.sign() > 0 ? sq(value.toRational()) : null);
   let right: Surd;
   switch (model.form) {
@@ -187,7 +190,7 @@ function answers(model: Model): { right: Expr; wrong: ExpectedWrong<Expr>[] } {
       break;
     case "eucH":
       right = t.h as Surd;
-      candidates.push({ error: "GEO.PITAGORA_IPOTENUSA", value: sqrtOf(p.pow(2).add(q.pow(2))) });
+      candidates.push({ error: "GEO.PITAGORA_IPOTENUSA", value: sqrtOf(p.pow(2).add(q.pow(2))), note: NO_PYTHAGORAS });
       candidates.push({ error: "GEO.EUCLIDE_SCAMBIO", value: t.c });
       candidates.push({ error: "GEO.EUCLIDE_SCAMBIO", value: t.b });
       break;
@@ -195,7 +198,7 @@ function answers(model: Model): { right: Expr; wrong: ExpectedWrong<Expr>[] } {
       right = t.h as Surd;
       candidates.push({ error: "GEO.EUCLIDE_SCAMBIO", value: t.c });
       candidates.push({ error: "GEO.EUCLIDE_SCAMBIO", value: t.b });
-      candidates.push({ error: "GEO.PITAGORA_IPOTENUSA", value: sqrtOf(p.pow(2).add(q.pow(2))) });
+      candidates.push({ error: "GEO.PITAGORA_IPOTENUSA", value: sqrtOf(p.pow(2).add(q.pow(2))), note: NO_PYTHAGORAS });
       break;
     case "hFromLeg":
       right = t.h as Surd;
@@ -214,7 +217,7 @@ function answers(model: Model): { right: Expr; wrong: ExpectedWrong<Expr>[] } {
   }
   const wrong = distinctWrongExpressions(
     surdExpr(right),
-    candidates.map((c) => (c.value === null || c.value.sign() <= 0 ? null : { error: c.error, value: surdExpr(c.value) })),
+    candidates.map((c) => (c.value === null || c.value.sign() <= 0 ? null : { ...c, value: surdExpr(c.value) })),
   ).slice(0, 4);
   return { right: surdExpr(right), wrong };
 }
@@ -409,18 +412,20 @@ function tolAnswer(model: TolModel): NumberOrChoice {
     const correct = numberOption(tolRatio(model));
     return { kind: "choice", correct: correct.text, wrong: tolWrongs(correct, slips) };
   }
-  const candidates: { error: ErrorCode; value: Surd }[] = [];
+  const candidates: { error: ErrorCode; value: Surd; note?: string }[] = [];
   const add = (error: ErrorCode, value: Surd | number): void => void candidates.push({ error, value: Surd.from(value) });
   let right: Surd;
   if (model.kind === "altitude") {
     const { near, far, a, p, q, h } = altitudeParts(model);
-    // L'ipotenusa trovata sottraendo i quadrati dei cateti, o sommando i cateti: poi il conto prosegue giusto.
+    // L'ipotenusa trovata sottraendo i quadrati dei cateti, o sommando i cateti: poi il conto prosegue giusto, quindi
+    // l'altezza è il prodotto dei cateti diviso quel numero (prima c'era il numero stesso, che nessuno risponde: D04-02).
     const badHypotenuse = sq(near.pow(2).sub(far.pow(2)).toRational().abs());
     if (model.ask === "height") {
       right = Surd.from(h);
       add("ALG.RADICE_SOMMA", near.mul(far).div(near.add(far)));
       add("GEO.EUCLIDE_SCAMBIO", sq(near.mul(far).toRational()));
-      add("GEO.PITAGORA_IPOTENUSA", badHypotenuse);
+      add("GEO.PITAGORA_IPOTENUSA", badHypotenuse.isZero() ? 0 : Surd.from(near.mul(far)).div(badHypotenuse));
+      add("LOG.ALTRA_DOMANDA", a);
       add("GEO.EUCLIDE_SCAMBIO", Math.max(p, q));
       add("GEO.EUCLIDE_SCAMBIO", Math.min(p, q));
     } else {
@@ -444,7 +449,7 @@ function tolAnswer(model: TolModel): NumberOrChoice {
     add("GEO.EUCLIDE_SCAMBIO", Surd.from(Rational.of(a * scale * scale, k * k + 1)));
   }
   const tidy = (value: Surd): boolean => smallNumbers(surdExpr(value), 800) && !surdLatex(value).includes("\\frac");
-  const wrong = distinctWrongExpressions(surdExpr(right), candidates.map((c) => (c.value.sign() > 0 && tidy(c.value) ? { error: c.error, value: surdExpr(c.value) } : null))).slice(0, TOL_WRONG);
+  const wrong = distinctWrongExpressions(surdExpr(right), candidates.map((c) => (c.value.sign() > 0 && tidy(c.value) ? { ...c, value: surdExpr(c.value) } : null)));
   return { kind: "number", correct: surdExpr(right), wrong, mode: exact };
 }
 

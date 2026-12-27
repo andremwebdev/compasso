@@ -28,7 +28,7 @@ import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
 import { deg, degLatex, linearAngleLatex, linearLatex } from "../../comuni/geometry";
-import { distinctWrongExpressions } from "../../comuni/wrong";
+import { distinctWrongExpressions, noted } from "../../comuni/wrong";
 
 const CODE = "V1.M11.A06.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -122,7 +122,7 @@ function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
     }
     case "otherArc":
       // L'arco sbagliato (metà dell'angolo al centro dato), l'angolo al centro stesso, l'altro arco non dimezzato.
-      c.push(angle(model.theta, "GEO.ANGOLO_CIRCONFERENZA"));
+      c.push(noted(angle(model.theta, "GEO.ANGOLO_CIRCONFERENZA"), `La metà è giusta, ma dell'arco sbagliato. Un angolo alla circonferenza insiste sull'arco che **non** contiene il suo vertice: qui è quello di $360^\\circ - ${2 * model.theta}^\\circ = ${360 - 2 * model.theta}^\\circ$, non quello di $${2 * model.theta}^\\circ$.`));
       c.push(angle(2 * model.theta, "GEO.ANGOLO_CIRCONFERENZA"));
       c.push(angle(360 - 2 * model.theta, "GEO.ANGOLO_CIRCONFERENZA"));
       break;
@@ -134,7 +134,7 @@ function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
       break;
     }
   }
-  c.push({ error: "TRIG.GRADI_RADIANTI", value: num(right) });
+  c.push({ error: "TRIG.GRADI_RADIANTI", value: num(right), note: `Il numero è giusto, ma manca il simbolo del grado: $${right}$ da solo vuol dire $${right}$ radianti, che sono molti giri. Scrivi $${degLatex(right)}$.` });
   return distinctWrongExpressions(deg(right), c).slice(0, 4);
 }
 

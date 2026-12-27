@@ -127,8 +127,10 @@ function buildLevel2(rng: Rng_): Model {
 }
 
 function buildLevel3(rng: Rng_): Model {
+  // La forma si sceglie una volta sola. Prima si sceglieva di nuovo a ogni estrazione scartata, e uscivano soprattutto quelle
+  // facili da accettare: l'equazione era impossibile quasi due volte su tre (docs/controllo, D02-29).
+  const shape = rng.pick(["special", "specialFractions", "bothFractions", "bothFractions", "bothFractions"] as const);
   for (;;) {
-    const shape = rng.pick(["special", "specialFractions", "bothFractions", "bothFractions", "bothFractions"] as const);
     let model: Model;
     if (shape === "special") {
       // a(x + p) − c(rx + q) = (a − cr)x + k con k diverso dal numero che resta: impossibile (0·x = numero).
@@ -251,8 +253,8 @@ function wrongAnswers(model: Model, correct: RealSet): ExpectedWrong<SolutionSet
   const reduced = solve(left, right);
   let inverted: RealSet | null = null;
   if (reduced.kind === "one" && !reduced.value.isZero()) inverted = cleanSet({ kind: "one", value: reduced.value.inv() });
-  // Da 0·x = b scrive x = b.
-  const zeroDropped = reduced.kind === "one" ? null : cleanSet({ kind: "one", value: right.b.sub(left.b) });
+  // Da 0·x = b scrive x = b, con il b che resta dopo aver tolto i denominatori: è quello che ha scritto (D02-28).
+  const zeroDropped = reduced.kind === "one" ? null : cleanSet({ kind: "one", value: right.b.sub(left.b).mul(m) });
 
   return distinctWrongSets(correct, [
     xNotFlipped && { error: "CALC.SEGNO_TRASPORTO", value: xNotFlipped },

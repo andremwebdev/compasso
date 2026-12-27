@@ -320,11 +320,11 @@ function alignedAnswer({ a, b, c1, c2, t, ask }: Of<"aligned">): { right: Surd; 
 function tolAnswer(model: TolModel): Extract<AnswerSpec, { kind: "number" | "set" }> {
   if (model.kind === "aligned") {
     const { right, wrong } = alignedAnswer(model);
-    return { kind: "number", correct: surdExpr(right), wrong: wrong.slice(0, TOL_WRONG), mode: exact };
+    return { kind: "number", correct: surdExpr(right), wrong, mode: exact };
   }
   const correct = model.kind === "offset" ? rationals(...offsetValues(atPoint(model), model.d * root(model.a, model.b))) : rationals(...axisValues(model, axisReach(model)));
   const wrong = model.kind === "offset" ? offsetWrongs(model, correct) : axisWrongs(model, correct);
-  return { kind: "set", variable: model.kind === "offset" ? "k" : model.axis, correct, wrong: wrong.slice(0, TOL_WRONG) };
+  return { kind: "set", variable: model.kind === "offset" ? "k" : model.axis, correct, wrong };
 }
 
 /** ax + by, senza termine noto. */

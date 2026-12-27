@@ -67,28 +67,23 @@ function shift(rng: Rng_): Model {
 }
 
 function buildModel(level: number, rng: Rng_): Model {
-  for (;;) {
-    let model: Model;
-    switch (level) {
-      case 1:
-        model = quadraticAtInteger(rng, 4);
-        break;
-      case 2:
-        model = rng.pick(["cubic", "fraction"] as const) === "cubic" ? cubicAtInteger(rng, 3) : quadraticAtFraction(rng);
-        break;
-      default:
-        switch (rng.pick(["shift", "shift", "cubic", "fraction"] as const)) {
-          case "shift":
-            model = shift(rng);
-            break;
-          case "cubic":
-            model = cubicAtInteger(rng, 4);
-            break;
-          case "fraction":
-            model = quadraticAtFraction(rng);
-            break;
-        }
+  // La forma si sceglie una volta sola: rifarlo a ogni estrazione scartata favoriva quelle facili da accettare, e al livello 3
+  // la cubica usciva nel 4% dei casi invece che nel 25% (docs/controllo, D01-10).
+  const form = level === 1 ? "quadratic" : level === 2 ? rng.pick(["cubic", "fraction"] as const) : rng.pick(["shift", "shift", "cubic", "fraction"] as const);
+  const draw = (): Model => {
+    switch (form) {
+      case "quadratic":
+        return quadraticAtInteger(rng, 4);
+      case "cubic":
+        return cubicAtInteger(rng, level === 2 ? 3 : 4);
+      case "fraction":
+        return quadraticAtFraction(rng);
+      case "shift":
+        return shift(rng);
     }
+  };
+  for (;;) {
+    const model = draw();
     const wrong = wrongAnswers(model);
     if (wrong.length >= (level === 1 ? 2 : 3) && [correctOf(model), ...wrong.map((item) => item.value)].every(small)) return model;
   }

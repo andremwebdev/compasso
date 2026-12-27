@@ -132,7 +132,8 @@ function buildLevel3(rng: Rng_): Model {
         const q = rng.pick([2, 3, 5]);
         const i2 = rng.pick([1, 2, 3]);
         const j2 = i2 * a ** m;
-        if (q ** j2 > 100_000 || q ** i2 > 100 || (a === 2 && m === 1 && i2 === 1)) continue;
+        // Con m = 1 restano solo due sbagliate, e la forma non usciva mai (docs/controllo, D01-10).
+        if (m === 1 || q ** j2 > 100_000 || q ** i2 > 100) continue;
         return { kind: "nested", a, m, q, i2, j2 };
       }
     }
@@ -157,15 +158,18 @@ function promptExpr(model: Model): Expr {
   return log(model.a, log(num(model.q ** model.i2), num(model.q ** model.j2)));
 }
 
+/** Chi scambia base e argomento non sta dividendo per un coefficiente (D03-13). */
+const SWAPPED = "Il logaritmo è l'**esponente** da dare alla base per ottenere l'argomento: $\\log_2 8 = 3$ perché $2^3 = 8$. Scambiando base e argomento si trova il reciproco, $\\log_8 2 = \\frac{1}{3}$.";
+
 function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
   const correct = num(valueOf(model));
   const candidates: (ExpectedWrong<Expr> | null)[] = [];
-  const add = (error: ErrorCode, value: Rational | null): void => {
-    candidates.push(value === null || value.d > 12n || value.abs().cmp(60) > 0 ? null : { error, value: num(value) });
+  const add = (error: ErrorCode, value: Rational | null, note?: string): void => {
+    candidates.push(value === null || value.d > 12n || value.abs().cmp(60) > 0 ? null : { error, value: num(value), ...(note === undefined ? {} : { note }) });
   };
   if (model.kind === "single") {
     const { i, j } = model;
-    add("ALG.COEFFICIENTE_INVERTITO", j.isZero() ? null : i.div(j));
+    add("ALG.COEFFICIENTE_INVERTITO", j.isZero() ? null : i.div(j), SWAPPED);
     if (!i.abs().eq(1)) add("CALC.PROPRIETA_POTENZE", j.sub(i));
     // Base con la radice: ᵈ√p letta p^d.
     if (!i.isInteger()) add("CALC.ESPONENTE_FRAZIONARIO", j.div(i.inv()));
@@ -193,9 +197,10 @@ function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
       for (let k = -4; k <= 6; k++) if (R(a).pow(k).eq(v)) return R(k);
       return null;
     };
-    add("ALG.COEFFICIENTE_INVERTITO", inner(R(i2, j2)));
+    add("LOG.ALTRA_DOMANDA", R(a).pow(m), "Questo è il valore del logaritmo **dentro**. Manca l'ultimo passaggio: il logaritmo di fuori di questo numero.");
+    add("ALG.COEFFICIENTE_INVERTITO", inner(R(i2, j2)), SWAPPED);
     if (i2 > 1) add("CALC.PROPRIETA_POTENZE", inner(R(j2 - i2)));
-    add("ALG.COEFFICIENTE_INVERTITO", m === 1 ? null : R(1, m));
+    add("ALG.COEFFICIENTE_INVERTITO", m === 1 ? null : R(1, m), SWAPPED);
   }
   return distinctWrongExpressions(correct, candidates);
 }
@@ -247,7 +252,7 @@ export default defineGenerator({
   lesson: "V1.M09.L03",
   title: "Logaritmi con la definizione",
   levels: [1, 2, 3],
-  errors: ["ALG.COEFFICIENTE_INVERTITO", "CALC.PROPRIETA_POTENZE", "CALC.ESPONENTE_NEGATIVO", "CALC.ESPONENTE_FRAZIONARIO", "CALC.DECIMALE_FRAZIONE"],
+  errors: ["LOG.ALTRA_DOMANDA", "ALG.COEFFICIENTE_INVERTITO", "CALC.PROPRIETA_POTENZE", "CALC.ESPONENTE_NEGATIVO", "CALC.ESPONENTE_FRAZIONARIO", "CALC.DECIMALE_FRAZIONE"],
   limits: { maxInteger: 60, maxDenominator: 12 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   verify: (exercise: Exercise) => {

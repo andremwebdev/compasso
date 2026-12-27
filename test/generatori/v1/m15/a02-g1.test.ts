@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { choiceOptions, evaluateResponse, generateExercise, type Level } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m15/a02-g1";
+import { asWritten } from "../../livello4";
 import { setText } from "../../scrivi";
 
 const setOf = (level: Level, seed: number) => {
@@ -85,11 +86,14 @@ describe("V1.M15.A02.g1 — domini composti", () => {
       ["(-∞; -2) ∪ (-2; -√3) ∪ (√3; 2) ∪ (2; +∞)", "COND.RADICE_PARI"],
     ]],
   ])("l'esempio %s di docs/COMPOSTI.md esce, con le sue risposte sbagliate", (_, level, seed, formula, correct, wrong) => {
-    const { exercise, answer } = setOf(level, seed);
+    // Al livello 4 contano le sbagliate previste dal generatore, non le quattro che escono con questo seme.
+    const exercise = level === 4 ? asWritten(generator, seed) : setOf(level, seed).exercise;
+    const { answer } = exercise;
+    if (answer.kind !== "set") throw new Error(exercise.prompt);
     expect(exercise.prompt).toContain(`$f(x) = ${formula}$`);
     expect(evaluateResponse(exercise, { kind: "text", text: correct }).outcome).toBe("correct");
     for (const [text, error] of wrong) expect(evaluateResponse(exercise, { kind: "text", text }), text).toMatchObject({ outcome: "wrong", error });
-    // Al livello 4 le quattro sbagliate dell'esempio sono proprio le opzioni.
+    // Al livello 4 le quattro sbagliate dell'esempio sono le prime quattro del generatore.
     if (level === 4) expect(answer.wrong.slice(0, 4).map((item) => item.error).sort()).toEqual(wrong.map(([, error]) => error).sort());
   });
 });

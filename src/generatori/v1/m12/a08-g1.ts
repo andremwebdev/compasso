@@ -23,7 +23,7 @@ import { evaluate, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { chain, sl } from "../../comuni/analytic";
+import { chain, rootForgotten, sl } from "../../comuni/analytic";
 import { step } from "../../comuni/equations";
 import { surdExpr } from "../../comuni/trig";
 import { distinctWrongExpressions } from "../../comuni/wrong";
@@ -72,7 +72,7 @@ function answers(model: Model): { right: Expr; wrong: ReturnType<typeof distinct
   const c = cOf(model);
   const sumC = Surd.sqrt(M * M + n * n);
   const diffC = Surd.from(Rational.of(M - n));
-  const candidates: { error: ErrorCode; value: Surd }[] =
+  const candidates: { error: ErrorCode; value: Surd; note?: string }[] =
     model.ask === "c"
       ? [
           { error: "GEO.FUOCHI_CONICA", value: sumC },
@@ -81,10 +81,10 @@ function answers(model: Model): { right: Expr; wrong: ReturnType<typeof distinct
       : [
           { error: "GEO.FUOCHI_CONICA", value: sumC.div(Surd.from(Rational.of(M))) },
           { error: "GEO.FUOCHI_CONICA", value: diffC.div(Surd.from(Rational.of(M))) },
-          { error: "ALG.COEFFICIENTE_INVERTITO", value: Surd.from(Rational.of(M)).div(c) },
+          { error: "ALG.COEFFICIENTE_INVERTITO", value: Surd.from(Rational.of(M)).div(c), note: "L'eccentricità è $e = \\dfrac{c}{a}$, con la distanza del fuoco **sopra**. Nell'ellisse i fuochi stanno dentro la curva, quindi $c$ è minore del semiasse maggiore ed $e$ è sempre minore di $1$: un numero maggiore di $1$ non può andare bene." },
         ];
   const right = model.ask === "c" ? c : c.div(Surd.from(Rational.of(M)));
-  return { right: surdExpr(right), wrong: distinctWrongExpressions(surdExpr(right), candidates.map((cand) => ({ error: cand.error, value: surdExpr(cand.value) }))) };
+  return { right: surdExpr(right), wrong: distinctWrongExpressions(surdExpr(right), candidates.map((cand) => ({ ...cand, value: surdExpr(cand.value) }))) };
 }
 
 // ───────────────────────────── testo e passaggi ─────────────────────────────
@@ -127,7 +127,9 @@ function hintsOf(model: Model): readonly [string, string] {
 
 function draftOf(model: Model): ExerciseDraft {
   const { right, wrong } = answers(model);
-  return { prompt: promptOf(model), answer: { kind: "number", correct: right, wrong, mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
+  // La radice dimenticata sta qui e non in answers, che decide quali numeri vanno bene (D04-04).
+  const late = model.ask === "c" ? rootForgotten(major(model) ** 2 - minor(model) ** 2, "della semidistanza focale") : null;
+  return { prompt: promptOf(model), answer: { kind: "number", correct: right, wrong: distinctWrongExpressions(right, [late, ...wrong]), mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
 }
 
 // ───────────────────────────── verifica indipendente ─────────────────────────────
@@ -169,7 +171,7 @@ export default defineGenerator({
   lesson: "V1.M12.L07",
   title: "L'ellisse",
   levels: [1, 2, 3],
-  errors: ["GEO.FUOCHI_CONICA", "ALG.COEFFICIENTE_INVERTITO"],
+  errors: ["GEO.FUOCHI_CONICA", "ALG.COEFFICIENTE_INVERTITO", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: 400, maxDenominator: 400 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   verify,

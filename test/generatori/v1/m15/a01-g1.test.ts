@@ -167,7 +167,8 @@ describe("V1.M15.A01.g1 — deduzioni sui numeri", () => {
       expect(evaluateResponse(exercise, { kind: "text", text: text(exercise, answer.correct) }).outcome, where).toBe("correct");
       for (const wrong of answer.wrong) {
         expect(evaluateResponse(exercise, { kind: "text", text: text(exercise, wrong.value) }), where).toMatchObject({ outcome: "wrong", error: wrong.error });
-        expect(wrong.step, where).toBeLessThanOrEqual(4);
+        // Il passaggio indicato esiste: la domanda sui controesempi ne ha cinque, le altre quattro.
+        expect(wrong.step, where).toBeLessThanOrEqual(exercise.steps.length);
       }
     }
     expect([...kinds].sort()).toEqual(["number", "set"]);

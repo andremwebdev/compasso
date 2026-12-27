@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { choiceOptions, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m15/a07-g1";
+import { asWritten, wrongTexts } from "../../livello4";
 import { checkRecognition } from "./problemi";
 
 /** Il titolo in grassetto del passaggio in cui può nascere un errore di ogni abilità. */
@@ -40,7 +41,7 @@ describe("V1.M15.A07.g1 — probabilità e conteggi da un testo", () => {
       const texts = (choiceOptions(exercise) ?? []).map((option) => option.content);
       expect(new Set(texts).size, exercise.prompt).toBe(5);
       // Nei conteggi non c'è: lì i dati bastano in modo evidente.
-      expect(texts.filter((text) => text === NOT_ENOUGH).length, exercise.prompt).toBe(texts.some((text) => text.includes("\\%")) ? 1 : 0);
+      expect(texts.filter((text) => text === NOT_ENOUGH).length, exercise.prompt).toBeLessThanOrEqual(texts.some((text) => text.includes("\\%")) ? 1 : 0);
     }
   }, 30_000);
 
@@ -59,15 +60,15 @@ describe("V1.M15.A07.g1 — probabilità e conteggi da un testo", () => {
   }, 30_000);
 
   it("l'esempio C9 di docs/COMPOSTI.md esce, con le sue risposte sbagliate", () => {
-    const exercise = generateExercise(generator, 4, 6003);
+    const exercise = asWritten(generator, 6003);
     expect(exercise.prompt).toBe("Un bullone è difettoso se ha il peso o le dimensioni sbagliate. Il $7\\%$ dei bulloni ha il peso sbagliato, il $4\\%$ le dimensioni sbagliate, il $3\\%$ entrambi. Che percentuale dei bulloni è difettosa?");
     if (exercise.answer.kind !== "choice") throw new Error("C9 è una scelta multipla");
     expect(exercise.answer.correct).toBe("$8\\%$");
-    expect(exercise.answer.wrong.map(({ value, error }) => [value, error]).sort()).toEqual([
+    expect(wrongTexts(exercise)).toEqual(expect.arrayContaining([
       ["$10{,}72\\%$", "STAT.INDIPENDENZA"],
       ["$11\\%$", "STAT.EVENTI_NON_DISGIUNTI"],
       ["$5\\%$", "LOG.INCLUSIONE_ESCLUSIONE"],
       [NOT_ENOUGH, "LOG.DATI_INSUFFICIENTI"],
-    ]);
+    ]));
   });
 });

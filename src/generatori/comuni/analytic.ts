@@ -1,6 +1,8 @@
 // Strumenti comuni ai generatori di geometria analitica (V1.M12): coordinate scritte all'italiana,
 // punti come vettori nelle caselle, rette ed equazioni in x, y (e z) scritte come sul quaderno.
 
+import type { ErrorCode } from "../../errori";
+import type { ExpectedWrong } from "../../esercizi";
 import { add, mul, neg, num, sym, toLatex, type Expr } from "../../motore/expr";
 import { columnVector, type Matrix } from "../../motore/linalg";
 import { Rational } from "../../motore/numbers/rational";
@@ -25,6 +27,16 @@ export const pointLatex = (coords: readonly (number | Rational)[]): string => `\
 
 /** Le coordinate di un punto come vettore colonna, per le risposte nelle caselle. */
 export const pointVector = (coords: readonly (number | Rational)[]): Matrix => columnVector(coords.map((c) => num(R(c))));
+
+/**
+ * Il quadrato della lunghezza al posto della lunghezza: è mancata la radice alla fine (docs/controllo, D04-04). `what` è
+ * la quantità, con la preposizione: «della distanza».
+ */
+export const rootForgotten = (square: number | Rational, what: string, error: ErrorCode = "LOG.ALTRA_DOMANDA"): ExpectedWrong<Expr> => ({
+  error,
+  value: num(R(square)),
+  note: `Il conto è giusto fin qui, ma questo è il **quadrato** ${what}: manca l'ultimo passaggio, la radice quadrata.`,
+});
 
 /** La differenza b − a scritta per esteso, con le parentesi se a è negativo: «4 − (−2)». */
 export const diffLatex = (b: number | Rational, a: number | Rational): string => `${nl(b)} - ${pl(a)}`;

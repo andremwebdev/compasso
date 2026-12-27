@@ -33,7 +33,7 @@ import { evaluate } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import type { ChainPart, Composite } from "../../comuni/composti";
+import { tolWrongsOf, type ChainPart, type Composite } from "../../comuni/composti";
 import {
   CM, CM2, CM3, close, distance, distanceToLine, isTidyMeasure, lengthLatex, measureExpr, measureLatex, measureNumber, mono, monomialLatex, monomialNumber, perimeter, plain, plus, minus, polygonArea, ratio,
   regularPolygon, rootOf, sliceVolume, solveMeasure, surd, timesPi, withUnit, type Measure, type Monomial, type Point,
@@ -271,6 +271,8 @@ function trapezoidHeightChain({ r, h }: Of<"trapezoidHeight">): Part[] {
       [
         { error: "GEO.PITAGORA_IPOTENUSA", apply: (s) => ({ ...s, h: surd(h), l: Surd.sqrt(r * r + h * h) }) },
         { error: "ALG.RADICE_SOMMA", apply: (s) => ({ ...s, h: surd(h), l: surd(r - h) }), minor: true },
+        // Il raggio obliquo preso come altezza.
+        { error: "GEO.LATO_ALTEZZA", apply: (s) => ({ ...s, h: surd(r), l: Surd.sqrt(rest) }), minor: true },
       ],
     ),
     trapezoidArea,
@@ -384,7 +386,12 @@ function semiRectangleChain({ r, m }: Of<"semiRectangle">): Part[] {
         slip("ALG.RADICE_SOMMA", "h", (s) => s.r.div(Rational.of(2 + m, 2))),
       ],
     ),
-    piece<State>(AREAS, (s) => ({ ...s, answer: plain(square(s.h).mul(m)) }), (_, after) => `**L'area.** $${product} = ${withUnit(after.answer as Measure, CM2)}$.`),
+    piece<State>(
+      AREAS,
+      (s) => ({ ...s, answer: plain(square(s.h).mul(m)) }),
+      (_, after) => `**L'area.** $${product} = ${withUnit(after.answer as Measure, CM2)}$.`,
+      [{ ...final("GEO.FORMULA_SOLIDO", (s) => plain(square(s.h).mul(m).div(2))), minor: true, note: "L'altezza moltiplicata per **metà** della base è l'area di mezza figura: per l'area intera serve tutta la base." }],
+    ),
   ];
 }
 
@@ -921,10 +928,10 @@ interface Built {
 }
 
 /** La risposta nello schema: al livello 4 cinque aree con la loro unità, agli altri livelli un numero esatto. */
-const answerOf = (level: Level, { correct, wrong }: Composite<Measure>): AnswerSpec =>
+const answerOf = (level: Level, composite: Composite<Measure>): AnswerSpec =>
   level === 4
-    ? { kind: "choice", correct: `$${withUnit(correct, CM2)}$`, wrong: wrong.slice(0, 4).map((item) => ({ ...item, value: `$${withUnit(item.value, CM2)}$` })) }
-    : { kind: "number", mode: exact, correct: measureExpr(correct), wrong: wrong.map((item) => ({ ...item, value: measureExpr(item.value) })) };
+    ? { kind: "choice", correct: `$${withUnit(composite.correct, CM2)}$`, wrong: tolWrongsOf(composite).map((item) => ({ ...item, value: `$${withUnit(item.value, CM2)}$` })) }
+    : { kind: "number", mode: exact, correct: measureExpr(composite.correct), wrong: composite.wrong.map((item) => ({ ...item, value: measureExpr(item.value) })) };
 
 /** La forma si sceglie una volta sola: le estrazioni si ripetono dentro la forma, così i pesi restano quelli. */
 function build(level: Level, rng: Rng_): Built {
@@ -938,7 +945,7 @@ function build(level: Level, rng: Rng_): Built {
       continue;
     }
     const composite = solveMeasure(START, chainOf(model), MAX_INTEGER, MAX_DENOMINATOR);
-    if (composite && isClean(model, composite.correct) && composite.wrong.length >= (level >= 4 ? 4 : 3)) return { model, answer: answerOf(level, composite), steps: composite.steps };
+    if (composite && isClean(model, composite.correct) && composite.count >= (level >= 4 ? 4 : 3)) return { model, answer: answerOf(level, composite), steps: composite.steps };
   }
 }
 

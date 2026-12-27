@@ -35,7 +35,7 @@ import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { classify2, equationLatex, numLatex, paren, solveExact, term, type Outcome } from "../../comuni/linear-systems";
 import { hasValue, parameterSlips, valuesFor, valuesOption, type ParameterAsk, type SpecialValue } from "../../comuni/parameter-values";
-import { numberOption, tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
+import { both, numberOption, tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
 import { distinctWrong } from "../../comuni/wrong";
 
 type Rng_ = GeneratorContext["rng"];
@@ -413,6 +413,7 @@ function pairAnswer(model: PairModel): { readonly correct: TolOption; readonly w
   const { h, k, invertedH, invertedK } = pairNumbers(model);
   const option = (hValue: Rational, hEqual: boolean, kValue: Rational | null, kEqual = true): TolOption => pairOption({ h: hValue, hEqual, k: kValue, kEqual });
   const slip = (error: ErrorCode, value: TolOption): TolSlip => ({ ...value, error });
+  const twice = (error: ErrorCode, also: ErrorCode, value: TolOption): TolSlip => ({ ...value, ...both(error, also) });
   const other = slip("LOG.ALTRA_DOMANDA", option(h, false, null));
   let correct: TolOption;
   let slips: TolSlip[];
@@ -426,6 +427,10 @@ function pairAnswer(model: PairModel): { readonly correct: TolOption; readonly w
         slip("ALG.SISTEMA_TERMINI_NOTI", option(h, true, k, false)),
         slip("ALG.COEFFICIENTE_INVERTITO", option(invertedH, true, invertedK)),
         other,
+        twice("CALC.REGOLA_SEGNI", "ALG.SISTEMA_TERMINI_NOTI", option(h.neg(), true, null)),
+        twice("CALC.REGOLA_SEGNI", "ALG.SISTEMA_TERMINI_NOTI", option(h.neg(), true, k, false)),
+        twice("ALG.COEFFICIENTE_INVERTITO", "ALG.SISTEMA_TERMINI_NOTI", option(invertedH, true, null)),
+        model.skip ? null : twice("CALC.REGOLA_SEGNI", "ALG.COEFFICIENTE_INVERTITO", option(h.neg(), true, invertedK)),
       ];
       break;
     case "parallel":
@@ -437,6 +442,10 @@ function pairAnswer(model: PairModel): { readonly correct: TolOption; readonly w
         slip("CALC.REGOLA_SEGNI", option(h.neg(), true, k, false)),
         slip("ALG.COEFFICIENTE_INVERTITO", option(h, true, invertedK, false)),
         other,
+        twice("CALC.REGOLA_SEGNI", "ALG.SISTEMA_TERMINI_NOTI", option(h.neg(), true, null)),
+        twice("CALC.REGOLA_SEGNI", "ALG.SISTEMA_TERMINI_NOTI", option(h.neg(), true, k)),
+        model.skip ? null : twice("ALG.COEFFICIENTE_INVERTITO", "ALG.SISTEMA_TERMINI_NOTI", option(invertedH, true, null)),
+        model.skip ? null : twice("ALG.COEFFICIENTE_INVERTITO", "ALG.SISTEMA_TERMINI_NOTI", option(invertedH, true, k)),
       ];
       break;
     case "incident":
@@ -447,6 +456,9 @@ function pairAnswer(model: PairModel): { readonly correct: TolOption; readonly w
         slip("ALG.COEFFICIENTE_INVERTITO", option(invertedH, false, null)),
         slip("LOG.ALTRA_DOMANDA", option(h, true, k, false)),
         slip("LOG.ALTRA_DOMANDA", option(h, true, null)),
+        twice("LOG.NECESSARIA_SUFFICIENTE", "CALC.REGOLA_SEGNI", option(h.neg(), false, k, false)),
+        twice("LOG.NECESSARIA_SUFFICIENTE", "ALG.COEFFICIENTE_INVERTITO", option(invertedH, false, k, false)),
+        model.skip ? null : twice("CALC.REGOLA_SEGNI", "LOG.ALTRA_DOMANDA", option(h.neg(), true, null)),
       ];
       break;
   }

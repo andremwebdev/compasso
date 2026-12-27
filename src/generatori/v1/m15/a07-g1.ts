@@ -408,6 +408,12 @@ const whoOf = (pool: readonly Named[], [i, j]: Pair): readonly [Named, Named] =>
 function rowChain({ form, ctx, who, n }: Of<"ends" | "near">): Part<StageState>[] {
   const [x, y] = whoOf(at(ROW_TEXTS, ctx).pool, who).map(([, then]) => then) as [string, string];
   const pair: readonly Slip<StageState>[] = [
+    {
+      error: "LOG.ALTRA_DOMANDA",
+      late: true,
+      apply: (s) => ({ ...s, answer: R(factorialOf(n)), anySize: true }),
+      note: `Questi sono i modi di mettere in fila tutti e $${n}$ **senza** la condizione su ${x} e ${y}: la maggior parte non la rispetta.`,
+    },
     { error: "STAT.ORDINE_CONTA", apply: (s) => ({ ...s, first: 1 }) },
     // Due possibilità anche per il secondo, come se il posto del primo fosse ancora libero.
     { error: "STAT.RIPETIZIONE", apply: (s) => ({ ...s, first: 4 }) },
@@ -439,7 +445,12 @@ function fixedChain({ ctx, who, n, k }: Of<"fixed">): Part<PickState>[] {
       (s) => ({ ...s, from: n - 2 }),
       () => `**I posti liberi.** ${cap(x)} ha già un posto: ne restano $${k} - 1 = ${k - 1}$. Si sceglie tra chi rimane, senza ${x} e senza ${y}: $${n} - 2 = ${n - 2}$.`,
       // Chi ha già il posto resta tra quelli da scegliere.
-      [{ error: "STAT.RIPETIZIONE", apply: (s) => ({ ...s, from: n - 1 }) }],
+      [{
+        error: "LOG.ALTRA_DOMANDA",
+        late: true,
+        apply: (s) => ({ ...s, answer: R(binomial(n, k)) }),
+        note: `Questi sono tutti i gruppi di $${k}$ scelti tra $${n}$, **senza** le due condizioni: ${x} deve esserci, ${y} no.`,
+      }, { error: "STAT.RIPETIZIONE", apply: (s) => ({ ...s, from: n - 1 }), note: `Dal gruppo escono in **due**: ${x}, che ha già il suo posto, e ${y}, che non può esserci. Per gli altri posti si sceglie quindi tra $${n} - 2 = ${n - 2}$, non tra $${n - 1}$.` }],
     ),
     piece<PickState>(
       GROUPS,
@@ -681,7 +692,11 @@ function leastChain({ ctx, p, q }: Of<"least">): Part<Solving & { readonly lack:
       EVENTS,
       (s) => ({ ...s, answer: R(100).sub(s.lack) }),
       (s, after) => `**La differenza.** Tutti gli altri le hanno tutte e due: almeno $${P(100)} - ${P(s.lack)} = ${P(after.answer as Rational)}$.`,
-      [{ error: "STAT.CONTRARIO", apply: (s) => ({ ...s, answer: s.lack }) }],
+      [
+        { error: "STAT.CONTRARIO", apply: (s) => ({ ...s, answer: s.lack }) },
+        // L'eccesso diviso ancora per due.
+        { error: "LOG.INCLUSIONE_ESCLUSIONE", apply: (s) => ({ ...s, answer: R(100).sub(s.lack).div(2) }) },
+      ],
     ),
   ];
 }
@@ -731,7 +746,12 @@ function trialsChain({ ctx, ask, p, q }: Of<"trials">): Part<PathState>[] {
     return [
       start,
       // Il contrario di «tutti e due» non è «uno solo».
-      piece<PathState>(EVENTS, (s) => s, () => `**Il contrario.** ${misses}`, [{ error: "STAT.CONTRARIO", apply: (s) => ({ ...s, answer: R(100).sub(both) }) }]),
+      piece<PathState>(EVENTS, (s) => s, () => `**Il contrario.** ${misses}`, [
+        { error: "STAT.CONTRARIO", apply: (s) => ({ ...s, answer: R(100).sub(both) }) },
+        { error: "LOG.UNIONE_INTERSEZIONE", apply: (s) => ({ ...s, answer: both }) },
+        // La parte comune tolta una volta sola: è la probabilità di «almeno uno».
+        { error: "LOG.INCLUSIONE_ESCLUSIONE", apply: (s) => ({ ...s, answer: R(p + q).sub(both) }) },
+      ]),
       piece<PathState>(
         CONDITIONAL,
         (s) => ({ ...s, a: part100(p, 100 - q), b: part100(100 - p, q) }),
@@ -752,7 +772,10 @@ function trialsChain({ ctx, ask, p, q }: Of<"trials">): Part<PathState>[] {
       { error: "STAT.CONTRARIO", apply: (s) => ({ ...s, answer: R(100).sub(both) }) },
       { error: "STAT.EVENTI_NON_DISGIUNTI", apply: (s) => ({ ...s, answer: R(p + q) }) },
     ]),
-    piece<PathState>(CONDITIONAL, (s) => ({ ...s, miss: part100(100 - p, 100 - q) }), (_, after) => `**I percorsi.** Gli esiti sono indipendenti, quindi si moltiplica: $${P(100 - p)} \\cdot ${P(100 - q)} = ${P(after.miss)}$.`),
+    piece<PathState>(CONDITIONAL, (s) => ({ ...s, miss: part100(100 - p, 100 - q) }), (_, after) => `**I percorsi.** Gli esiti sono indipendenti, quindi si moltiplica: $${P(100 - p)} \\cdot ${P(100 - q)} = ${P(after.miss)}$.`, [
+      // Dimenticato il caso «tutti e due»: è la probabilità di «esattamente uno».
+      { error: "STAT.PERCORSO_SOLO", apply: (s) => ({ ...s, answer: R(p + q).sub(both.mul(2)) }) },
+    ]),
     piece<PathState>(EVENTS, (s) => ({ ...s, answer: R(100).sub(s.miss) }), (s, after) => `**La differenza.** Almeno un successo: $${P(100)} - ${P(s.miss)} = ${P(after.answer as Rational)}$.`, [{ error: "STAT.CONTRARIO", apply: (s) => ({ ...s, answer: s.miss }) }]),
   ];
 }
@@ -786,7 +809,15 @@ function bayesChain({ ctx, p, r, s: right }: Of<"bayes">): Part<PathState>[] {
       PATHS,
       (s) => ({ ...s, answer: s.a.div(s.a.add(s.b)) }),
       (s, after) => `**La formula di Bayes.** ${all} sono in tutto $${P(s.a)} + ${P(s.b)} = ${P(s.a.add(s.b))}$. Il primo percorso, diviso per questo totale: $\\dfrac{${N(s.a)}}{${N(s.a.add(s.b))}} = ${fractionLatex(after.answer as Rational)}$.`,
-      [{ error: "STAT.PERCORSO_SOLO", apply: (s) => ({ ...s, answer: s.a.div(100) }) }],
+      [
+        { error: "STAT.PERCORSO_SOLO", apply: (s) => ({ ...s, answer: s.a.div(100) }) },
+        {
+          error: "LOG.ALTRA_DOMANDA",
+          late: true,
+          apply: (s) => ({ ...s, answer: s.a.add(s.b).div(100) }),
+          note: `Questo numero dice quanti sono, su tutti, ${all.charAt(0).toLowerCase()}${all.slice(1)}. È il **denominatore**: la domanda parte da loro e chiede quale parte viene dal primo percorso.`,
+        },
+      ],
     ),
   ];
 }
@@ -936,7 +967,7 @@ function buildModel(level: Level, rng: Rng_): { readonly model: Model; readonly 
   for (;;) {
     const model = buildForm(form, rng);
     const composite = model && compositeOf(model);
-    if (model && composite && composite.wrong.length >= (level >= 4 ? 4 : 3)) return { model, composite };
+    if (model && composite && composite.count >= (level >= 4 ? 4 : 3)) return { model, composite };
   }
 }
 
@@ -1199,6 +1230,7 @@ export default defineGenerator({
   levels: [2, 3, 4, 5],
   parts: [STAGES, ROWS, GROUPS, CLASSIC, EVENTS, CONDITIONAL, PATHS, VENN, PERCENTAGES],
   errors: [
+    "LOG.ALTRA_DOMANDA",
     "STAT.SCELTE_SOMMATE",
     "STAT.ORDINE_CONTA",
     "STAT.RIPETIZIONE",
@@ -1215,7 +1247,8 @@ export default defineGenerator({
     "LOG.DA_UN_ESEMPIO",
     "CALC.PERCENTUALE",
   ],
-  limits: { maxInteger: 25_000, maxDenominator: 2_000 },
+  // 8! = 40.320 è la risposta di chi ignora il vincolo; quelle giuste restano sotto 25.000 (isCount).
+  limits: { maxInteger: 45_000, maxDenominator: 2_000 },
   generate: ({ level, rng }) => {
     const { model, composite } = buildModel(level, rng);
     return draftOf(level, model, composite);

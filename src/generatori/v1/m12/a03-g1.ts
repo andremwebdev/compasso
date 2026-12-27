@@ -42,7 +42,7 @@ import { ex, explicitLatex, gcdAll, implicitLatex, linearCombination, lineExpr, 
 import { isClean, pointSet, step } from "../../comuni/equations";
 import { rationalAt } from "../../comuni/exact";
 import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
-import { distinctWrongExpressions, distinctWrongSets } from "../../comuni/wrong";
+import { distinctWrongExpressions, distinctWrongSets, noted } from "../../comuni/wrong";
 
 const CODE = "V1.M12.A03.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -230,8 +230,19 @@ function hintsOf(model: Model): readonly [string, string] {
   ];
 }
 
+/** Le risposte da mostrare: quelle di answers, che decide quali numeri vanno bene, più le sviste aggiunte dopo (D04-04). */
+function shownAnswers(model: Model): Answers {
+  const a = answers(model);
+  if (model.form === "pencil") return a;
+  const { given } = slopes(model);
+  const late = model.form === "perpExplicit" || model.perpendicular
+    ? noted(wrongThrough("GEO.PERPENDICOLARE_RECIPROCO", model.P, given), "Questa retta è **parallela** a quella data: ha lo stesso coefficiente angolare. Per la perpendicolare il coefficiente si rovescia e cambia segno, $m' = -\\dfrac{1}{m}$.")
+    : noted(wrongThrough("LOG.ALTRA_DOMANDA", model.P, given.inv().neg()), "Questa retta è **perpendicolare** a quella data. La domanda chiede la parallela, che ha lo stesso coefficiente angolare.");
+  return { ...a, wrong: distinctWrongExpressions(a.right, [late, ...a.wrong]) };
+}
+
 function draftOf(model: Model): ExerciseDraft {
-  const { kind, right, wrong } = answers(model);
+  const { kind, right, wrong } = shownAnswers(model);
   const answer = kind === "number" ? { kind, correct: right, wrong, mode: exact } : { kind, correct: right, wrong };
   const steps = model.form === "pencil" ? pencilSteps(model) : lineSteps(model);
   return { prompt: promptOf(model), answer, steps, hints: hintsOf(model) };
@@ -333,7 +344,7 @@ function tolAnswer(model: TolModel): TolAnswer {
             slip("LOG.ALTRA_DOMANDA", tolK(model, "antiInverse")),
             moved,
           ];
-      return { kind: "number", correct: num(right), wrong: distinctWrongExpressions(num(right), wrong).slice(0, TOL_WRONG), mode: exact };
+      return { kind: "number", correct: num(right), wrong: distinctWrongExpressions(num(right), wrong), mode: exact };
     }
     case "both": {
       const { zero, c, d } = model;
@@ -347,7 +358,7 @@ function tolAnswer(model: TolModel): TolAnswer {
         { error: "CALC.MENO_PARENTESI", value: withZero(c - d) },
         { error: "CALC.SEGNO_TRASPORTO", value: withZero(c + d) },
       ]);
-      return { kind: "set", variable: "k", correct: right, wrong: wrong.slice(0, TOL_WRONG) };
+      return { kind: "set", variable: "k", correct: right, wrong };
     }
     case "center": {
       const { g1, g2, C, skip } = model;

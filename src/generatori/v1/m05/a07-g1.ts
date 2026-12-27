@@ -85,11 +85,9 @@ function buildLevel2(rng: Rng_): Model {
         model = outside(rng, rng.pick([1, 1, 2]), false);
         break;
       case "isolate": {
-        const p = rng.pick([1, 2]);
-        const k = rng.int(1, 7);
-        if ((2 * k) % p !== 0) continue;
-        const c = rng.intExcept(-5, 5);
-        model = { A: upoly(k - p * rng.int(-5, 5), p), c, right: { kind: "number", k: k + c } };
+        const drawn = isolate(rng);
+        if (!drawn) continue;
+        model = drawn;
         break;
       }
     }
@@ -97,15 +95,29 @@ function buildLevel2(rng: Rng_): Model {
   }
 }
 
+/** |px + q| + c = k con soluzioni: |x| + 1 = 3 non è impossibile solo perché c'è un numero accanto alle barre. */
+function isolate(rng: Rng_): Model | null {
+  const p = rng.pick([1, 2]);
+  const k = rng.int(1, 7);
+  if ((2 * k) % p !== 0) return null;
+  const c = rng.intExcept(-5, 5);
+  return { A: upoly(k - p * rng.int(-5, 5), p), c, right: { kind: "number", k: k + c } };
+}
+
 function buildLevel3(rng: Rng_): Model {
+  // La forma si sceglie una volta sola. Prima si sceglieva di nuovo a ogni estrazione scartata, e uscivano soprattutto quelle
+  // facili da accettare: l'equazione era impossibile quasi una volta su due (docs/controllo, D02-29).
+  const drawn = rng.pick(["quadraticNumber", "quadraticPoly", "quadraticPoly", "negative", "noneGood", "withNumber"] as const);
+  // |x² − a| = k ha pochi esercizi possibili: tre volte su quattro diventa un'altra forma, perché nessuno esca troppo spesso.
+  const shape = drawn === "quadraticNumber" && rng.bool(0.75) ? "quadraticPoly" : drawn;
   for (;;) {
-    const shape = rng.pick(["quadraticNumber", "quadraticPoly", "quadraticPoly", "negative", "noneGood", "noneGood"] as const);
     let model: Model | null;
     switch (shape) {
+      case "withNumber":
+        model = isolate(rng);
+        break;
       case "quadraticNumber": {
         // |x² − a| = k con a − k e a + k quadrati: soluzioni ±√(a + k) e ±√(a − k).
-        // Ha pochi esercizi possibili: si salta tre volte su quattro, perché nessuno esca troppo spesso.
-        if (rng.bool(0.75)) continue;
         const [u, v] = rng.sample([0, 1, 2, 3, 4, 5, 6], 2) as [number, number];
         const [low, high] = [Math.min(u, v) ** 2, Math.max(u, v) ** 2];
         if ((high - low) % 2 !== 0) continue;
@@ -126,14 +138,13 @@ function buildLevel3(rng: Rng_): Model {
         break;
       }
       case "negative": {
-        // È la forma che si accetta sempre: si salta spesso, così le altre (scartate più di frequente) pesano quanto lei.
-        if (rng.bool(0.8)) continue;
         const c = rng.int(2, 6);
         model = { A: upoly(rng.intExcept(-6, 6), rng.pick([1, 2, 3])), c, right: { kind: "number", k: c - rng.int(1, 5) } };
         break;
       }
       case "noneGood":
-        model = outside(rng, rng.pick([2, 3]), true);
+        // Fino a 5: con 2 e 3 soli questa forma ha otto esercizi possibili, e uno usciva 87 volte su 2000.
+        model = outside(rng, rng.pick([2, 3, 4, 5]), true);
         break;
     }
     if (model && acceptable(model, 3)) return model;
@@ -248,6 +259,9 @@ function wrongAnswers(model: Model, correct: RealSet): ExpectedWrong<SolutionSet
   if (model.c !== 0) {
     // Isolando: |A| = R + c invece di R − c.
     add("CALC.SEGNO_TRASPORTO", solveWith(model, { ...base, R: isolatedRight(model, 1) }));
+    // |px + q| + c = k: poi, in px + q = ±R, il numero q passa senza cambiare segno. Senza, la forma non usciva mai (D01-10).
+    const [q, p] = model.A as [Rational, Rational];
+    if (model.A.length === 2 && !q.isZero()) add("CALC.SEGNO_TRASPORTO", solveWith(model, { ...base, A: upoly(q.neg(), p) }));
   } else if (model.A.length === 3 && (model.A[1] as Rational).isZero() && model.right.kind === "number") {
     // |x² − a| = k: da x² = t solo la radice positiva, oppure a che passa senza cambiare segno.
     const positiveRoot = (t: Rational): Surd[] => (t.sign() < 0 ? [] : t.isZero() ? [Surd.ZERO] : [Surd.sqrt(t)]);
@@ -345,10 +359,12 @@ type TolModel =
   | { readonly kind: "self"; readonly m: number; readonly z: number; readonly side: 1 | -1; readonly look: "plain" | "moved" | "root" }
   /** |m(x − z)| = |m(z − x)|, a volte con il numero |m| fuori dalle barre: vera per ogni x. */
   | { readonly kind: "same"; readonly m: number; readonly z: number; readonly outside: boolean }
+  /** |x − p| = |x − q|: una soluzione sola, a metà tra p e q. */
+  | { readonly kind: "middle"; readonly p: number; readonly q: number }
   /** t² − (t1 + t2)t + t1·t2 = 0 con t = |x − a|, t1 > 0 > t2. */
   | { readonly kind: "square"; readonly a: number; readonly t1: number; readonly t2: number };
 
-type TolShape = "segment" | "farther" | "closer" | "self" | "same" | "square";
+type TolShape = "segment" | "farther" | "closer" | "self" | "same" | "middle" | "square";
 
 function drawLevel4(rng: Rng_, shape: TolShape): TolModel {
   switch (shape) {
@@ -370,6 +386,8 @@ function drawLevel4(rng: Rng_, shape: TolShape): TolModel {
       const m = rng.pick([1, 2, 3, -1, -2]);
       return { kind: "same", m, z: rng.intExcept(-9, 9), outside: Math.abs(m) > 1 && rng.bool() };
     }
+    case "middle":
+      return { kind: "middle", p: rng.int(-9, 9), q: rng.int(-9, 9) };
     case "square":
       return { kind: "square", a: rng.pick([0, 0, rng.int(-5, 5)]), t1: rng.int(1, 7), t2: -rng.int(1, 7) };
   }
@@ -377,11 +395,14 @@ function drawLevel4(rng: Rng_, shape: TolShape): TolModel {
 
 function tolClean(model: TolModel): boolean {
   if (model.kind === "distances") return model.p !== model.q && model.c > 0;
+  if (model.kind === "middle") return model.p !== model.q && model.p + model.q !== 0;
   return model.kind !== "square" || (model.t1 !== -model.t2 && model.t1 + model.t2 !== 0);
 }
 
 function buildLevel4(rng: Rng_): TolModel {
-  const shape = rng.pick(["segment", "segment", "segment", "farther", "farther", "closer", "closer", "self", "self", "self", "same", "same", "square", "square", "square"] as const);
+  const drawn = rng.pick(["segment", "segment", "segment", "farther", "farther", "closer", "closer", "self", "self", "self", "same", "same", "square", "square", "square"] as const);
+  // Un valore solo è quasi sempre la risposta di chi guarda un caso su due: ogni tanto deve essere la giusta (docs/controllo, D01-06).
+  const shape: TolShape = (drawn === "same" || drawn === "segment") && rng.fork("una sola").bool(0.4) ? "middle" : drawn;
   for (;;) {
     const model = drawLevel4(rng, shape);
     if (tolClean(model) && tolWrongs(model).length >= TOL_WRONG) return model;
@@ -404,6 +425,8 @@ function tolCorrect(model: TolModel): RealSet {
       return rayOf(model.side * model.m > 0 ? ">=" : "<=", model.z);
     case "same":
       return allReals;
+    case "middle":
+      return pointSet([S(model.p + model.q, 2)]);
     case "square":
       return pointSet([S(model.a - model.t1), S(model.a + model.t1)]);
   }
@@ -467,6 +490,17 @@ function tolWrongs(model: TolModel): ExpectedWrong<SolutionSet>[] {
         wrong("ALG.VALORE_ASSOLUTO_CASO", rayOf(">=", model.z)),
         wrong("ALG.VALORE_ASSOLUTO_CASO", rayOf("<=", model.z)),
       ]);
+    case "middle": {
+      const { p, q } = model;
+      return distinctWrongSets(correct, [
+        // Solo A = B: le x si cancellano e resta un'uguaglianza falsa.
+        wrong("ALG.VALORE_ASSOLUTO_CASO", emptySet),
+        wrong("ALG.ZERO_PER_X", allReals),
+        // −(x − q) scritto −x − q.
+        wrong("CALC.MENO_PARENTESI", pointSet([S(p - q, 2)])),
+        wrong("CALC.SEGNO_TRASPORTO", pointSet([S(-(p + q), 2)])),
+      ]);
+    }
     case "square": {
       const { a, t1, t2 } = model;
       return distinctWrongSets(correct, [
@@ -507,6 +541,8 @@ function tolSides(model: TolModel): { readonly left: Expr; readonly right: Expr 
       const right = outside ? mul(Math.abs(m), abs(linear(-Math.sign(m), z))) : abs(linear(-m, z));
       return { left: abs(linear(m, z)), right };
     }
+    case "middle":
+      return { left: distance(model.p), right: distance(model.q) };
     case "square": {
       const { a, t1, t2 } = model;
       const b = -(t1 + t2);
@@ -575,6 +611,17 @@ function tolSteps(model: TolModel): SolutionStep[] {
         step("**Passo 3.** Due espressioni opposte hanno lo stesso valore assoluto per ogni $x$: ogni numero reale è una soluzione.", final),
       ];
     }
+    case "middle": {
+      const { p, q } = model;
+      const [A, B] = [toLatex(xMinus(p)), toLatex(xMinus(q))];
+      const inBrackets = q === 0 ? "-x" : `-\\left(${B}\\right)`;
+      return [
+        step("**Passo 1.** È del tipo $|A| = |B|$: $A = B$ oppure $A = -B$. I casi sono due."),
+        step(`**Passo 2.** In $${A} = ${B}$ le $x$ si cancellano e resta $${-p} = ${-q}$, falsa: da questo caso non arriva nessuna soluzione. Resta l'altro.`),
+        step("**Passo 3.** Il secondo caso:", `${A} = ${inBrackets} \\quad\\Longrightarrow\\quad 2x = ${p + q} \\quad\\Longrightarrow\\quad x = ${surdLatex(S(p + q, 2))}`),
+        step(`**Controllo.** $${toLatex(distance(p))}$ è la distanza tra $x$ e $${p}$, $${toLatex(distance(q))}$ quella tra $x$ e $${q}$: sono uguali solo nel punto a metà tra i due.`, final),
+      ];
+    }
     case "square": {
       const { a, t1, t2 } = model;
       const inside = toLatex(xMinus(a));
@@ -591,6 +638,7 @@ const TOL_HINTS: Readonly<Record<TolModel["kind"], readonly [string, string]>> =
   distances: ["In quali numeri le due espressioni dentro le barre cambiano segno? Quanti casi ci sono?", "Studia i casi uno alla volta. Se le $x$ si cancellano, guarda se l'uguaglianza che resta è vera o falsa: vale solo dentro quel caso."],
   self: ["Confronta il secondo membro con l'espressione dentro le barre: è uguale o opposta?", "Quando vale $|A| = A$? E quando $|A| = -A$? Usa la definizione di valore assoluto."],
   same: ["Confronta le espressioni dentro le due barre: che cosa cambia dall'una all'altra?", "Due numeri uguali oppure opposti hanno lo stesso valore assoluto. Risolvi tutti e due i casi e guarda che cosa resta quando le $x$ si cancellano."],
+  middle: ["Quando due numeri hanno lo stesso valore assoluto? I casi sono due.", "$|A| = |B|$ vuol dire $A = B$ oppure $A = -B$. Se in un caso le $x$ si cancellano, guarda se l'uguaglianza che resta è vera o falsa, poi risolvi l'altro."],
   square: ["Il quadrato di un numero è uguale al quadrato del suo valore assoluto: quale sostituzione conviene?", "Chiama $t$ il valore assoluto e risolvi in $t$. Poi torna alla $x$: tutti i valori di $t$ sono possibili?"],
 };
 

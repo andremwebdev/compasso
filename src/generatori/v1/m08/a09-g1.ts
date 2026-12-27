@@ -196,7 +196,7 @@ function wrongAnswers(model: Model) {
     case "parameter": {
       const { count, v, h, s } = model;
       candidates = [
-        { error: "LOG.COPPIA_ORDINATA", value: kSet(count, h, s) },
+        { error: "LOG.COPPIA_ORDINATA", value: kSet(count, h, s), note: "La retta $y = k$ è orizzontale: conta a che **altezza** sta rispetto al vertice, cioè l'ordinata del vertice, non la sua ascissa." },
         count === 1 ? null : { error: "DISEQ.ESTREMI", value: kSet(count, v, s, false) },
         // «Due» e «nessuna» scambiati: la parte sopra e quella sotto il vertice confuse.
         count === 1 ? null : { error: "DISEQ.SECONDO_GRADO", value: kSet(count === 2 ? 0 : 2, v, s) },
@@ -358,6 +358,12 @@ function crossingFloor({ n, m, c }: Shape<"crossing">): number | null {
   }
   return null;
 }
+/** Lo stesso per la soluzione negativa, che c'è se n è pari. */
+function negativeFloor({ n, m, c }: Shape<"crossing">): number | null {
+  const at = (v: number): number => v ** n + m * v - c;
+  for (let j = -21; j < 0; j++) if (at(j) > 0 && at(j + 1) < 0) return j;
+  return null;
+}
 
 /** I due rami della «V»: a(x − h) = mx + q per x ≥ h, a(h − x) = mx + q per x ≤ h; null se il ramo è parallelo alla retta. */
 function veeBranches({ a, h, m, q }: Shape<"vee">): { readonly right: Rational | null; readonly left: Rational | null } {
@@ -388,6 +394,7 @@ function countAnswer(model: CountModel): { readonly correct: TolOption; readonly
     if (model.n % 2 === 0) {
       // Con −c al posto di c la retta può passare sotto la curva: nessuna intersezione.
       const missed = lowestGap(model) > 0;
+      const negative = negativeFloor(model);
       return {
         correct: OPPOSITE_PAIR,
         wrong: tolWrongs(OPPOSITE_PAIR, [
@@ -396,6 +403,7 @@ function countAnswer(model: CountModel): { readonly correct: TolOption; readonly
           slip("FUNZ.ORDINATA_SOLUZIONE", { text: "due, tutte e due positive", key: "due positive" }),
           missingData("l'equazione non si sa risolvere"),
           missed ? slip("CALC.SEGNO_TRASPORTO", listed([])) : null,
+          negative === null ? null : slip("LOG.DA_UN_ESEMPIO", between1(negative)),
         ]),
       };
     }
@@ -575,7 +583,7 @@ function countSteps(model: CountModel): SolutionStep[] {
       return [
         graphs,
         step(`**Al più una.** $y = ${l}$ è strettamente crescente (esponente dispari), $y = ${g}$ è una retta strettamente decrescente: una sale e l'altra scende, quindi si incontrano al più una volta.`),
-        step(`**Almeno una.** Per $x = ${low}$: ${compared(low)}, la curva sta sotto la retta. Per $x = ${low + 1}$: ${compared(low + 1)}, la curva sta sopra. In mezzo si incontrano.`),
+        step(`**Almeno una.** Per $x = ${low}$: ${compared(low)}, la curva sta sotto la retta. Per $x = ${low + 1}$: ${compared(low + 1)}, la curva sta sopra. Nessuna delle due ha interruzioni: in mezzo si incontrano.`),
         step(`**In tutto**, ${correct.text}. Per contarla non serve saperla calcolare.`),
       ];
     }

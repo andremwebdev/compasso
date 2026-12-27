@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { choiceOptions, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m15/a09-g1";
+import { asWritten, wrongTexts } from "../../livello4";
 import { checkRecognition } from "./problemi";
 
 /** Il titolo in grassetto del passaggio in cui può nascere un errore di ogni abilità. */
@@ -30,26 +31,26 @@ describe("V1.M15.A09.g1 — trigonometria nei problemi", () => {
     checkRecognition(generator, TITLES, ["LOG.RISPOSTA_IMPLAUSIBILE", "LOG.DATI_INSUFFICIENTI"]);
   }, 60_000);
 
-  it("al livello 4 cinque opzioni diverse, con una sola tra «implausibile» e «non si può dire»", () => {
+  it("al livello 4 cinque opzioni diverse, con al più una tra «implausibile» e «non si può dire»", () => {
     for (let seed = 0; seed < 300; seed++) {
       const exercise = generateExercise(generator, 4, seed);
       const texts = (choiceOptions(exercise) ?? []).map((option) => option.content);
       expect(new Set(texts).size, exercise.prompt).toBe(5);
       if (exercise.answer.kind !== "choice") throw new Error(exercise.prompt);
-      expect(exercise.answer.wrong.filter(({ error }) => error === "LOG.RISPOSTA_IMPLAUSIBILE" || error === "LOG.DATI_INSUFFICIENTI").length, exercise.prompt).toBe(1);
+      expect(exercise.answer.wrong.filter(({ error }) => error === "LOG.RISPOSTA_IMPLAUSIBILE" || error === "LOG.DATI_INSUFFICIENTI").length, exercise.prompt).toBeLessThanOrEqual(1);
     }
   }, 30_000);
 
   it("l'esempio C11 di docs/COMPOSTI.md esce, con le sue risposte sbagliate", () => {
-    const exercise = generateExercise(generator, 4, 3);
+    const exercise = asWritten(generator, 345);
     expect(exercise.prompt).toBe("L'ombra di un campanile è lunga la metà della sua altezza. Detto $\\alpha$ l'angolo del sole sull'orizzonte, si ha:");
     if (exercise.answer.kind !== "choice") throw new Error("C11 è una scelta multipla");
     expect(exercise.answer.correct).toBe("$\\alpha \\ge 60^{\\circ}$");
-    expect(exercise.answer.wrong.map(({ value, error }) => [value, error]).sort()).toEqual([
+    expect(wrongTexts(exercise)).toEqual(expect.arrayContaining([
       ["$30^{\\circ} \\le \\alpha < 45^{\\circ}$", "GEO.PITAGORA_IPOTENUSA"],
       ["$45^{\\circ} \\le \\alpha < 60^{\\circ}$", "CALC.CONFRONTO_NUMERI"],
       ["$\\alpha < 30^{\\circ}$", "TRIG.SENO_COSENO"],
       ["è notte", "LOG.RISPOSTA_IMPLAUSIBILE"],
-    ]);
+    ]));
   });
 });

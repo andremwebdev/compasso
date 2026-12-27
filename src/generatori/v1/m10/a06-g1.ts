@@ -29,6 +29,7 @@ import { add, cos, div, evaluate, mul, neg, pi, sin, sub, sym, toLatex, type Exp
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
+import { both } from "../../comuni/tol";
 import { step } from "../../comuni/equations";
 import { angleExpr, exactTrig, quadrant, reduceTurn, surdExpr, surdLatex, trigOf, type Angle, type TrigFunction } from "../../comuni/trig";
 import { distinctWrongExpressions } from "../../comuni/wrong";
@@ -192,7 +193,14 @@ function stepsOf(model: Model): SolutionStep[] {
   if (model.terms.length === 1) return termSteps(model.terms[0] as Term, model.inDegrees, "");
   const steps = model.terms.flatMap((term, index) => termSteps(term, model.inDegrees, `Termine ${index + 1}. `));
   const values = model.terms.map(valueOf);
-  steps.push(step(`**Il conto.** Sostituisci i valori.`, `${toLatex(promptExpr(model))} = ${surdLatex(total(model, values))}`));
+  // Il passaggio con i valori al loro posto: 2 · 1/2 − 2 · 1/2 (docs/controllo, D03-24).
+  const replaced = model.terms.map(({ c }, i) => {
+    const value = values[i] as Surd;
+    const times = Math.abs(c) === 1 ? "" : `${Math.abs(c)} \\cdot `;
+    const shown = value.sign() < 0 && (i > 0 || c !== 1) ? `\\left(${surdLatex(value)}\\right)` : surdLatex(value);
+    return `${c < 0 ? (i === 0 ? "-" : "- ") : i === 0 ? "" : "+ "}${times}${shown}`;
+  });
+  steps.push(step(`**Il conto.** Sostituisci i valori.`, `${toLatex(promptExpr(model))} = ${replaced.join(" ")} = ${surdLatex(total(model, values))}`));
   return steps;
 }
 
@@ -291,7 +299,13 @@ function whichForm(rng: Rng_): TolModel {
   for (;;) {
     const wrong = [own, ...rng.sample(pool.filter((item) => item !== own), TOL_WRONG - 1)];
     if (new Set(wrong.map((item) => item.error)).size < 2) continue;
-    return { kind: "which", relation, wording: rng.int(0, 2), right, wrong: wrong.map(({ claim, error }) => ({ claim: written(claim), error })) };
+    const chosen = { kind: "which", relation, wording: rng.int(0, 2), right, wrong: wrong.map(({ claim, error }) => ({ claim: written(claim), error })) } as const;
+    // Altre uguaglianze false, anche con la funzione e il segno sbagliati insieme: tra tutte, tol-options.ts sceglie le quattro da mostrare.
+    const twice = FUNCTIONS.map((g) => {
+      const true_ = trueSide(relation, g);
+      return { ...both("TRIG.SENO_COSENO", "TRIG.SEGNO_QUADRANTE"), claim: { f: g, side: { ...true_, f: OTHER[true_.f], sign: true_.sign === 1 ? -1 : 1 }, asSum: false } as const };
+    });
+    return { ...chosen, wrong: [...chosen.wrong, ...twice, ...pool.filter((item) => !wrong.includes(item))] };
   }
 }
 
@@ -360,6 +374,12 @@ function expressionWrongs(terms: readonly SymbolicTerm[]): ExpectedWrong<Expr>[]
   terms.forEach((wrongTerm, wrongIndex) => {
     if (isHalf(wrongTerm)) candidates.push({ error: "TRIG.SENO_COSENO", value: totalOf(terms, (term, index) => (index === wrongIndex ? { ...termResult(term), f: term.f } : termResult(term))) });
   });
+  // Due segni sbagliati insieme.
+  terms.forEach((_, first) =>
+    terms.forEach((__, second) => {
+      if (first < second) candidates.push({ error: "TRIG.SEGNO_QUADRANTE", value: totalOf(terms, (term, index) => (index === first || index === second ? { ...termResult(term), sign: flipped(termResult(term).sign) } : termResult(term))) });
+    }),
+  );
   const seen = new Set([totalOf(terms, termResult).join()]);
   const out: ExpectedWrong<Expr>[] = [];
   for (const { error, value } of candidates) {
@@ -367,7 +387,7 @@ function expressionWrongs(terms: readonly SymbolicTerm[]): ExpectedWrong<Expr>[]
     seen.add(value.join());
     out.push({ error, value: linear(...value) });
   }
-  return out.slice(0, TOL_WRONG);
+  return out;
 }
 
 function associatedExpr(relation: Relation | "minus", angle: Expr): Expr {

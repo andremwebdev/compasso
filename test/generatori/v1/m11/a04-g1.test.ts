@@ -41,7 +41,8 @@ describe("V1.M11.A04.g1 — Pitagora ed Euclide", () => {
       options: {
         "48": "giusta",
         "40\\sqrt{3}": "GEO.EUCLIDE_SCAMBIO",
-        "20\\sqrt{7}": "GEO.PITAGORA_IPOTENUSA",
+        // Prima c'era 20√7, l'ipotenusa trovata sottraendo i quadrati: come altezza non la risponde nessuno (docs/controllo, D04-02).
+        "100": "LOG.ALTRA_DOMANDA",
         "64": "GEO.EUCLIDE_SCAMBIO",
         "36": "GEO.EUCLIDE_SCAMBIO",
       },

@@ -31,15 +31,30 @@ describe("V1.M01.A05.g1 — condizioni necessarie e sufficienti", () => {
     }
   }, 30_000);
 
-  it("le risposte giuste sono metà «sufficiente» e metà «necessaria»", () => {
+  it("tutte e quattro le risposte a volte sono quella giusta: di più le due che si scambiano", () => {
     for (const level of [1, 2, 3] as const) {
-      let sufficient = 0;
-      for (let seed = 0; seed < 400; seed++) {
+      const counts = new Map<string, number>();
+      for (let seed = 0; seed < 600; seed++) {
         const { answer } = generateExercise(generator, level, seed);
-        if (answer.kind === "choice" && answer.correct.startsWith("sufficiente")) sufficient += 1;
+        if (answer.kind === "choice") counts.set(answer.correct, (counts.get(answer.correct) ?? 0) + 1);
       }
-      expect(sufficient, `livello ${level}`).toBeGreaterThan(140);
-      expect(sufficient, `livello ${level}`).toBeLessThan(260);
+      for (const [text, low, high] of [["sufficiente ma non necessaria.", 150, 250], ["necessaria ma non sufficiente.", 150, 250], ["necessaria e sufficiente.", 85, 160], ["né necessaria né sufficiente.", 50, 120]] as const) {
+        expect(counts.get(text) ?? 0, `livello ${level}: ${text}`).toBeGreaterThan(low);
+        expect(counts.get(text) ?? 0, `livello ${level}: ${text}`).toBeLessThan(high);
+      }
     }
+  });
+
+  it("con due condizioni equivalenti, chi vede un verso solo legge che valgono tutti e due", () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const exercise = generateExercise(generator, 1, seed);
+      const { answer } = exercise;
+      if (answer.kind !== "choice" || answer.correct !== "necessaria e sufficiente.") continue;
+      const result = evaluateResponse(exercise, { kind: "choice", index: 1 });
+      expect(result.outcome === "wrong" && result.note, exercise.prompt).toMatch(/un verso solo/);
+      expect(exercise.steps[2]?.text).toMatch(/tutti e due i versi/);
+      return;
+    }
+    throw new Error("nessun esercizio con due condizioni equivalenti");
   });
 });

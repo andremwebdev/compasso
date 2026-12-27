@@ -27,7 +27,7 @@
 // Solo al livello 4:
 //   ALG.QUADRATO_BINOMIO       (R − r)² al posto di R² − r²;
 //   GEO.RAGGIO_DIAMETRO        il diametro preso per raggio, o la larghezza aggiunta una volta sola al diametro;
-//   GEO.FORMULA_SOLIDO         2πr al posto di πr²;
+//   GEO.FORMULA_SOLIDO         2πr al posto di πr²; l'area senza dividere per 2 (livelli 2 e 3);
 //   GEO.SIMILITUDINE           il raggio diviso come l'area;
 //   CALC.RAPPORTO_PARTE_TUTTO  il cerchio interno come 1/n del cerchio grande, invece di 1/(n + 1);
 //   GEO.PITAGORA_IPOTENUSA     i quadrati dei raggi sommati invece che sottratti;
@@ -38,7 +38,8 @@
 
 import type { ErrorCode } from "../../../errori";
 import { defineGenerator, exact, TOL_WRONG, type AnswerSpec, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type SolutionStep } from "../../../esercizi";
-import { evaluate, num, toLatex, type Expr } from "../../../motore/expr";
+import { simplify } from "../../../motore/algebra/simplify";
+import { evaluate, mul, num, toLatex, type Expr } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
@@ -133,7 +134,7 @@ function heightChoices(l: number, m: number): { right: Surd; pythagoras: Surd; r
 
 function answers(model: Model): { right: Expr; wrong: ExpectedWrong<Expr>[] } {
   let right: Expr;
-  const c: { error: ErrorCode; value: Expr | null }[] = [];
+  const c: { error: ErrorCode; value: Expr | null; note?: string }[] = [];
   const s = (value: Surd): Expr | null => (value.sign() > 0 ? surdExpr(value) : null);
   switch (model.kind) {
     case "parallelogram": {
@@ -193,7 +194,7 @@ function answers(model: Model): { right: Expr; wrong: ExpectedWrong<Expr>[] } {
       break;
     }
   }
-  return { right, wrong: distinctWrongExpressions(right, c.map((w) => (w.value === null ? null : { error: w.error, value: w.value }))).slice(0, 4) };
+  return { right, wrong: distinctWrongExpressions(right, c.map((w) => (w.value === null ? null : { ...w, value: w.value }))).slice(0, 4) };
 }
 
 // ───────────────────────────── testo e passaggi ─────────────────────────────
@@ -280,9 +281,23 @@ function hintsOf(model: Model): readonly [string, string] {
   }
 }
 
+/** Perché si divide per 2, figura per figura. */
+const HALF_NOTE: Partial<Record<Model["kind"], string>> = {
+  trapezoid: "Manca il «diviso 2»: la somma delle basi per l'altezza è l'area di un parallelogramma fatto con **due** trapezi uguali.",
+  regular: "Manca il «diviso 2»: base per altezza è l'area di un parallelogramma, e ogni triangolo ne è la metà. Vale anche per un poligono regolare, che è fatto di triangoli: perimetro per apotema, diviso 2.",
+  isosceles: "Manca il «diviso 2»: base per altezza è l'area di un parallelogramma, e il triangolo ne è la metà.",
+  rhombus: "Manca il «diviso 2»: il prodotto delle diagonali è l'area di un rettangolo che contiene il rombo, e il rombo ne è la metà.",
+};
+
+/** L'area senza dividere per 2 (fuori da answers, da cui dipendono i numeri: docs/controllo, D04-04). */
+function withoutHalf(model: Model, right: Expr): ExpectedWrong<Expr> | null {
+  const note = HALF_NOTE[model.kind];
+  return note ? { error: "GEO.FORMULA_SOLIDO", value: simplify(mul(2, right)), note } : null;
+}
+
 function draftOf(model: Model): ExerciseDraft {
   const { right, wrong } = answers(model);
-  return { prompt: promptOf(model), answer: { kind: "number", correct: right, wrong, mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
+  return { prompt: promptOf(model), answer: { kind: "number", correct: right, wrong: distinctWrongExpressions(right, [withoutHalf(model, right), ...wrong]), mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
 }
 
 // ───────────────────────────── livello 4 «TOL» ─────────────────────────────
@@ -353,8 +368,8 @@ function tolSurd(model: TolModel): Surd {
 const isArea = (model: TolModel): boolean => model.kind === "ring" || model.kind === "ringSector";
 
 function tolAnswer(model: TolModel): Extract<AnswerSpec, { kind: "number" }> {
-  const c: { error: ErrorCode; value: Expr | null }[] = [];
-  const area = (error: ErrorCode, k: number | Rational): void => void c.push({ error, value: radians(typeof k === "number" ? R(k) : k) });
+  const c: { error: ErrorCode; value: Expr | null; note?: string }[] = [];
+  const area = (error: ErrorCode, k: number | Rational, note?: string): void => void c.push({ error, value: radians(typeof k === "number" ? R(k) : k), ...(note === undefined ? {} : { note }) });
   const length = (error: ErrorCode, value: Surd): void => void c.push({ error, value: surdExpr(value) });
   switch (model.kind) {
     case "ring": {
@@ -371,7 +386,9 @@ function tolAnswer(model: TolModel): Extract<AnswerSpec, { kind: "number" }> {
       // Le lunghezze delle circonferenze al posto delle aree.
       area("GEO.FORMULA_SOLIDO", 2 * w);
       area("LOG.ALTRA_DOMANDA", outer * outer);
-      area("GEO.PITAGORA_IPOTENUSA", outer * outer + r * r);
+      area("GEO.FORMULA_SOLIDO", outer * outer + r * r, "La corona circolare è il cerchio grande **senza** quello piccolo: le due aree si sottraggono, non si sommano.");
+      // I raggi presi per diametri.
+      if (given === "bothRadii") area("GEO.RAGGIO_DIAMETRO", ringOf(r, outer).div(4));
       break;
     }
     case "ringSector": {
@@ -395,6 +412,7 @@ function tolAnswer(model: TolModel): Extract<AnswerSpec, { kind: "number" }> {
       // Il raggio del cerchio che ha l'area della corona.
       length("LOG.ALTRA_DOMANDA", Surd.sqrt(R(big * big * n, n + 1)));
       length("GEO.RAGGIO_DIAMETRO", tolSurd(model).mul(2));
+      length("GEO.RAGGIO_DIAMETRO", tolSurd(model).div(2));
       break;
     }
     case "equivalent": {
@@ -410,7 +428,7 @@ function tolAnswer(model: TolModel): Extract<AnswerSpec, { kind: "number" }> {
   }
   const correct = isArea(model) ? radians(tolSurd(model).toRational()) : surdExpr(tolSurd(model));
   const tidy = (value: Expr): boolean => smallNumbers(value, 1000);
-  const wrong = distinctWrongExpressions(correct, c.map((w) => (w.value === null || !tidy(w.value) ? null : { error: w.error, value: w.value }))).slice(0, TOL_WRONG);
+  const wrong = distinctWrongExpressions(correct, c.map((w) => (w.value === null || !tidy(w.value) ? null : { ...w, value: w.value })));
   return { kind: "number", correct, wrong, mode: exact };
 }
 
@@ -595,7 +613,8 @@ export default defineGenerator({
   title: "Aree di poligoni e settori",
   levels: [1, 2, 3, 4],
   errors: ["GEO.LATO_ALTEZZA", "TRIG.SENO_COSENO", "TRIG.GRADI_RADIANTI", "GEO.SETTORE_ARCO", "GEO.PITAGORA_IPOTENUSA", "ALG.RADICE_SOMMA", "ALG.QUADRATO_BINOMIO", "GEO.RAGGIO_DIAMETRO", "GEO.FORMULA_SOLIDO", "GEO.SIMILITUDINE", "CALC.RAPPORTO_PARTE_TUTTO", "LOG.ALTRA_DOMANDA"],
-  limits: { maxInteger: 2000, maxDenominator: 24 },
+  // Le risposte giuste restano sotto 2000; chi dimentica di dividere per due arriva al doppio.
+  limits: { maxInteger: 4000, maxDenominator: 24 },
   generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify,
 });

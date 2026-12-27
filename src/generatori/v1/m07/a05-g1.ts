@@ -44,7 +44,7 @@ import { pointSet, surdLatex } from "../../comuni/equations";
 import { inSet, probePoints } from "../../comuni/inequalities";
 import { cleanRationals, equationLatex, numLatex, paren, term, valueAt } from "../../comuni/linear-systems";
 import { surdExpr } from "../../comuni/trig";
-import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
+import { both as together, tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
 import { distinctWrongMatrices, distinctWrongSets, type WrongCandidate } from "../../comuni/wrong";
 
 type Rng_ = GeneratorContext["rng"];
@@ -445,6 +445,8 @@ function countFound(model: CountModel): Found {
 
 function countSlips(model: CountModel): TolSlip[] {
   const slip = (error: ErrorCode, found: Found): TolSlip => ({ ...foundOption(found), error });
+  /** Due errori insieme. */
+  const twice = (error: ErrorCode, also: ErrorCode, found: Found): TolSlip => ({ ...foundOption(found), ...together(error, also) });
   switch (model.shape) {
     case "product": {
       const { a, b } = model;
@@ -457,6 +459,8 @@ function countSlips(model: CountModel): TolSlip[] {
           a * b > 0 ? slip("ALG.QUADRATO_BINOMIO", []) : null,
           slip("CALC.REGOLA_SEGNI", [spair(a, -b), spair(-a, b)]),
           slip("LOG.COPPIA_ORDINATA", [spair(-Math.abs(a), -Math.abs(a) * Math.sign(a * b))]),
+          twice("ALG.RADICE_DEL_QUADRATO", "CALC.REGOLA_SEGNI", [spair(Math.abs(a), -Math.abs(a) * Math.sign(a * b))]),
+          twice("LOG.COPPIA_ORDINATA", "CALC.REGOLA_SEGNI", [spair(-Math.abs(a), Math.abs(a) * Math.sign(a * b))]),
         ];
       }
       // La coppia con somma positiva è quella che resta a chi tiene una radice sola.
@@ -466,6 +470,9 @@ function countSlips(model: CountModel): TolSlip[] {
         slip("LOG.COPPIA_ORDINATA", [spair(a, b), spair(-a, -b)]),
         slip("COND.SOLUZIONI_ESTRANEE", [spair(a, b), spair(a, -b), spair(-a, b), spair(-a, -b)]),
         slip("CALC.REGOLA_SEGNI", [spair(a, -b), spair(-b, a), spair(-a, b), spair(b, -a)]),
+        twice("ALG.RADICE_DEL_QUADRATO", "CALC.REGOLA_SEGNI", [spair(s * a, -s * b), spair(-s * b, s * a)]),
+        twice("LOG.COPPIA_ORDINATA", "CALC.REGOLA_SEGNI", [spair(a, -b), spair(-a, b)]),
+        twice("ALG.RADICE_DEL_QUADRATO", "LOG.COPPIA_ORDINATA", [spair(s * a, s * b)]),
       ];
     }
     case "sum": {
@@ -476,6 +483,7 @@ function countSlips(model: CountModel): TolSlip[] {
           slip("COND.SOLUZIONI_ESTRANEE", [spair(a, a), spair(-a, -a)]),
           slip("ALG.SOMMA_PRODOTTO", [spair(-a, -a)]),
           slip("COND.SOLUZIONI_ESTRANEE", [spair(a, a), spair(a, -a), spair(-a, a), spair(-a, -a)]),
+          { ...countedOption([{ text: `$t = ${-a}$`, key: `t${-a}` }]), ...together("ALG.SOMMA_PRODOTTO", "ALG.INCOGNITA_AUSILIARIA") },
         ];
       }
       const numbers = [a, b].sort((u, v) => u - v).map((value) => ({ text: `$t = ${value}$`, key: `t${value}` }));
@@ -486,6 +494,9 @@ function countSlips(model: CountModel): TolSlip[] {
         a * b > 0 ? slip("ALG.QUADRATO_BINOMIO", []) : null,
         slip("COND.SOLUZIONI_ESTRANEE", [spair(a, b), spair(b, a), spair(-a, -b), spair(-b, -a)]),
         { ...countedOption(numbers), error: "ALG.INCOGNITA_AUSILIARIA" },
+        twice("LOG.COPPIA_ORDINATA", "ALG.SOMMA_PRODOTTO", [spair(-a, -b)]),
+        twice("LOG.COPPIA_ORDINATA", "COND.SOLUZIONI_ESTRANEE", [spair(a, b), spair(-a, -b)]),
+        { ...countedOption([a, b].sort((u, v) => v - u).map((value) => ({ text: `$t = ${-value}$`, key: `t${-value}` }))), ...together("ALG.SOMMA_PRODOTTO", "ALG.INCOGNITA_AUSILIARIA") },
       ];
     }
     case "difference": {
@@ -499,6 +510,9 @@ function countSlips(model: CountModel): TolSlip[] {
         // (s − σy)² = s² + y², poi s² = d: falsa.
         (a + sigma * b) ** 2 !== a * a - b * b ? slip("ALG.QUADRATO_BINOMIO", []) : null,
         slip("LOG.COPPIA_ORDINATA", [spair(b, a)]),
+        twice("CALC.SEGNO_TRASPORTO", "LOG.COPPIA_ORDINATA", [spair(a, -b), spair(-b, a)]),
+        twice("CALC.SEGNO_TRASPORTO", "COND.SOLUZIONI_ESTRANEE", [spair(a, -b), spair(-a, b)]),
+        twice("CALC.SEGNO_TRASPORTO", "LOG.COPPIA_ORDINATA", [spair(-b, a)]),
       ];
     }
     case "opposite": {
@@ -512,6 +526,8 @@ function countSlips(model: CountModel): TolSlip[] {
         slip("ALG.SISTEMA_TERMINI_NOTI", sigma === 1 ? "t;-t" : "t;t"),
         slip(sigma === 1 ? "CALC.MENO_POTENZA" : "CALC.REGOLA_SEGNI", both(root)),
         slip("ALG.RADICE_DEL_QUADRATO", [both(root)[0] as SPair]),
+        twice("ALG.ZERO_PER_X", "CALC.SEGNO_TRASPORTO", [spair(half, sigma === 1 ? half : half.neg())]),
+        twice("ALG.SISTEMA_TERMINI_NOTI", "CALC.SEGNO_TRASPORTO", sigma === 1 ? "t;t" : "t;-t"),
       ];
     }
     case "common": {
@@ -522,6 +538,7 @@ function countSlips(model: CountModel): TolSlip[] {
         slip("ALG.SISTEMA_TERMINI_NOTI", []),
         slip(sigma === 1 ? "CALC.MENO_POTENZA" : "CALC.REGOLA_SEGNI", [spair(0, 0)]),
         slip("CALC.SEGNO_TRASPORTO", sigma === 1 ? "t;t" : "t;-t"),
+        twice("ALG.DIVISIONE_PER_INCOGNITA", "CALC.SEGNO_TRASPORTO", [spair(half, sigma === 1 ? half : half.neg())]),
       ];
     }
   }

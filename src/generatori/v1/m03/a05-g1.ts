@@ -72,9 +72,14 @@ function multiple(k: number, n: number, d: number): Expr {
   return mul(num(k), r);
 }
 
+type Wrong = { error: ErrorCode; value: Expr };
+
+/** Tutto giusto tranne il segno del risultato. */
+const signLost = (m: Model): Wrong | null => (totalOf(m) === 0 ? null : { error: SIGNS, value: multiple(-totalOf(m), m.n, m.d) });
+
 /** I valori sbagliati, ognuno con il suo errore, nell'ordine in cui conviene mostrarli. */
-function wrongCandidates(m: Model): { error: ErrorCode; value: Expr }[] {
-  const out: { error: ErrorCode; value: Expr }[] = [];
+function wrongCandidates(m: Model): Wrong[] {
+  const out: Wrong[] = [];
   const total = totalOf(m);
   // Radicale del quadrato: −c invece di |−c|.
   m.terms.forEach((t) => {
@@ -86,8 +91,14 @@ function wrongCandidates(m: Model): { error: ErrorCode; value: Expr }[] {
   });
   // Esce la potenza invece della base.
   m.terms.forEach((t) => {
-    if (t.c > 1 && t.product === null) out.push({ error: OUT, value: multiple(total - coefOf(t) + coefOf(t) * t.c ** (m.n - 1), m.n, m.d) });
+    if (t.c <= 1) return;
+    const k = total - coefOf(t) + coefOf(t) * t.c ** (m.n - 1);
+    // √18 − √72: portando fuori male viene per caso 3√2, ma chi scrive 3√2 di solito ha solo perso il segno (D02-17).
+    out.push({ error: k === -total ? SIGNS : OUT, value: multiple(k, m.n, m.d) });
   });
+  // Nei prodotti, dove gli altri errori non si possono fare, conta anche il segno del risultato (docs/controllo, D01-10).
+  const lost = m.terms.some((t) => t.product !== null) ? signLost(m) : null;
+  if (lost) out.push(lost);
   // Radicandi sommati sotto una sola radice.
   if (m.terms.every((t) => t.a === 1 && t.product === null)) {
     const r = m.terms.reduce((s, t) => s + t.sign * radicandOf(m, t), 0);
@@ -150,7 +161,7 @@ function buildLevel3(rng: Rng_): Model {
       }
       if (splits.length === 0) return buildLevel3(rng);
       const split = rng.pick(splits);
-      return { n: 2, d, terms: [term(1, 1, c0, 1, false, split), term(-1, 1, rng.int(1, 5))] };
+      return { n: 2, d, terms: [term(1, 1, c0, 1, false, split), term(-1, 1, rng.intExcept(2, 5, [c0]))] };
     }
   }
 }
@@ -216,7 +227,8 @@ function draftOf(m: Model): ExerciseDraft {
   const correct = multiple(totalOf(m), m.n, m.d);
   return {
     prompt: `Calcola $${expressionLatex(m)}$. Scrivi il risultato con tutto il possibile portato fuori dalla radice.`,
-    answer: { kind: "number", correct, wrong: wrongOf(m), mode: exact, form: ["simplifiedRadicals"] },
+    // Il segno perso si aggiunge qui e non in wrongOf, che decide quali numeri vanno bene: gli esercizi già usciti restano quelli.
+    answer: { kind: "number", correct, wrong: distinctWrongExpressions(correct, [...wrongOf(m), signLost(m)]), mode: exact, form: ["simplifiedRadicals"] },
     steps: stepsOf(m).map((text) => ({ text })),
     hints: [
       "Radicali diversi non si sommano sotto una sola radice: prima porta fuori da ognuno tutto il possibile e guarda se diventano simili.",

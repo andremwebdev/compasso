@@ -96,7 +96,14 @@ function correctOf(m: Model): Expr {
   }
 }
 
-function wrongCandidates(m: Model): { error: ErrorCode; value: Expr }[] {
+/** Il denominatore che viene $-1$: chi si ferma al numeratore ha solo perso il segno, non ha dimenticato di moltiplicare (D02-17). */
+const lostSign = (value: Expr): { error: ErrorCode; value: Expr; note: string } => ({
+  error: "CALC.REGOLA_SEGNI",
+  value,
+  note: "Il denominatore non è sparito: vale $-1$. Dividere per $-1$ cambia il segno di **tutti** i termini del numeratore.",
+});
+
+function wrongCandidates(m: Model): { error: ErrorCode; value: Expr; note?: string }[] {
   switch (m.kind) {
     case "cube":
       return [
@@ -112,7 +119,7 @@ function wrongCandidates(m: Model): { error: ErrorCode; value: Expr }[] {
       const top: Term[] = [[m.k * m.p, 2, m.a], [-m.s * m.k * m.q, 2, m.b]];
       const sameSign: Term[] = [[m.k * m.p, 2, m.a], [m.s * m.k * m.q, 2, m.b]];
       return [
-        { error: ONLY_TOP, value: lin(top, 1) },
+        m.p * m.p * m.a - m.q * m.q * m.b === -1 ? lostSign(lin(top, 1)) : { error: ONLY_TOP, value: lin(top, 1) },
         { error: FACTOR, value: lin(top, m.p * m.p * m.a + m.q * m.q * m.b) },
         { error: FACTOR, value: lin(sameSign, m.p * m.p * m.a - m.q * m.q * m.b) },
       ];
@@ -121,7 +128,7 @@ function wrongCandidates(m: Model): { error: ErrorCode; value: Expr }[] {
       const top: Term[] = [[m.a + m.c * m.c, 2, 1], [2 * m.c, 2, m.a]];
       return [
         { error: SQUARE, value: lin([[m.a + m.c * m.c, 2, 1]], m.a - m.c * m.c) },
-        { error: ONLY_TOP, value: lin(top, 1) },
+        m.a - m.c * m.c === -1 ? lostSign(lin(top, 1)) : { error: ONLY_TOP, value: lin(top, 1) },
         { error: FACTOR, value: lin(top, m.a + m.c * m.c) },
       ];
     }
@@ -278,7 +285,7 @@ export default defineGenerator({
   lesson: "V1.M03.L06",
   title: "Razionalizzare il denominatore",
   levels: [1, 2, 3],
-  errors: [ONLY_TOP, FACTOR, OUT, SQUARE],
+  errors: [ONLY_TOP, FACTOR, OUT, SQUARE, "CALC.REGOLA_SEGNI"],
   limits: { maxInteger: 400, maxDenominator: 1 },
   generate({ level, rng }) {
     return draftOf(buildModel(level, rng));

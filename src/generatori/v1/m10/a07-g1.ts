@@ -122,7 +122,7 @@ function buildLevel3(rng: Rng_): Model {
 function buildModel(level: number, rng: Rng_): Model {
   for (;;) {
     const model = level === 1 ? buildLevel1(rng) : level === 2 ? buildLevel2(rng) : buildLevel3(rng);
-    const wrong = wrongAnswers(model);
+    const wrong = wrongAnswers(model, true);
     const clean = [correctExpr(model), ...wrong.map((w) => w.value)].every((value) => smallNumbers(value, 400));
     if (clean && wrong.length >= (level === 1 ? 2 : 3)) return model;
   }
@@ -170,7 +170,11 @@ function correctValue(model: Model): Surd {
 
 const correctExpr = (model: Model): Expr => surdExpr(correctValue(model));
 
-function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
+/**
+ * Le risposte sbagliate. Con `choosing` servono solo a decidere quali numeri vanno bene, e sono quelle di quando il
+ * generatore è uscito: gli esercizi già visti restano quelli.
+ */
+function wrongAnswers(model: Model, choosing = false): ExpectedWrong<Expr>[] {
   const candidates: (ExpectedWrong<Expr> | null)[] = [];
   const push = (error: ErrorCode, value: Surd): void => {
     candidates.push({ error, value: surdExpr(value) });
@@ -213,7 +217,9 @@ function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
     case "half": {
       const correct = correctValue(model);
       push("TRIG.SEGNO_QUADRANTE", correct.neg());
-      push("TRIG.SOMMA_ARGOMENTI", Surd.from(model.c.div(2)));
+      // sin(α/2) preso come metà di sin α, non di cos α (D03-20).
+      const sine = Surd.sqrt(Rational.ONE.sub(model.c.mul(model.c))).mul(signIn("sin", model.q));
+      push("TRIG.SOMMA_ARGOMENTI", (choosing || model.f === "cos" ? Surd.from(model.c) : sine).div(2));
       const swapped = (model.f === "cos" ? Rational.ONE.sub(model.c) : Rational.ONE.add(model.c)).div(2);
       push("TRIG.SENO_COSENO", Surd.sqrt(swapped).mul(correct.sign()));
       break;

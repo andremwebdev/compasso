@@ -49,6 +49,9 @@ const oftenTrue = (signature: string): boolean => 4 * signature.replace(/0/g, ""
  */
 const redundant = (p: string, q: string): boolean => oftenTrue(p) && oftenTrue(q) && (p === q || p === complement(q));
 
+/** Il testo con √(E²) scritta |E|: «√(b²) = b» e «|b| = b» sono la stessa affermazione, qualunque sia l'ipotesi (docs/controllo, D10-05). */
+const sameWords = (text: string): string => text.replace(/\\sqrt\{(?:\\left\(([^()]*)\\right\)|([a-z]))\^\{2\}\}/g, (_, inside: string | undefined, letter: string | undefined) => `\\left|${inside ?? letter}\\right|`);
+
 /**
  * Prima la giusta: si estrae la forma della frase, poi l'affermazione vera. Poi le quattro sbagliate: almeno una
  * con la stessa forma della giusta, almeno una con un errore diverso da «vale per un esempio», mai due che dicono
@@ -65,7 +68,7 @@ export function chooseOptions(rng: Rng_, question: Question): ChosenQuestion | n
 
   const chosen: Judged[] = [];
   const fits = (o: Judged): boolean =>
-    !chosen.some((c) => c.text === o.text || redundant(c.signature, o.signature)) &&
+    !chosen.some((c) => sameWords(c.text) === sameWords(o.text) || redundant(c.signature, o.signature)) &&
     (o.error !== ONE_EXAMPLE || chosen.filter((c) => c.error === ONE_EXAMPLE).length < MAX_EXAMPLES);
   const take = (test: (o: Judged) => boolean): void => {
     const next = wrongs.find((o) => test(o) && fits(o));

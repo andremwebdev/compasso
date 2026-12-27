@@ -532,11 +532,14 @@ function hintsOf(model: Model): readonly [string, string] {
   }
 }
 
-function draftOf(level: number, model: Model, { correct, wrong, steps }: Composite<SolutionSet>): ExerciseDraft {
+/** Le sbagliate con due sviste che si possono mostrare: niente insieme vuoto, punti isolati o estremi scomodi. */
+const isShowable = (set: SolutionSet): boolean => set.kind === "realset" && !isEmptySet(set) && !isolated(set) && cleanSurds(endpointsOf(set), 30, 1);
+
+function draftOf(level: number, model: Model, { correct, wrong, steps, twice }: Composite<SolutionSet>): ExerciseDraft {
   const formula = `$f(x) = ${toLatex(functionOf(model))}$`;
   return {
     prompt: level === 4 ? `Il dominio di ${formula} è:` : `Trova il dominio di ${formula}.`,
-    answer: { kind: "set", variable: "x", correct, wrong },
+    answer: { kind: "set", variable: "x", correct, wrong: level === 4 ? [...wrong, ...twice().filter((item) => isShowable(item.value))] : wrong },
     steps,
     hints: hintsOf(model),
   };

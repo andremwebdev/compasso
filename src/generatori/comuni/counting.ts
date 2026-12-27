@@ -5,7 +5,7 @@
 // (elenco degli esiti, triangolo di Tartaglia, ricorsione sui gruppi).
 
 import type { ErrorCode } from "../../errori";
-import type { ExpectedWrong } from "../../esercizi";
+import type { ExpectedWrong, RichText } from "../../esercizi";
 import { num, toLatex, type Expr } from "../../motore/expr";
 import { Rational } from "../../motore/numbers/rational";
 import { distinctWrongExpressions } from "./wrong";
@@ -60,23 +60,23 @@ export const fracChain = (n: number, d: number): string => {
 };
 
 /** Un candidato di risposta sbagliata: null se per questi numeri l'errore non si può fare. */
-export type NumberCandidate = { readonly error: ErrorCode; readonly value: Rational | null } | null;
+export type NumberCandidate = { readonly error: ErrorCode; readonly value: Rational | null; readonly note?: RichText } | null;
 
 /**
  * Le risposte sbagliate previste di tipo numero: diverse dalla giusta e tra loro, nell'ordine dato,
- * al più quattro. Con `probability` si scartano i valori fuori da (0; 1): un'opzione con una
+ * al più quattro (o `most`, se gli errori da riconoscere sono di più). Con `probability` si scartano i valori fuori da (0; 1): un'opzione con una
  * probabilità maggiore di 1, o uguale a 1 (l'evento certo), non è credibile.
  */
-export function numberWrongs(right: Rational, candidates: readonly NumberCandidate[], probability: boolean): ExpectedWrong<Expr>[] {
-  const kept = candidates.filter((c): c is { error: ErrorCode; value: Rational } => {
+export function numberWrongs(right: Rational, candidates: readonly NumberCandidate[], probability: boolean, most = 4): ExpectedWrong<Expr>[] {
+  const kept = candidates.filter((c): c is { error: ErrorCode; value: Rational; note?: RichText } => {
     if (c === null || c.value === null) return false;
     if (c.value.sign() <= 0) return false;
     return !probability || c.value.cmp(1) < 0;
   });
   return distinctWrongExpressions(
     num(right),
-    kept.map((c) => ({ error: c.error, value: num(c.value) })),
-  ).slice(0, 4);
+    kept.map((c) => ({ ...c, value: num(c.value) })),
+  ).slice(0, most);
 }
 
 /** Vero se ogni numero (giusta e sbagliate) sta nei limiti: numeratore e denominatore. */

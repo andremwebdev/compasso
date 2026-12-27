@@ -88,18 +88,33 @@ describe("V1.M06.A06.g1 — disequazioni irrazionali", () => {
 
   it("lo schema dell'indizio ha gli uguali dell'esercizio: con ≤ e ≥ serve B ≥ 0 (D03-02)", () => {
     const seen = { stretto: 0, largo: 0 };
-    for (const level of [1, 2, 3, 4] as const) {
-      for (let seed = 5000; seed < 5120; seed++) {
+    for (const level of [2, 3, 4] as const) {
+      for (let seed = 5000; seed < 5160; seed++) {
         const { prompt, hints } = generateExercise(generator, level, seed);
         const where = `livello ${level}, seme ${seed}: ${prompt}`;
         const wide = /\\[lg]e(?![a-z])/.test(prompt);
-        seen[wide ? "largo" : "stretto"] += 1;
         const text = hints.join(" ");
+        // A destra c'è un numero: il suo segno si vede, e gli schemi con B(x) non servono (D06-03).
+        if (/(?:<|>|\\[lg]e) -?\d+\$/.test(prompt)) {
+          expect(text, where).toContain("il numero che resta dall'altra parte");
+          continue;
+        }
+        seen[wide ? "largo" : "stretto"] += 1;
         expect(text, where).toContain(wide ? "$A \\ge 0$, $B \\ge 0$, $A \\le B^2$" : "$A \\ge 0$, $B > 0$, $A < B^2$");
         expect(text, where).toContain(wide ? "\\{B \\ge 0,\\ A \\ge B^2\\}" : "\\{B \\ge 0,\\ A > B^2\\}");
       }
     }
     expect(seen.stretto).toBeGreaterThan(100);
     expect(seen.largo).toBeGreaterThan(100);
+  });
+
+  // Al livello 1 a destra c'è un numero, e la domanda arriva prima del teorema: niente B(x), niente due sistemi (D06-03).
+  it("al livello 1 la soluzione guarda il segno del numero, senza gli schemi del teorema", () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const { prompt, hints, steps } = generateExercise(generator, 1, seed);
+      const text = [...hints, ...steps.map((step) => step.text)].join(" ");
+      expect(text, prompt).not.toMatch(/\bB\b|sistemi/);
+      expect(text, prompt).toContain("non è mai negativa");
+    }
   });
 });

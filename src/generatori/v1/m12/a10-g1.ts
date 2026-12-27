@@ -50,7 +50,7 @@ import { interval, open, points, realSet, setToInequalityLatex, type RealSet, ty
 import { explicitLatex, linearCombination, nl, pointLatex, R, sl, X, Y } from "../../comuni/analytic";
 import { cleanSurds, emptySet, pointSet, solutionLatex, step, surdAt } from "../../comuni/equations";
 import { inSet } from "../../comuni/inequalities";
-import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
+import { both, tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
 import { surdExpr } from "../../comuni/trig";
 import { distinctWrongSets } from "../../comuni/wrong";
 
@@ -436,6 +436,8 @@ function rightLocus(locus: LocusModel): Locus {
 
 function locusSlips(locus: LocusModel): TolSlip[] {
   const slip = (error: ErrorCode, wrong: Locus): TolSlip => ({ ...locusOption(wrong), error });
+  /** Due errori insieme: così la figura giusta non è quella che somiglia a tutte le altre. */
+  const twice = (error: ErrorCode, also: ErrorCode, wrong: Locus): TolSlip => ({ ...locusOption(wrong), ...both(error, also) });
   switch (locus.shape) {
     case "axisCircle": {
       const { axis, R2 } = locus;
@@ -448,6 +450,9 @@ function locusSlips(locus: LocusModel): TolSlip[] {
         slip("LOG.COPPIA_ORDINATA", { ...right, lines: [axis === "y" ? [0, 1, 0] : [1, 0, 0]] }),
         slip("GEO.CENTRO_RAGGIO", { ...right, circles: [{ center: [0, 0], r2: R2 * R2 }] }),
         isSquare(R2) ? slip("LOG.UNIONE_INTERSEZIONE", { points: axis === "y" ? [[0, Math.sqrt(R2)], [0, -Math.sqrt(R2)]] : [[Math.sqrt(R2), 0], [-Math.sqrt(R2), 0]] }) : { text: `i due punti dell'asse $${axis}$ a distanza $${sl(Surd.sqrt(R2))}$ dall'origine`, key: "punti", error: "LOG.UNIONE_INTERSEZIONE" },
+        twice("ALG.DIVISIONE_PER_INCOGNITA", "GEO.CENTRO_RAGGIO", { circles: [{ center: [0, 0], r2: R2 * R2 }] }),
+        twice("LOG.COPPIA_ORDINATA", "GEO.CENTRO_RAGGIO", { lines: [axis === "y" ? [0, 1, 0] : [1, 0, 0]], circles: [{ center: [0, 0], r2: R2 * R2 }] }),
+        { text: `i due punti dell'asse $${axis === "y" ? "x" : "y"}$ a distanza $${sl(Surd.sqrt(R2))}$ dall'origine`, key: "punti dell'altro asse", ...both("LOG.UNIONE_INTERSEZIONE", "LOG.COPPIA_ORDINATA") },
       ];
     }
     case "lines": {
@@ -457,6 +462,10 @@ function locusSlips(locus: LocusModel): TolSlip[] {
         slip("LOG.UNIONE_INTERSEZIONE", { points: [[a, b]] }),
         slip("LOG.COPPIA_ORDINATA", { lines: [[1, 0, -b], [0, 1, -a]] }),
         slip("ALG.SEGNI_FATTORI", { lines: common === "y" ? [[1, 0, -a], [0, 1, b]] : [[1, 0, a], [0, 1, -b]] }),
+        twice("ALG.DIVISIONE_PER_INCOGNITA", "LOG.COPPIA_ORDINATA", { lines: [common === "y" ? [0, 1, -a] : [1, 0, -b]] }),
+        twice("LOG.UNIONE_INTERSEZIONE", "LOG.COPPIA_ORDINATA", { points: [[b, a]] }),
+        twice("LOG.COPPIA_ORDINATA", "ALG.SEGNI_FATTORI", { lines: common === "y" ? [[1, 0, b], [0, 1, -a]] : [[1, 0, -b], [0, 1, a]] }),
+        twice("LOG.UNIONE_INTERSEZIONE", "ALG.SEGNI_FATTORI", { points: [common === "y" ? [a, -b] : [-a, b]] }),
       ];
     }
     case "squares": {
@@ -468,6 +477,9 @@ function locusSlips(locus: LocusModel): TolSlip[] {
         slip("CALC.MENO_PARENTESI", slanted(b - a, b - a)),
         // Il −b portato a destra senza cambiare segno.
         slip("CALC.SEGNO_TRASPORTO", slanted(-a - b, a - b)),
+        twice("ALG.RADICE_DEL_QUADRATO", "CALC.SEGNO_TRASPORTO", { lines: [[1, -1, -a - b]] }),
+        twice("LOG.UNIONE_INTERSEZIONE", "CALC.SEGNO_TRASPORTO", { points: [[a, -b]] }),
+        twice("CALC.MENO_PARENTESI", "CALC.SEGNO_TRASPORTO", slanted(-a - b, -a - b)),
       ];
     }
     case "completed": {
@@ -484,6 +496,9 @@ function locusSlips(locus: LocusModel): TolSlip[] {
         A + c > 0 ? slip("GEO.CENTRO_RAGGIO", roundLocus(center, A + c)) : null,
         slip("GEO.CENTRO_RAGGIO", roundLocus(center, 4 * A - c)),
         slip("GEO.CENTRO_RAGGIO", roundLocus([2 * p, 2 * q], 4 * A - c)),
+        slip("GEO.CENTRO_RAGGIO", roundLocus([-p, -q], r2 < 0 ? -r2 : 4 * A - c)),
+        A + c > 0 ? slip("GEO.CENTRO_RAGGIO", roundLocus([-p, -q], A + c)) : null,
+        twice("GEO.CENTRO_RAGGIO", "ALG.QUADRATO_BINOMIO", roundLocus([-p, -q], -c)),
       ];
     }
   }
@@ -537,6 +552,11 @@ function systemSlips(model: Of<"system">): TolSlip[] {
     skip ? swapped : slip("ALG.FORMULA_RISOLUTIVA", groupsOption(flipped)),
     swapped,
     slip("ALG.FORMULA_RISOLUTIVA", groupsOption(flipped)),
+    // Due errori insieme.
+    { ...groupsOption(flipped.map((g) => ({ ...g, single: true }))), ...both("ALG.RADICE_DEL_QUADRATO", "ALG.FORMULA_RISOLUTIVA") },
+    { ...groupsOption(groups.map((g) => ({ ...g, single: true })), true), ...both("ALG.RADICE_DEL_QUADRATO", "LOG.COPPIA_ORDINATA") },
+    { text: `due: $y = ${-n}$ e $y = ${n + 1}$`, key: "ordinate opposte", ...both("FUNZ.ORDINATA_SOLUZIONE", "ALG.FORMULA_RISOLUTIVA") },
+    { ...groupsOption(flipped, true), ...both("LOG.COPPIA_ORDINATA", "ALG.FORMULA_RISOLUTIVA") },
   ];
 }
 
@@ -586,7 +606,7 @@ function semicircleWrongs(model: Of<"semicircle">): ExpectedWrong<SolutionSet>[]
 type TolAnswer = Extract<AnswerSpec, { kind: "choice" | "set" }>;
 
 function tolAnswer(model: TolModel): TolAnswer {
-  if (model.kind === "semicircle") return { kind: "set", variable: "k", correct: semicircleSet(model), wrong: semicircleWrongs(model).slice(0, TOL_WRONG) };
+  if (model.kind === "semicircle") return { kind: "set", variable: "k", correct: semicircleSet(model), wrong: semicircleWrongs(model) };
   const correct = model.kind === "locus" ? locusOption(rightLocus(model.locus)) : groupsOption(systemGroups(model));
   return { kind: "choice", correct: correct.text, wrong: tolWrongs(correct, model.kind === "locus" ? locusSlips(model.locus) : systemSlips(model)) };
 }

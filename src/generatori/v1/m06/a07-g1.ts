@@ -150,19 +150,21 @@ function band(rng: Rng_): Model {
   return { inner: upoly(p < 0 ? Math.abs(q) : q, p), right: upoly(low + rng.int(1, 5)), rel: rng.pick(["<", "<="] as const), c: 0, tol: { kind: "band", low, lowRel: rng.pick(["<", "<="] as const) } };
 }
 
-/** k − c·|px + q| ⋛ m: |A| ⋚ (k − m)/c. */
-function minusBars(rng: Rng_): Model {
+/** k − c·|px + q| ⋛ m: |A| ⋚ (k − m)/c. Con `beyond` quel numero è negativo: nessuna soluzione, oppure ogni x. */
+function minusBars(rng: Rng_, beyond: boolean): Model {
   const factor = rng.pick([1, 1, 2, 3]);
   const m = rng.intExcept(-6, 6, [0]);
-  const a = rng.int(1, 6);
+  const a = beyond ? -rng.int(1, 6) : rng.int(1, 6);
   return { inner: upoly(rng.intExcept(-6, 6, [0]), rng.pick([1, 1, 2])), right: upoly(a), rel: rng.pick(RELATIONS), c: 0, tol: { kind: "minus", k: m + factor * a, factor } };
 }
 
 /** Livello 4: la forma si sceglie una volta, poi si estraggono i numeri finché le sbagliate sono quattro. */
 function buildLevel4(rng: Rng_): Model {
   const form = rng.pick(["two", "two", "band", "minus"] as const);
+  // «Nessun valore» e «ogni valore reale» escono spesso tra le sbagliate: ogni tanto devono essere la giusta (docs/controllo, D01-06).
+  const beyond = form === "minus" && rng.fork("oltre").bool(0.5);
   for (;;) {
-    const model = form === "two" ? twoBars(rng) : form === "band" ? band(rng) : minusBars(rng);
+    const model = form === "two" ? twoBars(rng) : form === "band" ? band(rng) : minusBars(rng, beyond);
     if (!model || (model.tol?.kind === "minus" && Math.abs(model.tol.k) > 20) || (model.tol?.kind === "minus" && model.tol.k === 0)) continue;
     if (acceptable(model, TOL_WRONG)) return model;
   }
@@ -261,6 +263,16 @@ function tolWrongs(model: Model, tol: Tol): WrongCandidate<SolutionSet>[] {
       // k passa a destra senza cambiare segno: −c|A| ⋛ m + k, quindi |A| ⋚ −(m + k)/c.
       const moved = Rational.of(-(m + tol.k), tol.factor);
       const [lower, upper] = parts(inner, right, rel);
+      if (a.sign() < 0) {
+        return [
+          // Il numero negativo trattato come se fosse positivo.
+          { error: "ALG.VALORE_ASSOLUTO_NEGATIVO", value: barsAgainst(inner, a.neg(), rel) },
+          { error: "DISEQ.VERSO_NON_INVERTITO", value: less(rel) ? allReals : emptySet },
+          { error: "ALG.VALORE_ASSOLUTO_CASO", value: upper },
+          { error: "ALG.VALORE_ASSOLUTO_NEGATIVO", also: "DISEQ.VERSO_NON_INVERTITO", value: barsAgainst(inner, a.neg(), flipRelation(rel)) },
+          { error: "ALG.VALORE_ASSOLUTO_NEGATIVO", also: "DISEQ.ESTREMI", value: barsAgainst(inner, a.neg(), otherStrictness(rel)) },
+        ];
+      }
       return [
         // Dividendo per −c il verso resta.
         { error: "DISEQ.VERSO_NON_INVERTITO", value: barsAgainst(inner, a, flipRelation(rel)) },
@@ -455,8 +467,15 @@ function tolSteps(model: Model, tol: Tol, correct: RealSet): SolutionStep[] {
       const a = toLatex(show(right));
       const [lower, upper] = parts(inner, right, rel);
       const moved = `${toLatex(times(-tol.factor, bars(model)))} ${REL_LATEX[verse]} ${toLatex(num(-tol.factor * (right[0] as Rational).toInteger()))}`;
+      const isolate = step(`**Passo 1.** Isola il valore assoluto in $${toLatex(left)} ${REL_LATEX[verse]} ${toLatex(m)}$: porta $${tol.k}$ a destra cambiando segno, poi dividi per $${-tol.factor}$, che è negativo: il verso **si inverte**.`, `${moved} \\quad\\Longrightarrow\\quad ${barsLatex} ${r} ${a}`);
+      if ((right[0] as Rational).sign() < 0) {
+        return [
+          isolate,
+          step(`**Passo 2.** A destra c'è un numero negativo, e un valore assoluto è sempre maggiore o uguale a zero: $${barsLatex} ${r} ${a}$ è ${less(rel) ? "falsa per ogni $x$" : "vera per ogni $x$"}. Lo schema con $-${toLatex(num((right[0] as Rational).neg()))}$ e $${toLatex(num((right[0] as Rational).neg()))}$ vale solo se il numero a destra è positivo.`, `S = ${setToLatex(correct)}`),
+        ];
+      }
       return [
-        step(`**Passo 1.** Isola il valore assoluto in $${toLatex(left)} ${REL_LATEX[verse]} ${toLatex(m)}$: porta $${tol.k}$ a destra cambiando segno, poi dividi per $${-tol.factor}$, che è negativo: il verso **si inverte**.`, `${moved} \\quad\\Longrightarrow\\quad ${barsLatex} ${r} ${a}`),
+        isolate,
         less(rel)
           ? step(`**Passo 2.** È del tipo «minore»: $-${a} ${r} ${A} ${r} ${a}$, un sistema. La prima dà ${words(lower)}, la seconda ${words(upper)}; si **intersecano**.`)
           : step(`**Passo 2.** È del tipo «maggiore»: $${A} ${REL_LATEX[mirror(rel)]} -${a} \\lor ${A} ${r} ${a}$. La prima dà ${words(lower)}, la seconda ${words(upper)}; si **uniscono**.`),
@@ -472,7 +491,7 @@ const quadraticOrLinearZeros = (p: UPoly): Rational[] => (p.length === 2 ? [(p[0
 const TOL_HINTS: Readonly<Record<Tol["kind"], readonly [string, string]>> = {
   two: ["Tutti e due i membri sono maggiori o uguali a zero: quale operazione toglie i valori assoluti senza cambiare l'ordine?", "Eleva al quadrato e porta tutto a sinistra: $A^2 - B^2 = (A - B)(A + B)$. Togliere le barre e basta fa perdere dei casi."],
   band: ["Sono due disequazioni insieme: quali sono, prese una alla volta?", "Risolvi $|A| > a$ (due semirette) e $|A| < b$ (un intervallo), poi intersecale: la soluzione può essere fatta di due pezzi."],
-  minus: ["Il valore assoluto ha un segno meno davanti: che cosa succede al verso quando lo isoli?", "Porta il numero dall'altra parte, dividi per il coefficiente negativo invertendo il verso, e solo allora scegli lo schema: $|A| < a$ è un sistema, $|A| > a$ un'unione."],
+  minus: ["Il valore assoluto ha un segno meno davanti: che cosa succede al verso quando lo isoli?", "Porta il numero dall'altra parte, dividi per il coefficiente negativo invertendo il verso, e solo allora scegli lo schema: con $a > 0$, $|A| < a$ è un sistema e $|A| > a$ un'unione. Prima guarda il segno del numero rimasto a destra."],
 };
 
 function draftOf(model: Model): ExerciseDraft {

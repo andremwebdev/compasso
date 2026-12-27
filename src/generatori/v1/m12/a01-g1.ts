@@ -29,7 +29,7 @@ import type { Matrix } from "../../../motore/linalg";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { diffLatex, nl, pl, pointLatex, pointVector, R, sl } from "../../comuni/analytic";
+import { diffLatex, nl, pl, pointLatex, pointVector, R, rootForgotten, sl } from "../../comuni/analytic";
 import { step } from "../../comuni/equations";
 import { surdExpr } from "../../comuni/trig";
 import { distinctWrongExpressions, distinctWrongMatrices } from "../../comuni/wrong";
@@ -72,9 +72,12 @@ function buildLevel(level: number, rng: Rng_): Model {
     const B = pt(rng.intExcept(-8, 8), rng.intExcept(-8, 8));
     const C = pt(rng.int(-8, 8), rng.int(-8, 8));
     const G: Pt = [A[0].add(B[0]).add(C[0]).div(3), A[1].add(B[1]).add(C[1]).div(3)];
-    if (G[0].isInteger() && G[1].isInteger()) return { form: "vertex", A, B, G };
+    if (G[0].isInteger() && G[1].isInteger() && isTriangle(A, B, C)) return { form: "vertex", A, B, G };
   }
 }
+
+/** Tre vertici diversi e non allineati: con C uguale a B, o sulla retta AB, il triangolo non c'è (docs/controllo, D04-10). */
+const isTriangle = (A: Pt, B: Pt, C: Pt): boolean => !B[0].sub(A[0]).mul(C[1].sub(A[1])).eq(B[1].sub(A[1]).mul(C[0].sub(A[0])));
 
 function buildModel(level: number, rng: Rng_): Model {
   for (;;) {
@@ -201,8 +204,16 @@ function hintsOf(model: Model): readonly [string, string] {
   }
 }
 
-function draftOf(model: Model): ExerciseDraft {
+/** Le risposte da mostrare: quelle di answers, che decide quali numeri vanno bene, più le sviste aggiunte dopo (D04-04). */
+function shownAnswers(model: Model): Answers {
   const a = answers(model);
+  if (a.kind !== "number" || model.form !== "dist") return a;
+  const [dx, dy] = deltas(model);
+  return { ...a, wrong: distinctWrongExpressions(a.right, [rootForgotten(dx.mul(dx).add(dy.mul(dy)), "della distanza"), ...a.wrong]) };
+}
+
+function draftOf(model: Model): ExerciseDraft {
+  const a = shownAnswers(model);
   const answer = a.kind === "number" ? { kind: "number" as const, correct: a.right, wrong: a.wrong, mode: exact } : { kind: "matrix" as const, correct: a.right, wrong: a.wrong };
   return { prompt: promptOf(model), answer, steps: stepsOf(model), hints: hintsOf(model) };
 }
@@ -236,7 +247,7 @@ export default defineGenerator({
   lesson: "V1.M12.L01",
   title: "Distanza, punto medio, baricentro",
   levels: [1, 2, 3],
-  errors: ["ALG.RADICE_SOMMA", "GEO.PITAGORA_IPOTENUSA", "CALC.MENO_PARENTESI", "CALC.SEGNO_TRASPORTO", "ALG.TERMINE_SENZA_DENOMINATORE"],
+  errors: ["ALG.RADICE_SOMMA", "GEO.PITAGORA_IPOTENUSA", "CALC.MENO_PARENTESI", "CALC.SEGNO_TRASPORTO", "ALG.TERMINE_SENZA_DENOMINATORE", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: 600, maxDenominator: 2 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   verify,

@@ -37,8 +37,8 @@ import type { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { periodic, points, setToLatex, type SolutionSet } from "../../../motore/sets";
 import { step } from "../../comuni/equations";
-import { anglesBetween, exactTrig, radians, sumOfAngles, surdLatex, type Angle, type TrigFunction } from "../../comuni/trig";
-import { distinctWrong } from "../../comuni/wrong";
+import { anglesBetween, exactTrig, radians, sumOfAngles, surdLatex, type Angle, type TrigFunction, withoutPeriod, withoutPi } from "../../comuni/trig";
+import { distinctWrong, markRare } from "../../comuni/wrong";
 
 const CODE = "V1.M10.A09.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -255,9 +255,11 @@ function stepsOf(model: Model): SolutionStep[] {
 
 function draftOf(model: Model): ExerciseDraft {
   const equation = equationLatex(model);
+  const families = correctFamilies(model);
   return {
     prompt: model.inTurn ? `Risolvi $${equation}$ nell'intervallo $[0; 2\\pi)$.` : `Risolvi l'equazione $${equation}$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$.`,
-    answer: { kind: "set", variable: "x", correct: solutionOf(model), wrong: wrongAnswers(model) },
+    // Il periodo dimenticato sta qui e non in wrongAnswers, che decide quali numeri vanno bene: gli esercizi già usciti restano quelli.
+    answer: { kind: "set", variable: "x", correct: solutionOf(model), wrong: [...wrongAnswers(model), ...(model.inTurn ? [] : withoutPeriod(families.bases, families.period))] },
     steps: stepsOf(model),
     hints: [
       "Isola la funzione goniometrica: quale angolo notevole ha quel valore?",
@@ -347,8 +349,8 @@ function tolWrongAnswers(model: TolModel): ExpectedWrong<Expr>[] {
   const value = ask === "sum" ? sumValue : countValue;
   const slip = (error: ErrorCode, families: Families | null, where: Range = range): ExpectedWrong<TolValue> | null => {
     const angles = families === null ? [] : inRange(families, where);
-    // Una somma con il denominatore troppo grande non è un'opzione leggibile.
-    if (angles.length === 0 || (ask === "sum" && sumOfAngles(angles).d > 12n)) return null;
+    // Una somma con il denominatore troppo grande non è un'opzione leggibile, e 72 soluzioni in un giro non le crede nessuno.
+    if (angles.length === 0 || angles.length > 48 || (ask === "sum" && sumOfAngles(angles).d > 12n)) return null;
     return { error, value: value(angles) };
   };
   const a = valueOf(equation);
@@ -359,12 +361,14 @@ function tolWrongAnswers(model: TolModel): ExpectedWrong<Expr>[] {
   if (ask === "sum" && sumOfAngles(solutions).d > 12n) return [];
   const undivided = b === 1 ? null : slip("TRIG.PERIODICITA", toX(base, b, c, "period"));
   const wholeTurn = range === HALF ? slip("LOG.ALTRA_DOMANDA", correctFamilies(equation), TURN) : null;
+  // Il periodo diviso per b e l'intervallo moltiplicato per b: si contano b volte le stesse soluzioni.
+  const tooWide = slip("TRIG.PERIODICITA", correctFamilies(equation), { ...range, from: range.from.mul(b), to: range.to.mul(b) });
   const other: TrigFunction = f === "sin" ? "cos" : "sin";
   const swapped = f === "tan" ? undefined : RESULTS[other].find((r) => (exactTrig(other, r) as Surd).eq(a));
   const positive = a.sign() < 0 ? RESULTS[f].find((r) => (exactTrig(f, r) as Surd).eq(a.neg())) : undefined;
   const candidates =
     ask === "count"
-      ? [undivided, slip("TRIG.SOLUZIONI_PERSE", inX(first)), wholeTurn, slip("TRIG.PERIODICITA", inX(otherPeriod)), slip("FUNZ.DILATAZIONE_ORIZZONTALE", toX(base, b, c, "stretch"))]
+      ? [undivided, slip("TRIG.SOLUZIONI_PERSE", inX(first)), wholeTurn, slip("TRIG.PERIODICITA", inX(otherPeriod)), slip("FUNZ.DILATAZIONE_ORIZZONTALE", toX(base, b, c, "stretch")), tooWide]
       : [
           slip("TRIG.SOLUZIONI_PERSE", inX(first)),
           undivided,
@@ -376,7 +380,6 @@ function tolWrongAnswers(model: TolModel): ExpectedWrong<Expr>[] {
           { error: "LOG.ALTRA_DOMANDA" as const, value: countValue(solutions) },
         ];
   return distinctWrong(value(solutions), candidates, (p, q) => p.key === q.key)
-    .slice(0, TOL_WRONG)
     .map((wrong) => ({ error: wrong.error, value: wrong.value.expr }));
 }
 
@@ -404,7 +407,7 @@ function tolDraft(model: TolModel): ExerciseDraft {
   const solutions = tolSolutions(model);
   return {
     prompt: ask === "sum" ? `La somma delle soluzioni di $${equationLatex(equation)}$ in $${range.latex}$ è:` : `Quante soluzioni ha l'equazione $${equationLatex(equation)}$ nell'intervallo $${range.latex}$?`,
-    answer: { kind: "number", correct: (ask === "sum" ? sumValue(solutions) : countValue(solutions)).expr, wrong: tolWrongAnswers(model), mode: exact },
+    answer: { kind: "number", correct: (ask === "sum" ? sumValue(solutions) : countValue(solutions)).expr, wrong: ask === "sum" ? markRare(tolWrongAnswers(model), withoutPi) : tolWrongAnswers(model), mode: exact },
     steps: tolSteps(model),
     hints:
       ask === "sum"
@@ -455,7 +458,8 @@ export default defineGenerator({
   title: "Equazioni goniometriche elementari",
   levels: [1, 2, 3, 4],
   errors: ["TRIG.SOLUZIONI_PERSE", "TRIG.PERIODICITA", "TRIG.SENO_COSENO", "TRIG.SEGNO_QUADRANTE", "CALC.SEGNO_TRASPORTO", "FUNZ.DILATAZIONE_ORIZZONTALE", "LOG.ALTRA_DOMANDA"],
-  limits: { maxInteger: 60, maxDenominator: 48 },
+  // Un angolo tra 0 e 2π con denominatore 48 ha il numeratore fino a 95.
+  limits: { maxInteger: 95, maxDenominator: 48 },
   generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify,
 });

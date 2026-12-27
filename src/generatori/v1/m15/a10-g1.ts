@@ -8,8 +8,9 @@
 // Livello 2: il resto della divisione per x + a è dato, oppure il polinomio è divisibile: trova k.
 // Livello 3: per quali k un'equazione di secondo grado ha soluzioni reali: Δ di secondo grado in k, oppure k anche
 //            nel coefficiente di x².
-// Livello 4: la forma del TOL: il resto (esempio C14); «divisibile per ogni k, per nessun k, solo per un k»; le
-//            soluzioni reali; due rette con un parametro.
+// Livello 4: la forma del TOL: il polinomio è divisibile per un binomio (da qui k), qual è il resto della divisione per
+//            un altro; «divisibile per ogni k, per nessun k, solo per un k»; le soluzioni reali; due rette con un
+//            parametro.
 // Livello 5: due condizioni insieme: soluzioni distinte tutte positive (o negative); divisibile per due binomi, con
 //            due coefficienti incogniti.
 //
@@ -26,7 +27,7 @@
 // Verifica: si dà a k un valore e si controlla il polinomio, l'equazione o il sistema con i numeri (divisione
 // euclidea, segno del discriminante e delle soluzioni, `classify2`), per la risposta e per tanti altri valori.
 
-import { defineGenerator, exact, TOL_WRONG, type AnswerSpec, type Exercise, type ExerciseDraft, type GeneratorContext, type Level, type SolutionStep } from "../../../esercizi";
+import { defineGenerator, exact, TOL_WRONG, type AnswerSpec, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorContext, type Level, type SolutionStep } from "../../../esercizi";
 import { upolyToExpr } from "../../../motore/algebra/expand";
 import { upDivMod, upEval, upoly, type UPoly } from "../../../motore/algebra/upoly";
 import { mul, num, pow, sym, toLatex, type Expr } from "../../../motore/expr";
@@ -35,7 +36,7 @@ import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { emptySet, greaterThan, lessThan, realSet, setComplement, setIntersection, setToInequalityLatex, setUnion, type RealSet, type SolutionSet } from "../../../motore/sets";
 import { implicitLatex, linearCombination, nl, pl } from "../../comuni/analytic";
-import { compose, type ChainPart, type Composite } from "../../comuni/composti";
+import { compose, tolWrongsOf, type ChainPart, type Composite } from "../../comuni/composti";
 import { isClean } from "../../comuni/equations";
 import { inSet, otherStrictness, polySet, probePoints, type SignRelation } from "../../comuni/inequalities";
 import { classify2, solveExact } from "../../comuni/linear-systems";
@@ -70,6 +71,8 @@ type Ask = "real" | "distinct" | "none";
 type Model =
   /** Il resto della divisione per x − a è r (0: divisibile). */
   | { readonly form: "remainder"; readonly terms: readonly Term[]; readonly a: number; readonly r: number }
+  /** P è divisibile per x − a, e da qui si trova k: qual è il resto della divisione per x − b? */
+  | { readonly form: "other"; readonly terms: readonly Term[]; readonly a: number; readonly b: number }
   /** Per quali k il polinomio è divisibile per x − a: tutti, nessuno, uno solo. */
   | { readonly form: "divisible"; readonly terms: readonly Term[]; readonly a: number }
   /** x² + (k + p)x + (qk + s) = 0: Δ = (k − r1)(k − r2). */
@@ -187,8 +190,44 @@ function remainderChain({ terms, a, r }: Extract<Model, { form: "remainder" }>):
         const right = s.v === 0 || r === 0 ? `${r - s.v}` : `${r} ${s.v > 0 ? "-" : "+"} ${Math.abs(s.v)} = ${r - s.v}`;
         return s.u === 1 && s.v === 0 ? `**L'equazione in $k$.** Deve essere $k = ${r}$.` : `**L'equazione in $k$.** $${toLatex(kl(s.u, s.v))} = ${r}$, quindi $${toLatex(kl(s.u, 0))} = ${right}$${s.u === 1 ? "" : ` e $k = ${nl(after.k as Rational)}$`}.`;
       },
-      [{ error: "CALC.SEGNO_TRASPORTO", apply: (s) => (s.u === 0 || s.v === 0 ? null : { ...s, k: R(r + s.v, s.u) }) }],
+      [
+        { error: "CALC.SEGNO_TRASPORTO", apply: (s) => (s.u === 0 || s.v === 0 ? null : { ...s, k: R(r + s.v, s.u) }) },
+        {
+          error: "LOG.ALTRA_DOMANDA",
+          late: true,
+          apply: (s) => (s.u === 0 || r === 0 ? null : { ...s, k: R(-s.v, s.u) }),
+          note: `Con questo $k$ il resto è $0$, cioè il polinomio è divisibile. Il testo dà un altro resto: $P(${a})$ va messo uguale a $${r}$.`,
+        },
+      ],
     ),
+  ];
+}
+
+interface OtherState extends NumberState {
+  readonly out: Rational | null;
+}
+
+/** P(value) con il numero trovato al posto di k; con `flip` la potenza di quel grado cambia segno. */
+function valueWith(terms: readonly Term[], value: Rational, point: number, flip?: number): Rational {
+  const { u, v } = evaluate(terms, point, flip);
+  return value.mul(u).add(v);
+}
+
+function otherChain({ terms, a, b }: Extract<Model, { form: "other" }>): Part<OtherState>[] {
+  const known = remainderChain({ form: "remainder", terms, a, r: 0 }) as unknown as Part<OtherState>[];
+  const found = (s: OtherState): readonly Term[] => terms.map(({ deg, m, q }) => ({ deg, m: 0, q: Number((s.k as Rational).mul(m).add(q).n) }));
+  return [
+    ...known,
+    part<OtherState>(
+      REMAINDER,
+      (s) => ({ ...s, out: s.k && valueWith(terms, s.k, b) }),
+      (s, after) => `**L'altro resto.** Con $k = ${nl(s.k as Rational)}$ il polinomio è $P(x) = ${poly(present(found(s)))}$. Il resto della divisione per $${binomial(b)}$ è $P(${b})$:\n\n$$${substitution(present(found(s)), b)} = ${nl(after.out as Rational)}$$`,
+      [
+        { error: "ALG.RUFFINI_SEGNO", apply: (s) => ({ ...s, out: s.k && valueWith(terms, s.k, -b) }) },
+        ...(b < 0 ? [{ error: "CALC.MENO_POTENZA" as const, apply: (s: OtherState) => ({ ...s, out: s.k && valueWith(terms, s.k, b, 2) }) }, { error: "CALC.REGOLA_SEGNI" as const, apply: (s: OtherState) => ({ ...s, out: s.k && valueWith(terms, s.k, b, 3) }) }] : []),
+      ],
+    ),
+    part<OtherState>(null, (s) => s, (s) => `**La domanda.** Il valore di $k$ serviva solo per arrivarci: il testo chiede il secondo resto, $${nl(s.out as Rational)}$.`, [{ error: "LOG.ALTRA_DOMANDA", apply: (s) => ({ ...s, out: s.k }) }]),
   ];
 }
 
@@ -383,7 +422,7 @@ function linesChain(model: Extract<Model, { form: "lines" }>): Part<LinesState>[
       },
       [
         { error: "ALG.SISTEMA_TERMINI_NOTI", apply: (s) => ({ ...s, verdict: { k: s.special, coincide: !constantsAgree(model, s.special) } }) },
-        { error: "ALG.PARAMETRO_COEFFICIENTE", apply: (s) => ({ ...s, verdict: "always" }) },
+        { error: "ALG.PARAMETRO_COEFFICIENTE", rare: true, apply: (s) => ({ ...s, verdict: "always" }) },
       ],
     ),
   ];
@@ -441,7 +480,21 @@ function signsChain(model: Extract<Model, { form: "signs" }>): Part<SignsState>[
       PARAMETER,
       (s) => ({ ...s, set: setIntersection(setIntersection(s.set, s.sum), s.product) }),
       (s, after) => `**Le condizioni insieme.** Devono valere tutte: $${kSet(s.set)}$; $${kSet(s.sum)}$${t === 0 ? "" : `; $${kSet(s.product)}$`}. Restano i valori $${kSet(after.set)}$.`,
-      [{ error: "DISEQ.UNIONE_INTERSEZIONE", apply: (s) => ({ ...s, set: setUnion(s.set, setIntersection(s.sum, s.product)) }) }],
+      [
+        {
+          error: "LOG.ALTRA_DOMANDA",
+          common: true,
+          apply: (s) => ({ ...s, set: setIntersection(s.sum, s.product) }),
+          note: "Manca una condizione. Somma e prodotto dicono che segno hanno le soluzioni **se ci sono**: per averne due, reali e distinte, serve anche $\\Delta > 0$.",
+        },
+        {
+          error: "LOG.ALTRA_DOMANDA",
+          common: true,
+          apply: (s) => s,
+          note: `Mancano due condizioni. $\\Delta > 0$ dice che le soluzioni sono reali e distinte, non che segno hanno: servono anche il prodotto positivo e la somma ${positive ? "positiva" : "negativa"}.`,
+        },
+        { error: "DISEQ.UNIONE_INTERSEZIONE", apply: (s) => ({ ...s, set: setUnion(s.set, setIntersection(s.sum, s.product)) }) },
+      ],
     ),
   ];
 }
@@ -513,7 +566,8 @@ function doubleChain({ l, r, s, c, ask }: Extract<Model, { form: "double" }>): P
 
 /** Risposta e passaggi di un modello, qualunque sia il tipo della risposta. */
 interface Solved {
-  readonly answer: AnswerSpec;
+  /** Le sbagliate previste dipendono dal livello. */
+  readonly answer: (level: Level) => AnswerSpec;
   readonly count: number;
   readonly steps: readonly SolutionStep[];
 }
@@ -527,16 +581,19 @@ function cleanSet(set: SolutionSet): SolutionSet | null {
   return ends.length > 0 && ends.every((e) => e.kind === "num" && isClean(e.value, 30, 6)) ? set : null;
 }
 
-const numberSpec = ({ correct, wrong, steps }: Composite<Rational>): Solved => ({
-  answer: { kind: "number", mode: exact, correct: num(correct), wrong: wrong.map((w) => ({ ...w, value: num(w.value) })) },
-  count: wrong.length,
-  steps,
+/** Le sbagliate che servono al livello: al 4 anche quelle con due sviste. */
+const wrongsOf = <V>(level: Level, composite: Composite<V>): readonly ExpectedWrong<V>[] => (level === 4 ? tolWrongsOf(composite) : composite.wrong);
+
+const numberSpec = (composite: Composite<Rational>): Solved => ({
+  answer: (level) => ({ kind: "number", mode: exact, correct: num(composite.correct), wrong: wrongsOf(level, composite).map((w) => ({ ...w, value: num(w.value) })) }),
+  count: composite.count,
+  steps: composite.steps,
 });
-const setSpec = ({ correct, wrong, steps }: Composite<SolutionSet>): Solved => ({ answer: { kind: "set", variable: "k", correct, wrong }, count: wrong.length, steps });
-const choiceSpec = <V>({ correct, wrong, steps }: Composite<V>, text: (value: V) => string): Solved => ({
-  answer: { kind: "choice", correct: text(correct), wrong: wrong.slice(0, TOL_WRONG).map((w) => ({ ...w, value: text(w.value) })) },
-  count: wrong.length,
-  steps,
+const setSpec = (composite: Composite<SolutionSet>): Solved => ({ answer: (level) => ({ kind: "set", variable: "k", correct: composite.correct, wrong: wrongsOf(level, composite) }), count: composite.count, steps: composite.steps });
+const choiceSpec = <V>(composite: Composite<V>, text: (value: V) => string): Solved => ({
+  answer: (level) => ({ kind: "choice", correct: text(composite.correct), wrong: wrongsOf(level, composite).map((w) => ({ ...w, value: text(w.value) })) }),
+  count: composite.count,
+  steps: composite.steps,
 });
 
 function solve(model: Model): Solved | null {
@@ -544,6 +601,10 @@ function solve(model: Model): Solved | null {
   switch (model.form) {
     case "remainder": {
       const found = compose<NumberState, Rational>({ ...evaluation, k: null }, remainderChain(model), (s) => cleanNumber(s.k), (correct, list) => distinctWrong(correct, list, (a, b) => a.eq(b)));
+      return found && numberSpec(found);
+    }
+    case "other": {
+      const found = compose<OtherState, Rational>({ ...evaluation, k: null, out: null }, otherChain(model), (s) => cleanNumber(s.out), (correct, list) => distinctWrong(correct, list, (a, b) => a.eq(b)));
       return found && numberSpec(found);
     }
     case "divisible": {
@@ -594,7 +655,7 @@ function solve(model: Model): Solved | null {
 const FORMS: Readonly<Record<2 | 3 | 4 | 5, readonly Form[]>> = {
   2: ["remainder"],
   3: ["roots", "leading"],
-  4: ["remainder", "remainder", "divisible", "divisible", "divisible", "roots", "leading", "lines", "lines"],
+  4: ["other", "other", "divisible", "divisible", "divisible", "roots", "leading", "lines", "lines"],
   5: ["signs", "signs", "double"],
 };
 type Plan = { readonly form: Form; readonly verdict: "all" | "none" | "one" };
@@ -607,12 +668,25 @@ const present = (terms: readonly Term[]): Term[] => terms.filter((t) => t.m !== 
 function buildForm(level: Level, { form, verdict }: Plan, rng: Rng_): Model | null {
   switch (form) {
     case "remainder": {
-      const a = level === 2 ? rng.pick([-1, -2, -3, -1, -2]) : rng.pick([-1, -1, -2]);
+      const a = rng.pick([-1, -2, -3, -1, -2]);
       const l = rng.pick([1, 1, 2, -1, 3]);
       const c = rng.intExcept(-9, 9, [0]);
-      const n = rng.intExcept(-6, 6, level === 2 ? [] : [0]);
-      // Al livello 2 k è davanti a x² o a x; al 4 anche in un binomio, oppure in due termini.
-      const place = rng.pick(level === 2 ? (["square", "linear"] as const) : (["square", "square", "linear", "binomial", "twice"] as const));
+      const n = rng.intExcept(-6, 6, []);
+      // k è davanti a x² o a x.
+      const place = rng.pick(["square", "linear"] as const);
+      const terms = present(place === "square" ? [plain(3, l), withK(2, 1), plain(1, n), plain(0, c)] : [plain(3, l), plain(2, n), withK(1, 1), plain(0, c)]);
+      const { u, v } = evaluate(terms, a);
+      const value = rng.int(-9, 9);
+      const r = rng.bool() ? 0 : u * value + v;
+      return u !== 0 && Math.abs(r) <= 20 && (r - v) % u === 0 ? { form, terms, a, r } : null;
+    }
+    case "other": {
+      const [a, b] = rng.sample([-1, -1, -2, 1, 2, -3, 3], 2) as [number, number];
+      const l = rng.pick([1, 1, 2, -1, 3]);
+      const c = rng.intExcept(-9, 9, [0]);
+      const n = rng.intExcept(-6, 6, [0]);
+      // k è davanti a una potenza, in un binomio, oppure in due termini.
+      const place = rng.pick(["square", "linear", "binomial", "twice"] as const);
       const terms = present(
         place === "square"
           ? [plain(3, l), withK(2, 1), plain(1, n), plain(0, c)]
@@ -623,9 +697,8 @@ function buildForm(level: Level, { form, verdict }: Plan, rng: Rng_): Model | nu
               : [plain(3, l), withK(2, 1), withK(1, rng.pick([-1, 2, -2])), plain(0, c)],
       );
       const { u, v } = evaluate(terms, a);
-      const value = rng.int(-9, 9);
-      const r = level === 2 && rng.bool() ? 0 : u * value + v;
-      return u !== 0 && Math.abs(r) <= 20 && (r - v) % u === 0 ? { form, terms, a, r } : null;
+      const value = u === 0 || v % u !== 0 ? null : -v / u;
+      return a !== b && value !== null && value !== 0 && Math.abs(value) <= 9 && Math.abs(valueWith(terms, R(value), b).toNumber()) <= 40 ? { form, terms, a, b } : null;
     }
     case "divisible": {
       const a = rng.pick([-1, -1, -2, -2, -3, 1, 2]);
@@ -690,8 +763,10 @@ function promptOf(level: Level, model: Model): string {
     case "remainder": {
       const { terms, a, r } = model;
       const given = r === 0 ? `Il polinomio $P(x) = ${poly(terms)}$ è divisibile per $${binomial(a)}$.` : `Il resto della divisione di $P(x) = ${poly(terms)}$ per $${binomial(a)}$ è $${r}$.`;
-      return level === 4 ? `${given} Allora $k$ vale:` : `${given} Trova il valore di $k$.`;
+      return `${given} Trova il valore di $k$.`;
     }
+    case "other":
+      return `Il polinomio $P(x) = ${poly(model.terms)}$ è divisibile per $${binomial(model.a)}$. Il resto della divisione di $P(x)$ per $${binomial(model.b)}$ è:`;
     case "divisible":
       return `Il polinomio $P(x) = ${poly(model.terms)}$ è divisibile per $${binomial(model.a)}$:`;
     case "roots": {
@@ -722,6 +797,8 @@ function hintsOf(level: Level, model: Model): readonly [string, string] {
   switch (model.form) {
     case "remainder":
       return ["Per trovare il resto non serve dividere: basta il valore del polinomio in un punto.", "Quale numero annulla il divisore? Sostituiscilo a $x$, attento ai segni delle potenze, e risolvi in $k$."];
+    case "other":
+      return ["Le domande sono due, una dopo l'altra: prima quanto vale $k$, poi il secondo resto. In quale punto serve il valore di $P$ ogni volta?", "Divisibile vuol dire $P(a) = 0$, dove $a$ annulla il divisore: è un'equazione in $k$. Trovato $k$, il secondo resto è il valore di $P$ nel numero che annulla l'altro divisore."];
     case "divisible":
       return ["Divisibile vuol dire resto $0$, e il resto è il valore del polinomio in un punto.", "Sostituisci e raccogli i termini con $k$: che cosa succede se si cancellano?"];
     case "roots":
@@ -739,7 +816,7 @@ function hintsOf(level: Level, model: Model): readonly [string, string] {
 
 const draftOf = (level: Level, { model, solved }: ReturnType<typeof buildModel>): ExerciseDraft => ({
   prompt: promptOf(level, model),
-  answer: solved.answer,
+  answer: solved.answer(level),
   steps: solved.steps,
   hints: hintsOf(level, model),
 });
@@ -784,6 +861,11 @@ function checks(exercise: Exercise): boolean {
   switch (model.form) {
     case "remainder":
       return shown !== null && remainderOf(withValue(model.terms, shown), model.a).eq(model.r) && !remainderOf(withValue(model.terms, shown.add(1)), model.a).eq(model.r);
+    case "other": {
+      // Il solo k di prova con resto zero, e il secondo resto dividendo davvero.
+      const good = KS.filter((value) => remainderOf(withValue(model.terms, value), model.a).isZero());
+      return good.length === 1 && shown !== null && remainderOf(withValue(model.terms, at(good, 0)), model.b).eq(shown);
+    }
     case "divisible": {
       const good = KS.filter((value) => remainderOf(withValue(model.terms, value), model.a).isZero());
       const verdict = good.length === KS.length ? "all" : good.length === 0 ? "none" : good.length === 1 ? at(good, 0) : null;

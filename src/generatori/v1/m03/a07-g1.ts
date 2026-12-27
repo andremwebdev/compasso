@@ -278,7 +278,7 @@ function draftOf(m: Model): ExerciseDraft {
       : `Calcola il valore di $${expressionLatex(m)}$. Scrivi il risultato come numero intero o frazione.`;
   return {
     prompt,
-    answer: { kind: "number", correct: correctOf(m), wrong: wrongOf(m), mode: exact },
+    answer: { kind: "number", correct: correctOf(m), wrong: wrongOf(m), mode: exact, ...(m.ask === "single" ? { form: ["singleRadical", "simplifiedRadicals"] as const } : {}) },
     steps: stepsOf(m).map((text) => ({ text })),
     hints: [
       "Scrivi tutto come potenza della stessa base: $\\sqrt[n]{a^m} = a^{\\frac{m}{n}}$, e per esempio $8 = 2^3$, $9 = 3^2$.",

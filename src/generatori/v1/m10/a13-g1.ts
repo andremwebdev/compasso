@@ -18,7 +18,8 @@
 // Errori tipici, rifatti sui numeri:
 //   TRIG.SENO_COSENO           il coseno al posto del seno (nell'area, nella proporzione), o l'angolo che ha
 //                              quel numero come seno;
-//   TRIG.SEGNO_QUADRANTE       il segno dell'angolo ottuso perso: un'area negativa, o 60° invece di 120°;
+//   TRIG.SEGNO_QUADRANTE       il segno dell'angolo ottuso perso: 60° invece di 120°;
+//   GEO.FORMULA_SOLIDO         l'area senza il ½;
 //   ALG.COEFFICIENTE_INVERTITO la proporzione capovolta: b = a sin α / sin β;
 //   TRIG.SOMMA_ARGOMENTI       sin γ = sin(α + β) scritto sin α + sin β;
 //   TRIG.GRADI_RADIANTI        π rimasto nella conversione (60π invece di 60°); 60 da solo è giusto, «in gradi» è
@@ -106,9 +107,11 @@ function buildModel(level: number, rng: Rng_): Model {
   for (;;) {
     const model = level === 1 ? buildLevel1(rng) : level === 2 ? buildLevel2(rng) : buildLevel3(rng);
     if (model.kind === "cosines" && model.a === model.b) continue;
-    const wrong = wrongAnswers(model);
+    const wrong = wrongAnswers(model, true);
     const clean = [correctExpr(model), ...wrong.map((w) => w.value)].every((value) => smallNumbers(value, 2000));
-    if (clean && wrong.length >= (level === 1 ? 2 : 3)) return model;
+    const enough = level === 1 ? 2 : 3;
+    // Con i segni lasciati cadere due sbagliate possono coincidere (α = 120°, β = 30°): quei triangoli non vanno più bene.
+    if (clean && wrong.length >= enough && wrongAnswers(model).length >= enough) return model;
   }
 }
 
@@ -133,16 +136,22 @@ function correctExpr(model: Model): Expr {
   }
 }
 
-function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
+/**
+ * Le risposte sbagliate. Lunghezze e aree sono positive: chi usa il coseno di un angolo ottuso il meno lo lascia cadere
+ * (docs/controllo, D03-20). Con `asComputed` i numeri restano come escono dal conto: servono solo a decidere quali
+ * triangoli vanno bene, come quando il generatore è uscito, così gli esercizi già visti restano quelli.
+ */
+function wrongAnswers(model: Model, asComputed = false): ExpectedWrong<Expr>[] {
   const candidates: (ExpectedWrong<Expr> | null)[] = [];
   const push = (error: ErrorCode, value: Surd | null): void => {
-    candidates.push(value === null || value.isZero() ? null : { error, value: surdExpr(value) });
+    candidates.push(value === null || value.isZero() ? null : { error, value: surdExpr(asComputed || value.sign() > 0 ? value : value.neg()) });
   };
   switch (model.kind) {
     case "area": {
       const { sin, cos } = sinCos(model.gamma);
       push("TRIG.SENO_COSENO", cos.mul(model.a * model.b).div(2));
-      push("TRIG.SEGNO_QUADRANTE", sin.mul(model.a * model.b).div(-2));
+      if (asComputed) push("TRIG.SEGNO_QUADRANTE", sin.mul(model.a * model.b).div(-2));
+      else push("GEO.FORMULA_SOLIDO", sin.mul(model.a * model.b));
       break;
     }
     case "sines": {
@@ -265,6 +274,8 @@ function drawTol(rng: Rng_, kind: TolModel["kind"]): TolModel {
 }
 
 const UNKNOWN: TolOption = { text: "non si può stabilire con questi dati", key: "?" };
+/** «Non si può stabilire» come errore: in questo generatore i dati bastano sempre, quindi si vede di rado. */
+const unknown: TolSlip = { ...UNKNOWN, error: "LOG.DATI_INSUFFICIENTI", rare: true };
 const NO_TRIANGLE: TolOption = { text: "nessun valore: un triangolo così non esiste", key: "nessuno" };
 
 /** «solo 45°», «45° oppure 135°», o nessun triangolo. */
@@ -307,7 +318,9 @@ function tolOptionsOf(model: TolModel): { readonly correct: TolOption; readonly 
           slip("TRIG.SENO_COSENO", anglesOption(right.length === 2 ? [90 - beta, 90 + beta] : [90 - beta])),
           // Il supplementare non va bene, quindi si scarta tutto.
           right.length === 1 ? slip("LOG.DA_UN_ESEMPIO", NO_TRIANGLE) : null,
-          slip("LOG.DATI_INSUFFICIENTI", UNKNOWN),
+          // Il terzo angolo al posto di quello chiesto.
+          right.length === 1 ? slip("LOG.ALTRA_DOMANDA", anglesOption([180 - alpha - beta])) : null,
+          unknown,
         ]),
       };
     }
@@ -321,7 +334,7 @@ function tolOptionsOf(model: TolModel): { readonly correct: TolOption; readonly 
           obtuse ? slip("TRIG.SEGNO_QUADRANTE", anglesOption([gamma])) : slip("TRIG.SOLUZIONI_PERSE", anglesOption([gamma])),
           obtuse ? slip("COND.SOLUZIONI_ESTRANEE", anglesOption([gamma, 180 - gamma])) : slip("TRIG.INVERSA_INTERVALLO", anglesOption([180 - gamma])),
           slip("TRIG.SENO_COSENO", anglesOption(obtuse ? [90 + gamma] : [90 - gamma, 90 + gamma])),
-          slip("LOG.DATI_INSUFFICIENTI", UNKNOWN),
+          unknown,
           // Il solo angolo che ha quel numero come coseno.
           slip("TRIG.SENO_COSENO", anglesOption([90 - gamma])),
         ]),
@@ -346,7 +359,9 @@ function tolOptionsOf(model: TolModel): { readonly correct: TolOption; readonly 
           wrongOrder.sign() > 0 ? slip("CALC.PRECEDENZA", option(Surd.sqrt(wrongOrder))) : null,
           slip("LOG.ALTRA_DOMANDA", wanted === "c" ? plain(Number(cSquared(a, b, gamma).n)) : { text: `$${surdLatex(c)}$`, key: surdLatex(c) }),
           slip("LOG.RISPOSTA_IMPLAUSIBILE", plain(wanted === "c" ? a + b : 2 * (a + b))),
-          slip("LOG.DATI_INSUFFICIENTI", UNKNOWN),
+          // Il teorema di Pitagora in un triangolo che non è rettangolo.
+          { ...slip("TRIG.SENO_COSENO", option(Surd.sqrt(R(a * a + b * b)))), note: `Il teorema di Pitagora vale solo se l'angolo tra i due lati è retto. Qui è di $${deg(gamma)}$: nel quadrato del terzo lato resta il termine $-2ab\\cos\\gamma$ (teorema del coseno).` } as TolSlip,
+          unknown,
         ]),
       };
     }
@@ -491,7 +506,7 @@ export default defineGenerator({
   levels: [1, 2, 3, 4],
   errors: [
     "TRIG.SENO_COSENO", "TRIG.SEGNO_QUADRANTE", "ALG.COEFFICIENTE_INVERTITO", "TRIG.SOMMA_ARGOMENTI", "TRIG.GRADI_RADIANTI", "TRIG.SOLUZIONI_PERSE",
-    "COND.SOLUZIONI_ESTRANEE", "TRIG.INVERSA_INTERVALLO", "CALC.PRECEDENZA", "LOG.DA_UN_ESEMPIO", "LOG.DATI_INSUFFICIENTI", "LOG.RISPOSTA_IMPLAUSIBILE", "LOG.ALTRA_DOMANDA",
+    "COND.SOLUZIONI_ESTRANEE", "TRIG.INVERSA_INTERVALLO", "GEO.FORMULA_SOLIDO", "CALC.PRECEDENZA", "LOG.DA_UN_ESEMPIO", "LOG.DATI_INSUFFICIENTI", "LOG.RISPOSTA_IMPLAUSIBILE", "LOG.ALTRA_DOMANDA",
   ],
   limits: { maxInteger: 2000, maxDenominator: 12 },
   generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),

@@ -69,9 +69,10 @@ function buildLevel1(rng: Rng_): Model {
 }
 
 function buildLevel2(rng: Rng_): Model {
+  const two = rng.bool(0.3);
   for (;;) {
     let model: Model;
-    if (rng.bool(0.3)) {
+    if (two) {
       model = twoRoots(rng, true);
     } else {
       const m = rng.pick([1, 1, -1]);
@@ -86,11 +87,14 @@ function buildLevel2(rng: Rng_): Model {
 }
 
 function buildLevel3(rng: Rng_): Model {
+  // La forma si sceglie una volta sola, così «nessuna soluzione buona» esce quanto deve (docs/controllo, D01-10).
+  const shape = rng.pick(["quadratic", "quadratic", "noneGood", "two"] as const);
+  // √A = √B era sempre impossibile, e bastava riconoscere la forma: metà delle volte una soluzione c'è (D02-29).
+  const possible = rng.fork("due radici").bool();
   for (;;) {
-    const shape = rng.pick(["quadratic", "quadratic", "noneGood", "twoBad"] as const);
     let model: Model;
-    if (shape === "twoBad") {
-      model = twoRoots(rng, false);
+    if (shape === "two") {
+      model = twoRoots(rng, possible);
     } else {
       const m = rng.pick([1, 1, -1]);
       const B = upoly(rng.int(-4, 4), m);
@@ -171,6 +175,9 @@ function wrongAnswers(model: Model, correct: RealSet): ExpectedWrong<SolutionSet
     const [d0, c1] = model.r2 as [Rational, Rational];
     const valid = (vs: Surd[]): Surd[] => vs.filter((v) => at(model.r1, v).sign() >= 0 && at(model.r2, v).sign() >= 0);
     add("CALC.SEGNO_TRASPORTO", valid([Surd.from(d0.add(b0).div(a1.sub(c1)))]));
+    // La c·x del secondo membro portata a sinistra senza cambiare segno. Senza, √A = √B con una soluzione aveva al più due
+    // sbagliate e non usciva mai, nemmeno al livello 2 (docs/controllo, D01-10 e D02-29).
+    if (!a1.add(c1).isZero()) add("CALC.SEGNO_TRASPORTO", valid([Surd.from(d0.sub(b0).div(a1.add(c1)))]));
     const top = d0.sub(b0);
     if (!top.isZero()) add("ALG.COEFFICIENTE_INVERTITO", valid([Surd.from(a1.sub(c1).div(top))]));
     return distinctWrongSets(correct, candidates);

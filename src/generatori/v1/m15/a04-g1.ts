@@ -431,7 +431,11 @@ function mixParts(r: number, s2: number, weights: readonly [string, string], [fi
       MEANS,
       (s) => ({ ...s, answer: s.ca.add(s.cb) }),
       (s, after) => `**Tutto il gruppo.** Ora le due percentuali sono dello stesso totale e si sommano: $${numberLatex(s.ca)} + ${numberLatex(s.cb)} = ${numberLatex(after.answer as Rational)}$, cioè ${il(after.answer as Rational)}. È una media di $${r}\\%$ e $${s2}\\%$ con i pesi dei due gruppi.`,
-      [{ error: "STAT.MEDIA_PONDERATA", apply: (s) => ({ ...s, answer: R(r + s2, 2) }) }],
+      [
+        { error: "STAT.MEDIA_PONDERATA", apply: (s) => ({ ...s, answer: R(r + s2, 2) }) },
+        // Contato un gruppo solo.
+        { error: "CALC.PERCENTUALE", note: `Questa è solo la parte che viene da un gruppo (${first}). La domanda è su tutti: va aggiunta quella che viene dall'altro (${second}).`, apply: (s) => ({ ...s, answer: s.ca }) },
+      ],
     ),
   ];
 }
@@ -474,6 +478,9 @@ function restoreChain({ ctx, p, q }: Extract<Model, { form: "restore" }>): Part<
       (s) => `**L'equazione.** Cerco il fattore $x$ che riporta all'inizio: $${L(s.k)}\\,x = 1$. Non basta ${s.k.cmp(1) < 0 ? "aumentare" : "diminuire"} ${del(percent(s.k.sub(1).abs()))}, perché ora la percentuale si calcola su un valore diverso.`,
       [
         { error: "CALC.PERCENTUALI_SUCCESSIVE", apply: (s) => ({ ...s, answer: percent(s.k.sub(1).abs()) }) },
+        // Annullata bene, ma solo l'ultima variazione: anche questa percentuale può essere periodica, come quella giusta.
+        { error: "CALC.PERCENTUALE", note: `Questa percentuale annulla solo l'ultima variazione. Per tornare al ${start} iniziale bisogna annullarle tutte e due: si parte dal fattore complessivo $${L(productOf([p, q]))}$ e si cerca quello che lo riporta a $1$.`, apply: (s) => ({ ...s, answer: percent(factorOf(q).inv().sub(1).abs()) }) },
+        { error: "CALC.PERCENTUALE", note: `Questa percentuale annulla solo la prima variazione. Per tornare al ${start} iniziale bisogna annullarle tutte e due: si parte dal fattore complessivo $${L(productOf([p, q]))}$ e si cerca quello che lo riporta a $1$.`, apply: (s) => ({ ...s, answer: percent(factorOf(p).inv().sub(1).abs()) }) },
         ...(productOf([p, q]).cmp(1) < 0 ? [{ error: "CALC.PERCENTUALE" as const, apply: (s: ChangeState) => ({ ...s, answer: percent(s.k) }) }] : []),
       ],
     ),
@@ -486,7 +493,8 @@ function restoreChain({ ctx, p, q }: Extract<Model, { form: "restore" }>): Part<
       PERCENTAGES,
       (s) => ({ ...s, answer: percent(s.k.sub(1).abs()) }),
       (s, after) => `**In percentuale.** La differenza tra $${numberLatex(s.k)}$ e $1$ è $${numberLatex(s.k.sub(1).abs())}$: deve ${s.k.cmp(1) > 0 ? "aumentare" : "diminuire"} ${byPercent(after.answer as Rational)}.`,
-      productOf([p, q]).cmp(1) < 0 ? [] : [{ error: "CALC.PERCENTUALE", apply: (s) => ({ ...s, answer: percent(s.k) }) }],
+      // Il fattore letto come variazione: 2,5 volte come «aumenta del 250%». Con due cali è la sola sbagliata più grande della giusta.
+      [{ error: "CALC.PERCENTUALE", apply: (s) => ({ ...s, answer: percent(s.k) }), minor: productOf([p, q]).cmp(1) < 0 }],
     ),
   ];
 }
@@ -509,7 +517,11 @@ function equalChain({ ctx, r, s, percent: asPercent }: Extract<Model, { form: "e
       EQUATIONS,
       (state) => state,
       () => `**Il rapporto.** Si dividono i due membri per $${d}$ e per il coefficiente di $${u}$: $\\dfrac{${u}}{${d}} = ${cd} : ${cu}$. Il coefficiente di $${u}$ è il divisore.`,
-      [{ error: "ALG.COEFFICIENTE_INVERTITO", apply: (state) => ({ ...state, answer: r.div(s) }) }],
+      [
+        { error: "ALG.COEFFICIENTE_INVERTITO", apply: (state) => ({ ...state, answer: r.div(s) }) },
+        // Uguagliati quelli che restano fuori.
+        { error: "CALC.PERCENTUALE", note: `Così uguagli quelli che **restano fuori** dalle due parti, $1 - ${cu}$ e $1 - ${cd}$. Il testo dice che sono uguali le due parti: si parte da $${cu}\\,${u} = ${cd}\\,${d}$.`, apply: (state) => ({ ...state, answer: R(1).sub(s).div(R(1).sub(r)) }) },
+      ],
     ),
     piece<Solving>(
       FRACTIONS,
@@ -776,7 +788,7 @@ function buildModel(level: Level, rng: Rng_): { readonly model: Model; readonly 
   for (;;) {
     const model = buildForm(form, rng);
     const composite = model && compositeOf(model);
-    if (model && composite && composite.wrong.length >= (level >= 4 ? 4 : 3)) return { model, composite };
+    if (model && composite && composite.count >= (level >= 4 ? 4 : 3)) return { model, composite };
   }
 }
 
@@ -868,9 +880,20 @@ function optionText(model: Model, value: Value): string {
   }
 }
 
+/**
+ * Le variazioni sommate, quando il risultato è un numero brutto: chi le somma lo scrive lo stesso, arrotondato, e il
+ * livello 3 è costruito su questo sbaglio (docs/controllo, D04-04). Non entra tra quelle che decidono i numeri.
+ */
+function withSummed(model: Model, composite: Composite<Value>): Composite<Value> {
+  if (model.form !== "undo" || model.p + model.q <= -100) return composite;
+  const value = model.end.div(factorOf(model.p + model.q));
+  const known = [composite.correct, ...composite.wrong.map((item) => item.value)].some((other) => typeof other !== "string" && other.eq(value));
+  return known ? composite : { ...composite, wrong: [...composite.wrong, { error: "CALC.PERCENTUALI_SUCCESSIVE", value, part: PERCENTAGES, step: 1 }] };
+}
+
 const draftOf = (level: Level, model: Model, composite: Composite<Value>): ExerciseDraft => ({
   prompt: promptOf(model),
-  answer: answerOf(level, composite, (value) => optionText(model, value), model.form === "share" || model.form === "mixed" || model.form === "middle" || model.form === "hidden"),
+  answer: answerOf(level, withSummed(model, composite), (value) => optionText(model, value), model.form === "share" || model.form === "mixed" || model.form === "middle" || model.form === "hidden"),
   steps: composite.steps,
   hints: hintsOf(model),
 });

@@ -290,9 +290,12 @@ function imageText(model: Model): string {
   }
   if (h === null) return "Per ogni $y$ reale l'equazione $f(x) = y$ ha una soluzione: $\\operatorname{Im} f = \\mathbb{R}$.";
   if (law.kind !== "square" && law.kind !== "abs") return "";
-  const piece = toLatex(law.kind === "square" ? pow(h === 0 ? x : sub(x, num(h)), 2) : abs(h === 0 ? x : sub(x, num(h)))).replace("- -", "+ ");
-  const shift = law.c === 0 ? "" : law.c > 0 ? ` più $${law.c}$` : ` meno $${-law.c}$`;
-  const sides = law.s > 0 ? `quindi${shift} $f$ prende tutti i valori maggiori o uguali a $${law.c}$` : `cambiato di segno${shift}, $f$ prende tutti i valori minori o uguali a $${law.c}$`;
+  const inside = h === 0 ? x : h > 0 ? sub(x, num(h)) : add(x, num(-h));
+  const piece = toLatex(law.kind === "square" ? pow(inside, 2) : abs(inside));
+  // A parole: «quindi meno 4 f prende…» si leggeva −4f (docs/controllo, D03-09).
+  const shift = law.c === 0 ? "" : law.c > 0 ? `aggiungendo $${law.c}$` : `togliendo $${-law.c}$`;
+  const moves = [law.s > 0 ? "" : "cambiando il segno", shift].filter((move) => move !== "").join(" e poi ");
+  const sides = `quindi${moves === "" ? "" : `, ${moves},`} $f$ prende tutti i valori ${law.s > 0 ? "maggiori" : "minori"} o uguali a $${law.c}$`;
   return `Sugli $x$ del dominio $${piece}$ prende tutti i valori maggiori o uguali a $0$ (il valore $0$ nel vertice $x = ${h}$, che sta nel dominio); ${sides}. Quindi $\\operatorname{Im} f = ${rangeLatex(image)}$, con l'estremo $${law.c}$ raggiunto.`;
 }
 

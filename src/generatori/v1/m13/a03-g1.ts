@@ -31,6 +31,7 @@ import { bigFactorial, binomial, countSubsets, dispositions, latexOf, numberWron
 import { step } from "../../comuni/equations";
 import type { TolSlip } from "../../comuni/tol";
 import { drawPlanned, onlyCorrectHolds, plainOption, planDraft, type TolPlan } from "../../comuni/tol-plan";
+import { noted } from "../../comuni/wrong";
 
 const CODE = "V1.M13.A03.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -416,7 +417,7 @@ function tolPlan(m: TolModel): TolPlan {
           wrongCount(all, OTHER_QUESTION),
           // «Non tutti e due» letto «uno solo dei due», oppure «nessuno dei due».
           wrongCount(onlyOne, "STAT.CONTRARIO"),
-          tilt === 1 ? wrongCount(all + together, "LOG.INCLUSIONE_ESCLUSIONE") : wrongCount(none, "STAT.CONTRARIO"),
+          tilt === 1 ? noted(wrongCount(all + together, "LOG.INCLUSIONE_ESCLUSIONE"), "Le scelte vietate si **tolgono** dal totale, non si aggiungono. Il controllo: con un vincolo le scelte non possono essere più di quelle senza vincolo.") : wrongCount(none, "STAT.CONTRARIO"),
           tilt === 2 ? wrongCount(dispositions(n, k) - dispositions(n - 2, k - 2), "STAT.ORDINE_CONTA") : wrongCount(together, OTHER_QUESTION),
           wrongCount(all - 1, OTHER_QUESTION),
           wrongCount(none, "STAT.CONTRARIO"),

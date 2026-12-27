@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { choiceOptions, generateExercise } from "../../../../src/esercizi";
 import { formatReport, verifyGenerator } from "../../../../src/esercizi/verify";
 import generator from "../../../../src/generatori/v1/m15/a08-g1";
+import { asWritten, wrongTexts } from "../../livello4";
 import { checkRecognition } from "./problemi";
 
 /** Nelle affermazioni il titolo dice quali due grandezze si confrontano: «Il lato dell'esagono e quello del quadrato». */
@@ -53,15 +54,15 @@ describe("V1.M15.A08.g1 — geometria con più figure", () => {
   }, 30_000);
 
   it("l'esempio C10 di docs/COMPOSTI.md esce, con le sue risposte sbagliate", () => {
-    const exercise = generateExercise(generator, 4, 50);
+    const exercise = asWritten(generator, 50);
     expect(exercise.prompt).toBe("Un trapezio isoscele è inscritto in una semicirconferenza di raggio $5$ cm, con la base maggiore sul diametro; l'altezza è $4$ cm. L'area del trapezio è:");
     if (exercise.answer.kind !== "choice") throw new Error("C10 è una scelta multipla");
     expect(exercise.answer.correct).toBe("$32\\ \\text{cm}^2$");
-    expect(exercise.answer.wrong.map(({ value, error }) => [value, error]).sort()).toEqual([
+    expect(wrongTexts(exercise)).toEqual(expect.arrayContaining([
       ["$16\\sqrt{5}\\ \\text{cm}^2$", "GEO.LATO_ALTEZZA"],
       ["$22\\ \\text{cm}^2$", "GEO.RAGGIO_DIAMETRO"],
       ["$64\\ \\text{cm}^2$", "GEO.FORMULA_SOLIDO"],
       ["$\\left(20 + 4\\sqrt{41}\\right)\\ \\text{cm}^2$", "GEO.PITAGORA_IPOTENUSA"],
-    ]);
+    ]));
   });
 });

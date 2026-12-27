@@ -330,7 +330,12 @@ function hintsOf(m: Model): readonly [string, string] {
 }
 
 function draftOf(m: Model): ExerciseDraft {
-  return { prompt: promptOf(m), answer: { kind: "number", correct: statExpr(rightValue(m)), wrong: asExpected(wrongCandidates(m)), mode: exact }, steps: stepsOf(m), hints: hintsOf(m) };
+  const right = rightValue(m);
+  // La somma dei quadrati degli scarti, senza dividere (fuori da wrongCandidates, che decide quali numeri vanno bene: D04-04).
+  const undivided: StatCandidate = m.kind === "varList" || m.kind === "varTable" || m.kind === "varSummary"
+    ? { error: "STAT.VARIANZA_FORMULA", value: right.mul(moments(m).n), note: "Questa è la **somma** dei quadrati degli scarti dalla media. La varianza è la loro **media**: va ancora divisa per il numero dei dati." }
+    : null;
+  return { prompt: promptOf(m), answer: { kind: "number", correct: statExpr(right), wrong: asExpected(statWrongs(right, [undivided, ...wrongCandidates(m)], false, 6)), mode: exact }, steps: stepsOf(m), hints: hintsOf(m) };
 }
 
 // ───────────────────────────── verifica indipendente ─────────────────────────────

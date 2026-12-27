@@ -34,12 +34,12 @@ import { neg, num, pow, sub, sym, toLatex, type Expr } from "../../../motore/exp
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { setIntersection, setsEqual, setToInequalityLatex, setToLatex, setUnion, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { setIntersection, setsEqual, setToInequalityLatex, setToLatex, setUnion, type RealSet, type SolutionSet, isEmptySet, isAllReals } from "../../../motore/sets";
 import { step, surdLatex } from "../../comuni/equations";
 import {
   agreesEverywhere, discriminant, flipRelation, otherStrictness, polySet, quadraticZeros, RELATIONS, REL_LATEX, type SignRelation,
 } from "../../comuni/inequalities";
-import { distinctWrongSets } from "../../comuni/wrong";
+import { distinctWrongSets, markRare } from "../../comuni/wrong";
 import { times } from "../../comuni/writing";
 
 const CODE = "V1.M06.A03.g1";
@@ -137,8 +137,10 @@ const raised = (root: number, power: number): Factor => ({ poly: linear(root), s
 /** u^(m + k) ⋛ c·uᵐ: uᵐ(uᵏ − c) ⋛ 0. Con k = 2 il numero c è un quadrato. */
 function powersModel(rng: Rng_): Model {
   const h = rng.pick([0, 0, 0, 1, 2, 3, -1, -2, -3]);
-  const m = rng.int(1, 4);
+  const drawn = rng.int(1, 4);
   const k = rng.pick([1, 1, 2] as const);
+  // x² < 3x è già del livello 1 (docs/controllo, D01-11): qui almeno x³ < 3x².
+  const m = h === 0 && k === 1 ? Math.max(2, drawn) : drawn;
   const c = k === 1 ? rng.pick([1, 1, 2, 3, 4, 5, 6, -1, -2, -3, -4]) : rng.pick([1, 4, 4, 9, 9, 16, 25]);
   const second = k === 1 ? linear(h + c) : fromRoots(h - Math.sqrt(c), h + Math.sqrt(c));
   return { factors: [raised(h, m), simple(second)], rel: rng.pick(RELATIONS), powers: { h, m, k, c, swapped: rng.bool() } };
@@ -206,6 +208,20 @@ const hasTwoZeros = (factor: Factor): boolean => factor.poly.length === 3 && dis
 const replaceAt = (factors: readonly Factor[], index: number, replacement: Factor): Factor[] =>
   factors.map((factor, other) => (other === index ? replacement : factor));
 const negated = (factor: Factor): Factor => ({ ...factor, poly: upScale(factor.poly, -1) });
+
+/**
+ * Il fattore al quadrato buttato via, «tanto è positivo»: con ≤ e ≥ si perde il punto isolato, con < e > resta dentro il
+ * punto in cui il prodotto vale zero. È l'errore per cui esistono questi esercizi (docs/controllo, D03-20).
+ */
+function squareIgnored({ factors, rel }: Model): ExpectedWrong<SolutionSet> | null {
+  const square = factors.find((factor) => factor.squared);
+  if (!square) return null;
+  const at = `x = ${toLatex(num((square.poly[0] as Rational).neg().div(square.poly[1] as Rational)))}`;
+  const note = rel === "<" || rel === ">"
+    ? `Il quadrato non cambia il segno, ma in $${at}$ vale $0$ e con lui tutto il prodotto: $0 ${REL_LATEX[rel]} 0$ è falso, quindi $${at}$ va tolto anche se lì intorno il segno è quello giusto.`
+    : `Il quadrato non cambia il segno, ma in $${at}$ vale $0$ e con lui tutto il prodotto: $0 ${REL_LATEX[rel]} 0$ è vero, quindi $${at}$ è una soluzione anche se lì intorno il segno è quello sbagliato.`;
+  return { error: "DISEQ.ZERO_DOPPIO", value: solve(factors.filter((factor) => factor !== square), rel), note };
+}
 
 function wrongAnswers(model: Model, correct: RealSet): ExpectedWrong<SolutionSet>[] {
   const { factors, rel } = model;
@@ -361,7 +377,7 @@ function draftOf(model: Model): ExerciseDraft {
     const { left, right, rel } = shownSides(model);
     return {
       prompt: `L'insieme delle soluzioni di $${toLatex(left)} ${REL_LATEX[rel]} ${toLatex(right)}$ è:`,
-      answer: { kind: "set", variable: "x", correct, wrong: wrongAnswers(model, correct) },
+      answer: { kind: "set", variable: "x", correct, wrong: markRare(wrongAnswers(model, correct), (set) => isEmptySet(set) || isAllReals(set)) },
       steps: steps(model, correct),
       hints: model.powers
         ? ["Le due potenze hanno la stessa base: viene voglia di dividere. Ma il divisore può valere zero? E ha sempre lo stesso segno?", "Porta tutto da una parte e raccogli la potenza con l'esponente minore; poi studia il segno di ogni fattore. Di una potenza conta se l'esponente è pari o dispari."]
@@ -370,7 +386,8 @@ function draftOf(model: Model): ExerciseDraft {
   }
   return {
     prompt: `Risolvi la disequazione $${toLatex(shownLeft(model))} ${REL_LATEX[model.rel]} 0$.`,
-    answer: { kind: "set", variable: "x", correct, wrong: wrongAnswers(model, correct) },
+    // Il quadrato ignorato sta qui e non in wrongAnswers, che decide quali numeri vanno bene: gli esercizi già usciti restano quelli.
+    answer: { kind: "set", variable: "x", correct, wrong: distinctWrongSets(correct, [squareIgnored(model), ...wrongAnswers(model, correct)]) },
     steps: steps(model, correct),
     hints: [
       model.expanded

@@ -146,7 +146,7 @@ function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
       break;
     }
   }
-  candidates.push({ error: "TRIG.GRADI_RADIANTI", value: num(right) });
+  candidates.push({ error: "TRIG.GRADI_RADIANTI", value: num(right), note: `Il numero è giusto, ma manca il simbolo del grado: $${right}$ da solo vuol dire $${right}$ radianti, che sono molti giri. Scrivi $${degLatex(right)}$.` });
   return distinctWrongExpressions(deg(right), candidates).slice(0, 4);
 }
 

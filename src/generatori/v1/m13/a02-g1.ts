@@ -32,6 +32,7 @@ import { binomial, countArrangements, countRows, countSequences, dispositions, f
 import { step } from "../../comuni/equations";
 import type { TolSlip } from "../../comuni/tol";
 import { drawPlanned, onlyCorrectHolds, plainOption, planDraft, type TolPlan } from "../../comuni/tol-plan";
+import { noted } from "../../comuni/wrong";
 import { cap } from "../../comuni/word-problems";
 
 const CODE = "V1.M13.A02.g1";
@@ -578,7 +579,7 @@ function alternatePlan(m: Extract<TolModel, { kind: "alternate" }>): TolPlan {
       // Chi comincia: dimenticato, oppure contato quando non si può scegliere.
       wrongCount(a === b ? fa * fb : 2 * fa * fb, "STAT.ORDINE_CONTA"),
       wrongCount(factorialOf(a + b), OTHER_QUESTION),
-      wrongCount(factorialOf(a + b) / (fa * fb), "STAT.ELEMENTI_UGUALI"),
+      noted(wrongCount(factorialOf(a + b) / (fa * fb), "STAT.ELEMENTI_UGUALI"), "Qui gli oggetti sono tutti **diversi** tra loro: scambiarne due cambia la fila. Dividere per i fattoriali dei due gruppi vorrebbe dire trattare come uguali quelli dello stesso gruppo."),
       wrongCount(starts * (fa + fb), "STAT.SCELTE_SOMMATE"),
       wrongCount(starts * a ** a * b ** b, "STAT.RIPETIZIONE"),
     ],

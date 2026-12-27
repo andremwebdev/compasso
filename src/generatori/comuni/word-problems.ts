@@ -6,7 +6,7 @@ import type { SkillCode } from "../../codici";
 import type { AnswerSpec, Level, SolutionStep } from "../../esercizi";
 import { exact } from "../../esercizi";
 import { Rational } from "../../motore/numbers/rational";
-import { compose, type ChainPart, type Composite, type Slip } from "./composti";
+import { compose, tolWrongsOf, type ChainPart, type Composite, type Slip } from "./composti";
 import { decimalDigits, statExpr, statLatex } from "./statistics";
 import { distinctWrong, type WrongCandidate } from "./wrong";
 
@@ -16,6 +16,8 @@ export type Value = Rational | "insufficient";
 /** Lo stato di un problema contiene la risposta, appena c'è. */
 export interface Solving {
   readonly answer: Value | null;
+  /** Vero se la risposta viene da una svista che può dare un numero più grande di quelli ammessi (il conto senza il vincolo). */
+  readonly anySize?: true;
 }
 
 const sameValue = (a: Value, b: Value): boolean => (typeof a === "string" || typeof b === "string" ? a === b : a.eq(b));
@@ -40,14 +42,14 @@ export const lastLook = <S extends Solving>(steps: (answer: Rational) => string,
 });
 
 /** «I dati non bastano»: è della strategia, quindi sta in un pezzo senza abilità. */
-export const insufficientSlip = <S extends Solving>(): Slip<S> => ({ error: "LOG.DATI_INSUFFICIENTI", apply: (state) => ({ ...state, answer: "insufficient" }) });
+export const insufficientSlip = <S extends Solving>(): Slip<S> => ({ error: "LOG.DATI_INSUFFICIENTI", rare: true, apply: (state) => ({ ...state, answer: "insufficient" }) });
 
 /** Risolve la catena; un valore che `accept` rifiuta (numeri brutti, persone non intere) si scarta. */
 export const solveProblem = <S extends Solving>(start: S, parts: readonly ChainPart<S>[], accept: (value: Rational) => boolean): Composite<Value> | null =>
   compose<S, Value>(
     start,
     parts,
-    ({ answer }) => (answer === null || typeof answer === "string" ? answer : accept(answer) ? answer : null),
+    ({ answer, anySize }) => (answer === null || typeof answer === "string" ? answer : anySize || accept(answer) ? answer : null),
     (correct, candidates: readonly WrongCandidate<Value>[]) => distinctWrong(correct, candidates, sameValue),
   );
 
@@ -62,8 +64,9 @@ export function isTidy(value: Rational, digits: number, maxDenominator = 1): boo
  * scrivere (decimale finito, oppure frazione). `percent`: il testo chiede una percentuale, che si può scrivere
  * con o senza il simbolo.
  */
-export function answerOf(level: Level, { correct, wrong }: Composite<Value>, optionText: (value: Value) => string, percent = false): AnswerSpec {
-  if (level === 4) return { kind: "choice", correct: optionText(correct), wrong: wrong.slice(0, 4).map((item) => ({ ...item, value: optionText(item.value) })) };
+export function answerOf(level: Level, composite: Composite<Value>, optionText: (value: Value) => string, percent = false): AnswerSpec {
+  const { correct, wrong } = composite;
+  if (level === 4) return { kind: "choice", correct: optionText(correct), wrong: tolWrongsOf(composite).map((item) => ({ ...item, value: optionText(item.value) })) };
   // Fuori dal livello 4 «i dati non bastano» non si può scrivere: nessuna catena lo produce.
   const expr = (value: Value) => statExpr(value as Rational);
   return { kind: "number", mode: exact, correct: expr(correct), wrong: wrong.map((item) => ({ ...item, value: expr(item.value) })), ...(percent ? { unit: "percent" as const } : {}) };

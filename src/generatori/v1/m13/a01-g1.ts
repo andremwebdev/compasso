@@ -169,9 +169,9 @@ function stages(model: Model): number[] {
   }
 }
 
-function wrongCandidates(model: Model): { error: ErrorCode; value: ReturnType<typeof R> }[] {
+function wrongCandidates(model: Model): { error: ErrorCode; value: ReturnType<typeof R>; note?: string }[] {
   const sum = stages(model).reduce((s, x) => s + x, 0);
-  const c: { error: ErrorCode; value: ReturnType<typeof R> | null }[] = [];
+  const c: { error: ErrorCode; value: ReturnType<typeof R> | null; note?: string }[] = [];
   switch (model.kind) {
     case "code":
       c.push({ error: "STAT.SCELTE_SOMMATE", value: R(sum) });
@@ -192,6 +192,10 @@ function wrongCandidates(model: Model): { error: ErrorCode; value: ReturnType<ty
       const letters = lettersValue(model);
       const otherLetters = model.repeatLetters ? dispositions(L, model.k1) : L ** model.k1;
       const otherDigits = model.repeatDigits ? dispositions(10, model.k2) : 9 * 10 ** (model.k2 - 1);
+      if (!model.repeatDigits) {
+        c.push({ error: "LOG.ALTRA_DOMANDA", value: R(letters * dispositions(10, model.k2)), note: "La **prima** cifra non può essere $0$: per quel posto le scelte sono $9$, non $10$." });
+        c.push({ error: "LOG.ALTRA_DOMANDA", value: R(letters * dispositions(9, model.k2)), note: "Lo $0$ è vietato solo al **primo** posto. Dal secondo in poi si può usare: anche lì le cifre ancora libere sono $9$, perché torna lo $0$ ed esce quella già scelta." });
+      }
       c.push({ error: "STAT.RIPETIZIONE", value: R(otherLetters * digits) });
       c.push({ error: "STAT.SCELTE_SOMMATE", value: R(letters + digits) });
       c.push({ error: "STAT.ORDINE_CONTA", value: model.repeatLetters ? null : R(binomial(L, model.k1) * digits) });
@@ -200,16 +204,18 @@ function wrongCandidates(model: Model): { error: ErrorCode; value: ReturnType<ty
     }
     case "parity": {
       const p = parityCount(model.m, model.odd);
+      c.push({
+        error: "LOG.ALTRA_DOMANDA",
+        value: R(dispositions(model.m, model.k)),
+        note: `Così li hai contati tutti, ${model.odd ? "anche i numeri pari" : "anche i numeri dispari"}. Il vincolo è sull'**ultima** cifra: si sceglie per prima, tra $${p}$ cifre, e poi si riempiono gli altri posti.`,
+      });
       c.push({ error: "STAT.RIPETIZIONE", value: R(p * model.m ** (model.k - 1)) });
       c.push({ error: "STAT.SCELTE_SOMMATE", value: R(sum) });
       c.push({ error: "STAT.ORDINE_CONTA", value: R(p * binomial(model.m - 1, model.k - 1)) });
       break;
     }
   }
-  return numberWrongs(R(rightValue(model)), c.map((w) => (w.value === null ? null : { error: w.error, value: w.value })), false).map((w) => ({
-    error: w.error,
-    value: rationalOf(w.value) ?? R(0),
-  }));
+  return numberWrongs(R(rightValue(model)), c, false, 7).map(({ value, ...rest }) => ({ ...rest, value: rationalOf(value) ?? R(0) }));
 }
 
 // ───────────────────────────── testo e passaggi ─────────────────────────────
@@ -322,7 +328,7 @@ function hintsOf(model: Model): readonly [string, string] {
 }
 
 function draftOf(model: Model): ExerciseDraft {
-  const wrong = wrongCandidates(model).map((w) => ({ error: w.error, value: num(w.value) }));
+  const wrong = wrongCandidates(model).map(({ value, ...rest }) => ({ ...rest, value: num(value) }));
   return { prompt: promptOf(model), answer: { kind: "number", correct: num(rightValue(model)), wrong, mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
 }
 
@@ -380,7 +386,7 @@ export default defineGenerator({
   lesson: "V1.M13.L01",
   title: "Principio fondamentale e fattoriale",
   levels: [1, 2, 3],
-  errors: ["STAT.SCELTE_SOMMATE", "STAT.RIPETIZIONE", "STAT.ORDINE_CONTA"],
+  errors: ["STAT.SCELTE_SOMMATE", "STAT.RIPETIZIONE", "STAT.ORDINE_CONTA", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: LIMIT, maxDenominator: 1 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   verify,

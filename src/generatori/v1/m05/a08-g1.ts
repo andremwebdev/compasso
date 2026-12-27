@@ -42,7 +42,7 @@ import {
 } from "../../../motore/sets";
 import { monomial, step } from "../../comuni/equations";
 import { discriminant, quadraticZeros } from "../../comuni/inequalities";
-import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
+import { both, listSlips, tolWrongs, type ListSlip, type TolOption, type TolSlip } from "../../comuni/tol";
 import { distinctWrongExpressions, distinctWrongSets, type WrongCandidate } from "../../comuni/wrong";
 
 const CODE = "V1.M05.A08.g1";
@@ -464,9 +464,11 @@ function singleValues(model: Single): number[] {
   return form === "fixed" ? [a, threshold(model).toInteger()] : [a + c];
 }
 
-function singleSlips(model: Single): TolSlip[] {
+const singleSlips = (model: Single): TolSlip[] => listSlips(singleValues(model), singleErrors(model), String, valuesOption);
+
+function singleErrors(model: Single): ListSlip<number>[] {
   const { form, a, half, c } = model;
-  const slip = (error: NonNullable<TolSlip>["error"], values: readonly number[] | null): TolSlip => values && { ...valuesOption(values), error };
+  const slip = (error: NonNullable<TolSlip>["error"], values: readonly number[] | null): ListSlip<number> => values && { error, items: values };
   if (form === "square") {
     const zeros = squareZeros(model, 1) as number[];
     const wrongSign = squareZeros(model, -1);
@@ -510,6 +512,7 @@ function otherWrongs({ r, other, at }: Extract<TolModel, { kind: "other" }>): Ex
           value("CALC.SEGNO_TRASPORTO", b - r),
           value("CALC.MENO_POTENZA", other - 2 * r),
           value("ALG.COEFFICIENTE_INVERTITO", Rational.of(1, other)),
+          { ...both("ALG.SOMMA_PRODOTTO", "ALG.COEFFICIENTE_INVERTITO"), value: num(Rational.of(-1, other)) },
         ]
       : [
           value("ALG.SOMMA_PRODOTTO", b - r),
@@ -517,6 +520,7 @@ function otherWrongs({ r, other, at }: Extract<TolModel, { kind: "other" }>): Ex
           // k = r² − br invece di −r² − br, poi l'altra è k/r.
           value("CALC.MENO_POTENZA", r - b),
           value("ALG.COEFFICIENTE_INVERTITO", Rational.of(1, other)),
+          { ...both("CALC.SEGNO_TRASPORTO", "ALG.COEFFICIENTE_INVERTITO"), value: num(Rational.of(-1, other)) },
         ],
   );
 }
@@ -550,6 +554,10 @@ function signsWrongs(model: Signs): ExpectedWrong<SolutionSet>[] {
           { error: "DISEQ.UNIONE_INTERSEZIONE", value: beyond(t, -c) },
           { error: "ALG.PARAMETRO_COEFFICIENTE", value: beyond(a, -c, true) },
           { error: "CALC.SEGNO_TRASPORTO", value: beyond(-a, -c) },
+          // Due errori insieme.
+          { ...both("CALC.SEGNO_TRASPORTO", "ALG.SOMMA_PRODOTTO"), value: beyond(-a, c) },
+          { ...both("CALC.SEGNO_TRASPORTO", "ALG.PARAMETRO_COEFFICIENTE"), value: beyond(-a, -c, true) },
+          { ...both("DISEQ.UNIONE_INTERSEZIONE", "ALG.SOMMA_PRODOTTO"), value: beyond(t, c) },
         ]
       : [
           // Con Δ calcolato con il segno sbagliato la condizione su Δ è sempre vera quando p > 0.
@@ -557,6 +565,9 @@ function signsWrongs(model: Signs): ExpectedWrong<SolutionSet>[] {
           { error: "ALG.SOMMA_PRODOTTO", value: beyond(a, -c) },
           { error: "ALG.PARAMETRO_COEFFICIENTE", value: between(model, true, model.equal) },
           { error: "DISEQ.ESTREMI", value: between(model, false, !model.equal) },
+          // Due errori insieme.
+          { ...both("CALC.REGOLA_SEGNI", "ALG.PARAMETRO_COEFFICIENTE"), value: beyond(a, c, true) },
+          { ...both("ALG.PARAMETRO_COEFFICIENTE", "DISEQ.ESTREMI"), value: between(model, true, !model.equal) },
         ],
   );
 }

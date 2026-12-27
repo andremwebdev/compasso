@@ -41,6 +41,8 @@ const SIGNS: ErrorCode = "CALC.REGOLA_SEGNI";
 const SQUARE: ErrorCode = "ALG.QUADRATO_BINOMIO";
 const FACTOR_SIGNS: ErrorCode = "ALG.SEGNI_FATTORI";
 const SUM_SQUARES: ErrorCode = "ALG.SOMMA_QUADRATI";
+/** 9x² − 4y² = (9x + 4y)(9x − 4y): il doppio prodotto non c'entra (D02-17). */
+const NO_ROOT = "In $A^2 - B^2 = (A + B)(A - B)$ nei fattori ci vanno $A$ e $B$, non i loro quadrati: anche del **numero** davanti si prende la radice. $9x^2 = (3x)^2$, quindi $A = 3x$, non $9x$.";
 
 /** Un fattore: un polinomio con il suo esponente. */
 interface Factor {
@@ -59,7 +61,7 @@ type Form = "common" | "squares" | "square" | "grouping" | "binomialCommon" | "c
 interface Model {
   readonly form: Form;
   readonly answer: Factored;
-  readonly wrong: readonly { error: ErrorCode; value: Factored }[];
+  readonly wrong: readonly { error: ErrorCode; value: Factored; note?: string }[];
   /** Solo per «binomialCommon»: i due termini come sono scritti nel testo, a·(x − r) + b·(x − r). */
   readonly written?: { readonly a: Poly; readonly b: Poly; readonly common: Poly };
 }
@@ -285,7 +287,7 @@ function buildLevel2(rng: Rng_): Model {
         wrong: [
           ...piece.wrong.map((w) => ({ error: w.error, value: plain(...w.value) })),
           // Coefficienti non estratti dalla radice: (p²x + q²y)(p²x − q²y).
-          ...(p > 1 || q > 1 ? [{ error: SQUARE, value: plain(one([X(p * p), Y(q * q)]), one([X(p * p), Y(-q * q)])) }] : []),
+          ...(p > 1 || q > 1 ? [{ error: "CALC.PROPRIETA_POTENZE" as const, value: plain(one([X(p * p), Y(q * q)]), one([X(p * p), Y(-q * q)])), note: NO_ROOT }] : []),
         ],
       };
     }
@@ -393,6 +395,16 @@ function promptExpr(model: Model): Expr {
   return polyExpr(expanded(model.answer));
 }
 
+/** I due gruppi con la stessa parentesi, prima di raccoglierla: x²(x + 3) + 4(x + 3) (docs/controllo, D02-24). */
+const inPairs = (common: Poly, other: Poly): string =>
+  other
+    .map((m, i) => {
+      const size: Mono = { ...m, c: m.c.abs() };
+      const shown = size.c.eq(1) && size.x + size.y === 0 ? "" : toLatex(monoExpr(size));
+      return `${m.c.sign() < 0 ? (i === 0 ? "-" : "- ") : i === 0 ? "" : "+ "}${shown}\\left(${P$(common)}\\right)`;
+    })
+    .join(" ");
+
 function stepsOf(model: Model): string[] {
   const p = expanded(model.answer);
   const answer = F$(model.answer);
@@ -414,7 +426,7 @@ function stepsOf(model: Model): string[] {
     case "grouping": {
       const [f1, f2] = model.answer.factors as [Factor, Factor];
       return [
-        `Nessun fattore è comune a tutti i termini: si raggruppano a coppie e si raccoglie in ogni coppia, così che resti la stessa parentesi $\\left(${P$(f1.poly)}\\right)$.`,
+        `Nessun fattore è comune a tutti i termini: si raggruppano a coppie e si raccoglie in ogni coppia, così che resti la stessa parentesi $\\left(${P$(f1.poly)}\\right)$: $$${P$(p)} = ${inPairs(f1.poly, f2.poly)}$$`,
         `Si raccoglie la parentesi comune: $$${P$(p)} = \\left(${P$(f1.poly)}\\right)\\left(${P$(f2.poly)}\\right)$$ Il secondo fattore non si scompone più.`,
       ];
     }
@@ -441,7 +453,7 @@ function stepsOf(model: Model): string[] {
       const [f1, f2, f3] = model.answer.factors as [Factor, Factor, Factor];
       const diff = reduce(polyMul(f2.poly, f3.poly));
       return [
-        `Raccoglimento parziale: dai primi due termini $x^{2}$, dagli ultimi due il numero (con il suo segno). Resta la stessa parentesi: $$${P$(p)} = \\left(${P$(f1.poly)}\\right)\\left(${P$(diff)}\\right)$$`,
+        `Raccoglimento parziale: dai primi due termini $x^{2}$, dagli ultimi due il numero (con il suo segno). Resta la stessa parentesi: $$${P$(p)} = ${inPairs(f1.poly, diff)} = \\left(${P$(f1.poly)}\\right)\\left(${P$(diff)}\\right)$$`,
         `$${P$(diff)}$ è una differenza di quadrati: $$${P$(p)} = ${answer}$$`,
       ];
     }
@@ -462,7 +474,7 @@ const SECOND_HINT: Readonly<Record<Form, string>> = {
 
 function draftOf(model: Model): ExerciseDraft {
   const correct = factoredExpr(model.answer);
-  const candidates: WrongCandidate<Expr>[] = model.wrong.map((w) => ({ error: w.error, value: factoredExpr(w.value) }));
+  const candidates: WrongCandidate<Expr>[] = model.wrong.map((w) => ({ ...w, value: factoredExpr(w.value) }));
   return {
     prompt: `Scomponi completamente in fattori: $${toLatex(promptExpr(model))}$.`,
     answer: { kind: "expression", correct, wrong: distinctWrongExpressions(correct, candidates), form: ["factored"] },
@@ -480,7 +492,7 @@ export default defineGenerator({
   lesson: "V1.M04.L06",
   title: "Raccoglimenti e prodotti notevoli al contrario",
   levels: [1, 2, 3],
-  errors: [COLLECT, SIGNS, SQUARE, FACTOR_SIGNS, SUM_SQUARES],
+  errors: [COLLECT, SIGNS, SQUARE, FACTOR_SIGNS, SUM_SQUARES, "CALC.PROPRIETA_POTENZE"],
   limits: { maxInteger: 100, maxDenominator: 1 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   // Verifica indipendente: la risposta rimoltiplicata dal motore è equivalente al polinomio del testo.

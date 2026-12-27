@@ -11,7 +11,7 @@ import { plainText, setText } from "../../scrivi";
 
 /** Il titolo in grassetto del passaggio in cui può nascere un errore di ogni abilità. */
 const TITLES: Readonly<Record<string, RegExp>> = {
-  "V1.M04.A05": /^\*\*(Il teorema del resto|Il teorema del resto, due volte|Il conto|Le due equazioni)\.\*\*/,
+  "V1.M04.A05": /^\*\*(Il teorema del resto|Il teorema del resto, due volte|Il conto|L'altro resto|Le due equazioni)\.\*\*/,
   "V1.M05.A08": /^\*\*(L'equazione in \$k\$|Il discriminante|La condizione|La prima condizione|Il primo coefficiente|La disequazione in \$k\$|Somma e prodotto|Le condizioni insieme)\.\*\*/,
   "V1.M06.A02": /^\*\*La disequazione in \$k\$\.\*\*/,
   "V1.M07.A01": /^\*\*Il sistema\.\*\*/,
@@ -59,7 +59,9 @@ describe("V1.M15.A10.g1 — polinomi ed equazioni con un parametro", () => {
           errors.add(error);
           if (part !== undefined) parts.add(part);
           expect(evaluateResponse(exercise, others[i] as StudentResponse), `${where} (${error})`).toMatchObject({ outcome: "wrong", error, step });
-          expect(part === undefined, `${where} (${error})`).toBe(error === "LOG.ALTRA_DOMANDA");
+          // Senza abilità c'è solo l'errore della strategia. Lo stesso codice nasce anche dentro un pezzo: chi si ferma a una sola
+          // delle condizioni, o cerca il resto zero (docs/controllo, D04-03 e D04-04).
+          if (part === undefined) expect(error, where).toBe("LOG.ALTRA_DOMANDA");
           expect(exercise.steps[(step ?? 0) - 1]?.text ?? "", `${where} (${error})`).toMatch(TITLES[part ?? "strategia"] as RegExp);
         });
       }
@@ -95,9 +97,15 @@ describe("V1.M15.A10.g1 — polinomi ed equazioni con un parametro", () => {
     expect(seen).toBeGreaterThan(100);
   }, 30_000);
 
-  it("l'esempio C14 di docs/COMPOSTI.md esce, con le sue risposte sbagliate", () => {
-    const { prompt, options } = tolOptions(generator, 248350);
-    expect(prompt).toBe("Il resto della divisione di $P(x) = 2x^{3} + kx^{2} - x + 3$ per $x + 1$ è $7$. Allora $k$ vale:");
-    expect(options).toEqual({ "5": "giusta", "3": "ALG.RUFFINI_SEGNO", "1": "CALC.REGOLA_SEGNI", "7": "CALC.REGOLA_SEGNI", "-5": "CALC.MENO_POTENZA" });
+  it("l'esempio C14 di docs/COMPOSTI.md esce al livello 2, con le sue risposte sbagliate; al 4 da k si passa a un altro resto (D01-11)", () => {
+    const { prompt, answer } = generateExercise(generator, 2, 771904);
+    expect(prompt).toBe("Il resto della divisione di $P(x) = 2x^{3} + kx^{2} - x + 3$ per $x + 1$ è $7$. Trova il valore di $k$.");
+    if (answer.kind !== "number") throw new Error(prompt);
+    expect(plainText(answer.correct)).toBe("5");
+    expect(answer.wrong.slice(0, 4).map((wrong) => [plainText(wrong.value), wrong.error])).toEqual([["3", "ALG.RUFFINI_SEGNO"], ["1", "CALC.REGOLA_SEGNI"], ["7", "CALC.REGOLA_SEGNI"], ["-5", "CALC.MENO_POTENZA"]]);
+
+    const harder = tolOptions(generator, 5);
+    expect(harder.prompt).toBe("Il polinomio $P(x) = x^{3} + 4x^{2} + kx - 6$ è divisibile per $x - 2$. Il resto della divisione di $P(x)$ per $x + 1$ è:");
+    expect(harder.options).toEqual({ "6": "giusta", "-4": "ALG.RUFFINI_SEGNO", "-12": "CALC.SEGNO_TRASPORTO", "-10": "ALG.RUFFINI_SEGNO", "-2": "CALC.MENO_POTENZA" });
   });
 });

@@ -311,7 +311,10 @@ function draftOf(model: Model): ExerciseDraft {
       mode: exact,
     },
     steps: (model.kind === "sameBase" ? stepsSameBase(model) : stepsTwoBases(model)).map((text) => ({ text })),
-    hints: [
+    hints: model.kind === "twoBases" ? [
+      `$${model.a}$ e $${model.b}$ non si possono portare alla stessa base. Però nella parentesi hanno lo stesso **esponente**: quale proprietà lo usa?`,
+      `$a^n \\cdot b^n = (a \\cdot b)^n$: la parentesi diventa una potenza di $${model.a * model.b}$, e nel quoziente con la stessa base gli esponenti si sottraggono. Un esponente negativo indica il reciproco.`,
+    ] : [
       "Porta tutte le potenze alla stessa base (per esempio $4 = 2^2$, $\\dfrac{3}{2} = \\left(\\dfrac{2}{3}\\right)^{-1}$), poi lavora solo sugli esponenti.",
       "Nel prodotto gli esponenti si sommano, nel quoziente si sottraggono, nella potenza di una potenza si moltiplicano. Un esponente negativo indica il reciproco, non un numero negativo.",
     ],

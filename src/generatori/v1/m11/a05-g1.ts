@@ -39,7 +39,7 @@ import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
 import { missingData, numberOption, tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
-import { distinctWrongExpressions } from "../../comuni/wrong";
+import { distinctWrongExpressions, noted } from "../../comuni/wrong";
 
 const CODE = "V1.M11.A05.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -159,29 +159,33 @@ function rightValue(model: Model): Rational {
 }
 
 function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
-  const c: { error: ErrorCode; value: Rational }[] = [];
+  // «Da ax = b si divide per a» qui non spiega niente (D04-03).
+  const TURNED = "Il rapporto di similitudine è usato al contrario: dove hai diviso si moltiplica, o viceversa. Il controllo: se la seconda figura è più grande, le sue misure devono essere maggiori.";
+  const c: { error: ErrorCode; value: Rational; note?: string }[] = [];
   switch (model.kind) {
     case "scale":
       c.push({ error: "GEO.SIMILITUDINE", value: model.k.mul(model.known) });
       if (model.dim === 3) c.push({ error: "GEO.SIMILITUDINE", value: pw(model.k, 2).mul(model.known) });
-      c.push({ error: "ALG.COEFFICIENTE_INVERTITO", value: R(model.known).div(pw(model.k, model.dim)) });
+      c.push({ error: "ALG.COEFFICIENTE_INVERTITO", value: R(model.known).div(pw(model.k, model.dim)), note: TURNED });
       if (model.dim === 2) c.push({ error: "GEO.SIMILITUDINE", value: pw(model.k, 3).mul(model.known) });
       break;
     case "side": {
       // Lunghezze moltiplicate per il rapporto delle misure (aree o volumi), o per k².
       const measureRatio = R(model.measures[1], model.measures[0]);
       c.push({ error: "GEO.SIMILITUDINE", value: measureRatio.mul(model.known) });
-      c.push({ error: "ALG.COEFFICIENTE_INVERTITO", value: R(model.known).div(model.k) });
+      c.push({ error: "ALG.COEFFICIENTE_INVERTITO", value: R(model.known).div(model.k), note: TURNED });
       if (model.dim === 3) c.push({ error: "GEO.SIMILITUDINE", value: pw(model.k, 2).mul(model.known) });
+      // La metà del rapporto delle aree al posto della radice. Senza, le domande dalle aree al lato non uscivano mai (D01-10).
+      else c.push({ error: "GEO.SIMILITUDINE", value: measureRatio.div(2).mul(model.known), note: "Il rapporto dei lati è la **radice quadrata** del rapporto delle aree, non la metà: se le aree stanno come $9$ a $1$, i lati stanno come $3$ a $1$." });
       break;
     }
     case "areaToVolume":
       c.push({ error: "GEO.SIMILITUDINE", value: pw(model.k, 2).mul(model.known) });
       c.push({ error: "GEO.SIMILITUDINE", value: model.k.mul(model.known) });
-      c.push({ error: "ALG.COEFFICIENTE_INVERTITO", value: R(model.known).div(pw(model.k, 3)) });
+      c.push({ error: "ALG.COEFFICIENTE_INVERTITO", value: R(model.known).div(pw(model.k, 3)), note: TURNED });
       break;
   }
-  return distinctWrongExpressions(num(rightValue(model)), c.map((w) => ({ error: w.error, value: num(w.value) }))).slice(0, 4);
+  return distinctWrongExpressions(num(rightValue(model)), c.map((w) => ({ ...w, value: num(w.value) }))).slice(0, 4);
 }
 
 // ───────────────────────────── testo e passaggi ─────────────────────────────
@@ -333,14 +337,15 @@ function tolSlips(model: TolModel): TolSlip[] {
   switch (model.kind) {
     case "stretch": {
       const { a, b, skip } = model;
-      const cube = slip("GEO.SIMILITUDINE", pw(a, 3));
+      const notSimilar = "Qui raggio e altezza cambiano in modo **diverso**: le due figure non sono simili, e la regola del cubo non vale. Si torna alla formula: nel volume il raggio è al quadrato, l'altezza no.";
+      const cube = noted(slip("GEO.SIMILITUDINE", pw(a, 3)), notSimilar);
       return [
         // L'area di base scalata come il raggio.
-        slip("GEO.SIMILITUDINE", a.mul(b)),
+        noted(slip("GEO.SIMILITUDINE", a.mul(b)), notSimilar),
         // Il quadrato sulla dimensione sbagliata.
         slip("GEO.FORMULA_SOLIDO", a.mul(b).mul(b)),
         skip ? cube : missingData("dipende dalle misure iniziali"),
-        slip("GEO.SIMILITUDINE", pw(a, 2).mul(b).mul(b)),
+        noted(slip("GEO.SIMILITUDINE", pw(a, 2).mul(b).mul(b)), notSimilar),
         cube,
         missingData("dipende dalle misure iniziali"),
       ];
@@ -361,6 +366,9 @@ function tolSlips(model: TolModel): TolSlip[] {
             slip("GEO.SIMILITUDINE", one.sub(other)),
             // Il rapporto tra la parte sopra e quella sotto.
             slip("CALC.RAPPORTO_PARTE_TUTTO", top.div(one.sub(top))),
+            // Più grandi della giusta: il cono piccolo con l'1/3 contato due volte, e la parte sotto confrontata con quella sopra.
+            dim === 3 ? slip("GEO.FORMULA_SOLIDO", one.sub(top.div(3))) : slip("GEO.FORMULA_SOLIDO", one.sub(top.div(2))),
+            slip("CALC.RAPPORTO_PARTE_TUTTO", one.sub(top).div(top)),
           ]
         : [slip("GEO.SIMILITUDINE", k), slip("LOG.ALTRA_DOMANDA", one.sub(top)), skip ? null : partToPart, slip("GEO.SIMILITUDINE", other), partToPart, slip("ALG.COEFFICIENTE_INVERTITO", one.div(top))];
     }

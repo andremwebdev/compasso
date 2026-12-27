@@ -39,6 +39,7 @@ import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
 import { angleExpr, exactTrig, smallNumbers, surdExpr, surdLatex, type Angle } from "../../comuni/trig";
+import { both } from "../../comuni/tol";
 import { distinctWrongExpressions } from "../../comuni/wrong";
 
 const CODE = "V1.M10.A12.g1";
@@ -156,6 +157,12 @@ function sideMistakes(model: Model, to: Side): { error: ErrorCode; value: Surd }
   return out;
 }
 
+/** Cateto per cateto, senza dividere per 2. */
+function withoutHalf(model: Model): ExpectedWrong<Expr> | null {
+  const all = sides(model);
+  return model.wanted === "area" ? { error: "GEO.FORMULA_SOLIDO", value: surdExpr(all.b.mul(all.c)) } : null;
+}
+
 function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
   const candidates: ExpectedWrong<Expr>[] = [];
   if (model.wanted === "angle") {
@@ -233,7 +240,9 @@ function stepsOf(model: Model): SolutionStep[] {
 function draftOf(model: Model): ExerciseDraft {
   return {
     prompt: promptOf(model),
-    answer: { kind: "number", correct: correctExpr(model), wrong: wrongAnswers(model), mode: exact, ...(model.wanted === "angle" ? { form: ["degrees" as const], unit: "degrees" as const } : {}) },
+    // L'area senza dividere per 2 sta qui e non in wrongAnswers, che decide quali triangoli vanno bene (gli esercizi già
+    // usciti restano quelli). È la prima: con 60° lo stesso numero viene anche scambiando seno e coseno (D03-20).
+    answer: { kind: "number", correct: correctExpr(model), wrong: distinctWrongExpressions(correctExpr(model), [withoutHalf(model), ...wrongAnswers(model)]), mode: exact, ...(model.wanted === "angle" ? { form: ["degrees" as const], unit: "degrees" as const } : {}) },
     steps: stepsOf(model),
     hints: [
       "Disegna il triangolo: il cateto che ti serve tocca il vertice di $\\beta$ (adiacente) oppure no (opposto)?",
@@ -303,9 +312,9 @@ function measure(sides: Sides, wanted: Side | "area" | "perimeter"): Surd {
 }
 
 function tolValues(model: TolModel): { readonly correct: Expr; readonly wrong: ExpectedWrong<Expr>[] } {
-  const slips: { error: ErrorCode; value: Surd }[] = [];
-  const push = (error: ErrorCode, value: Surd | null): void => {
-    if (value !== null && value.sign() > 0) slips.push({ error, value });
+  const slips: ExpectedWrong<Surd>[] = [];
+  const push = (error: ErrorCode, value: Surd | null, also: ErrorCode = error): void => {
+    if (value !== null && value.sign() > 0) slips.push({ ...both(error, also), value });
   };
   let correct: Surd;
   switch (model.kind) {
@@ -350,12 +359,15 @@ function tolValues(model: TolModel): { readonly correct: Expr; readonly wrong: E
         push("TRIG.SENO_COSENO", long);
         push("GEO.LATO_ALTEZZA", longLeg);
         push("LOG.ALTRA_DOMANDA", short);
+        slips.push({ error: "GEO.FORMULA_SOLIDO", value: altitude.div(2), note: "L'altezza relativa all'ipotenusa è il **doppio** dell'area diviso l'ipotenusa: $h = \\dfrac{2A}{a}$. Qui l'area è stata divisa per l'ipotenusa senza raddoppiarla." });
       } else {
         correct = model.wanted === "short" ? short : long;
         push("LOG.ALTRA_DOMANDA", model.wanted === "short" ? long : short);
         push("TRIG.SENO_COSENO", altitude);
         push("GEO.LATO_ALTEZZA", model.wanted === "short" ? shortLeg : longLeg);
         push("TRIG.SENO_COSENO", model.wanted === "short" ? longLeg : shortLeg);
+        // La parte corta è la misura più piccola del triangolo: senza questa sarebbe sempre il numero minore tra le opzioni.
+        if (model.wanted === "short") slips.push({ error: "TRIG.SENO_COSENO", value: altitude.div(2), note: "La parte corta è un cateto del triangolo piccolo, e l'altezza è l'altro cateto: si trova con la **tangente** di $30^{\\circ}$. Con il seno di $30^{\\circ}$ l'altezza è presa per ipotenusa." });
       }
       break;
     }
@@ -364,11 +376,13 @@ function tolValues(model: TolModel): { readonly correct: Expr; readonly wrong: E
       const [s, c, t] = [trig("sin", model.beta), trig("cos", model.beta), trig("tan", model.beta)];
       const half = L.mul(c);
       const height = L.mul(s);
-      const bases: { error: ErrorCode; value: Surd }[] = [
+      const bases: { error: ErrorCode; also?: ErrorCode; value: Surd }[] = [
         { error: "LOG.ALTRA_DOMANDA", value: half },
         { error: "TRIG.SENO_COSENO", value: height.mul(2) },
         { error: "ALG.COEFFICIENTE_INVERTITO", value: L.div(c).mul(2) },
         { error: "TRIG.SENO_COSENO", value: L.mul(t).mul(2) },
+        // Diviso per il seno: due errori insieme, e il risultato è più grande della giusta.
+        { ...both("ALG.COEFFICIENTE_INVERTITO", "TRIG.SENO_COSENO"), value: L.div(s).mul(2) },
       ];
       if (model.wanted === "area") {
         correct = half.mul(height);
@@ -380,13 +394,13 @@ function tolValues(model: TolModel): { readonly correct: Expr; readonly wrong: E
       } else {
         const around = model.wanted === "perimeter" ? L.mul(2) : Surd.ZERO;
         correct = half.mul(2).add(around);
-        for (const base of bases) push(base.error, base.value.add(around));
+        for (const base of bases) push(base.error, base.value.add(around), base.also);
       }
       break;
     }
   }
   const expr = surdExpr(correct);
-  return { correct: expr, wrong: distinctWrongExpressions(expr, slips.map(({ error, value }) => ({ error, value: surdExpr(value) }))).slice(0, TOL_WRONG) };
+  return { correct: expr, wrong: distinctWrongExpressions(expr, slips.map((slip) => ({ ...slip, value: surdExpr(slip.value) }))) };
 }
 
 const TOL_NAME: Readonly<Record<Side, string>> = { a: "l'ipotenusa", b: "il cateto opposto a $\\beta$", c: "il cateto adiacente a $\\beta$" };

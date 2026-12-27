@@ -41,11 +41,11 @@ import { add, div, e, evaluate, ln, log, mul, num, pow, sub, sym, toLatex, type 
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { allReals, emptySet, interval, realSet, setIntersection, setToInequalityLatex, setToLatex, setUnion, type Endpoint, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { allReals, emptySet, interval, realSet, setIntersection, setToInequalityLatex, setToLatex, setUnion, type Endpoint, type RealSet, type SolutionSet, isAllReals } from "../../../motore/sets";
 import { step } from "../../comuni/equations";
 import { flipRelation, isStrict, otherStrictness, REL_LATEX, type SignRelation } from "../../comuni/inequalities";
 import { drawMixed, mixedBase, mixedLeft, mixedSteps, solveBase, splitExponentialZeros, type MixedPowers } from "../../comuni/mixed-exponentials";
-import { distinctWrongSets } from "../../comuni/wrong";
+import { distinctWrongSets, markRare } from "../../comuni/wrong";
 import { inside, linear, sum, times } from "../../comuni/writing";
 
 const CODE = "V1.M09.A07.g1";
@@ -448,7 +448,7 @@ function stepsOf(model: Model): SolutionStep[] {
       return [
         step(`**Stessa base.** $${toLatex(right)} = ${toLatex(pow(baseExpr(model.base), model.k))}$.`),
         step(`**Verso.** Togli le potenze: ${baseSentence(model.base)}.`, `${toLatex(inside(model.m, model.q))} ${r} ${model.k}`),
-        step(`**Risolvi.** $${toLatex(times(model.m, x))} ${r} ${model.k - model.q}$ (il termine noto cambia segno)${model.m < 0 ? `; dividendo per $${model.m}$, negativo, il verso si inverte di nuovo` : ""}. ${S(model)}.`),
+        step(`**Risolvi.** $${toLatex(times(model.m, x))} ${r} ${model.k - model.q}$ (il termine noto cambia segno)${model.m < 0 ? `; dividendo per $${model.m}$, negativo, il verso si inverte${small(model.base) ? " di nuovo" : ""}` : ""}. ${S(model)}.`),
       ];
     }
     case "logLinear": {
@@ -563,7 +563,7 @@ function draftOf(model: Model): ExerciseDraft {
   if (hints) {
     return {
       prompt: `L'insieme delle soluzioni di $${toLatex(left)} ${REL_LATEX[model.rel]} ${toLatex(right)}$ è:`,
-      answer: { kind: "set", variable: "x", correct: solve(model), wrong: wrongAnswers(model) },
+      answer: { kind: "set", variable: "x", correct: solve(model), wrong: markRare(wrongAnswers(model), isAllReals) },
       steps: stepsOf(model),
       hints,
     };

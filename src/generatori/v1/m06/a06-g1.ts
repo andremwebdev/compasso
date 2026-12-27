@@ -32,12 +32,12 @@ import { add, num, pow, relation, sqrt, sub, toLatex, type Expr } from "../../..
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { setIntersection, setToInequalityLatex, setToLatex, setUnion, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { setIntersection, setToInequalityLatex, setToLatex, setUnion, type RealSet, type SolutionSet, isEmptySet, isAllReals } from "../../../motore/sets";
 import { cleanSurds, step, surdAt } from "../../comuni/equations";
 import {
   agreesEverywhere, discriminant, flipRelation, inequalityHolds, inSet, isStrict, otherStrictness, polySet, probePoints, quadraticZeros, RELATIONS, REL_LATEX, type SignRelation,
 } from "../../comuni/inequalities";
-import { distinctWrongSets, type WrongCandidate } from "../../comuni/wrong";
+import { distinctWrongSets, type WrongCandidate, markRare } from "../../comuni/wrong";
 
 const CODE = "V1.M06.A06.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -303,6 +303,40 @@ const words = (set: RealSet): string =>
   set.pieces.length === 0 ? "nessun $x$" : setToLatex(set) === "\\mathbb{R}" ? "ogni $x$" : `$${setToInequalityLatex(set)}$`;
 const cond = (latex: string, set: RealSet): string => `$${latex}$ dà ${words(set)}`;
 
+/**
+ * Con un numero k a destra gli schemi non servono: il segno di k si vede, e i casi sono quelli che la
+ * lezione spiega prima del teorema (D06-03).
+ */
+function numberSteps(model: Model, correct: RealSet): SolutionStep[] {
+  const { rel } = model;
+  const pieces = piecesOf(model);
+  const k = model.b[0] ?? Rational.ZERO;
+  const a = toLatex(show(model.a));
+  const exists = cond(`${a} \\ge 0`, pieces.exists);
+  const squared = `${a} ${REL_LATEX[rel]} ${bSquaredLatex(model)}`;
+  const final = isEmptySet(correct) ? "S = \\emptyset" : `${setToInequalityLatex(correct)} \\qquad S = ${setToLatex(correct)}`;
+  const kLatex = `$${toLatex(num(k))}$`;
+  if (less(rel)) {
+    if (k.sign() > 0) {
+      return [
+        step(`**Passo 2.** Il numero a destra, ${kLatex}, è positivo: si possono elevare al quadrato i due membri. E la radice deve esistere.`, systemToLatex([`${a} \\ge 0`, squared])),
+        step(`**Passo 3.** ${exists}; ${cond(squared, pieces.squared)}. Devono valere tutte e due: si interseca.`, final),
+      ];
+    }
+    return isEmptySet(correct)
+      ? [step(`**Passo 2.** Una radice, dove esiste, non è mai negativa: non può essere ${isStrict(rel) ? "minore di" : "minore o uguale a"} ${kLatex}. Nessuna soluzione.`, final)]
+      : [step("**Passo 2.** Una radice non è mai negativa: è minore o uguale a $0$ solo quando vale proprio $0$, cioè quando il radicando è $0$.", `${a} = 0 \\quad\\Longrightarrow\\quad ${final}`)];
+  }
+  if (k.sign() < 0) {
+    return [step(`**Passo 2.** Una radice, dove esiste, non è mai negativa: è ${isStrict(rel) ? "maggiore di" : "maggiore o uguale a"} ${kLatex} in tutti i punti in cui esiste. Resta solo la condizione di esistenza.`),
+      step(`**Passo 3.** ${exists}.`, final)];
+  }
+  return [
+    step(`**Passo 2.** Il numero a destra, ${kLatex}, non è negativo: si possono elevare al quadrato i due membri. La condizione $${a} \\ge 0$ non serve scriverla: un radicando ${isStrict(rel) ? "maggiore di" : "maggiore o uguale a"} $${bSquaredLatex(model)}$ non è negativo.`),
+    step(`**Passo 3.** ${cond(squared, pieces.squared)}.`, final),
+  ];
+}
+
 function steps(model: Model, correct: RealSet): SolutionStep[] {
   const { rel } = model;
   const result: SolutionStep[] = [];
@@ -316,6 +350,8 @@ function steps(model: Model, correct: RealSet): SolutionStep[] {
     : step(`**Passo 1.** Isola la radice: porta $${toLatex(num(model.c))}$ dall'altra parte, cambiando segno.`, `${rootLatex} ${REL_LATEX[rel]} ${b}`));
 
   const difference = upSub(model.a, square(model.b));
+  if (model.b.length <= 1) return [...result, ...numberSteps(model, correct)];
+
   // A ⋛ B² in forma normale, con il coefficiente direttore positivo (invertendo il verso se serve).
   const lead = difference[difference.length - 1] ?? Rational.ONE;
   const normalLatex = lead.sign() < 0 ? toLatex(relation(show(difference.map((value) => value.neg())), flipRelation(rel), 0)) : toLatex(relation(show(difference), rel, 0));
@@ -367,7 +403,7 @@ function draftOf(model: Model): ExerciseDraft {
     const { left, right, rel } = shownSides(model);
     return {
       prompt: `L'insieme delle soluzioni di $${toLatex(left)} ${REL_LATEX[rel]} ${toLatex(right)}$ è:`,
-      answer: { kind: "set", variable: "x", correct, wrong: wrongAnswers(model, correct) },
+      answer: { kind: "set", variable: "x", correct, wrong: markRare(wrongAnswers(model, correct), (set) => isEmptySet(set) || isAllReals(set)) },
       steps: [...tolStep(model), ...steps(model, correct)],
       hints: [
         "La radice è minore o maggiore dell'altro membro? Da questo dipende lo schema. E l'altro membro può essere negativo?",
@@ -379,11 +415,16 @@ function draftOf(model: Model): ExerciseDraft {
     prompt: `Risolvi la disequazione $${toLatex(shownLeft(model))} ${REL_LATEX[model.rel]} ${toLatex(shownRight(model))}$.`,
     answer: { kind: "set", variable: "x", correct, wrong: wrongAnswers(model, correct) },
     steps: steps(model, correct),
-    hints: [
+    hints: model.b.length <= 1 ? [
+      `${model.c !== 0 ? "Isola la radice: poi guarda" : "Guarda"} il numero che resta dall'altra parte. È positivo, nullo o negativo? Una radice, dove esiste, non è mai negativa.`,
+      less(model.rel)
+        ? "Se quel numero è positivo eleva al quadrato i due membri, e aggiungi la condizione che la radice esista. Se è negativo, può una radice essere più piccola?"
+        : "Se quel numero è negativo la disequazione vale ovunque la radice esiste. Se non lo è, eleva al quadrato i due membri.",
+    ] : [
       "È una disequazione irrazionale: una radice quadrata esiste solo se il radicando è maggiore o uguale a zero, e il quadrato conserva l'ordine solo tra numeri non negativi. Quale dei due schemi serve?",
       model.c !== 0
         ? `Isola prima la radice. Poi scegli lo schema. ${schemes(model.rel)}`
-        : `${schemes(model.rel)} Se $B$ è un numero, il suo segno lo sai già.`,
+        : schemes(model.rel),
     ],
   };
 }

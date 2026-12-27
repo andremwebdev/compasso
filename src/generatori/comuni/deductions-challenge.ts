@@ -8,7 +8,7 @@
 //
 // Ogni risposta sbagliata è un errore in un passaggio, poi il resto è fatto bene.
 
-import type { AnswerSpec, ExerciseDraft, GeneratorContext, SolutionStep } from "../../esercizi";
+import type { AnswerSpec, ExerciseDraft, GeneratorContext, RichText, SolutionStep } from "../../esercizi";
 import { exact } from "../../esercizi";
 import type { ErrorCode } from "../../errori";
 import { upolyToExpr } from "../../motore/algebra/expand";
@@ -27,6 +27,7 @@ interface Slip<V> {
   readonly error: ErrorCode;
   readonly value: V;
   readonly step: number;
+  readonly note?: RichText;
 }
 /** La bozza senza le abilità dei pezzi: le aggiunge il generatore, dal codice dell'errore. */
 export interface ChallengeDraft extends ExerciseDraft {
@@ -58,14 +59,16 @@ function countSlips({ top, given, thesis }: CountModel): { right: number; wrong:
   const common = lcm(all, thesis);
   const [hypothesis, shared] = [upTo(top, all), upTo(top, common)];
   const product = given.reduce((p, d) => p * d, 1);
+  const notProduct = (numbers: string, multiple: number, wrongOne: number): string =>
+    `Un numero multiplo di ${numbers} è multiplo del loro **mcm**, che qui è $${multiple}$. Il prodotto, $${wrongOne}$, va bene solo quando non hanno divisori comuni.`;
   return {
     right: hypothesis - shared,
     wrong: [
       // Scambia ipotesi e tesi: multipli della tesi che non rispettano l'ipotesi.
       { error: "LOG.INVERSA", value: upTo(top, thesis) - shared, step: 1 },
       // Il prodotto al posto del mcm: nell'ipotesi, oppure tra ipotesi e tesi.
-      ...(product !== all ? [{ error: "CALC.CRITERIO_DIVISIBILITA", value: upTo(top, product) - upTo(top, lcm(product, thesis)), step: 2 } as const] : []),
-      { error: "CALC.CRITERIO_DIVISIBILITA", value: hypothesis - upTo(top, all * thesis), step: 3 },
+      ...(product !== all ? [{ error: "CALC.CRITERIO_DIVISIBILITA", value: upTo(top, product) - upTo(top, lcm(product, thesis)), step: 2, note: notProduct(given.map((d) => `$${d}$`).join(" e di "), all, product) } as const] : []),
+      { error: "CALC.CRITERIO_DIVISIBILITA", value: hypothesis - upTo(top, all * thesis), step: 3, note: notProduct(`$${all}$ e di $${thesis}$`, common, all * thesis) },
       // Conta tutti quelli che rispettano l'ipotesi, oppure quelli per cui la deduzione funziona.
       { error: "LOG.DIFFERENZA_INSIEMI", value: hypothesis, step: 4 },
       { error: "LOG.DIFFERENZA_INSIEMI", value: shared, step: 4 },
@@ -243,11 +246,20 @@ function parameterDraft(model: ParameterModel): ChallengeDraft {
     },
     { text: `Quindi $${setToInequalityLatex(right, { variable: "k" })}$, cioè $S = ${setToLatex(right)}$.` },
   ];
+  // La domanda opposta: fuori da parameterSlips, che decide quali numeri vanno bene (docs/controllo, D04-04).
+  const opposite: Slip<RealSet> = {
+    error: "LOG.ALTRA_DOMANDA",
+    value: setComplement(right) as RealSet,
+    step: steps.length,
+    note: ask === "always"
+      ? "Questi sono i $k$ per cui la deduzione ha almeno un controesempio. La domanda chiede gli altri: quelli per cui è corretta per ogni $x$."
+      : "Questi sono i $k$ per cui la deduzione è corretta per ogni $x$. La domanda chiede gli altri: quelli per cui c'è almeno un controesempio.",
+  };
   return {
     prompt: ask === "always"
       ? `Per quali valori reali di $k$ la deduzione ${deduction} è corretta per ogni $x$ reale?`
       : `Per quali valori reali di $k$ esiste almeno un controesempio reale $x$ alla deduzione ${deduction}?`,
-    answer: { kind: "set", variable: "k", correct: right, wrong: distinctWrongSets(right, wrong.filter((w) => w.value.pieces.length > 0)) as Slip<RealSet>[] },
+    answer: { kind: "set", variable: "k", correct: right, wrong: distinctWrongSets(right, [opposite, ...wrong].filter((w) => w.value.pieces.length > 0)) as Slip<RealSet>[] },
     steps,
     hints: [
       `Risolvi prima la tesi: per quali $x$ è vera $${thesisText}$? Poi disegna sulla stessa retta l'intervallo dell'ipotesi, che si sposta con $k$.`,

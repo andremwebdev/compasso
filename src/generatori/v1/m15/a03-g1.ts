@@ -231,7 +231,7 @@ function buildModel(level: number, rng: Rng_): { readonly model: Model; readonly
     const model = buildForm(level, form, rng);
     if (!model || !hasTwoZeros(model)) continue;
     const composite = compose(START, chainOf(model), answerOfState, distinctWrongSets);
-    if (!composite || composite.wrong.length < (level >= 4 ? 4 : 3)) continue;
+    if (!composite || composite.count < (level >= 4 ? 4 : 3)) continue;
     if (![composite.correct, ...composite.wrong.map((item) => item.value)].some(isDegenerate)) return { model, composite };
   }
 }
@@ -479,7 +479,7 @@ function signsInTPiece(model: RatioModel): Piece {
     );
     // k − m(t − q) scritto k − mt − mq: lo zero del numeratore diventa k/m − q.
     const sloppy = k / m - q;
-    if (m > 0 && q !== 0 && Math.abs(sloppy) <= TOP[base] && sloppy !== q) slips.push({ error: "CALC.MENO_PARENTESI", apply: (s) => ({ ...s, factors: [{ ...both[0], zero: num(sloppy) }, both[1]] }) });
+    if (m > 0 && q !== 0 && Math.abs(sloppy) <= TOP[base] && sloppy !== q) slips.push({ error: "CALC.MENO_PARENTESI", apply: (s) => ({ ...s, factors: [{ ...both[0], zero: num(sloppy) }, both[1]] }), minor: true });
   }
   if (falling >= 0) {
     slips.push({ error: "DISEQ.VERSO_NON_INVERTITO", apply: (s) => ({ ...s, factors: both.map((factor, index) => (index === falling ? { ...factor, rising: true } : factor)) }), step: steps.length, minor: true });
@@ -612,11 +612,11 @@ function hintsOf(model: Model): readonly [string, string] {
   }
 }
 
-function draftOf(level: number, model: Model, { correct, wrong, steps }: Composite<SolutionSet>): ExerciseDraft {
+function draftOf(level: number, model: Model, { correct, wrong, steps, twice }: Composite<SolutionSet>): ExerciseDraft {
   const inequality = `$${inequalityLatex(model)}$`;
   return {
     prompt: level === 4 ? `La disequazione ${inequality} è verificata per:` : `Risolvi ${inequality}.`,
-    answer: { kind: "set", variable: "x", correct, wrong },
+    answer: { kind: "set", variable: "x", correct, wrong: level === 4 ? [...wrong, ...twice().filter((item) => !isDegenerate(item.value))] : wrong },
     steps,
     hints: hintsOf(model),
   };

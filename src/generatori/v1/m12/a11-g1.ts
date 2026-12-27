@@ -28,7 +28,7 @@ import { evaluate, pow, toLatex, type Expr } from "../../../motore/expr";
 import type { Matrix } from "../../../motore/linalg";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { chain, diffLatex, linearCombination, nl, pl, pointLatex, pointVector, R, sl, X, Y, Z } from "../../comuni/analytic";
+import { chain, diffLatex, linearCombination, nl, pl, pointLatex, pointVector, R, rootForgotten, sl, X, Y, Z } from "../../comuni/analytic";
 import { step } from "../../comuni/equations";
 import { surdExpr } from "../../comuni/trig";
 import { distinctWrongExpressions, distinctWrongMatrices } from "../../comuni/wrong";
@@ -194,8 +194,20 @@ function hintsOf(model: Model): readonly [string, string] {
   }
 }
 
-function draftOf(model: Model): ExerciseDraft {
+/** Le risposte da mostrare: quelle di answers, che decide quali numeri vanno bene, più le sviste aggiunte dopo (D04-04). */
+function shownAnswers(model: Model): Answers {
   const a = answers(model);
+  if (a.kind === "matrix" || model.form === "center") return a;
+  const late = model.form === "dist"
+    ? rootForgotten(model.B.reduce((sum, b, i) => sum + (b - (model.A[i] as number)) ** 2, 0), "della distanza")
+    : model.form === "radius"
+      ? rootForgotten(model.r2, "del raggio", "GEO.CENTRO_RAGGIO")
+      : rootForgotten(model.r2 - (model.k - model.C[2]) ** 2, "del raggio");
+  return { ...a, wrong: distinctWrongExpressions(a.right, [late, ...a.wrong]) };
+}
+
+function draftOf(model: Model): ExerciseDraft {
+  const a = shownAnswers(model);
   const answer = a.kind === "matrix" ? { kind: "matrix" as const, correct: a.right, wrong: a.wrong } : { kind: "number" as const, correct: a.right, wrong: a.wrong, mode: exact };
   return { prompt: promptOf(model), answer, steps: stepsOf(model), hints: hintsOf(model) };
 }
@@ -233,7 +245,7 @@ export default defineGenerator({
   lesson: "V1.M12.L10",
   title: "Coordinate nello spazio",
   levels: [1, 2, 3],
-  errors: ["ALG.RADICE_SOMMA", "CALC.MENO_PARENTESI", "GEO.CENTRO_RAGGIO", "LOG.COPPIA_ORDINATA", "GEO.PITAGORA_IPOTENUSA"],
+  errors: ["ALG.RADICE_SOMMA", "CALC.MENO_PARENTESI", "GEO.CENTRO_RAGGIO", "LOG.COPPIA_ORDINATA", "GEO.PITAGORA_IPOTENUSA", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: 400, maxDenominator: 2 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   verify,

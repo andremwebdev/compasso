@@ -71,6 +71,44 @@ export function implicationPair(rng: Rng_, family: PairFamily): ImplicationPair 
   }
 }
 
+const prime: Condition = {
+  text: "$n$ è un numero primo",
+  negated: "$n$ non è un numero primo",
+  holds: (n) => n > 1 && Array.from({ length: Math.floor(Math.sqrt(n)) }, (_, i) => i + 1).every((d) => d === 1 || n % d !== 0),
+};
+const square: Condition = { text: "$n$ è un quadrato perfetto", negated: "$n$ non è un quadrato perfetto", holds: (n) => Number.isInteger(Math.sqrt(n)) };
+const isOdd: Condition = { text: "$n$ è dispari", negated: "$n$ non è dispari", holds: (n) => n % 2 === 1 };
+const isEven: Condition = { text: "$n$ è pari", negated: "$n$ non è pari", holds: (n) => n % 2 === 0 };
+const above = (a: number): Condition => ({ text: `$n$ è maggiore di $${a}$`, negated: `$n$ non è maggiore di $${a}$`, holds: (n) => n > a });
+const below = (a: number): Condition => ({ text: `$n$ è minore di $${a}$`, negated: `$n$ non è minore di $${a}$`, holds: (n) => n < a });
+const lastDigit = (d: number): Condition => ({ text: `l'ultima cifra di $n$ è $${d}$`, negated: `l'ultima cifra di $n$ non è $${d}$`, holds: (n) => n % 10 === d });
+
+/**
+ * Due condizioni su un naturale che non valgono mai insieme: «n è multiplo di 10» e «n è dispari». Se è vera una, l'altra è
+ * falsa, quindi le frasi con una parte negata («è multiplo di 10 solo se non è dispari») sono vere (docs/controllo, D02-01).
+ */
+export function exclusivePair(rng: Rng_): readonly [Condition, Condition] {
+  const pair = ((): readonly [Condition, Condition] => {
+    switch (rng.pick(["parity", "prime", "square", "order", "digit"] as const)) {
+      case "parity":
+        return [multiple(rng.pick([4, 6, 8, 10, 12, 14, 16, 18, 20])), isOdd];
+      case "prime":
+        return [multiple(rng.pick([4, 6, 8, 9, 10, 12, 15, 21, 25])), prime];
+      case "square":
+        return [square, prime];
+      case "order": {
+        const b = rng.int(5, 40);
+        return [above(b + rng.int(3, 20)), below(b)];
+      }
+      case "digit": {
+        const d = rng.int(0, 9);
+        return [lastDigit(d), d % 2 === 0 ? isOdd : isEven];
+      }
+    }
+  })();
+  return rng.bool() ? pair : [pair[1], pair[0]];
+}
+
 function squaresPair(rng: Rng_): ImplicationPair {
   const a = rng.int(1, 9);
   switch (rng.pick(["greater", "less", "equal"] as const)) {
@@ -81,6 +119,56 @@ function squaresPair(rng: Rng_): ImplicationPair {
     case "equal":
       return { domain: "real", strong: equal(rng.bool() ? a : -a), weak: squareEqual(a) };
   }
+}
+
+/** Due condizioni con lo stesso verdetto nei due versi: equivalenti, oppure nessuna delle due comporta l'altra. */
+export interface ConditionPair {
+  readonly domain: Domain;
+  readonly first: Condition;
+  readonly second: Condition;
+}
+
+const natural = (first: Condition, second: Condition): ConditionPair => ({ domain: "natural", first, second });
+const real = (first: Condition, second: Condition): ConditionPair => ({ domain: "real", first, second });
+/** Coppie di numeri primi tra loro: multiplo di tutti e due vuol dire multiplo del prodotto. */
+const COPRIME = [[2, 3], [3, 4], [2, 5], [3, 5], [2, 7], [4, 5], [2, 9], [3, 7], [5, 6], [3, 8], [2, 11], [4, 7], [5, 9]] as const;
+const multipleOfBoth = (p: number, q: number): Condition => ({ text: `$n$ è multiplo di $${p}$ e di $${q}$`, negated: `$n$ non è multiplo di tutti e due, $${p}$ e $${q}$`, holds: (n) => n % p === 0 && n % q === 0 });
+const atLeastNatural = (a: number): Condition => ({ text: `$n \\ge ${a}$`, negated: `$n < ${a}$`, holds: (n) => n >= a });
+const lastDigitZeroFive: Condition = { text: "l'ultima cifra di $n$ è $0$ oppure $5$", negated: "l'ultima cifra di $n$ non è né $0$ né $5$", holds: (n) => n % 5 === 0 };
+const oddSquare: Condition = { text: "$n^2$ è dispari", negated: "$n^2$ è pari", holds: (n) => (n * n) % 2 === 1 };
+
+/** Due condizioni equivalenti: vera l'una quando è vera l'altra («se e solo se»). */
+export function equivalentPair(rng: Rng_, level: 1 | 2 | 3): ConditionPair {
+  if (level === 1) {
+    const [p, q] = rng.pick(COPRIME);
+    return rng.bool(0.8) ? natural(multiple(p * q), multipleOfBoth(p, q)) : rng.bool() ? natural(multiple(10), lastDigitZero) : natural(even, multiple(2));
+  }
+  if (level === 2) {
+    const a = rng.int(3, 40);
+    return rng.bool(0.6) ? natural(greater(a, "n"), atLeastNatural(a + 1)) : rng.pick([natural(multiple(10), lastDigitZero), natural(multiple(100), lastTwoZero), natural(multiple(5), lastDigitZeroFive)]);
+  }
+  const a = rng.int(1, 9);
+  const beyond: Condition = { text: `$x < -${a}$ oppure $x > ${a}$`, negated: `$-${a} \\le x \\le ${a}$`, holds: (x) => x < -a || x > a };
+  const between: Condition = { text: `$-${a} < x < ${a}$`, negated: `$x \\le -${a}$ oppure $x \\ge ${a}$`, holds: (x) => -a < x && x < a };
+  const either: Condition = { text: `$x = ${a}$ oppure $x = -${a}$`, negated: `$x \\ne ${a}$ e $x \\ne -${a}$`, holds: (x) => Math.abs(x) === a };
+  return rng.pick([real(squareGreater(a), beyond), real(squareLess(a), between), real(squareEqual(a), either), real(squareEqual(a), either), natural(odd, oddSquare)]);
+}
+
+/** Due condizioni di cui nessuna comporta l'altra. */
+export function unrelatedPair(rng: Rng_, level: 1 | 2 | 3): ConditionPair {
+  if (level === 1) {
+    for (;;) {
+      const [p, q] = [rng.int(2, 15), rng.int(2, 15)];
+      if (p % q !== 0 && q % p !== 0) return natural(multiple(p), multiple(q));
+    }
+  }
+  if (level === 2) {
+    // La soglia non è più piccola del multiplo: così il controesempio più semplice non è lo zero.
+    const k = rng.int(2, 12);
+    return natural(greater(rng.int(k, 30), "n"), multiple(k));
+  }
+  const [a, b] = [rng.int(2, 9), rng.int(1, 9)];
+  return rng.bool() ? real(less(b), squareGreater(a)) : real(greater(-b, "x"), squareGreater(a));
 }
 
 /** Il nome del numero nel testo: «un numero naturale $n$», «un numero reale $x$». */

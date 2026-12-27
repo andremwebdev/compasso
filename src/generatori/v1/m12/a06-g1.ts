@@ -43,10 +43,11 @@ import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { atLeast, emptySet, greaterThan, interval, open, realSet, setsEqual, type SolutionSet } from "../../../motore/sets";
-import { explicitLatex, ex, implicitLatex, lineExpr, linearCombination, nl, pl, pointLatex, pointVector, R, sl, X, Y } from "../../comuni/analytic";
+import { explicitLatex, ex, implicitLatex, lineExpr, linearCombination, nl, pl, pointLatex, pointVector, R, rootForgotten, sl, X, Y } from "../../comuni/analytic";
 import { isClean, pointSet, step } from "../../comuni/equations";
 import { inSet } from "../../comuni/inequalities";
 import { surdExpr } from "../../comuni/trig";
+import { both } from "../../comuni/tol";
 import { distinctWrongExpressions, distinctWrongMatrices, distinctWrongSets } from "../../comuni/wrong";
 
 const CODE = "V1.M12.A06.g1";
@@ -245,8 +246,23 @@ function hintsOf(model: Model): readonly [string, string] {
   }
 }
 
-function draftOf(model: Model): ExerciseDraft {
+/** Le risposte da mostrare: quelle di answers, che decide quali numeri vanno bene, più le sviste aggiunte dopo (D04-04). */
+function shownAnswers(model: Model): Answers {
   const a = answers(model);
+  if (a.kind === "matrix" || model.form === "equation" || model.form === "center") return a;
+  if (model.form === "radius") return { ...a, wrong: distinctWrongExpressions(a.right, [rootForgotten(model.r2, "del raggio", "GEO.CENTRO_RAGGIO"), ...a.wrong]) };
+  // La retta del raggio al posto della tangente.
+  const { C, P } = model;
+  const m = P[1].sub(C[1]).div(P[0].sub(C[0]));
+  const q = P[1].sub(m.mul(P[0]));
+  const radius = isClean(m, 80, 12) && isClean(q, 80, 12)
+    ? { error: "GEO.PERPENDICOLARE_RECIPROCO" as const, value: lineExpr(m, q), note: "Questa è la retta del raggio: passa per il centro. La tangente è **perpendicolare** al raggio: il coefficiente si rovescia e cambia segno." }
+    : null;
+  return { ...a, wrong: distinctWrongExpressions(a.right, [radius, ...a.wrong]) };
+}
+
+function draftOf(model: Model): ExerciseDraft {
+  const a = shownAnswers(model);
   const answer =
     a.kind === "matrix"
       ? { kind: "matrix" as const, correct: a.right, wrong: a.wrong }
@@ -333,8 +349,12 @@ function commonAnswer({ p, q, d, rho, count }: Of<"common">): TolAnswer {
       { error: "DISEQ.ESTREMI", value: set(d, rho, true) },
       { error: "ALG.RADICE_SOMMA", value: set(sum, rho) },
       { error: "GEO.CENTRO_RAGGIO", value: set(2 * d, rho) },
+      // Due errori insieme.
+      { ...both("LOG.ALTRA_DOMANDA", "ALG.RADICE_SOMMA"), value: count === 4 ? greaterThan(sum + rho) : open(0, sum - rho) },
+      { ...both("DISEQ.ESTREMI", "ALG.RADICE_SOMMA"), value: set(sum, rho, true) },
+      { ...both("DISEQ.ESTREMI", "GEO.CENTRO_RAGGIO"), value: set(2 * d, rho, true) },
     ]);
-    return { kind: "set", variable: "r", correct, wrong: wrong.slice(0, TOL_WRONG) };
+    return { kind: "set", variable: "r", correct, wrong };
   }
   if (count === 2) {
     const correct = open(d - rho, d + rho);
@@ -344,21 +364,30 @@ function commonAnswer({ p, q, d, rho, count }: Of<"common">): TolAnswer {
       { error: "DISEQ.ESTREMI", value: realSet(interval(d - rho, d + rho, true, true)) },
       { error: "ALG.RADICE_SOMMA", value: open(sum - rho, sum + rho) },
       { error: "GEO.CENTRO_RAGGIO", value: open(2 * d - rho, 2 * d + rho) },
+      // Due errori insieme.
+      { ...both("DISEQ.UNIONE_INTERSEZIONE", "ALG.RADICE_SOMMA"), value: greaterThan(sum - rho) },
+      { ...both("DISEQ.ESTREMI", "ALG.RADICE_SOMMA"), value: realSet(interval(sum - rho, sum + rho, true, true)) },
+      { ...both("DISEQ.UNIONE_INTERSEZIONE", "GEO.CENTRO_RAGGIO"), value: greaterThan(2 * d - rho) },
+      { ...both("DISEQ.ESTREMI", "GEO.CENTRO_RAGGIO"), value: realSet(interval(2 * d - rho, 2 * d + rho, true, true)) },
     ]);
-    return { kind: "set", variable: "r", correct, wrong: wrong.slice(0, TOL_WRONG) };
+    return { kind: "set", variable: "r", correct, wrong };
   }
   // Tre tangenti comuni: tangenti esternamente, r + ρ = d. Una sola: tangenti internamente, r − ρ = d.
   const sign = count === 3 ? -1 : 1;
   const correct = num(d + sign * rho);
-  const slip = (error: ErrorCode, value: number): ExpectedWrong<Expr> | null => (value > 0 && value <= 400 ? { error, value: num(value) } : null);
+  const slip = (error: ErrorCode, value: number, also: ErrorCode = error): ExpectedWrong<Expr> | null => (value > 0 && value <= 400 ? { ...both(error, also), value: num(value) } : null);
   const wrong = distinctWrongExpressions(correct, [
     slip("LOG.ALTRA_DOMANDA", d - sign * rho),
     slip("ALG.RADICE_SOMMA", sum + sign * rho),
     // r² letto come raggio; il centro letto senza dividere per 2.
     slip("GEO.CENTRO_RAGGIO", d + sign * rho * rho),
     slip("GEO.CENTRO_RAGGIO", 2 * d + sign * rho),
+    // Due errori insieme.
+    slip("LOG.ALTRA_DOMANDA", sum - sign * rho, "ALG.RADICE_SOMMA"),
+    slip("LOG.ALTRA_DOMANDA", 2 * d - sign * rho, "GEO.CENTRO_RAGGIO"),
+    slip("LOG.ALTRA_DOMANDA", d - sign * rho * rho, "GEO.CENTRO_RAGGIO"),
   ]);
-  return { kind: "number", correct, wrong: wrong.slice(0, TOL_WRONG), mode: exact };
+  return { kind: "number", correct, wrong, mode: exact };
 }
 
 /** k = −(ap + bq) ± reach. */
@@ -375,8 +404,13 @@ function lineAnswer({ p, q, rho, a, b, skip }: Of<"line">): TolAnswer {
     skip || Math.abs(s) + rho * rho * n > 200 ? null : { error: "GEO.CENTRO_RAGGIO", value: lineValues(s, rho * rho * n) },
     { error: "ALG.RADICE_SOMMA", value: lineValues(s, rho * (Math.abs(a) + Math.abs(b))) },
     { error: "GEO.DISTANZA_PUNTO_RETTA", value: lineValues(s, rho) },
+    // Due errori insieme.
+    { ...both("ALG.VALORE_ASSOLUTO_CASO", "GEO.CENTRO_RAGGIO"), value: setOf(s + rho * n) },
+    { ...both("GEO.CENTRO_RAGGIO", "ALG.RADICE_SOMMA"), value: lineValues(-s, rho * (Math.abs(a) + Math.abs(b))) },
+    { ...both("GEO.CENTRO_RAGGIO", "GEO.DISTANZA_PUNTO_RETTA"), value: lineValues(-s, rho) },
+    { ...both("ALG.VALORE_ASSOLUTO_CASO", "ALG.RADICE_SOMMA"), value: setOf(-s + rho * (Math.abs(a) + Math.abs(b))) },
   ]);
-  return { kind: "set", variable: "k", correct, wrong: wrong.slice(0, TOL_WRONG) };
+  return { kind: "set", variable: "k", correct, wrong };
 }
 
 function segmentAnswer({ p, q, r2, u, v }: Of<"segment">): TolAnswer {
@@ -387,16 +421,19 @@ function segmentAnswer({ p, q, r2, u, v }: Of<"segment">): TolAnswer {
   const wrongCp2 = (2 * p + u) ** 2 + (2 * q + v) ** 2;
   const [cp, r] = [Surd.sqrt(cp2), Surd.sqrt(r2)];
   const difference = cp.sub(r);
-  const candidates: { error: ErrorCode; value: Expr | null }[] = [
+  const candidates: { error: ErrorCode; also?: ErrorCode; value: Expr | null }[] = [
     { error: "GEO.PITAGORA_IPOTENUSA", value: root(cp2 + r2) },
     { error: "LOG.ALTRA_DOMANDA", value: root(cp2) },
     { error: "ALG.RADICE_SOMMA", value: difference.isRational() ? surdExpr(difference) : null },
     { error: "GEO.CENTRO_RAGGIO", value: root(wrongCp2 - r2) },
     { error: "GEO.CENTRO_RAGGIO", value: root(cp2 - r2 * r2) },
     { error: "ALG.RADICE_SOMMA", value: root((Math.abs(u) + Math.abs(v)) ** 2 - r2) },
+    // Due errori insieme.
+    { ...both("GEO.PITAGORA_IPOTENUSA", "GEO.CENTRO_RAGGIO"), value: root(wrongCp2 + r2) },
+    { ...both("LOG.ALTRA_DOMANDA", "GEO.CENTRO_RAGGIO"), value: root(wrongCp2) },
   ];
-  const wrong = distinctWrongExpressions(correct, candidates.map((c) => (c.value === null ? null : { error: c.error, value: c.value })));
-  return { kind: "number", correct, wrong: wrong.slice(0, TOL_WRONG), mode: exact };
+  const wrong = distinctWrongExpressions(correct, candidates.map((c) => (c.value === null ? null : { ...c, value: c.value })));
+  return { kind: "number", correct, wrong, mode: exact };
 }
 
 const tolAnswer = (model: TolModel): TolAnswer => (model.kind === "common" ? commonAnswer(model) : model.kind === "line" ? lineAnswer(model) : segmentAnswer(model));

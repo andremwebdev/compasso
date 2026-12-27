@@ -587,16 +587,21 @@ function valuesAnswer(model: ValuesModel): { readonly correct: TolOption; readon
   const combine = (sf: number, sg: number): number => sf * first + sg * second;
   const right = fEven ? combine(1, -1) : combine(-1, 1);
   const missing: TolOption = { text: `non si può dire: $${zeroName(model)}(0)$ non è dato`, key: "dati insufficienti" };
-  const slip = (error: ErrorCode, value: number): TolSlip => ({ ...numberOption(value), error });
+  const slip = (error: ErrorCode, value: number, note: string): TolSlip => ({ ...numberOption(value), error, note });
+  // f(−a) si legge dalla parità della funzione: per la pari il meno sparisce, per la dispari esce (D03-10).
+  const [evenName, oddName] = fEven ? ["f", "g"] : ["g", "f"];
+  const evenRule = `$${evenName}$ è **pari**: $${evenName}(-x) = ${evenName}(x)$, il meno sparisce`;
+  const oddRule = `$${oddName}$ è **dispari**: $${oddName}(-x) = -${oddName}(x)$, il meno esce davanti`;
   const slips = [
     // Il meno dell'argomento lasciato cadere, o portato fuori, per tutte e due.
-    slip("CALC.REGOLA_SEGNI", combine(1, 1)),
-    slip("LOG.DA_UN_ESEMPIO", combine(-1, -1)),
-    slip("CALC.MENO_POTENZA", 0 - right),
+    slip("CALC.REGOLA_SEGNI", combine(1, 1), `Qui il meno è sparito in tutte e due. ${evenRule}; ${oddRule}.`),
+    slip("CALC.MENO_POTENZA", combine(-1, -1), `Qui il meno è uscito in tutte e due, come se fossero tutte e due dispari. ${oddRule}; ${evenRule}.`),
+    slip("CALC.MENO_POTENZA", 0 - right, `Qui pari e dispari sono scambiate. ${evenRule}; ${oddRule}.`),
   ];
   if (zeroOf === "odd") return { correct: numberOption(right), wrong: tolWrongs(numberOption(right), [{ ...missing, error: "LOG.DATI_INSUFFICIENTI" }, ...slips]) };
   // f(0) = 0 vale per le dispari, non per le pari.
-  return { correct: missing, wrong: tolWrongs(missing, [slip("LOG.DA_UN_ESEMPIO", right), ...slips]) };
+  const zeroGiven = `Il conto usa $${zeroName(model)}(0) = 0$, che però vale solo per le funzioni **dispari**: $${zeroName(model)}$ è pari e in $0$ può valere qualunque numero, per esempio $x^2 + 5$ vale $5$.`;
+  return { correct: missing, wrong: tolWrongs(missing, [slip("LOG.DA_UN_ESEMPIO", right, zeroGiven), ...slips]) };
 }
 
 /** k·f(…) in una somma: il primo termine senza +. */

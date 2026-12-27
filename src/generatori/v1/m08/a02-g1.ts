@@ -546,7 +546,7 @@ function tolWrongSets(model: TolModel): ExpectedWrong<SolutionSet>[] {
   }
   // Un insieme vuoto che nasce da due condizioni incompatibili si riconosce subito: si tiene solo dove è una risposta credibile.
   const credible = candidates.filter((item) => model.shape === "perfectSquare" || model.shape === "twoRoots" || !item || item.value.pieces.length > 0);
-  return distinctWrongSets(tolDomain(model), credible).slice(0, TOL_WRONG);
+  return distinctWrongSets(tolDomain(model), credible);
 }
 
 /** «$x - 3 \\ge 0$, cioè $x \\ge 3$», con il verso invertito se serve. */

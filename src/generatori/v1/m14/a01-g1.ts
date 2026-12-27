@@ -30,7 +30,7 @@ import { defineGenerator, exact, type Exercise, type ExerciseDraft, type Generat
 import type { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
-import { asExpected, expand, frequencyTableLatex, R, rationalOf, statExpr, statLatex, statWrongs, withinLimits, type StatCandidate } from "../../comuni/statistics";
+import { asExpected, expand, frequencyTableLatex, R, rationalOf, relativeForPercent, statExpr, statLatex, statWrongs, withinLimits, type StatCandidate } from "../../comuni/statistics";
 import type { TolOption } from "../../comuni/tol";
 import { drawPlanned, onlyCorrectHolds, planDraft, type TolPlan } from "../../comuni/tol-plan";
 import { cap, il, numberIn } from "../../comuni/word-problems";
@@ -303,9 +303,12 @@ function hintsOf(m: Model): readonly [string, string] {
 }
 
 function draftOf(m: Model): ExerciseDraft {
+  const right = rightValue(m);
+  // Relativa e percentuale scambiate (fuori da wrongCandidates, che decide quali numeri vanno bene: D04-04).
+  const swapped = m.ask.kind === "relative" ? relativeForPercent(right, "relative") : m.ask.kind === "percent" || m.ask.kind === "cumPercent" ? relativeForPercent(right, "percent") : null;
   return {
     prompt: promptOf(m),
-    answer: { kind: "number", correct: statExpr(rightValue(m)), wrong: asExpected(wrongCandidates(m)), mode: exact, ...(m.ask.kind === "percent" || m.ask.kind === "cumPercent" ? { unit: "percent" as const } : {}) },
+    answer: { kind: "number", correct: statExpr(right), wrong: asExpected(statWrongs(right, [swapped, ...wrongCandidates(m)], true, 6)), mode: exact, ...(m.ask.kind === "percent" || m.ask.kind === "cumPercent" ? { unit: "percent" as const } : {}) },
     steps: stepsOf(m),
     hints: hintsOf(m),
   };
@@ -530,7 +533,7 @@ function truthText(m: TolModel, c: Claim): string {
   })();
   const value = from ? to.sub(from) : to;
   const sign = m.percentTable ? "\\%" : "";
-  const read = from ? `$${statLatex(to)} - ${statLatex(from)} = ${statLatex(value)}${sign}$` : `$${statLatex(value)}${sign}$`;
+  const read = from ? `$${statLatex(to)}${sign} - ${statLatex(from)}${sign} = ${statLatex(value)}${sign}$` : `$${statLatex(value)}${sign}$`;
   if (c.percent === m.percentTable) return read;
   return m.percentTable
     ? `${read}, cioè $${statLatex(value.div(100))} \\cdot ${m.n} = ${sizeOf(m.freqs, c)}$`

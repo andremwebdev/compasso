@@ -819,7 +819,7 @@ function buildModel(level: Level, rng: Rng_): { readonly model: Model; readonly 
     if (!model) continue;
     if (model.form === "verdict") return { model, composite: null };
     const composite = compositeOf(level, model);
-    if (composite && composite.wrong.length >= (level >= 4 ? TOL_WRONG : 3)) return { model, composite };
+    if (composite && composite.count >= (level >= 4 ? TOL_WRONG : 3)) return { model, composite };
   }
 }
 

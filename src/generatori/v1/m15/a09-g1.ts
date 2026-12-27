@@ -34,7 +34,7 @@ import { evaluate } from "../../../motore/expr";
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { compose, type ChainPart, type Composite } from "../../comuni/composti";
+import { compose, tolWrongsOf, type ChainPart, type Composite } from "../../comuni/composti";
 import { angleAt, close, degreesLatex, distance, isTidyMeasure, lengthExpr, lengthLatex, meet, plain, rootOf, sinCos15, surd, withUnit, type Point } from "../../comuni/figures";
 import { decLatex } from "../../comuni/percentages";
 import { piece } from "../../comuni/word-problems";
@@ -70,8 +70,8 @@ type Model =
   | { readonly form: "facing"; readonly story: number; readonly h: number; readonly down: 30 | 45 | 60; readonly up: 30 | 45 | 60 }
   /** Altezza e ombra (o due cateti qualsiasi) in rapporto a : b; se `k` è 0 il testo dà solo il rapporto. */
   | { readonly form: "interval"; readonly story: number; readonly a: number; readonly b: number; readonly k: number }
-  /** Un segmento lungo n inclinato di x radianti (1 oppure 0,9): tra quali valori sta un cateto. */
-  | { readonly form: "radian"; readonly story: number; readonly n: number; readonly tenths: 9 | 10 }
+  /** Un segmento lungo n inclinato di x radianti (`tenths` decimi, da 0,4 a 1,3): tra quali valori sta un cateto. */
+  | { readonly form: "radian"; readonly story: number; readonly n: number; readonly tenths: number }
   /** Il fiume: A e B a distanza d, C sull'altra riva sotto α e β. */
   | { readonly form: "river"; readonly story: number; readonly d: number; readonly alpha: number; readonly beta: number }
   /** La cima vista sotto α, poi, avvicinandosi di d, sotto β (non il doppio). */
@@ -293,7 +293,7 @@ const approachChain = ({ story, d, alpha }: Of<"approach">, insufficient: boolea
   return [
     picture(
       `Chiamo $A$ e $B$ i due punti, $T$ la cima e $H$ la base. L'angolo di $${D(angle)}$ in $B$ è esterno al triangolo $ABT$, quindi è la somma dei due interni non adiacenti: l'angolo in $T$ è $${D(angle)} - ${D(alpha)} = ${D(alpha)}$, uguale a quello in $A$. Il triangolo $ABT$ è isoscele e $\\overline{BT} = \\overline{AB} = ${d}$ m. La distanza ${from(it)} non serve.`,
-      insufficient ? [answers("LOG.DATI_INSUFFICIENTI", () => `non si può dire senza conoscere la distanza ${from(it)}`)] : [],
+      insufficient ? [{ ...answers("LOG.DATI_INSUFFICIENTI", () => `non si può dire senza conoscere la distanza ${from(it)}`), rare: true }] : [],
     ),
     piece<State>(
       RIGHT,
@@ -406,11 +406,29 @@ const INTERVAL_STORIES: readonly IntervalStory[] = [
 /** «la metà», oppure «i 4/7» («gli 8/15»); con la preposizione «ai 4/7», «agli 8/15». */
 const partText = (n: number, d: number, to = false): string => (n === 1 && d === 2 ? `${to ? "al" : ""}la metà` : `${to ? "a" : ""}${n === 8 ? "gli" : "i"} $\\dfrac{${n}}{${d}}$`);
 
+/** L'intervallo in cui finisce chi sbaglia il confronto con √3 o con √3/3: quello dall'altra parte del valore. */
+const ACROSS = [1, 0, 3, 2] as const;
+
+/** Il confronto della tangente con i valori notevoli, intervallo per intervallo, scritto con i quadrati. */
+function tangentComparison(t: Rational): string {
+  const ratio = L(t);
+  const square = t.isInteger() ? `${ratio}^2 = ${L(t.mul(t))}` : `\\left(${ratio}\\right)^2 = ${L(t.mul(t))}`;
+  switch (tangentZone(t)) {
+    case 0:
+      return `$${ratio} < \\dfrac{\\sqrt3}{3}$, perché $${square} < \\dfrac13$`;
+    case 1:
+      return `$\\dfrac{\\sqrt3}{3} < ${ratio} < 1$, perché $${square} > \\dfrac13$`;
+    case 2:
+      return `$1 < ${ratio} < \\sqrt3$, perché $${square} < 3$`;
+    default:
+      return `$${ratio} > \\sqrt3$, perché $${square} > 3$`;
+  }
+}
+
 function intervalChain({ story, a, b }: Of<"interval">): Part[] {
   const { high, wide, slope, impossible } = at(INTERVAL_STORIES, story);
   const t = Rational.of(a, b);
   const steep = a > b;
-  const bound = steep ? "\\sqrt3" : "\\dfrac{\\sqrt3}{3}";
   const ratioLatex = L(t);
   return [
     picture(`${high.charAt(0).toUpperCase()}${high.slice(1)} è il cateto opposto ad $\\alpha$, ${wide} il cateto adiacente. L'angolo è acuto: sta tra $${D(0)}$ e $${D(90)}$.`, [answers("LOG.RISPOSTA_IMPLAUSIBILE", () => impossible)]),
@@ -431,10 +449,8 @@ function intervalChain({ story, a, b }: Of<"interval">): Part[] {
       COMPARE,
       (s) => ({ ...s, answer: at(ZONES, s.zone >= 0 ? s.zone : tangentZone(s.u.toRational())) }),
       () =>
-        `**Il confronto.** $\\tan ${D(30)} = \\dfrac{\\sqrt3}{3}$, $\\tan ${D(45)} = 1$, $\\tan ${D(60)} = \\sqrt3$. ${
-          steep ? `$${ratioLatex} > \\sqrt3$, perché $${a === 2 ? "2^2 = 4" : `\\left(${ratioLatex}\\right)^2 = ${L(t.mul(t))}`} > 3$` : `$${ratioLatex} < ${bound}$, perché $\\left(${ratioLatex}\\right)^2 = ${L(t.mul(t))} < \\dfrac13$`
-        }. La tangente cresce con l'angolo, quindi ${at(ZONES, steep ? 3 : 0)}.`,
-      [answers("CALC.CONFRONTO_NUMERI", (s) => (s.zone >= 0 ? null : at(ZONES, steep ? 2 : 1)))],
+        `**Il confronto.** $\\tan ${D(30)} = \\dfrac{\\sqrt3}{3}$, $\\tan ${D(45)} = 1$, $\\tan ${D(60)} = \\sqrt3$. ${tangentComparison(t)}. La tangente cresce con l'angolo, quindi ${at(ZONES, tangentZone(t))}.`,
+      [answers("CALC.CONFRONTO_NUMERI", (s) => (s.zone >= 0 ? null : at(ZONES, at(ACROSS, tangentZone(s.u.toRational())))))],
     ),
   ];
 }
@@ -476,7 +492,16 @@ const RADIAN_STORIES: readonly RadianStory[] = [
     long: "del cavo",
   },
 ];
-const radianText = (tenths: number): string => (tenths === 10 ? "1" : "0{,}9");
+const radianText = (tenths: number): string => (tenths === 10 ? "1" : `${Math.floor(tenths / 10)}{,}${tenths % 10}`);
+
+/** Quattro intervalli per l'angolo, con i due confronti che lo dimostrano sapendo solo che π sta tra 3 e 3,2. */
+const RADIAN_ZONES = [
+  { from: "0", to: "\\dfrac{\\pi}{6}", why: "$\\pi > 3$ dà $\\dfrac{\\pi}{6} > 0{,}5$" },
+  { from: "\\dfrac{\\pi}{6}", to: "\\dfrac{\\pi}{4}", why: "$\\pi < 3{,}2$ dà $\\dfrac{\\pi}{6} < 0{,}54$ e $\\pi > 3$ dà $\\dfrac{\\pi}{4} > 0{,}75$" },
+  { from: "\\dfrac{\\pi}{4}", to: "\\dfrac{\\pi}{3}", why: "$\\pi < 3{,}2$ dà $\\dfrac{\\pi}{4} < 0{,}8$ e $\\pi > 3$ dà $\\dfrac{\\pi}{3} > 1$" },
+  { from: "\\dfrac{\\pi}{3}", to: "\\dfrac{\\pi}{2}", why: "$\\pi < 3{,}2$ dà $\\dfrac{\\pi}{3} < 1{,}07$ e $\\pi > 3$ dà $\\dfrac{\\pi}{2} > 1{,}5$" },
+] as const;
+const radianZone = (tenths: number): number => (tenths < 5 ? 0 : tenths < 8 ? 1 : tenths <= 10 ? 2 : 3);
 
 /** I limiti del cateto quando l'angolo sta in un intervallo tra 0°, 30°, 45°, 60°, 90°. */
 function radianOption(letter: string, n: number, want: "opposite" | "adjacent", zone: number): string {
@@ -490,21 +515,25 @@ function radianChain({ story, n, tenths }: Of<"radian">): Part[] {
   const { want, letter, roles, long } = at(RADIAN_STORIES, story);
   const x = radianText(tenths);
   const name = want === "opposite" ? "\\sin" : "\\cos";
-  const [low, high] = want === "opposite" ? [45, 60] : [60, 45];
+  const zone = radianZone(tenths);
+  const { from, to, why } = at(RADIAN_ZONES, zone);
+  const edges = [0, 30, 45, 60, 90] as const;
+  const [first, last] = [at(edges, zone), at(edges, zone + 1)];
+  const [low, high] = want === "opposite" ? [first, last] : [last, first];
   const f = want === "opposite" ? sin : cos;
   return [
     picture(`${roles}: è più corto ${long}, quindi $${letter} < ${n}$.`, [answers("LOG.RISPOSTA_IMPLAUSIBILE", () => `$${letter} > ${n}$`)]),
     piece<State>(
       ANGLES,
       (s) => s,
-      () => `**L'angolo.** ${tenths === 10 ? "$1$ radiante è $\\dfrac{180^{\\circ}}{\\pi}$, circa $57^{\\circ}$" : `$${x}$ radianti sono $${x} \\cdot \\dfrac{180^{\\circ}}{\\pi}$, circa $52^{\\circ}$`}, non $${x}^{\\circ}$.`,
+      () => `**L'angolo.** ${tenths === 10 ? "$1$ radiante è $\\dfrac{180^{\\circ}}{\\pi}$, circa $57^{\\circ}$" : `$${x}$ radianti sono $${x} \\cdot \\dfrac{180^{\\circ}}{\\pi}$, circa $${Math.round((18 * tenths) / Math.PI)}^{\\circ}$`}, non $${x}^{\\circ}$.`,
       [{ error: "TRIG.GRADI_RADIANTI", apply: (s) => ({ ...s, zone: 0 }) }],
     ),
     piece<State>(
       COMPARE,
-      (s) => (s.zone >= 0 ? s : { ...s, zone: 2 }),
-      () => `**Il confronto.** $\\dfrac{\\pi}{4} < ${x} < \\dfrac{\\pi}{3}$, perché $\\pi < 3{,}2$ dà $\\dfrac{\\pi}{4} < 0{,}8$ e $\\pi > 3$ dà $\\dfrac{\\pi}{3} > 1$. L'angolo sta tra $${D(45)}$ e $${D(60)}$.`,
-      [{ error: "CALC.CONFRONTO_NUMERI", apply: (s) => (s.zone >= 0 ? null : { ...s, zone: 3 }) }],
+      (s) => (s.zone >= 0 ? s : { ...s, zone }),
+      () => `**Il confronto.** $${from} < ${x} < ${to}$, perché ${why}. L'angolo sta tra $${D(first)}$ e $${D(last)}$.`,
+      [{ error: "CALC.CONFRONTO_NUMERI", apply: (s) => (s.zone >= 0 ? null : { ...s, zone: at(ACROSS, zone) }) }],
     ),
     piece<State>(
       RIGHT,
@@ -577,6 +606,11 @@ const fieldChain = ({ a, b, gamma, angle, want }: Of<"field">): Part[] => {
       (s) => ({ ...s, u: Surd.sqrt(square) }),
       (_, after) => `**La diagonale.** Teorema del coseno, con $\\cos ${D(gamma)} = ${gamma === 60 ? "\\dfrac12" : "-\\dfrac12"}$: $\\overline{BD}^2 = ${a}^2 + ${b}^2 - 2 \\cdot ${a} \\cdot ${b} \\cdot ${gamma === 60 ? "\\dfrac12" : "\\left(-\\dfrac12\\right)"} = ${a * a + b * b} ${gamma === 60 ? "-" : "+"} ${a * b} = ${square}$, quindi $\\overline{BD} = ${L(after.u)}$ m.`,
       [
+        {
+          ...lengths("TRIG.SENO_COSENO", "u", () => Surd.sqrt(a * a + b * b)),
+          late: true,
+          note: `Questo è il teorema di Pitagora, che vale solo nei triangoli **rettangoli**. In $ABD$ l'angolo tra i due lati noti è di $${D(gamma)}$: serve il teorema del coseno, con il termine $- 2 \\cdot ${a} \\cdot ${b} \\cdot \\cos ${D(gamma)}$.`,
+        },
         gamma === 120
           ? // Il segno del coseno dell'angolo ottuso perso.
             lengths("TRIG.SEGNO_QUADRANTE", "u", () => Surd.sqrt(a * a + b * b - a * b))
@@ -642,6 +676,8 @@ const FORMS: Readonly<Record<2 | 3 | 4 | 5, readonly Form[]>> = {
 
 /** Rapporti tra i cateti vicini a √3 ma più grandi: i loro inversi sono vicini a √3/3 ma più piccoli. */
 const STEEP = [[2, 1], [7, 4], [9, 5], [11, 6], [13, 7], [15, 8]] as const;
+/** I rapporti tra i cateti tra 1 e √3: l'angolo sta tra 45° e 60° (o tra 30° e 45°, se si scambiano). */
+const GENTLE = [[5, 4], [4, 3], [3, 2], [6, 5], [7, 5], [8, 5], [9, 7], [7, 6]] as const;
 /** Due lati e l'angolo compreso che danno un terzo lato intero, con 60° e con 120°. */
 const COSINES: Readonly<Record<60 | 120, readonly (readonly [number, number])[]>> = {
   60: [[5, 8], [3, 8], [7, 15], [8, 15], [5, 21], [16, 21], [10, 16], [6, 16], [9, 24], [15, 24], [14, 30], [16, 30], [20, 32], [12, 32]],
@@ -671,7 +707,10 @@ function buildForm(form: Form, level: Level, rng: Rng_): Model | null {
     case "facing":
       return { form, story: rng.int(0, FACINGS.length - 1), h: rng.int(4, 24), down: rng.pick([30, 45, 60] as const), up: rng.pick([30, 45, 60] as const) };
     case "interval": {
-      const [a, b] = rng.pick(STEEP);
+      // Metà delle volte l'angolo sta in uno dei due intervalli centrali: prima la giusta era sempre un estremo (D01-04).
+      const extreme = rng.pick(STEEP);
+      const middle = rng.fork("centro");
+      const [a, b] = middle.bool() ? middle.pick(GENTLE) : extreme;
       const story = rng.int(0, INTERVAL_STORIES.length - 1);
       const sun = at(INTERVAL_STORIES, story).shareOfHigh !== null;
       // Una scala troppo poco ripida scivola: lì il cateto lungo è sempre l'altezza.
@@ -683,8 +722,13 @@ function buildForm(form: Form, level: Level, rng: Rng_): Model | null {
       const height = (steep ? a : b) * k;
       return share || (height >= low && height <= high) ? { form, story, a: steep ? a : b, b: steep ? b : a, k } : null;
     }
-    case "radian":
-      return { form, story: rng.int(0, RADIAN_STORIES.length - 1), n: 2 * rng.int(2, 15), tenths: rng.pick([10, 10, 9] as const) };
+    case "radian": {
+      const [story, n, near] = [rng.int(0, RADIAN_STORIES.length - 1), 2 * rng.int(2, 15), rng.pick([10, 10, 9] as const)];
+      // Anche angoli lontani da 1 radiante, così la giusta non è sempre lo stesso intervallo (D01-04). Una scala poco ripida scivola.
+      const other = rng.fork("angolo");
+      const ladder = story === 1 || story === 2;
+      return { form, story, n, tenths: other.bool(ladder ? 0.5 : 0.7) ? other.pick(ladder ? ([12, 13] as const) : ([4, 6, 7, 12, 13] as const)) : near };
+    }
     case "river": {
       const [alpha, beta] = [rng.pick([30, 60, 75] as const), rng.pick([30, 45, 60, 75, 105] as const)];
       return alpha + beta < 180 && alpha + beta !== 90 ? { form, story: rng.int(0, RIVERS.length - 1), d: 10 * rng.int(2, 20), alpha, beta } : null;
@@ -709,16 +753,18 @@ function buildModel(level: Level, rng: Rng_): { readonly model: Model; readonly 
   for (;;) {
     const model = buildForm(form, level, rng);
     const composite = model && solve(model, level);
-    if (model && composite && composite.wrong.length >= (level >= 4 ? 4 : 3)) return { model, composite };
+    // Negli intervalli centrali la quarta sbagliata è quella di chi fa due errori insieme.
+    const count = composite && (model?.form === "interval" || model?.form === "radian" ? tolWrongsOf(composite).length : composite.count);
+    if (model && composite && count !== null && count >= (level >= 4 ? 4 : 3)) return { model, composite };
   }
 }
 
 const optionText = (value: Value): string => (typeof value === "string" ? value : `$${U(value)}$`);
-const answerOf = (level: Level, { correct, wrong }: Composite<Value>): AnswerSpec =>
+const answerOf = (level: Level, composite: Composite<Value>): AnswerSpec =>
   level === 4
-    ? { kind: "choice", correct: optionText(correct), wrong: wrong.slice(0, 4).map((item) => ({ ...item, value: optionText(item.value) })) }
+    ? { kind: "choice", correct: optionText(composite.correct), wrong: tolWrongsOf(composite).map((item) => ({ ...item, value: optionText(item.value) })) }
     : // Fuori dal livello 4 nessuna catena produce un testo.
-      { kind: "number", mode: exact, correct: lengthExpr(correct as Surd), wrong: wrong.map((item) => ({ ...item, value: lengthExpr(item.value as Surd) })) };
+      { kind: "number", mode: exact, correct: lengthExpr(composite.correct as Surd), wrong: composite.wrong.map((item) => ({ ...item, value: lengthExpr(item.value as Surd) })) };
 
 // ───────────────────────────── testo e indizi ─────────────────────────────
 

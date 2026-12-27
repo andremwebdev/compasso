@@ -342,6 +342,27 @@ function promptLatex(model: Model): string {
 const factored = (f: Fraction): string => toLatex(div(sideExpr(f.num.c, f.num.factors), sideExpr(f.den.c, f.den.factors))).replace(/\\frac/g, "\\dfrac");
 const ceText = (zeros: readonly Rational[]): string => zeros.map((z) => `x \\ne ${toLatex(num(z))}`).join(",\\ ");
 
+/**
+ * Il conto del numeratore scritto per intero, «x - 3(x - 1) = x - 3x + 3 = -2x + 3»: è lì che nascono gli errori previsti
+ * (il meno non distribuito, i fattori che mancano), e prima si vedeva solo il risultato (docs/controllo, D02-24).
+ */
+function numeratorWork(model: Model & { kind: "sum" }): string {
+  const lcm = lcmSide(model.a.den, model.b.den);
+  const times = (f: Fraction): Side => {
+    const more = missing(lcm, f.den);
+    return { c: f.num.c * more.c, factors: [...f.num.factors, ...more.factors] };
+  };
+  const [first, second] = [times(model.a), times(model.b)];
+  const written = (side: Side): Expr => sideExpr(side.c, side.factors);
+  const [A, B] = [reduce(expandedSide(first)), reduce(expandedSide(second))];
+  const parts = [
+    toLatex(add(written(first), model.sign === 1 ? written(second) : neg(written(second)))),
+    toLatex(polyExpr([...A, ...(model.sign === 1 ? B : polyNeg(B))])),
+    toLatex(polyExpr(sumNumerator(model))),
+  ];
+  return parts.filter((part, i) => i === 0 || part !== parts[i - 1]).join(" = ");
+}
+
 function stepsOf(model: Model, correct: Expr): string[] {
   const big = (latex: string): string => latex.replace(/\\frac/g, "\\dfrac");
   switch (model.kind) {
@@ -353,7 +374,7 @@ function stepsOf(model: Model, correct: Expr): string[] {
       return [
         `**Passo 1 e passo 2.** Le due frazioni con i denominatori scomposti: $${factored(model.a)}$ e $${factored(model.b)}$. C.E.: $${ceText(zeros)}$.`,
         `**Passo 3.** Il denominatore comune è il mcm: $${toLatex(sideExpr(lcm.c, lcm.factors))}$.`,
-        `**Passo 4.** Ogni numeratore si moltiplica per quello che manca al suo denominatore per arrivare al mcm.${signWord} Il numeratore è $${toLatex(polyExpr(numerator))}$.`,
+        `**Passo 4.** Ogni numeratore si moltiplica per quello che manca al suo denominatore per arrivare al mcm.${signWord} Il numeratore è $${numeratorWork(model)}$.`,
         (() => {
           const before = big(toLatex(div(polyExpr(numerator), sideExpr(lcm.c, lcm.factors))));
           const after = big(toLatex(correct));
@@ -410,7 +431,7 @@ function draftOf(model: Model): ExerciseDraft {
   };
   return {
     prompt: `Calcola e scrivi il risultato come una sola frazione ridotta ai minimi termini: $${promptLatex(model)}$.`,
-    answer: { kind: "expression", correct, wrong: distinctWrongExpressions(correct, wrongResults(model)), form: ["reducedFraction"] },
+    answer: { kind: "expression", correct, wrong: distinctWrongExpressions(correct, wrongResults(model)), form: ["singleFraction", "reducedFraction"] },
     steps: stepsOf(model, correct).map((text) => ({ text })),
     hints: ["Prima di tutto scomponi i denominatori (e i numeratori, nei prodotti e nei quozienti), e scrivi le condizioni di esistenza.", hint2[model.kind]],
   };

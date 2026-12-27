@@ -35,7 +35,7 @@ import { defineGenerator, exact, type Exercise, type ExerciseDraft, type Generat
 import { num } from "../../../motore/expr";
 import type { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
-import { binomial, countSequences, dispositions, fracChain, latexOf, numberWrongs, R, rationalOf, rawFrac, withinLimits } from "../../comuni/counting";
+import { binomial, countSequences, dispositions, fracChain, latexOf, numberWrongs, R, rationalOf, rawFrac, withinLimits, type NumberCandidate } from "../../comuni/counting";
 import { step } from "../../comuni/equations";
 import type { TolSlip } from "../../comuni/tol";
 import { drawPlanned, onlyCorrectHolds, percentOption, plainOption, planDraft, type TolPlan } from "../../comuni/tol-plan";
@@ -323,7 +323,15 @@ function hintsOf(model: Model): readonly [string, string] {
 }
 
 function draftOf(model: Model): ExerciseDraft {
-  const wrong = wrongCandidates(model).map((w) => ({ error: w.error, value: num(w.value) }));
+  // L'ultimo «1 −» dimenticato (fuori da wrongCandidates, che decide quali numeri vanno bene: D04-04).
+  const complementLeft: NumberCandidate = model.kind === "bernoulli" && model.event.kind === "atLeast"
+    ? {
+        error: "STAT.CONTRARIO",
+        value: R(1).sub(rightValue(model)),
+        note: `Questa è la probabilità dell'evento **contrario**, «${model.event.k === 1 ? "nemmeno una volta" : "nessuna volta o una sola"}». Il conto è giusto, manca l'ultimo passaggio: $1$ meno questo numero.`,
+      }
+    : null;
+  const wrong = numberWrongs(rightValue(model), [complementLeft, ...wrongCandidates(model)], true, 6);
   return { prompt: promptOf(model), answer: { kind: "number", correct: num(rightValue(model)), wrong, mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
 }
 
@@ -527,7 +535,7 @@ function unseenPlan(m: Extract<TolModel, { kind: "unseen" }>): TolPlan {
   const n = red + blue;
   const right = R(red, n);
   const left = n - skipped;
-  const missing: TolSlip = { text: `non si può dire: dipende da che cosa è uscito prima`, key: "dati insufficienti", error: "LOG.DATI_INSUFFICIENTI" };
+  const missing: TolSlip = { text: `non si può dire: dipende da che cosa è uscito prima`, key: "dati insufficienti", error: "LOG.DATI_INSUFFICIENTI", rare: true };
   return {
     prompt: c.text(red, blue, skipped),
     correct: { text: fractionText(right), key: right.toString() },

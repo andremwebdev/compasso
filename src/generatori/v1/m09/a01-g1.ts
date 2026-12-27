@@ -328,7 +328,7 @@ function orderWrongs(model: Extract<TolModel, { kind: "order" }>): ExpectedWrong
   // Anche: scrive tutto in base 1/p e tiene l'ordine degli esponenti. Viene l'elenco rovesciato.
   candidates.push({ error: "DISEQ.BASE_MINORE_DI_UNO", value: `$${correct.replace(/\$/g, "").split(" < ").reverse().join(" < ")}$` });
   // Una scelta multipla ha al più quattro opzioni sbagliate.
-  return distinctWrong<RichText>(correct, candidates, (a, b) => a === b).slice(0, TOL_WRONG);
+  return distinctWrong<RichText>(correct, candidates, (a, b) => a === b);
 }
 
 const buildLevel4 = (rng: Rng_): TolModel => (rng.bool(0.6) ? whichForm(rng) : orderForm(rng));

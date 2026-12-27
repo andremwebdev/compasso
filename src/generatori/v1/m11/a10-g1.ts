@@ -243,9 +243,21 @@ function hintsOf(model: Model): readonly [string, string] {
   }
 }
 
+/** La superficie laterale della piramide senza dividere per 2 (fuori da answers, da cui dipendono i numeri: D04-04). */
+function withoutHalf(model: Model): ExpectedWrong<Expr> | null {
+  if (model.kind !== "pyramidSurface" && model.kind !== "lateralFromEdge") return null;
+  const apothem = model.kind === "pyramidSurface" ? Surd.sqrt(model.h * model.h + model.m * model.m) : Surd.sqrt(model.l * model.l - model.m * model.m);
+  const base = model.kind === "pyramidSurface" && model.total ? 4 * model.m * model.m : 0;
+  return {
+    error: "GEO.FORMULA_SOLIDO",
+    value: surdExpr(apothem.mul(8 * model.m).add(base)),
+    note: "Manca il «diviso 2»: le facce laterali sono **triangoli**. La superficie laterale è il perimetro di base per l'apotema, diviso 2.",
+  };
+}
+
 function draftOf(model: Model): ExerciseDraft {
   const { right, wrong } = answers(model);
-  return { prompt: promptOf(model), answer: { kind: "number", correct: right, wrong, mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
+  return { prompt: promptOf(model), answer: { kind: "number", correct: right, wrong: distinctWrongExpressions(right, [withoutHalf(model), ...wrong]), mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
 }
 
 // ───────────────────────────── verifica indipendente ─────────────────────────────

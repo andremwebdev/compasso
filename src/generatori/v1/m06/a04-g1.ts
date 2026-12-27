@@ -27,7 +27,8 @@ import {
 } from "../../../motore/sets";
 import { stepText } from "../../../motore/steps";
 import { rationalAt } from "../../comuni/exact";
-import { distinctWrongSets } from "../../comuni/wrong";
+import { discriminant, flipRelation } from "../../comuni/inequalities";
+import { distinctWrongSets, type WrongCandidate } from "../../comuni/wrong";
 
 const CODE = "V1.M06.A04.g1";
 
@@ -310,6 +311,31 @@ function solve(rows: readonly SignFactor[], rel: SignRelation): RealSet {
   return solutionFromSigns(signTable(rows.length > 0 ? rows : [{ expr: num(1) }]), rel);
 }
 
+/**
+ * Livelli 1-3: due sviste aggiunte dopo, fuori da wrongAnswers, da cui dipende quali numeri vanno bene (gli esercizi già
+ * usciti restano quelli; docs/controllo, D03-20). Questa è il quadrato ignorato perché «è positivo», che perde o tiene
+ * per sbaglio il suo zero; l'altra è il segno letto al contrario nell'ultima riga della tabella (oppositeSigns).
+ */
+function squareIgnored({ rows, rel }: Model): WrongCandidate<SolutionSet> | null {
+  const square = rows.find((row) => {
+    const polynomial = exprToUPoly(row.expr);
+    return polynomial !== null && polynomial.length === 3 && discriminant(polynomial).isZero();
+  });
+  if (!square) return null;
+  const [, b, a] = exprToUPoly(square.expr) as unknown as [Rational, Rational, Rational];
+  const at = `x = ${toLatex(num(b.div(a.mul(-2))))}`;
+  const value = solve(rows.filter((row) => row !== square), rel);
+  const note = square.role === "denominator"
+    ? `Il quadrato al denominatore è positivo e non cambia il segno, ma in $${at}$ vale $0$: lì la frazione non esiste, quindi $${at}$ va tolto.`
+    : isStrict(rel)
+      ? `Il quadrato non cambia il segno, ma in $${at}$ vale $0$ e con lui tutta la frazione: $0 ${REL_LATEX[rel]} 0$ è falso, quindi $${at}$ va tolto.`
+      : `Il quadrato non cambia il segno, ma in $${at}$ vale $0$ e con lui tutta la frazione: $0 ${REL_LATEX[rel]} 0$ è vero, quindi $${at}$ è una soluzione anche se lì intorno il segno è quello sbagliato.`;
+  return { error: square.role === "denominator" ? "COND.DENOMINATORE" : "DISEQ.ZERO_DOPPIO", value, note };
+}
+
+/** Per ultima: con un solo fattore studiato con il verso sbagliato l'insieme è lo stesso, e l'errore vero è quello. */
+const oppositeSigns = ({ rows, rel }: Model): WrongCandidate<SolutionSet> => ({ error: "CALC.REGOLA_SEGNI", value: solve(rows, flipRelation(rel)) });
+
 function wrongAnswers(model: Model, correct: RealSet) {
   const { rows, rel } = model;
   const numerators = rows.filter((row) => row.role === "numerator");
@@ -495,7 +521,7 @@ function draftOf(model: Model): ExerciseDraft {
     prompt: model.tol
       ? `L'insieme delle soluzioni di $${toLatex(model.left)} ${REL_LATEX[model.rel]} ${toLatex(model.right)}$ è:`
       : `Risolvi la disequazione $${toLatex(model.left)} ${REL_LATEX[model.rel]} ${toLatex(model.right)}$.`,
-    answer: { kind: "set", variable: "x", correct, wrong: wrongAnswers(model, correct) },
+    answer: { kind: "set", variable: "x", correct, wrong: model.tol ? wrongAnswers(model, correct) : distinctWrongSets(correct, [squareIgnored(model), ...wrongAnswers(model, correct), oppositeSigns(model)]) },
     steps: solutionSteps(model, correct),
     hints: [
       "È una disequazione fratta: l'incognita compare al denominatore. Non puoi moltiplicare per il denominatore, perché non ne conosci il segno: che cosa studi, allora?",
@@ -564,7 +590,7 @@ export default defineGenerator({
   lesson: "V1.M06.L04",
   title: "Disequazioni fratte",
   levels: [1, 2, 3, 4],
-  errors: ["DISEQ.SEGNO_DENOMINATORE", "DISEQ.VERSO_NON_INVERTITO", "DISEQ.UNIONE_INTERSEZIONE", "DISEQ.ESTREMI", "COND.DENOMINATORE", "CALC.MENO_PARENTESI", "DISEQ.SECONDO_GRADO", "DISEQ.ZERO_DOPPIO", "ALG.TERMINE_SENZA_DENOMINATORE"],
+  errors: ["DISEQ.SEGNO_DENOMINATORE", "DISEQ.VERSO_NON_INVERTITO", "DISEQ.UNIONE_INTERSEZIONE", "DISEQ.ESTREMI", "COND.DENOMINATORE", "CALC.MENO_PARENTESI", "DISEQ.SECONDO_GRADO", "DISEQ.ZERO_DOPPIO", "CALC.REGOLA_SEGNI", "ALG.TERMINE_SENZA_DENOMINATORE"],
   limits: { maxInteger: 20, maxDenominator: 6 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   verify: (exercise) => {

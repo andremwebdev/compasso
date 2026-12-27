@@ -360,6 +360,8 @@ function meansChain({ ctx, m1, m2, all }: Extract<Model, { form: "means" }>): Pa
       MEANS,
       (s) => s,
       () => `**L'equazione.** Il totale si scrive in due modi, gruppo per gruppo e tutto insieme: $${m1}${u} + ${m2}${d} = ${all}(${u} + ${d})$.`,
+      // I due gruppi presi grandi uguali, oppure il rapporto tra le due medie al posto di quello tra i gruppi.
+      [{ error: "STAT.MEDIA_PONDERATA", apply: (s) => ({ ...s, answer: R(1) }) }, { error: "STAT.MEDIA_PONDERATA", apply: (s) => ({ ...s, answer: R(m1, m2) }) }],
     ),
     piece<Solving>(
       EQUATIONS,
@@ -424,8 +426,10 @@ function moveChain({ form, n, m, next }: Extract<Model, { form: "leaves" | "join
       [
         // La media di prima come punto di mezzo tra quella nuova e l'età cercata.
         { error: "STAT.MEDIA_PONDERATA", apply: (s) => ({ ...s, answer: R(leaves ? 2 * m - next : 2 * next - m) }) },
-        // Lo stesso numero di persone prima e dopo.
-        { error: "STAT.MEDIA_AGGIORNATA", apply: (s) => ({ ...s, have: R(m * n), need: R(next * n) }) },
+        // Lo stesso numero di persone prima e dopo: resta la differenza tra le due medie, per quante sono.
+        { error: "STAT.MEDIA_AGGIORNATA", apply: (s) => ({ ...s, answer: R(Math.abs(next - m) * n) }) },
+        // Lo stesso numero di persone, ma quello di dopo.
+        { error: "STAT.MEDIA_AGGIORNATA", apply: (s) => ({ ...s, answer: R(Math.abs(next - m) * count) }) },
         // Le persone date nel testo contate dopo il cambio, invece che prima.
         { error: "STAT.MEDIA_AGGIORNATA", apply: (s) => ({ ...s, have: R(m * (leaves ? n + 1 : n - 1)), need: R(next * n) }) },
       ],
@@ -606,8 +610,9 @@ function buildForm(form: Form, rng: Rng_): Model | null {
       const n = rng.int(4, 20);
       const m = rng.int(18, 60);
       const shift = rng.int(1, 5);
-      // Chi esce era sopra la media (che scende); chi entra è sopra la media (che sale).
-      return { form, n, m, next: form === "leaves" ? m - shift : m + shift };
+      // Metà delle volte chi esce o entra è sopra la media, metà sotto: se no l'età giusta sarebbe sempre la più grande (docs/controllo, D01-08).
+      const older = rng.fork("sopra la media").bool();
+      return { form, n, m, next: (form === "leaves") === older ? m - shift : m + shift };
     }
     case "swap": {
       const n = rng.int(5, 25);
@@ -634,7 +639,7 @@ function buildModel(level: Level, rng: Rng_): { readonly model: Model; readonly 
   for (;;) {
     const model = buildForm(form, rng);
     const composite = model && compositeOf(model);
-    if (model && composite && composite.wrong.length >= (level >= 4 ? 4 : 3)) return { model, composite };
+    if (model && composite && composite.count >= (level >= 4 ? 4 : 3)) return { model, composite };
   }
 }
 

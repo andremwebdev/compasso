@@ -88,7 +88,7 @@ function questionDraft({ prompt, given, hints, right, wrong }: ChosenQuestion): 
   return {
     prompt,
     // Un passaggio per ogni controesempio: i primi due sono l'ipotesi e la giusta.
-    answer: { kind: "choice", correct: right.text, wrong: wrong.map((w, i) => withPart({ error: w.error as ErrorCode, value: w.text, step: 3 + i })) },
+    answer: { kind: "choice", correct: right.text, wrong: wrong.map((w, i) => withPart({ error: w.error as ErrorCode, value: w.text, step: 3 + i, ...(w.error === "CALC.CRITERIO_DIVISIBILITA" ? { note: w.why } : {}) })) },
     steps: [
       { text: given },
       { text: `**Passo 2. La risposta**: ${right.text}. ${capital(right.why)}.` },
@@ -185,7 +185,7 @@ export default defineGenerator({
     "LOG.DA_UN_ESEMPIO", "LOG.INVERSA", "LOG.NECESSARIA_SUFFICIENTE", "LOG.O_ESCLUSIVO", "LOG.DIFFERENZA_INSIEMI", "LOG.NEGAZIONE_PER_OGNI",
     "LOG.NEGAZIONE_DISUGUAGLIANZA", "CALC.CRITERIO_DIVISIBILITA", "CALC.RESTO_DIVISIONE", "CALC.REGOLA_SEGNI", "CALC.SEGNO_TRASPORTO",
     "ALG.COEFFICIENTE_INVERTITO", "ALG.RADICE_DEL_QUADRATO", "ALG.VALORE_ASSOLUTO_CASO", "DISEQ.VERSO_NON_INVERTITO", "DISEQ.ESTREMI",
-    "DISEQ.SECONDO_GRADO", "DISEQ.VALORE_ASSOLUTO",
+    "DISEQ.SECONDO_GRADO", "DISEQ.VALORE_ASSOLUTO", "LOG.ALTRA_DOMANDA",
   ],
   limits: { maxInteger: 100, maxDenominator: 1 },
   generate({ level, rng }) {

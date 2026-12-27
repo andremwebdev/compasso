@@ -46,8 +46,8 @@ import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { periodic, points, setToLatex, type SolutionSet } from "../../../motore/sets";
 import { step } from "../../comuni/equations";
-import { anglesBetween, doubleAngleWriting, exactTrig, radians, sumOfAngles, surdLatex, trigSum, type Angle, type TrigFunction } from "../../comuni/trig";
-import { distinctWrong } from "../../comuni/wrong";
+import { anglesBetween, doubleAngleWriting, exactTrig, radians, sumOfAngles, surdLatex, trigSum, type Angle, type TrigFunction, elementaryWork, withoutPeriod, withoutPi } from "../../comuni/trig";
+import { distinctWrong, markRare } from "../../comuni/wrong";
 
 const CODE = "V1.M10.A10.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -215,18 +215,19 @@ function keyOf(union: { readonly bases: Angle[]; readonly period: Rational } | n
   return `${union.period.toString()}|${union.bases.map((b) => mod(b).toString()).sort().join(",")}`;
 }
 
-function setOf(union: { readonly bases: Angle[]; readonly period: Rational } | null): SolutionSet {
-  if (union === null) return points();
-  // Basi scritte come sul quaderno: in [−P/4; 3P/4) (per 2kπ: tra −π/2 e 3π/2).
+/** Le basi scritte come sul quaderno: in [−P/4; 3P/4) (per 2kπ: tra −π/2 e 3π/2). */
+function writtenBases(union: { readonly bases: Angle[]; readonly period: Rational }): Angle[] {
   const low = union.period.div(-4);
-  const normal = (base: Angle): Angle => {
+  return union.bases.map((base) => {
     let value = base;
     while (value.cmp(low) < 0) value = value.add(union.period);
     while (value.cmp(low.add(union.period)) >= 0) value = value.sub(union.period);
     return value;
-  };
-  return periodic(points(...union.bases.map((base) => radians(normal(base)))), radians(union.period));
+  });
 }
+
+const setOf = (union: { readonly bases: Angle[]; readonly period: Rational } | null): SolutionSet =>
+  union === null ? points() : periodic(points(...writtenBases(union).map(radians)), radians(union.period));
 
 /** Le elementari a cui l'equazione si riduce. */
 function elementaries(model: Model): Elementary[] {
@@ -250,7 +251,8 @@ function elementaries(model: Model): Elementary[] {
   }
 }
 
-const solutionOf = (model: Model): SolutionSet => setOf(unionOf(elementaries(model).flatMap((eq) => familiesOf(eq, model.b)), model.b));
+const solutionUnion = (model: Model) => unionOf(elementaries(model).flatMap((eq) => familiesOf(eq, model.b)), model.b);
+const solutionOf = (model: Model): SolutionSet => setOf(solutionUnion(model));
 
 function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
   const eqs = elementaries(model);
@@ -268,6 +270,7 @@ function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
   const other = (f: TrigFunction): TrigFunction => (f === "sin" ? "cos" : f === "cos" ? "sin" : "tan");
   // Le elementari dell'altra funzione (per la tangente, il reciproco).
   const swapped = eqs.map((eq) => (eq.f === "tan" ? { ...eq, value: eq.value.isZero() ? eq.value : eq.value.inv() } : { ...eq, f: other(eq.f) }));
+  const opposite = eqs.map((eq) => ({ ...eq, value: eq.value.neg() }));
   switch (model.kind) {
     case "quadratic": {
       const values = [model.t1, model.t2].filter((t) => t.abs().cmp(1) <= 0);
@@ -281,6 +284,8 @@ function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
       }
       push("TRIG.SOLUZIONI_PERSE", union(eqs, true));
       push("TRIG.SENO_COSENO", union(swapped));
+      // Le soluzioni in t con i segni scambiati. Senza, le equazioni riportate al coseno non uscivano mai (D01-10).
+      if (model.viaSine) push("ALG.FORMULA_RISOLUTIVA", union(opposite));
       break;
     }
     case "square":
@@ -299,6 +304,9 @@ function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
       push("TRIG.PERIODICITA", doubledPeriod());
       push("TRIG.SENO_COSENO", union(swapped));
       if (model.kind === "homogeneous" && model.t1.add(model.t2).isZero()) push("ALG.RADICE_DEL_QUADRATO", union([eqs[0] as Elementary]));
+      // Diviso per il seno, che può essere zero; oppure le soluzioni in t con i segni scambiati (anche queste non uscivano mai).
+      if (model.kind === "homogeneous" && model.t1.isZero()) push("ALG.DIVISIONE_PER_INCOGNITA", union([eqs[1] as Elementary]));
+      if (model.kind === "homogeneous") push("ALG.FORMULA_RISOLUTIVA", union(opposite));
       if (model.kind === "linear0") push("TRIG.SEGNO_QUADRANTE", union([{ f: "tan", value: model.t.neg(), shift: R(0) }]));
       break;
     case "added":
@@ -378,6 +386,26 @@ function elementaryLatex(eq: Elementary, b: number): string {
 
 const argument = (model: Model): string => (model.b === 1 ? "x" : `${model.b}x`);
 
+/** Perché nel risultato qualche angolo è scritto in un altro modo: un periodo in più o in meno, o due famiglie in una. */
+function gatherText(model: Model): string {
+  const union = solutionUnion(model);
+  if (union === null) return "";
+  const found = elementaries(model).flatMap((eq) => familiesOf(eq, model.b));
+  const written = writtenBases(union);
+  const merged = found.some((family) => family.period.cmp(union.period) > 0);
+  const split = found.find((family) => family.period.cmp(union.period) < 0);
+  const moved = merged ? [] : found.flatMap(({ base, period }) => {
+    if (written.some((other) => other.eq(base))) return [];
+    const same = written.find((other) => other.sub(base).div(period).isInteger());
+    return same ? [`$${toLatex(radians(base))}$ e $${toLatex(radians(same))}$`] : [];
+  });
+  return [
+    merged ? ` Le famiglie i cui angoli distano $${toLatex(radians(union.period))}$ si scrivono insieme, con periodo $${toLatex(radians(union.period))}$.` : "",
+    split ? ` La famiglia con periodo $${toLatex(radians(split.period))}$ si scrive come due, con periodo $${toLatex(radians(union.period))}$: così il periodo è lo stesso per tutte.` : "",
+    moved.length > 0 ? ` Due angoli che differiscono di un periodo danno la stessa famiglia: ${moved.join("; ")}.` : "",
+  ].join("");
+}
+
 function stepsOf(model: Model): SolutionStep[] {
   const eqs = elementaries(model);
   const possible = eqs.filter((eq) => principal(eq.f, eq.value) !== null);
@@ -396,7 +424,11 @@ function stepsOf(model: Model): SolutionStep[] {
         return `Dividi per $\\cos ${u}$: si può, perché dove $\\cos ${u} = 0$ il seno vale $\\pm 1$ e l'equazione sarebbe falsa. Resta un'equazione nella tangente.`;
       case "added": {
         const radius = model.radius === "2" ? "2" : "\\sqrt{2}";
-        return `Angolo aggiunto: $R = ${radius}$, e il primo membro è $${radius}\\sin\\left(${u} ${model.phi.sign() > 0 ? "+" : "-"} ${toLatex(radians(model.phi.abs()))}\\right)$ (formula di addizione). Dividi per $${radius}$.`;
+        const [cos, sin] = [exactTrig("cos", model.phi) as Surd, exactTrig("sin", model.phi) as Surd];
+        const R = model.radius === "2" ? S(2) : Surd.sqrt(2);
+        const [a, b] = [cos.mul(R), sin.mul(R)];
+        const squares = `${surdLatex(a.mul(a))} + ${surdLatex(b.mul(b))}`;
+        return `**Angolo aggiunto.** Il seno ha davanti $a = ${surdLatex(a)}$, il coseno $b = ${surdLatex(b)}$: $R = \\sqrt{a^2 + b^2} = \\sqrt{${squares}} = ${radius}$. Serve l'angolo $\\varphi$ con $\\cos\\varphi = \\frac{a}{R} = ${surdLatex(cos)}$ e $\\sin\\varphi = \\frac{b}{R} = ${surdLatex(sin)}$: è $\\varphi = ${toLatex(radians(model.phi))}$. Per la formula di addizione il primo membro è $${radius}\\sin\\left(${u} ${model.phi.sign() > 0 ? "+" : "-"} ${toLatex(radians(model.phi.abs()))}\\right)$; poi si divide per $${radius}$.`;
       }
       case "homogeneous":
         return `Omogenea di secondo grado con $\\sin^2 ${u}$: dividi per $\\cos^2 ${u}$ (dove $\\cos ${u} = 0$ il primo membro non si annulla) e scomponi in $\\tan ${u}$.`;
@@ -404,8 +436,9 @@ function stepsOf(model: Model): SolutionStep[] {
   })();
   const steps: SolutionStep[] = [step(`**Passo 1.** ${first}`)];
   steps.push(step(`**Passo 2.** Le equazioni elementari: ${possible.map((eq) => `$${elementaryLatex(eq, model.b)}$`).join(", ")}.${impossible.length > 0 ? ` Invece ${impossible.map((eq) => `$${elementaryLatex(eq, model.b)}$`).join(" e ")} è impossibile: il valore è fuori da $[-1; 1]$.` : ""}`));
-  const divide = model.b === 1 ? "" : ` Alla fine dividi **tutto** per $${model.b}$, periodo compreso.`;
-  steps.push(step(`**Passo 3.** Risolvi ciascuna e metti insieme le famiglie.${divide}`, setToLatex(solutionOf(model))));
+  // Ogni equazione con i suoi due conti: gli angoli dell'argomento, poi la x (docs/controllo, D03-24).
+  possible.forEach((eq, i) => steps.push(step(`**Passo ${3 + i}.** Per ${elementaryWork(eq.f, eq.value, model.b, eq.shift)}`)));
+  steps.push(step(`**Passo ${3 + possible.length}.** ${possible.length > 1 ? "Metti insieme le famiglie" : "Le soluzioni"}.${gatherText(model)}`, setToLatex(solutionOf(model))));
   return steps;
 }
 
@@ -432,9 +465,11 @@ function hintsOf(model: Model): [string, string] {
 }
 
 function draftOf(model: Model): ExerciseDraft {
+  const union = solutionUnion(model);
   return {
     prompt: `Risolvi l'equazione $${equationLatex(model)}$. Scrivi tutte le soluzioni, con $k \\in \\mathbb{Z}$.`,
-    answer: { kind: "set", variable: "x", correct: solutionOf(model), wrong: wrongAnswers(model) },
+    // Il periodo dimenticato sta qui e non in wrongAnswers, che decide quali numeri vanno bene: gli esercizi già usciti restano quelli.
+    answer: { kind: "set", variable: "x", correct: setOf(union), wrong: [...wrongAnswers(model), ...(union === null ? [] : withoutPeriod(writtenBases(union), union.period))] },
     steps: stepsOf(model),
     hints: hintsOf(model),
   };
@@ -504,7 +539,6 @@ function tolWrongAnswers(model: TolModel): ExpectedWrong<Expr>[] {
   const candidates = model.ask === "sum" ? sumSlips(model.equation, eqs, solutions, slip) : countSlips(model.b, eqs, solutions, slip);
   const correct = model.ask === "sum" ? piValue(sumOfAngles(solutions)) : plainValue(R(solutions.length));
   return distinctWrong(correct, candidates, (a, b) => a.key === b.key)
-    .slice(0, TOL_WRONG)
     .map(({ error, value }) => ({ error, value: value.expr }));
 }
 
@@ -516,6 +550,12 @@ function sumSlips(equation: TolEquation, eqs: readonly [Elementary, Elementary],
     return angles.length === 0 ? null : piValue(sumOfAngles(angles));
   };
   const swap = (eq: Elementary): Elementary => ({ ...eq, f: otherOf(eq.f as SinCos) });
+  // La seconda soluzione persa in una sola delle due equazioni elementari.
+  const lostIn = (which: 0 | 1): TolValue | null => {
+    const angles = [...turnSolutions([eqs[which]], 1, true), ...turnSolutions([eqs[1 - which] as Elementary], 1, false)];
+    const kept = angles.filter((angle, i) => angles.findIndex((other) => other.eq(angle)) === i);
+    return kept.length === 0 || kept.length === solutions.length ? null : piValue(sumOfAngles(kept));
+  };
   const howMany = slip("LOG.ALTRA_DOMANDA", plainValue(R(solutions.length)));
   if (equation.kind === "doubleSine") {
     const [common, rest] = eqs;
@@ -526,6 +566,8 @@ function sumSlips(equation: TolEquation, eqs: readonly [Elementary, Elementary],
       // 2 sin x = c·sin x: resta solo sin x = 0. (Con il coseno a destra resta una tangente non notevole.)
       equation.g === "sin" ? slip("TRIG.SOMMA_ARGOMENTI", sum([common])) : null,
       slip("CALC.SEGNO_TRASPORTO", sum([common, { ...rest, value: rest.value.neg() }])),
+      slip("TRIG.SOLUZIONI_PERSE", lostIn(0)),
+      slip("TRIG.SOLUZIONI_PERSE", lostIn(1)),
       howMany,
     ];
   }
@@ -546,6 +588,8 @@ function sumSlips(equation: TolEquation, eqs: readonly [Elementary, Elementary],
     slip("TRIG.SENO_COSENO", sum(eqs.map(swap))),
     // Il segno perso: sin x = −1/2 risolta come sin x = 1/2.
     slip("TRIG.SEGNO_QUADRANTE", sum(eqs.map((eq) => (eq.value.sign() < 0 ? { ...eq, value: eq.value.neg() } : eq)))),
+    slip("TRIG.SOLUZIONI_PERSE", lostIn(0)),
+    slip("TRIG.SOLUZIONI_PERSE", lostIn(1)),
     slip("ALG.INCOGNITA_AUSILIARIA", plainValue(t1.add(t2))),
     howMany,
   ];
@@ -635,7 +679,7 @@ function tolDraft(model: TolModel): ExerciseDraft {
   const first = model.equation.kind === "doubleSine" ? "Con la duplicazione i due membri hanno un fattore in comune: che cosa si fa con un fattore che può essere zero?" : model.equation.writing === "plain" ? "C'è una sola funzione goniometrica: che sostituzione rende l'equazione di secondo grado?" : "Compaiono funzioni diverse: quale identità ne lascia una sola?";
   return {
     prompt: model.ask === "sum" ? `La somma delle soluzioni di $${equation}$ in $[0; 2\\pi)$ è:` : `Quante soluzioni ha l'equazione $${equation}$ nell'intervallo $[0; 2\\pi)$?`,
-    answer: { kind: "number", correct: tolCorrect(model), wrong: tolWrongAnswers(model), mode: exact },
+    answer: { kind: "number", correct: tolCorrect(model), wrong: model.ask === "sum" ? markRare(tolWrongAnswers(model), withoutPi) : tolWrongAnswers(model), mode: exact },
     steps: tolSteps(model),
     hints: [
       first,
@@ -722,8 +766,12 @@ export default defineGenerator({
   lesson: "V1.M10.L10",
   title: "Equazioni goniometriche riconducibili",
   levels: [1, 2, 3, 4],
-  errors: ["ALG.INCOGNITA_AUSILIARIA", "ALG.RADICE_DEL_QUADRATO", "ALG.DIVISIONE_PER_INCOGNITA", "TRIG.SOLUZIONI_PERSE", "TRIG.SENO_COSENO", "TRIG.PERIODICITA", "TRIG.SEGNO_QUADRANTE", "CALC.SEGNO_TRASPORTO", "COND.AUSILIARIA_IMPOSSIBILE", "ALG.FORMULA_RISOLUTIVA", "TRIG.SOMMA_ARGOMENTI", "FUNZ.DILATAZIONE_ORIZZONTALE", "LOG.ALTRA_DOMANDA"],
-  limits: { maxInteger: 60, maxDenominator: 36 },
+  errors: [
+    "ALG.INCOGNITA_AUSILIARIA", "ALG.FORMULA_RISOLUTIVA", "ALG.RADICE_DEL_QUADRATO", "ALG.DIVISIONE_PER_INCOGNITA", "TRIG.SOLUZIONI_PERSE", "TRIG.SENO_COSENO", "TRIG.PERIODICITA",
+    "TRIG.SEGNO_QUADRANTE", "CALC.SEGNO_TRASPORTO", "COND.AUSILIARIA_IMPOSSIBILE", "TRIG.SOMMA_ARGOMENTI", "FUNZ.DILATAZIONE_ORIZZONTALE", "LOG.ALTRA_DOMANDA",
+  ],
+  // Un angolo tra 0 e 2π con denominatore 36 ha il numeratore fino a 71 (67π/36).
+  limits: { maxInteger: 71, maxDenominator: 36 },
   generate: ({ level, rng }) => (level === 4 ? tolDraft(buildLevel4(rng)) : draftOf(buildModel(level, rng))),
   verify,
 });

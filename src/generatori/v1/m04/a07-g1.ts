@@ -398,6 +398,8 @@ const SECOND_HINT: Readonly<Record<FactorMethod, string>> = {
   sumProduct: "Cerca due numeri che abbiano per somma il coefficiente di $x$ e per prodotto il termine noto: il segno del prodotto ti dice se sono concordi.",
   quadraticFormula: "Trova le radici $x_{1}$ e $x_{2}$ con la formula risolutiva, poi scrivi $a\\left(x - x_{1}\\right)\\left(x - x_{2}\\right)$ senza dimenticare $a$.",
   cubes: "È una somma o una differenza di cubi: scrivi ciascun termine come cubo, $A^{3} \\pm B^{3}$. Il secondo fattore è un «falso quadrato», senza il doppio.",
+  biquadratic: "Ci sono solo $x^4$, $x^2$ e un numero: con $y = x^2$ è un trinomio di secondo grado in $y$, da scomporre con somma e prodotto. Poi guarda se i due fattori si scompongono ancora.",
+  grouping: "Quattro termini: prova a raccogliere a coppie, i primi due e gli ultimi due. Se tra parentesi resta lo stesso binomio, si raccoglie anche lui.",
   ruffini: "Cerca una radice tra i divisori del termine noto: se il polinomio si annulla per $x = a$, è divisibile per $x - a$. Dividi con la regola di Ruffini.",
   product: "Prova a scrivere il polinomio come prodotto di due polinomi di grado più basso.",
 };
@@ -415,7 +417,7 @@ function draftOf(model: Model): ExerciseDraft {
     answer: { kind: "expression", correct: factored.result, wrong, form: ["factored"] },
     steps: factored.steps.map((step) => ({ text: stepText(step) })),
     hints: [
-      "Quanti termini ha il polinomio? Hanno tutti un fattore in comune? Da queste due risposte dipende la tecnica: prima il raccoglimento, poi i prodotti notevoli o il trinomio speciale, infine Ruffini.",
+      "Quanti termini ha il polinomio? Hanno tutti un fattore in comune? Da queste due risposte dipende la tecnica: prima il raccoglimento, poi i prodotti notevoli, il trinomio speciale (anche in $x^2$) o le coppie, se i termini sono quattro; Ruffini per ultimo.",
       SECOND_HINT[factored.methods[0] ?? "product"],
     ],
   };

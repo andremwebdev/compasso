@@ -10,8 +10,11 @@
 //
 // Livello 1: «A solo se B» e «A se B».
 // Livello 2: anche «B è condizione sufficiente / necessaria per A» e «A, a meno che B».
-// Livello 3: le stesse frasi con una delle due parti già negata («non esco, a meno che…»): nella
+// Livello 3: le stesse frasi con una delle due parti già negata («non esco se piove»): nella
 //   traduzione la doppia negazione si toglie.
+// Le frasi devono essere sensate, e quelle sui numeri vere: a una negazione messa a caso corrispondeva «Luca guida l'auto se
+// Luca non ha la patente» (docs/controllo, D01-12 e D02-01). Per questo «a meno che» e le frasi negate usano coppie fatte
+// di un'azione e di un **ostacolo** («esco», «piove»), o di due condizioni su n che non valgono mai insieme.
 // Livello 4 «TOL»: un regolamento con un numero («passa solo se ha almeno 20 punti», «entra gratis, a meno che
 //   abbia più di 12 anni»). Si chiede quale frase dice la stessa cosa, spesso la contronominale con la soglia
 //   negata, oppure che cosa si può dedurre di una persona sapendo com'è andata: a volte niente. In più,
@@ -25,7 +28,7 @@
 import { defineGenerator, type Exercise, type ExerciseDraft, type GeneratorContext, type Level } from "../../../esercizi";
 import type { ErrorCode } from "../../../errori";
 import { Rng } from "../../../motore/random/rng";
-import { implicationPair, type PairFamily } from "../../comuni/conditions";
+import { exclusivePair, implicationPair, type Condition, type PairFamily } from "../../comuni/conditions";
 import { basicLevel, type BasicLevel } from "../../comuni/levels";
 import { atom, equivalent, iff, implies, not, or, type Formula } from "../../comuni/propositions";
 import type { TolOption, TolSlip } from "../../comuni/tol";
@@ -42,6 +45,8 @@ interface Sentence {
   readonly text: string;
   readonly negated: string;
   readonly subjunctive: string;
+  /** Per una condizione su n, i numeri per cui è vera: la frase del testo deve essere vera per tutti. */
+  readonly holds?: (n: number) => boolean;
 }
 
 /** Una proposizione o la sua negazione. */
@@ -64,7 +69,7 @@ const s = (text: string, negated: string, subjunctive: string): Sentence => ({ t
 /** Coppie di tutti i giorni: (azione, condizione). */
 const EVERYDAY: readonly (readonly [Sentence, Sentence])[] = [
   [s("vado al mare", "non vado al mare", "vada al mare"), s("c'è il sole", "non c'è il sole", "ci sia il sole")],
-  [s("esco", "non esco", "esca"), s("piove", "non piove", "piova")],
+  [s("esco", "non esco", "esca"), s("ho finito i compiti", "non ho finito i compiti", "abbia finito i compiti")],
   [s("Marco si iscrive a Ingegneria", "Marco non si iscrive a Ingegneria", "Marco si iscriva a Ingegneria"), s("Marco supera il test", "Marco non supera il test", "Marco superi il test")],
   [s("prendo l'ombrello", "non prendo l'ombrello", "prenda l'ombrello"), s("piove", "non piove", "piova")],
   [s("la squadra vince il campionato", "la squadra non vince il campionato", "la squadra vinca il campionato"), s("la squadra vince l'ultima partita", "la squadra non vince l'ultima partita", "la squadra vinca l'ultima partita")],
@@ -83,15 +88,37 @@ const EVERYDAY: readonly (readonly [Sentence, Sentence])[] = [
   [s("Paolo fa la doccia", "Paolo non fa la doccia", "Paolo faccia la doccia"), s("c'è acqua calda", "non c'è acqua calda", "ci sia acqua calda")],
 ];
 
+/** Coppie di tutti i giorni: (azione, ostacolo). L'azione succede, a meno che ci sia l'ostacolo. */
+const OBSTACLES: readonly (readonly [Sentence, Sentence])[] = [
+  [s("esco", "non esco", "esca"), s("piove", "non piove", "piova")],
+  [s("vado al mare", "non vado al mare", "vada al mare"), s("c'è vento forte", "non c'è vento forte", "ci sia vento forte")],
+  [s("Sara va al cinema", "Sara non va al cinema", "Sara vada al cinema"), s("Sara ha la febbre", "Sara non ha la febbre", "Sara abbia la febbre")],
+  [s("la partita si gioca", "la partita non si gioca", "la partita si giochi"), s("il campo è allagato", "il campo non è allagato", "il campo sia allagato")],
+  [s("il motore parte", "il motore non parte", "il motore parta"), s("la batteria è scarica", "la batteria non è scarica", "la batteria sia scarica")],
+  [s("Luca passa di qui", "Luca non passa di qui", "Luca passi di qui"), s("la strada è chiusa", "la strada non è chiusa", "la strada sia chiusa")],
+  [s("il negozio è aperto", "il negozio non è aperto", "il negozio sia aperto"), s("è un giorno festivo", "non è un giorno festivo", "sia un giorno festivo")],
+  [s("la lampadina si accende", "la lampadina non si accende", "la lampadina si accenda"), s("la lampadina è fulminata", "la lampadina non è fulminata", "la lampadina sia fulminata")],
+  [s("Anna va a scuola in autobus", "Anna non va a scuola in autobus", "Anna vada a scuola in autobus"), s("c'è sciopero", "non c'è sciopero", "ci sia sciopero")],
+  [s("faccio una passeggiata", "non faccio una passeggiata", "faccia una passeggiata"), s("nevica", "non nevica", "nevichi")],
+  [s("Giulia gioca a tennis", "Giulia non gioca a tennis", "Giulia giochi a tennis"), s("Giulia ha male a un braccio", "Giulia non ha male a un braccio", "Giulia abbia male a un braccio")],
+  [s("il concerto si fa", "il concerto non si fa", "il concerto si faccia"), s("il cantante è malato", "il cantante non è malato", "il cantante sia malato")],
+  [s("il pacco arriva domani", "il pacco non arriva domani", "il pacco arrivi domani"), s("il furgone è guasto", "il furgone non è guasto", "il furgone sia guasto")],
+  [s("Paolo fa il bagno in mare", "Paolo non fa il bagno in mare", "Paolo faccia il bagno in mare"), s("il mare è mosso", "il mare non è mosso", "il mare sia mosso")],
+  [s("il treno arriva in orario", "il treno non arriva in orario", "il treno arrivi in orario"), s("c'è un guasto sulla linea", "non c'è un guasto sulla linea", "ci sia un guasto sulla linea")],
+  [s("compro il biglietto", "non compro il biglietto", "compri il biglietto"), s("i posti sono esauriti", "i posti non sono esauriti", "i posti siano esauriti")],
+  [s("la torta è pronta per cena", "la torta non è pronta per cena", "la torta sia pronta per cena"), s("il forno è rotto", "il forno non è rotto", "il forno sia rotto")],
+  [s("il gatto dorme in giardino", "il gatto non dorme in giardino", "il gatto dorma in giardino"), s("fa freddo", "non fa freddo", "faccia freddo")],
+];
+
 // ───────────────────────────── costruzione ─────────────────────────────
 
 const subjunctiveOf = (text: string): string => text.replace(" è ", " sia ").replace(" sono ", " siano ");
+const toSentence = ({ text, negated, holds }: Condition): Sentence => ({ text, negated, subjunctive: subjunctiveOf(text), holds });
 
 /** Una coppia: di tutti i giorni (a = azione, b = condizione), o due condizioni su n con forte ⇒ debole. */
 function drawPair(rng: Rng_, allowNumbers: boolean): { action: Sentence; condition: Sentence; numeric: boolean } {
   if (allowNumbers && rng.bool(0.4)) {
     const pair = implicationPair(rng, rng.pick(["multiples", "thresholds", "even", "digits"] as const satisfies readonly PairFamily[]));
-    const toSentence = (c: { text: string; negated: string }): Sentence => ({ text: c.text, negated: c.negated, subjunctive: subjunctiveOf(c.text) });
     return { action: toSentence(pair.strong), condition: toSentence(pair.weak), numeric: true };
   }
   const [action, condition] = rng.pick(EVERYDAY);
@@ -106,15 +133,27 @@ const FORMS: Record<BasicLevel, readonly Form[]> = {
 
 function buildModel(level: Level, rng: Rng_): Model {
   const form = rng.pick(FORMS[basicLevel(level)]);
+  const literal = (sentence: Sentence, letter: "A" | "B", negated: boolean): Literal => ({ sentence, letter, negated });
+  if ((form === "unless") !== (level === 3)) {
+    if (level !== 3) {
+      // «A, a meno che B»: B è l'ostacolo.
+      const [action, obstacle] = rng.fork("ostacolo").pick(OBSTACLES);
+      return { form, a: literal(action, "A", false), b: literal(obstacle, "B", false) };
+    }
+    // Livello 3: «A solo se non B», «non A se B», con l'azione e l'ostacolo o con due condizioni che si escludono.
+    const own = rng.fork("ostacolo");
+    const [first, second] = own.bool(0.4) ? exclusivePair(own).map(toSentence) as [Sentence, Sentence] : own.pick(OBSTACLES);
+    const direct = form === "onlyIf" || form === "necessary";
+    return { form, a: literal(first, "A", !direct), b: literal(second, "B", direct) };
+  }
   // «A, a meno che B» solo con frasi di tutti i giorni: il congiuntivo delle condizioni su n suona male.
   const { action, condition, numeric } = drawPair(rng, form !== "unless");
   // Con le frasi di tutti i giorni A è l'azione e B la condizione («vado al mare solo se c'è il sole»,
   // «vado al mare se c'è il sole»). Con i numeri la frase è vera: «forte solo se debole», «debole se forte».
   const [first, second] = numeric && (form === "if" || form === "sufficient") ? [condition, action] : [action, condition];
-  // Al livello 3 una delle due parti è negata (in «a meno che» solo la prima, per non avere «a meno che non»).
-  const negateA = level === 3 && (form === "unless" || rng.bool());
-  const negateB = level === 3 && !negateA;
-  return { form, a: { sentence: first, letter: "A", negated: negateA }, b: { sentence: second, letter: "B", negated: negateB } };
+  // Qui il livello 3 è solo «a meno che»: è negata la prima parte («la pianta non cresce, a meno che riceva acqua»), mai la
+  // seconda, per non avere «a meno che non».
+  return { form, a: literal(first, "A", level === 3), b: literal(second, "B", false) };
 }
 
 // ───────────────────────────── testo e formule ─────────────────────────────
@@ -231,10 +270,21 @@ function meaning(model: Model): Formula {
   }
 }
 
+/** Una frase sui numeri deve essere vera: si prova per ogni n fino a 600 (docs/controllo, D02-01). */
+function isTrueForNumbers({ form, a, b }: Model): boolean {
+  const [holdsA, holdsB] = [a.sentence.holds, b.sentence.holds];
+  if (!holdsA || !holdsB) return true;
+  return Array.from({ length: 600 }, (_, i) => i + 1).every((n) => {
+    const [A, B] = [holdsA(n) !== a.negated, holdsB(n) !== b.negated];
+    return form === "onlyIf" || form === "necessary" ? !A || B : form === "unless" ? A || B : !B || A;
+  });
+}
+
 function verifyModel(model: Model, exercise: Exercise): boolean {
   const { correct, wrong } = options(model);
   const target = meaning(model);
   return (
+    isTrueForNumbers(model) &&
     equivalent(correct.formula, target) &&
     wrong.every((option) => !equivalent(option.formula, target)) &&
     exercise.answer.kind === "choice" &&

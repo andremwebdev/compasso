@@ -173,7 +173,7 @@ function stepsOf(model: Model): SolutionStep[] {
   if (model.b.isZero() && model.c.isZero()) steps.push(step("**Il vertice è l'origine**: la parabola è $y = ax^2$, con $V(0;\\ 0)$."));
   else steps.push(step(`**Il vertice.** $x_V = -\\dfrac{b}{2a} = -\\dfrac{${nl(model.b)}}{2 \\cdot ${pl(model.a)}} = ${nl(xV)}$, e l'ordinata si trova sostituendo:`, `y_V = ${nl(model.a)} \\cdot ${pl(xV)}^2 ${model.b.sign() < 0 ? "-" : "+"} ${nl(model.b.abs())} \\cdot ${pl(xV)}${model.c.isZero() ? "" : ` ${model.c.sign() < 0 ? "-" : "+"} ${nl(model.c.abs())}`} = ${nl(vy)} \\qquad V${pointLatex([vx, vy])}`));
   if (model.form === "vertex") return steps;
-  steps.push(step(`**La distanza dal vertice.** $\\dfrac{1}{4a} = \\dfrac{1}{4 \\cdot ${pl(model.a)}} = ${nl(p)}$: ${model.a.sign() > 0 ? "con $a > 0$ il fuoco sta sopra il vertice e la direttrice sotto" : "con $a < 0$ il fuoco sta sotto il vertice e la direttrice sopra"}.`));
+  steps.push(step(`**Dal vertice al fuoco.** $\\dfrac{1}{4a} = \\dfrac{1}{4 \\cdot ${pl(model.a)}} = ${nl(p)}$${p.sign() < 0 ? `, cioè una distanza di $${nl(p.abs())}$ verso il basso` : ""}: ${model.a.sign() > 0 ? "con $a > 0$ il fuoco sta sopra il vertice e la direttrice sotto" : "con $a < 0$ il fuoco sta sotto il vertice e la direttrice sopra"}.`));
   if (model.form === "focus") steps.push(step("**Il fuoco**, sull'asse, a quota $y_V + \\dfrac{1}{4a}$:", `F\\left(${nl(vx)};\\ ${nl(vy)} ${p.sign() < 0 ? "-" : "+"} ${nl(p.abs())}\\right) = ${pointLatex([vx, vy.add(p)])}`));
   else steps.push(step("**La direttrice**, a quota $y_V - \\dfrac{1}{4a}$:", `y = ${nl(vy)} ${p.sign() < 0 ? "+" : "-"} ${nl(p.abs())} = ${nl(vy.sub(p))}`));
   return steps;
@@ -193,8 +193,21 @@ function hintsOf(model: Model): readonly [string, string] {
   }
 }
 
-function draftOf(model: Model): ExerciseDraft {
+/** Le risposte da mostrare: quelle di answers, che decide quali numeri vanno bene, più le sviste aggiunte dopo (D04-04). */
+function shownAnswers(model: Model): Answers {
   const a = answers(model);
+  if (model.form === "tangent" || model.form === "vertex") return a;
+  // Fuoco e direttrice scambiati di posto, uno sopra e l'altra sotto il vertice.
+  const swapped = focusAndDirectrix(model, xVertex(model), model.a.mul(4).inv().neg());
+  const error = "GEO.FUOCO_PARABOLA" as const;
+  const note = `La distanza dal vertice è giusta, il lato no: il **fuoco** sta dalla parte verso cui la parabola si apre, la direttrice dalla parte opposta. Qui $a$ è ${model.a.sign() > 0 ? "positivo e la parabola si apre verso l'alto" : "negativo e la parabola si apre verso il basso"}.`;
+  return a.kind === "matrix"
+    ? { ...a, wrong: distinctWrongMatrices(a.right, [{ error, value: pointVector(swapped.focus), note }, ...a.wrong]) }
+    : { ...a, wrong: distinctWrongExpressions(a.right, [{ error, value: num(swapped.directrix), note }, ...a.wrong]) };
+}
+
+function draftOf(model: Model): ExerciseDraft {
+  const a = shownAnswers(model);
   const answer = a.kind === "matrix" ? { kind: "matrix" as const, correct: a.right, wrong: a.wrong } : { kind: "number" as const, correct: a.right, wrong: a.wrong, mode: exact };
   return { prompt: promptOf(model), answer, steps: stepsOf(model), hints: hintsOf(model) };
 }

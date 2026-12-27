@@ -1,13 +1,15 @@
 // V1.M02.A08.g1 — Confrontare numeri reali scritti in modi diversi (decimali, frazioni, radici).
 //
-// Scelta multipla scritta a mano: «Quale di questi numeri è il maggiore?». All'indietro: si sceglie
-// prima il numero maggiore c, poi tre numeri più piccoli costruiti apposta perché un errore di confronto
-// li faccia sembrare più grandi:
+// Scelta multipla scritta a mano: «Quale di questi numeri è il maggiore?» (o il minore). Quattro numeri
+// vicini, uno per tipo, che un errore di confronto mette nell'ordine sbagliato:
 // - CALC.CONFRONTO_NUMERI: un decimale con più cifre dopo la virgola (0,7 contro 0,689: «689 > 7»);
 //   una frazione con numeratore e denominatore grandi (13/20 contro 0,7: «13 > 7»); una radice con il
 //   radicando maggiore di c (√10 contro 3,2: «10 > 3,2»);
 // - DISEQ.VERSO_NON_INVERTITO (numeri negativi): un numero più lontano dallo 0, scelto da chi confronta
 //   i numeri senza segno (−0,75 contro −0,7: «0,75 > 0,7»).
+//
+// Domanda e tipo della risposta si scelgono prima, con la stessa probabilità: fino a dicembre 2026 si chiedeva
+// sempre il maggiore ed era sempre il decimale più corto (docs/controllo, D01-09). Quel caso resta com'era.
 //
 // Livello 1: decimali e frazioni positivi minori di 1.
 // Livello 2: anche radici quadrate, numeri tra 2 e 5.
@@ -27,7 +29,7 @@ import { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { basicLevel } from "../../comuni/levels";
 import { gcd } from "../../comuni/primes";
-import { tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
+import { both, tolWrongs, type TolOption, type TolSlip } from "../../comuni/tol";
 
 type Rng_ = GeneratorContext["rng"];
 
@@ -42,10 +44,16 @@ type Item =
 
 type Trap = { readonly item: Item; readonly error: typeof COMPARE | typeof SIGN; readonly why: "digits" | "numerator" | "radicand" | "sign" };
 
+type Ask = "maggiore" | "minore";
+
 interface Model {
+  readonly ask: Ask;
   readonly correct: Item;
   readonly traps: readonly Trap[];
 }
+
+/** Vero se il numero giusto è più grande (o più piccolo, secondo la domanda) dell'altro. */
+const beats = (ask: Ask, a: Item, b: Item): boolean => compare(a, b) * (ask === "maggiore" ? 1 : -1) > 0;
 
 // ───────────────────────────── valori esatti ─────────────────────────────
 
@@ -107,19 +115,92 @@ function numeratorTrap(rng: Rng_, c: Rational, negative: boolean): Item {
   }
 }
 
+/** I quattro numeri di un livello, uno per tipo. */
+type Kind = "short" | "middle" | "long" | "fraction" | "root";
+const KINDS: Readonly<Record<1 | 2 | 3, readonly Kind[]>> = {
+  1: ["short", "middle", "long", "fraction"],
+  2: ["short", "long", "fraction", "root"],
+  3: ["short", "long", "fraction", "root"],
+};
+
 function buildModel(level: Level, rng: Rng_): Model {
+  const basic = basicLevel(level);
+  // La domanda e il tipo della risposta: otto casi con la stessa probabilità.
+  const plan = rng.fork("domanda");
+  const ask = plan.pick(["maggiore", "minore"] as const);
+  const kind = plan.pick(KINDS[basic]);
   for (;;) {
-    const model = draw(level, rng);
+    const model = ask === "maggiore" && kind === "short" ? draw(basic, rng) : drawMixed(basic, ask, kind, plan);
     const all = [model.correct, ...model.traps.map((t) => t.item)];
     const distinct = new Set(all.map(latexOf)).size === all.length;
-    // Il maggiore è uno solo e nessun altro numero è uguale a un altro.
+    // Il maggiore (o il minore) è uno solo e nessun altro numero è uguale a un altro.
     const unique = all.every((a, i) => all.every((b, j) => i === j || compare(a, b) !== 0));
-    if (distinct && unique && model.traps.every((t) => compare(t.item, model.correct) < 0)) return model;
+    if (distinct && unique && model.traps.every((t) => beats(ask, model.correct, t.item))) return model;
   }
 }
 
-function draw(level: Level, rng: Rng_): Model {
-  switch (basicLevel(level)) {
+/** Un numero di quel tipo che, senza segno, è vicino a c = tenths / 10. */
+function near(rng: Rng_, level: 1 | 2 | 3, kind: Kind, tenths: number): Item {
+  const negative = level === 3;
+  const c = Rational.of(tenths, 10);
+  /** Un decimale con quelle cifre, scostato da c, senza zeri in fondo. */
+  const moved = (places: number, most: number): Item => {
+    for (;;) {
+      const value = tenths * 10 ** (places - 1) + rng.intExcept(-most, most, [0]);
+      if (value % 10 !== 0) return { k: "decimal", text: decimalText(value, places), negative };
+    }
+  };
+  switch (kind) {
+    case "short":
+      return { k: "decimal", text: decimalText(tenths, 1), negative };
+    case "middle":
+      return moved(2, 9);
+    case "long":
+      return moved(3, 99);
+    case "fraction":
+      for (;;) {
+        // Al livello 1 numeratore e denominatore di due cifre, che sembrano grandi; dove ci sono le radici, numeri da elevare al quadrato a mano.
+        const q = level === 1 ? rng.int(11, 40) : rng.int(3, 12);
+        const p = rng.int(2, level === 1 ? q - 1 : 6 * q);
+        if (gcd(p, q) === 1 && Rational.of(p, q).sub(c).abs().cmp(Rational.of(15, 100)) <= 0) return { k: "fraction", p, q, negative };
+      }
+    case "root": {
+      const room = Rational.of(35, 100);
+      const roots = Array.from({ length: 28 }, (_, i) => i + 2).filter((n) => !Number.isInteger(Math.sqrt(n)) && Rational.of(n).cmp(c.sub(room).pow(2)) > 0 && Rational.of(n).cmp(c.add(room).pow(2)) < 0);
+      return { k: "root", n: rng.pick(roots), negative };
+    }
+  }
+}
+
+/** Quattro numeri vicini, uno per tipo, in cui il maggiore (o il minore) è del tipo scelto. */
+function drawMixed(level: 1 | 2 | 3, ask: Ask, kind: Kind, rng: Rng_): Model {
+  for (;;) {
+    const tenths = level === 1 ? rng.int(3, 9) : level === 2 ? rng.pick(TENTHS[2]) : rng.pick(TENTHS[3]);
+    const items = KINDS[level].map((k) => near(rng, level, k, tenths));
+    const correct = items[KINDS[level].indexOf(kind)] as Item;
+    const others = items.filter((item) => item !== correct);
+    if (!others.every((item) => beats(ask, correct, item))) continue;
+    // Tra i negativi, chi non guarda il segno sceglie il numero all'estremo opposto; gli altri due sono errori di confronto.
+    const opposite = others.find((item) => others.every((other) => other === item || beats(ask, other, item)));
+    const why = { short: "digits", middle: "digits", long: "digits", fraction: "numerator", root: "radicand" } as const;
+    return {
+      ask,
+      correct,
+      traps: others.map((item): Trap => ({ item, error: item.negative && item === opposite ? SIGN : COMPARE, why: item.negative ? "sign" : why[KINDS[level][items.indexOf(item)] as Kind] })),
+    };
+  }
+}
+
+/** Da quale numero si parte, in decimi: mai un intero. */
+const TENTHS = {
+  2: Array.from({ length: 25 }, (_, i) => 25 + i).filter((t) => t % 10 !== 0),
+  3: Array.from({ length: 19 }, (_, i) => 11 + i).filter((t) => t % 10 !== 0),
+} as const;
+
+/** «Quale è il maggiore?» con il decimale corto come risposta. */
+function draw(level: 1 | 2 | 3, rng: Rng_): Model {
+  const ask = "maggiore";
+  switch (level) {
     case 1: {
       const tenths = rng.int(3, 9);
       const c = Rational.of(tenths, 10);
@@ -127,6 +208,7 @@ function draw(level: Level, rng: Rng_): Model {
       // Un secondo decimale con due cifre, sotto c: 0,7 → 0,65.
       const second: Item = { k: "decimal", text: decimalText(tenths * 10 - rng.int(1, 9), 2), negative: false };
       return {
+        ask,
         correct,
         traps: [
           { item: digitsTrap(rng, tenths, false), error: COMPARE, why: "digits" },
@@ -136,12 +218,13 @@ function draw(level: Level, rng: Rng_): Model {
       };
     }
     case 2: {
-      const tenths = rng.pick(Array.from({ length: 25 }, (_, i) => 25 + i).filter((t) => t % 10 !== 0));
+      const tenths = rng.pick(TENTHS[2]);
       const c = Rational.of(tenths, 10);
       const correct: Item = { k: "decimal", text: decimalText(tenths, 1), negative: false };
       // √n con c < n < c²: il radicando supera c, la radice no.
       const radicands = [5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23].filter((n) => Rational.of(n).cmp(c) > 0 && Rational.of(n).cmp(c.mul(c)) < 0);
       return {
+        ask,
         correct,
         traps: [
           { item: { k: "root", n: rng.pick(radicands), negative: false }, error: COMPARE, why: "radicand" },
@@ -152,7 +235,7 @@ function draw(level: Level, rng: Rng_): Model {
     }
     case 3: {
       // Tutti negativi: il maggiore è il più vicino allo 0.
-      const tenths = rng.pick(Array.from({ length: 19 }, (_, i) => 11 + i).filter((t) => t % 10 !== 0));
+      const tenths = rng.pick(TENTHS[3]);
       const c = Rational.of(tenths, 10);
       const correct: Item = rng.bool() ? { k: "decimal", text: decimalText(tenths, 1), negative: true } : rootNear(rng, c);
       const cv = squareAndSign(correct).square;
@@ -173,6 +256,7 @@ function draw(level: Level, rng: Rng_): Model {
         }
       };
       return {
+        ask,
         correct,
         traps: [
           { item: farDecimal, error: SIGN, why: "sign" },
@@ -204,40 +288,83 @@ function farDecimalRoot(rng: Rng_, cv: Rational): Item {
 /** Il numero senza segno. */
 const absOf = (item: Item): Item => ({ ...item, negative: false });
 
-/** Il quadrato di un numero positivo, scritto: «10,24», «\frac{100}{49}», «15». */
-function squareLatex(item: Item): string {
-  switch (item.k) {
-    case "decimal":
-      return toLatex(decimal(squareText(item.text)));
-    case "fraction":
-      return toLatex(div(item.p * item.p, item.q * item.q));
-    case "root":
-      return String(item.n);
+/** La frazione di un decimale già ridotta, con l'uguaglianza da scrivere: senza, i numeri «in croce» spuntano dal nulla (D02-11). */
+function asFraction(item: Item): { readonly p: number; readonly q: number; readonly text: string } {
+  if (item.k === "fraction") return { p: item.p, q: item.q, text: "" };
+  const value = item.k === "decimal" ? decimalValue(item.text) : Rational.of(0);
+  const [p, q] = [Number(value.n), Number(value.d)];
+  return { p, q, text: `$${latexOf(absOf(item))} = ${toLatex(div(p, q))}$` };
+}
+
+/** Il decimale troncato (o arrotondato per eccesso) a quelle cifre, come testo. */
+function cut(value: Rational, places: number, up = false): string {
+  const scaled = value.mul(10 ** places);
+  const floor = scaled.n / scaled.d;
+  const digits = up && !scaled.isInteger() ? floor + 1n : floor;
+  return places === 0 ? String(digits) : decimalText(Number(digits), places);
+}
+
+/** Un decimale contro √n: basta il quadrato del numero più corto che decide, «2,847 è più di 2,8, e già 2,8² = 7,84 supera 7». */
+function againstRoot(text: string, n: number, decimalIsBig: boolean): string {
+  const value = decimalValue(text);
+  const places = (text.split(",")[1] ?? "").length;
+  for (let k = 0; ; k++) {
+    const short = cut(value, k, !decimalIsBig);
+    const square = decimalValue(short).pow(2);
+    if (k < places && (decimalIsBig ? square.cmp(n) <= 0 : square.cmp(n) >= 0)) continue;
+    const shown = (t: string): string => (t.includes(",") ? toLatex(decimal(t)) : t);
+    const written = `${shown(short)}^2 = ${square.isInteger() ? String(square.n) : toLatex(decimal(squareText(short)))}`;
+    if (k >= places) return decimalIsBig ? `$${written}$ supera $${n}$` : `$${written}$ non arriva a $${n}$`;
+    return decimalIsBig
+      ? `$${shown(text)}$ è più di $${shown(short)}$, e già $${written}$ supera $${n}$`
+      : `$${shown(text)}$ è meno di $${shown(short)}$, e anche $${written}$ non arriva a $${n}$`;
   }
 }
 
-/** Perché |big| > |small| (numeri positivi): cifre, in croce, o quadrati. */
+/** Una frazione contro un decimale lungo: si divide finché le cifre decidono, «131/29 = 4,5…». */
+function byDivision(fraction: Item & { k: "fraction" }, text: string, fractionIsBig: boolean): string {
+  const [value, other] = [Rational.of(fraction.p, fraction.q), decimalValue(text)];
+  for (let k = 1; ; k++) {
+    const digits = cut(value, k);
+    const low = decimalValue(digits);
+    if (fractionIsBig ? low.cmp(other) < 0 : low.add(Rational.of(1, 10n ** BigInt(k))).cmp(other) > 0) continue;
+    const exact = low.eq(value);
+    return `dividendo, $${latexOf(absOf(fraction))} = ${toLatex(decimal(digits))}${exact ? "" : "\\ldots"}$, ${fractionIsBig ? "più" : "meno"} di $${toLatex(decimal(text))}$`;
+  }
+}
+
+/** Perché |big| > |small| (numeri positivi), con il conto che si fa a mano. */
 function absReason(big: Item, small: Item): string {
-  const b = latexOf(absOf(big));
-  const a = latexOf(absOf(small));
   if (big.k === "decimal" && small.k === "decimal") {
     const places = Math.max((big.text.split(",")[1] ?? "").length, (small.text.split(",")[1] ?? "").length);
     const pad = (t: string): string => toLatex(decimal(t.padEnd(t.indexOf(",") + 1 + places, "0")));
     return `con lo stesso numero di cifre, $${pad(small.text)} < ${pad(big.text)}$`;
   }
-  if (big.k !== "root" && small.k !== "root") {
-    const [p, q] = big.k === "fraction" ? [big.p, big.q] : [Number(decimalValue(big.text).n), Number(decimalValue(big.text).d)];
-    const [r, t] = small.k === "fraction" ? [small.p, small.q] : [Number(decimalValue(small.text).n), Number(decimalValue(small.text).d)];
-    return `in croce, $${r} \\cdot ${q} = ${r * q}$ è minore di $${t} \\cdot ${p} = ${t * p}$`;
+  if (big.k === "root" && small.k === "root") return `$${small.n} < ${big.n}$, e la radice cresce con il numero che c'è dentro`;
+  if (big.k === "root" && small.k === "decimal") return againstRoot(small.text, big.n, false);
+  if (big.k === "decimal" && small.k === "root") return againstRoot(big.text, small.n, true);
+  if (big.k === "root" || small.k === "root") {
+    // Il quadrato della frazione e il radicando, con lo stesso denominatore.
+    const [fraction, n] = big.k === "root" ? [asFraction(small), big.n] : [asFraction(big), (small as Item & { k: "root" }).n];
+    const { p, q } = fraction;
+    return `i quadrati sono $\\frac{${p * p}}{${q * q}}$ e $${n} = \\frac{${n * q * q}}{${q * q}}$`;
   }
-  return `i quadrati sono $${squareLatex(absOf(small))}$ per $${a}$ e $${squareLatex(absOf(big))}$ per $${b}$`;
+  if (big.k === "fraction" && small.k === "decimal" && decimalValue(small.text).d > 100n) return byDivision(big, small.text, true);
+  if (small.k === "fraction" && big.k === "decimal" && decimalValue(big.text).d > 100n) return byDivision(small, big.text, false);
+  const [{ p, q, text: bigText }, { p: r, q: t, text: smallText }] = [asFraction(big), asFraction(small)];
+  const written = [smallText, bigText].filter((text) => text !== "").join(" e ");
+  return `${written === "" ? "" : `${written}; `}in croce, $${r} \\cdot ${q} = ${r * q}$ è minore di $${t} \\cdot ${p} = ${t * p}$`;
 }
 
-/** Perché la trappola è più piccola del maggiore. */
-function whySmaller(trap: Trap, correct: Item): string {
-  const t = latexOf(trap.item);
-  const c = latexOf(correct);
-  if (trap.why === "sign") return `$${t} < ${c}$: senza segno $${latexOf(absOf(trap.item))}$ è più grande (${absReason(trap.item, correct)}), quindi con il meno sta più a sinistra`;
+/** Perché la trappola è più piccola del maggiore, o più grande del minore. */
+function whyNot(trap: Trap, correct: Item, ask: Ask): string {
+  const [t, c] = [latexOf(trap.item), latexOf(correct)];
+  const without = latexOf(absOf(trap.item));
+  if (ask === "minore") {
+    if (trap.why === "sign") return `$${t} > ${c}$: senza segno $${without}$ è più piccolo (${absReason(correct, trap.item)}), quindi con il meno sta più a destra`;
+    return `$${t} > ${c}$: ${absReason(trap.item, correct)}`;
+  }
+  if (trap.why === "sign") return `$${t} < ${c}$: senza segno $${without}$ è più grande (${absReason(trap.item, correct)}), quindi con il meno sta più a sinistra`;
   return `$${t} < ${c}$: ${absReason(correct, trap.item)}`;
 }
 
@@ -251,8 +378,10 @@ function squareText(text: string): string {
 function draftOf(model: Model): ExerciseDraft {
   const options = [model.correct, ...model.traps.map((t) => t.item)];
   const negative = model.correct.negative;
+  const { ask } = model;
+  const most = ask === "maggiore";
   return {
-    prompt: `Quale di questi numeri è il maggiore: ${options
+    prompt: `Quale di questi numeri è il ${ask}: ${options
       .map((item) => `$${latexOf(item)}$`)
       .sort()
       .join(", ")}?`,
@@ -264,14 +393,14 @@ function draftOf(model: Model): ExerciseDraft {
     steps: [
       {
         text: negative
-          ? "**Passo 1.** Sono tutti negativi: il maggiore è quello più vicino allo $0$, cioè quello che senza il segno è il più piccolo."
-          : "**Passo 1.** Si confronta il candidato maggiore con ciascuno degli altri: i decimali cifra per cifra, le frazioni in croce, le radici con i quadrati.",
+          ? `**Passo 1.** Sono tutti negativi: il ${ask} è quello più ${most ? "vicino allo" : "lontano dallo"} $0$, cioè quello che senza il segno è il più ${most ? "piccolo" : "grande"}.`
+          : `**Passo 1.** Si confronta il candidato ${ask} con ciascuno degli altri: i decimali cifra per cifra, le frazioni in croce, le radici con i quadrati.`,
       },
-      ...model.traps.map((t, i) => ({ text: `**Passo ${i + 2}.** ${whySmaller(t, model.correct)}.` })),
-      { text: `**Passo ${model.traps.length + 2}.** Il maggiore è $${latexOf(model.correct)}$.` },
+      ...model.traps.map((t, i) => ({ text: `**Passo ${i + 2}.** ${whyNot(t, model.correct, ask)}.` })),
+      { text: `**Passo ${model.traps.length + 2}.** Il ${ask} è $${latexOf(model.correct)}$.` },
     ],
     hints: [
-      negative ? "Con i negativi l'ordine si rovescia: è maggiore quello più vicino allo $0$." : "Più cifre dopo la virgola non vuol dire un numero più grande, e un numeratore grande non basta.",
+      negative ? "Con i negativi l'ordine si rovescia: è maggiore quello più vicino allo $0$." : "Quante cifre ci sono dopo la virgola non dice se un numero è grande o piccolo, e un numeratore grande non basta.",
       "Per confrontare una radice con un numero positivo confronta i quadrati; per una frazione e un decimale, scrivi il decimale come frazione e moltiplica in croce.",
     ],
   };
@@ -317,6 +446,9 @@ const MISREADS: readonly { readonly error: typeof COMPARE | typeof SIGN; readonl
   { error: SIGN, read: size },
 ];
 
+/** Due errori insieme: i negativi letti con il primo errore, i positivi con uno dei tre dopo. */
+const DOUBLED = MISREADS.slice(1, 4).map(({ error, read }) => ({ ...both(SIGN, error), read: ((item) => (item.negative ? (MISREADS[0] as (typeof MISREADS)[number]).read(item) : read(item))) as Misread }));
+
 /** L'ordine scritto, «p < r < s»; null se con quella lettura due numeri sono uguali. */
 function chainOf(model: TolModel, read: Misread): string | null {
   const down = model.direction === "decrescente";
@@ -328,9 +460,9 @@ function chainOf(model: TolModel, read: Misread): string | null {
 const chainOption = (text: string): TolOption => ({ text, key: text });
 
 function tolWrong(model: TolModel) {
-  const slips = MISREADS.map(({ error, read }): TolSlip => {
+  const slips = [...MISREADS, ...DOUBLED].map(({ read, ...codes }): TolSlip => {
     const text = chainOf(model, read);
-    return text === null ? null : { ...chainOption(text), error };
+    return text === null ? null : { ...chainOption(text), ...codes };
   });
   return tolWrongs(chainOption(chainOf(model, trueValue) ?? ""), slips);
 }
@@ -433,8 +565,9 @@ function verifyModel(model: Model, exercise: Exercise): boolean {
   const { answer } = exercise;
   if (answer.kind !== "choice") return false;
   const others = model.traps.map((t) => t.item);
-  // Il maggiore batte tutti gli altri nel confronto esatto, e il testo li mostra tutti.
-  return others.every((item) => compare(model.correct, item) > 0) && [model.correct, ...others].every((item) => exercise.prompt.includes(`$${latexOf(item)}$`)) && answer.correct === `$${latexOf(model.correct)}$`;
+  // Il maggiore (o il minore, se il testo chiede quello) batte tutti gli altri nel confronto esatto, e il testo li mostra tutti.
+  const order = exercise.prompt.includes("è il minore") ? -1 : 1;
+  return others.every((item) => compare(model.correct, item) * order > 0) && [model.correct, ...others].every((item) => exercise.prompt.includes(`$${latexOf(item)}$`)) && answer.correct === `$${latexOf(model.correct)}$`;
 }
 
 export default defineGenerator({

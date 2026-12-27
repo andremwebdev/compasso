@@ -31,17 +31,19 @@ describe("V1.M15.A06.g1 — problemi che diventano equazioni o sistemi", () => {
     checkRecognition(generator, TITLES, ["LOG.ALTRA_DOMANDA", "LOG.DATI_INSUFFICIENTI", "LOG.DA_UN_ESEMPIO"]);
   }, 60_000);
 
-  it("al livello 4 «non si può dire» c'è sempre, una volta sola, ed è giusta tra una volta su cinque e due su cinque", () => {
+  // Prima c'era sempre: chi la scartava a occhio aveva ragione tre volte su quattro (D01-05). Ora, quando non è la
+  // giusta, si vede poche volte.
+  it("al livello 4 «non si può dire» c'è al più una volta, ed è giusta tra una volta su cinque e due su cinque", () => {
     let right = 0;
     expectTolLevel(generator, 1000, (exercise, where) => {
       if (exercise.answer.kind !== "choice") throw new Error(where);
       const { correct, wrong } = exercise.answer;
-      expect([correct, ...wrong.map((w) => w.value)].filter((text) => REFUSAL.test(text)).length, where).toBe(1);
+      expect([correct, ...wrong.map((w) => w.value)].filter((text) => REFUSAL.test(text)).length, where).toBeLessThanOrEqual(1);
       if (REFUSAL.test(correct)) {
         right++;
         // Chi sceglie un numero si è fermato a un caso che funziona.
         expect(wrong.every((w) => w.error === "LOG.DA_UN_ESEMPIO"), where).toBe(true);
-      } else expect(wrong.find((w) => REFUSAL.test(w.value))?.error, where).toBe("LOG.DATI_INSUFFICIENTI");
+      } else expect(wrong.find((w) => REFUSAL.test(w.value))?.error ?? "LOG.DATI_INSUFFICIENTI", where).toBe("LOG.DATI_INSUFFICIENTI");
     });
     expect(right).toBeGreaterThan(200);
     expect(right).toBeLessThan(400);

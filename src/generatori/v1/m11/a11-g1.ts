@@ -307,12 +307,21 @@ function drawLevel4(rng: Rng_, kind: TolModel["kind"]): TolModel {
 
 function buildLevel4(rng: Rng_): TolModel {
   const kind = rng.pick(["recast", "recast", "rotation", "compare", "compare"] as const);
+  // La scena è quella della prima estrazione: scartare e scegliere di nuovo faceva uscire l'acqua in un caso su dieci invece
+  // che in uno su due, perché la sfera deve entrare nel recipiente (docs/controllo, D01-10). L'acqua ha i suoi numeri.
+  let scene: Extract<TolModel, { kind: "recast" }>["scene"] | null = null;
+  const tank = rng.fork("recipiente");
   for (;;) {
-    const model = drawLevel4(rng, kind);
-    // La sfera immersa entra nel recipiente; la risposta è un numero semplice.
-    if (model.kind === "recast" && (model.r === model.rho ? model.scene === "water" : model.scene === "water" && model.r > model.rho)) continue;
+    const drawn = drawLevel4(rng, kind);
+    if (drawn.kind === "recast") scene ??= drawn.scene;
+    let model: TolModel = drawn.kind === "recast" && scene ? { ...drawn, scene } : drawn;
+    const water = model.kind === "recast" && model.scene === "water";
+    if (model.kind === "recast" && water) {
+      const r = tank.int(2, 10);
+      model = { ...model, r, rho: tank.int(r + 1, 20) };
+    }
     const value = tolValue(model);
-    if (value.cmp(100) > 0 || value.d > (model.kind === "rotation" ? 10n : 3n)) continue;
+    if (value.cmp(100) > 0 || value.d > (model.kind === "rotation" ? 10n : water ? 4n : 3n)) continue;
     if (tolAnswer(model).wrong.length >= TOL_WRONG) return model;
   }
 }
@@ -344,7 +353,7 @@ function tolAnswer(model: TolModel): NumberOrChoice {
     c.push({ error: "GEO.FORMULA_SOLIDO", value: value.mul(R(3, r)) });
     c.push({ error: "GEO.FORMULA_SOLIDO", value: value.mul(R(rho, 2)) });
     if (!diameter) c.push({ error: "GEO.RAGGIO_DIAMETRO", value: value.mul(4) }, { error: "GEO.RAGGIO_DIAMETRO", value: value.mul(8) });
-    const wrong = distinctWrongExpressions(num(value), c.map((w) => (w.value.d <= 3n && w.value.cmp(2000) <= 0 ? { error: w.error, value: num(w.value) } : null))).slice(0, TOL_WRONG);
+    const wrong = distinctWrongExpressions(num(value), c.map((w) => (w.value.d <= 3n && w.value.cmp(2000) <= 0 ? { error: w.error, value: num(w.value) } : null)));
     return { kind: "number", correct: num(value), wrong, mode: exact };
   }
   if (model.kind === "rotation") {

@@ -6,17 +6,19 @@
 //   «due»       log_a(m₁x + q₁) = log_a(m₂x + q₂): si sceglie x₀ e i due argomenti che lì coincidono;
 //               al livello 3 l'argomento in x₀ è negativo (equazione impossibile);
 //   «somma»     log_a(x − p₁) + log_a(x − p₂) = c (o = log_a K): si scelgono le due soluzioni r, r' di
-//               (x − p₁)(x − p₂) = K, una accettabile e una da scartare (al livello 3 anche tutte e due);
+//               (x − p₁)(x − p₂) = K, una accettabile e una da scartare (scartarle tutte e due non si può: con
+//               K > 0 la più grande supera sempre p₂, e la forma che le chiedeva non usciva mai, D01-10);
 //   «quadrato»  (log_a x)² − s·log_a x + p = 0: si scelgono t₁, t₂ (anche negativi), x = a^t.
 //
 // Livello 1: «numero»; «due» con soluzione accettabile.
 // Livello 2: «somma» con una soluzione da scartare; «numero» con c negativo o nullo.
-// Livello 3: «quadrato», anche in base e (x = e², x = 1/e); «somma» con tutte e due le soluzioni da
+// Livello 3: «quadrato», anche in base e (x = e², x = 1/e); «prodotto» (qui sotto) con una soluzione da
 //            scartare; «due» impossibile.
 // Livello 4 «TOL», tre forme con una condizione o una proprietà nascosta:
 //   «doppio»    2·log_a(x − p) = log_a(mx + q): log_a(x − p)² chiede x > p, non solo x ≠ p; si scelgono
 //               p e le due soluzioni di (x − p)² = mx + q, una da scartare;
 //   «prodotto»  log_a(x − p₁) + log_a(x − p₂) = log_a(mx + q), con una soluzione da scartare;
+//               in queste due forme ogni tanto si scartano tutte e due, e l'equazione è impossibile;
 //   «potenza»   (log_a x)² − log_a xᵏ + P = 0, con log_a xᵏ = k·log_a x: si scelgono t₁ + t₂ = k; se
 //               P = 0 si scrive (log_a x)² = log_a xᵏ, e chi divide per log_a x perde x = 1.
 //
@@ -48,7 +50,8 @@ import { Rng } from "../../../motore/random/rng";
 import { emptySet, greaterThan, points, setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
 import { cleanSurds, polynomialZeros, step } from "../../comuni/equations";
 import { quadraticZeros } from "../../comuni/inequalities";
-import { distinctWrongSets } from "../../comuni/wrong";
+import { both } from "../../comuni/tol";
+import { distinctWrongSets, markRare, endpointHas } from "../../comuni/wrong";
 import { inside, linear, sum, times } from "../../comuni/writing";
 
 const CODE = "V1.M09.A06.g1";
@@ -142,7 +145,7 @@ function twoForm(rng: Rng_, impossible: boolean): Model | null {
   return { form: "two", base, m1, q1, m2, q2 };
 }
 
-function sumForm(rng: Rng_, bothRejected: boolean): Model | null {
+function sumForm(rng: Rng_): Model | null {
   const base = rng.pick([2, 3, 10] as const);
   const asLog = rng.bool(0.4);
   const K = asLog ? rng.int(2, 30) : base ** rng.int(1, base === 10 ? 1 : base === 3 ? 2 : 4);
@@ -155,7 +158,7 @@ function sumForm(rng: Rng_, bothRejected: boolean): Model | null {
   if (disc <= 0 || root * root !== disc || (s + root) % 2 !== 0) return null;
   const [p1, p2] = [(s - root) / 2, (s + root) / 2];
   const accepted = [r, r2].filter((value) => value > p2).length;
-  if (accepted !== (bothRejected ? 0 : 1) || Math.abs(p1) > 9 || Math.abs(p2) > 9) return null;
+  if (accepted !== 1 || Math.abs(p1) > 9 || Math.abs(p2) > 9) return null;
   return { form: "sum", base, p1, p2, K, asLog };
 }
 
@@ -166,25 +169,26 @@ function squareForm(rng: Rng_): Model | null {
   return { form: "square", base, t1, t2 };
 }
 
-/** Due soluzioni intere del trinomio: la prima accettabile (> bound) e la seconda da scartare. */
-function acceptedAndRejected(rng: Rng_, bound: number): [number, number] {
+/** Due soluzioni intere del trinomio: la prima accettabile (> bound) e la seconda da scartare; con `none` si scartano tutte e due. */
+function acceptedAndRejected(rng: Rng_, bound: number, none: boolean): [number, number] {
+  if (none) return rng.sample([1, 2, 3, 4, 5, 6, 7, 8], 2).map((distance) => bound - distance) as [number, number];
   return [bound + rng.int(1, 8), bound - rng.int(1, 8)];
 }
 
 /** 2·log(x − p) = log(mx + q): (x − p)² − mx − q ha per zeri r₁ > p e r₂ < p. */
-function doubleForm(rng: Rng_): Model | null {
+function doubleForm(rng: Rng_, none: boolean): Model | null {
   const p = rng.intExcept(-5, 5, [0]);
-  const [r1, r2] = acceptedAndRejected(rng, p);
+  const [r1, r2] = acceptedAndRejected(rng, p, none);
   const [m, q] = [r1 + r2 - 2 * p, p * p - r1 * r2];
   if (m === 0 || q === 0 || Math.abs(m) > 9 || Math.abs(q) > 40) return null;
   return { form: "double", base: rng.pick([2, 3, 5, 10, "e"] as const), p, m, q, swapped: rng.bool(0.3) };
 }
 
 /** log(x − p₁) + log(x − p₂) = log(mx + q), con p₁ < p₂. */
-function productForm(rng: Rng_): Model | null {
+function productForm(rng: Rng_, none: boolean): Model | null {
   const p1 = rng.int(-5, 4);
   const p2 = p1 + rng.int(1, 5);
-  const [r1, r2] = acceptedAndRejected(rng, p2);
+  const [r1, r2] = acceptedAndRejected(rng, p2, none);
   const [m, q] = [r1 + r2 - p1 - p2, p1 * p2 - r1 * r2];
   if (m === 0 || q === 0 || Math.abs(m) > 9 || Math.abs(q) > 40) return null;
   return { form: "product", base: rng.pick([2, 3, 5, 10, "e"] as const), p1, p2, m, q };
@@ -201,17 +205,19 @@ function powerForm(rng: Rng_): Model | null {
 /** Livello 4: la forma si sceglie una volta, poi si estraggono i numeri finché le sbagliate sono quattro. */
 function buildLevel4(rng: Rng_): Model {
   const form = rng.pick(["double", "double", "product", "product", "power"] as const);
+  // «Nessun valore di x» esce spesso tra le sbagliate: ogni tanto deve essere la giusta (docs/controllo, D01-06).
+  const none = rng.fork("impossibile").bool(0.15);
   for (;;) {
-    const model = form === "double" ? doubleForm(rng) : form === "product" ? productForm(rng) : powerForm(rng);
+    const model = form === "double" ? doubleForm(rng, none) : form === "product" ? productForm(rng, none) : powerForm(rng);
     if (model && wrongAnswers(model).length >= TOL_WRONG) return model;
   }
 }
 
 function draw(level: number, rng: Rng_): Model | null {
   if (level === 1) return rng.bool() ? numberForm(rng, 1) : twoForm(rng, false);
-  if (level === 2) return rng.bool(0.6) ? sumForm(rng, false) : numberForm(rng, 2);
+  if (level === 2) return rng.bool(0.6) ? sumForm(rng) : numberForm(rng, 2);
   const form = rng.pick(["square", "square", "sum", "two"] as const);
-  return form === "square" ? squareForm(rng) : form === "sum" ? sumForm(rng, true) : twoForm(rng, true);
+  return form === "square" ? squareForm(rng) : form === "sum" ? productForm(rng, false) : twoForm(rng, true);
 }
 
 function buildModel(level: number, rng: Rng_): Model {
@@ -276,6 +282,8 @@ function argumentWrongs(model: Extract<Model, { form: "double" | "product" }>): 
   const bound = boundOf(model);
   const [p, other] = model.form === "double" ? [model.p, model.p] : [model.p1, model.p2];
   const zeros = quadraticZeros(argumentsEquation(model));
+  const none = zeros.every((zero) => zero.toNumber() <= bound);
+  const moved = quadraticZeros(upoly(p * other + q, -(p + other + m), 1));
   const accepted = (values: readonly Surd[]): RealSet => surdPoints(values.filter((value) => value.toNumber() > bound));
   // Se il trinomio sbagliato non ha zeri reali non è un candidato: «∅» tra le opzioni viene solo dalle condizioni.
   const ifClean = (error: ErrorCode, values: readonly Surd[]) => (values.length > 0 && cleanSurds(values, 40, 12) ? { error, value: accepted(values) } : null);
@@ -291,7 +299,10 @@ function argumentWrongs(model: Extract<Model, { form: "double" | "product" }>): 
     model.form === "double" ? ifClean("ALG.QUADRATO_BINOMIO", quadraticZeros(upoly(p * p - q, -m, 1))) : null,
     ifClean("ALG.FORMULA_RISOLUTIVA", zeros.map((zero) => zero.neg())),
     // Il termine noto mx + q portato a sinistra senza cambiare il segno di q.
-    ifClean("CALC.SEGNO_TRASPORTO", quadraticZeros(upoly(p * other + q, -(p + other + m), 1))),
+    ifClean("CALC.SEGNO_TRASPORTO", moved),
+    // Se l'equazione è impossibile: un altro errore, e niente condizioni.
+    ...(none ? [{ ...both("COND.LOGARITMO", "ALG.FORMULA_RISOLUTIVA"), value: surdPoints(zeros.map((zero) => zero.neg())) }] : []),
+    none && moved.length > 0 && cleanSurds(moved, 40, 12) ? { ...both("COND.LOGARITMO", "CALC.SEGNO_TRASPORTO"), value: surdPoints(moved) } : null,
   ];
 }
 
@@ -454,7 +465,7 @@ function draftOf(model: Model): ExerciseDraft {
   if (isTol(model)) {
     return {
       prompt: `L'insieme delle soluzioni di $${toLatex(left)} = ${toLatex(right)}$ è:`,
-      answer: { kind: "set", variable: "x", correct: solutionOf(model), wrong: wrongAnswers(model) },
+      answer: { kind: "set", variable: "x", correct: solutionOf(model), wrong: markRare(wrongAnswers(model), (set) => endpointHas(set, (node) => node.kind === "root")) },
       steps: stepsOf(model),
       hints: tolHints(model),
     };

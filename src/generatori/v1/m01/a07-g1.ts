@@ -31,7 +31,7 @@ import type { ErrorCode } from "../../../errori";
 import { Rng } from "../../../motore/random/rng";
 import { basicLevel } from "../../comuni/levels";
 import { and as andF, atom as atomF, equivalent, implies as impliesF, not as notF, or as orF, type Formula } from "../../comuni/propositions";
-import type { TolOption } from "../../comuni/tol";
+import { both, type TolOption } from "../../comuni/tol";
 import { drawPlanned, onlyCorrectHolds, planDraft, type TolPlan } from "../../comuni/tol-plan";
 
 type Rng_ = GeneratorContext["rng"];
@@ -478,8 +478,15 @@ function negateSentence(s: Sentence): Sentence {
 
 const quantifierError = (q: Quantifier): ErrorCode => (q === "all" ? UNIVERSAL : EXISTENTIAL);
 
-/** Le negazioni sbagliate, nell'ordine di importanza. */
-function wrongSentences(s: Sentence): { error: ErrorCode; sentence: Sentence }[] {
+/** Una negazione sbagliata, con uno o due errori. */
+interface WrongSentence {
+  readonly error: ErrorCode;
+  readonly also?: ErrorCode;
+  readonly sentence: Sentence;
+}
+
+/** Le negazioni sbagliate, nell'ordine di importanza; in fondo quelle con due errori insieme. */
+function wrongSentences(s: Sentence): WrongSentence[] {
   switch (s.kind) {
     case "nested": {
       const positive = !s.positive;
@@ -489,6 +496,8 @@ function wrongSentences(s: Sentence): { error: ErrorCode; sentence: Sentence }[]
         { error: quantifierError(s.inner), sentence: { ...s, outer: flip(s.outer), positive } },
         { error: quantifierError(s.outer), sentence: { ...s, positive } },
         { error: quantifierError(s.inner), sentence: { ...s, outer: flip(s.outer), inner: flip(s.inner) } },
+        { ...both(quantifierError(s.outer), quantifierError(s.inner)), sentence: { ...s, inner: flip(s.inner) } },
+        { error: quantifierError(s.inner), sentence: { ...s, outer: flip(s.outer) } },
       ];
     }
     case "pair": {
@@ -500,6 +509,8 @@ function wrongSentences(s: Sentence): { error: ErrorCode; sentence: Sentence }[]
         { error: quantifierError(s.quantifier), sentence: { ...s, body: kept } },
         // Il connettivo cambiato, le due parti non negate.
         { error: DE_MORGAN, sentence: { ...right, body: SWAPPED_CONNECTIVE[s.body] } },
+        { ...both(quantifierError(s.quantifier), DE_MORGAN), sentence: { ...s, body: SWAPPED_CONNECTIVE[s.body] } },
+        { ...both(DE_MORGAN, quantifierError(s.quantifier)), sentence: { ...right, body: s.body } },
       ];
     }
     case "rule": {
@@ -510,6 +521,7 @@ function wrongSentences(s: Sentence): { error: ErrorCode; sentence: Sentence }[]
           { error: EXISTENTIAL, sentence: { ...s, rule: "PnotQ" } },
           inverse,
           { error: INVERSE, sentence: { ...s, rule: "someNotP" } },
+          { error: INVERSE, sentence: { ...s, rule: s.swap ? "notPnotQ" : "QP" } },
         ];
       }
       return [
@@ -518,6 +530,7 @@ function wrongSentences(s: Sentence): { error: ErrorCode; sentence: Sentence }[]
         { error: INVERSE, sentence: { ...s, rule: "someNotP" } },
         // «Tutti» cambiato in «almeno uno», la tesi lasciata com'è.
         { error: UNIVERSAL, sentence: { ...s, rule: "someBoth" } },
+        { error: INVERSE, sentence: { ...s, rule: s.swap ? "notPnotQ" : "QP" } },
       ];
     }
     case "count": {
@@ -527,6 +540,9 @@ function wrongSentences(s: Sentence): { error: ErrorCode; sentence: Sentence }[]
         { error: quantifierError(s.quantifier), sentence: { ...s, bound: NEGATED_BOUND[s.bound] } },
         { error: quantifierError(s.quantifier), sentence: { ...s, quantifier: other } },
         { error: quantifierError(s.quantifier), sentence: { ...s, bound: WRONG_BOUND[s.bound] } },
+        // «Meno di» al posto di «al più» (e viceversa), con o senza il quantificatore cambiato.
+        { error: INEQUALITY, sentence: { ...s, quantifier: other, bound: WRONG_BOUND[NEGATED_BOUND[s.bound]] } },
+        { ...both(quantifierError(s.quantifier), INEQUALITY), sentence: { ...s, bound: WRONG_BOUND[NEGATED_BOUND[s.bound]] } },
       ];
     }
   }
@@ -647,7 +663,7 @@ function tolPlan(m: TolModel): TolPlan {
   return {
     prompt: `La negazione della frase «${sentenceText(m)}» è:`,
     correct: option(right),
-    slips: wrongSentences(s).map(({ error, sentence }) => ({ ...option(sentence), error })),
+    slips: wrongSentences(s).map(({ sentence, ...codes }) => ({ ...option(sentence), ...codes })),
     steps: [...steps, `**Risultato.** «${sentenceText({ ...m, sentence: right })}».`],
     hints: ["Quando sarebbe falsa la frase? Cerca il caso più semplice che la smentisce.", "Cambia ogni quantificatore («ogni», «almeno uno»), poi nega quello che resta."],
   };

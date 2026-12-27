@@ -13,7 +13,9 @@
 //   GEO.COMPLEMENTARE_SUPPLEMENTARE  90° al posto di 180° (o il contrario): 180° − α per il complementare,
 //                                    l'equazione con l'altra somma, l'adiacente preso come 90° − θ;
 //   CALC.SEGNO_TRASPORTO             nell'equazione un termine noto portato di là senza cambiare segno;
-//   TRIG.GRADI_RADIANTI              la misura senza il simbolo del grado (55 invece di 55°: vale 55 radianti).
+//   TRIG.GRADI_RADIANTI              la misura senza il simbolo del grado (55 invece di 55°: vale 55 radianti);
+//   LOG.ALTRA_DOMANDA                il secondo angolo al posto del primo, i due angoli del testo al posto degli «altri
+//                                    due», il valore di x al posto dell'angolo.
 //
 // Verifica: dalla risposta si ricava x con il binomio del primo angolo e si controlla la relazione del testo
 // (somma 90° o 180°, opposti uguali, adiacenti supplementari), in gradi, con i numeri del modello.
@@ -94,6 +96,23 @@ function intSolution(p: number, q: number): number | null {
   return r.isInteger() ? Number(r.n) : null;
 }
 
+/** Un'altra quantità del problema al posto di quella chiesta (fuori da wrongAnswers, da cui dipendono i numeri: D04-04). */
+function otherQuantities(model: Model): ExpectedWrong<Expr>[] {
+  if (model.kind === "direct") return [];
+  const right = answerDegrees(model);
+  const other = model.kind === "sum" ? model.total - right : 180 - right;
+  return [
+    {
+      error: "LOG.ALTRA_DOMANDA",
+      value: deg(other),
+      note: model.kind === "sum"
+        ? "Questa è la misura del **secondo** angolo: la domanda chiede il primo."
+        : `Questi sono i due angoli del testo, opposti al vertice. La domanda chiede gli **altri** due: stanno accanto a questi, e con loro formano un angolo piatto, $180^{\\circ} - ${degLatex(other)}$.`,
+    },
+    { error: "LOG.ALTRA_DOMANDA", value: deg(model.x), note: "Questo è il valore di $x$. La domanda chiede un angolo: $x$ va messo nell'espressione che lo misura." },
+  ];
+}
+
 function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
   const right = answerDegrees(model);
   const candidates: (ExpectedWrong<Expr> | null)[] = [];
@@ -119,7 +138,7 @@ function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
       break;
     }
   }
-  candidates.push({ error: "TRIG.GRADI_RADIANTI", value: num(right) });
+  candidates.push({ error: "TRIG.GRADI_RADIANTI", value: num(right), note: `Il numero è giusto, ma manca il simbolo del grado: $${right}$ da solo vuol dire $${right}$ radianti, che sono molti giri. Scrivi $${degLatex(right)}$.` });
   return distinctWrongExpressions(deg(right), candidates).slice(0, 4);
 }
 
@@ -186,7 +205,7 @@ function hintsOf(model: Model): readonly [string, string] {
 function draftOf(model: Model): ExerciseDraft {
   return {
     prompt: promptOf(model),
-    answer: { kind: "number", correct: deg(answerDegrees(model)), wrong: wrongAnswers(model), mode: exact, form: ["degrees"] },
+    answer: { kind: "number", correct: deg(answerDegrees(model)), wrong: distinctWrongExpressions(deg(answerDegrees(model)), [...otherQuantities(model), ...wrongAnswers(model)]), mode: exact, form: ["degrees"] },
     steps: stepsOf(model),
     hints: hintsOf(model),
   };
@@ -223,7 +242,7 @@ export default defineGenerator({
   lesson: "V1.M11.L01",
   title: "Angoli complementari, supplementari, opposti al vertice",
   levels: [1, 2, 3],
-  errors: ["GEO.COMPLEMENTARE_SUPPLEMENTARE", "CALC.SEGNO_TRASPORTO", "TRIG.GRADI_RADIANTI"],
+  errors: ["GEO.COMPLEMENTARE_SUPPLEMENTARE", "CALC.SEGNO_TRASPORTO", "TRIG.GRADI_RADIANTI", "LOG.ALTRA_DOMANDA"],
   limits: { maxInteger: 360, maxDenominator: 1 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   verify,

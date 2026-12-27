@@ -284,7 +284,11 @@ function hintsOf(model: Model): readonly [string, string] {
 }
 
 function draftOf(model: Model): ExerciseDraft {
-  const wrong = wrongCandidates(model).map((w) => ({ error: w.error, value: num(w.value) }));
+  // I casi favorevoli contati senza ordine, su 36 (fuori da wrongCandidates, che decide quali numeri vanno bene: D04-04).
+  const unordered = model.kind === "dice"
+    ? { error: "STAT.CASI_NON_EQUIPROBABILI" as const, value: R(diceUnordered(model.event), 36), note: "I $36$ casi possibili sono coppie **ordinate**: primo dado, secondo dado. Anche i casi favorevoli si contano così: quando i due numeri sono diversi, $(a; b)$ e $(b; a)$ sono due casi." }
+    : null;
+  const wrong = numberWrongs(rightValue(model), [unordered, ...wrongCandidates(model)], true, 6);
   return { prompt: promptOf(model), answer: { kind: "number", correct: num(rightValue(model)), wrong, mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
 }
 

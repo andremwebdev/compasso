@@ -361,6 +361,8 @@ const GROUPS: readonly {
   readonly total: string;
   readonly lo: number;
   readonly hi: number;
+  /** Il valore più grande che si può credere: un'età media di 149 anni si scarta senza sapere niente di medie (D04-22). */
+  readonly most?: number;
 }[] = [
   {
     joins: (p, u, k, w) => `$${p}$ persone hanno età media $${u}$ anni. Ne arrivano altre $${k}$ e l'età media diventa $${w}$. L'età media delle $${k}$ nuove è:`,
@@ -368,6 +370,7 @@ const GROUPS: readonly {
     total: "il totale degli anni",
     lo: 5,
     hi: 85,
+    most: 100,
   },
   {
     joins: (p, u, k, w) => `Nelle prime $${p}$ partite una squadra segna in media $${u}$ punti. Dopo altre $${k}$ partite la media di tutte diventa $${w}$. La media punti delle ultime $${k}$ partite è:`,
@@ -457,6 +460,8 @@ function tolPlan(m: TolModel): TolPlan {
       const group = all * w - p * u;
       // Di quanto la media del gruppo si allontana da quella di tutti: p(w − u)/k.
       const shift = R(p * (w - u), k);
+      const { most } = c;
+      const believable = (item: TolSlip, value: Rational): TolSlip => (most !== undefined && value.cmp(most) > 0 ? null : item);
       return {
         prompt: m.kind === "joins" ? c.joins(p, u, k, w) : c.leaves(all, w, k, u),
         correct: plainOption(right),
@@ -468,9 +473,12 @@ function tolPlan(m: TolModel): TolPlan {
           tilt === 2 ? slip(R(all * (w - u), k).add(w), "STAT.MEDIA_AGGIORNATA") : null,
           // Il numero di dati di prima anche per il totale dopo.
           slip(shift, "STAT.MEDIA_AGGIORNATA"),
-          slip(R(group), "STAT.MEDIA_AGGIORNATA"),
-          slip(R(all * w, k), "STAT.MEDIA_AGGIORNATA"),
+          believable(slip(R(group), "STAT.MEDIA_AGGIORNATA"), R(group)),
+          believable(slip(R(all * w, k), "STAT.MEDIA_AGGIORNATA"), R(all * w, k)),
           slip(shift.add(u), "STAT.MEDIA_AGGIORNATA"),
+          // Con le età il totale non si può credere: al suo posto lo scarto dalla parte sbagliata, e la media di tutti.
+          most === undefined ? null : slip(R(w).sub(shift), "STAT.MEDIA_AGGIORNATA"),
+          most === undefined ? null : slip(R(w), "STAT.MEDIA_PONDERATA"),
         ],
         steps: [
           `**Passo 1. I totali.** Le medie non si sommano, i totali sì: ${c.total} si trova moltiplicando la media per il numero. Con il gruppo: $${all} \\cdot ${w} = ${all * w}$. Senza: $${p} \\cdot ${u} = ${p * u}$.`,

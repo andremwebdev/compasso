@@ -310,8 +310,8 @@ function stepsOf(m: Model): string[] {
       const k = orderOf(p);
       return [
         `**Passo 1. Notazione scientifica.** $${plainLatex(m.x)} = ${sciLatex(m.x)}$ e $${plainLatex(m.y)} = ${sciLatex(m.y)}$.`,
-        `**Passo 2. Il prodotto.** Le mantisse si moltiplicano, gli esponenti si sommano: $${sciLatex(m.x)} \\cdot ${sciLatex(m.y)} = ${sciLatex(p)}$.`,
-        `**Passo 3. L'ordine di grandezza.** La mantissa è $${mantissaText(p.m).replace(",", "{,}")}$, ${k === sciExp(p) ? "minore di $5$: l'ordine di grandezza è" : "maggiore o uguale a $5$: si arrotonda a $10$, e l'ordine di grandezza è"} $10^{${k}}$.`,
+        `**Passo 2. Il prodotto.** I numeri davanti alle potenze di $10$ si moltiplicano, gli esponenti si sommano: $${sciLatex(m.x)} \\cdot ${sciLatex(m.y)} = ${sciLatex(p)}$.`,
+        `**Passo 3. L'ordine di grandezza.** Il numero davanti è $${mantissaText(p.m).replace(",", "{,}")}$, ${k === sciExp(p) ? "minore di $5$: l'ordine di grandezza è" : "maggiore o uguale a $5$: si arrotonda a $10$, e l'ordine di grandezza è"} $10^{${k}}$.`,
       ];
     }
     case "sum": {
@@ -332,15 +332,31 @@ function draftOf(m: Model): ExerciseDraft {
     prompt: promptOf(m),
     answer: { kind: "number", correct: correctOf(m), wrong: wrongOf(m), mode: exact, ...(sci ? { form: ["scientificNotation" as const] } : {}) },
     steps: stepsOf(m).map((text) => ({ text })),
-    hints: [
-      m.kind === "order"
-        ? "Scrivi i due numeri in notazione scientifica e moltiplicali: mantisse per mantisse, esponenti sommati. Se prima arrotondi le mantisse e il prodotto viene vicino a $5$, rifai il conto con quelle vere."
-        : "In $a \\cdot 10^n$ deve essere $1 \\le a < 10$; l'esponente conta i posti di cui si sposta la virgola, non gli zeri.",
-      m.kind === "order"
-        ? "L'ordine di grandezza di $a \\cdot 10^n$ è $10^n$ se $a < 5$ e $10^{n+1}$ se $a \\ge 5$."
-        : "Nei prodotti gli esponenti di $10$ si sommano, nei quozienti si sottraggono; un esponente negativo vuol dire numero piccolo, non negativo.",
-    ],
+    hints: hintsOf(m),
   };
+}
+
+/** Due indizi per forma: quelli di un prodotto, in una somma, portavano proprio all'errore (docs/controllo, D02-03). */
+function hintsOf(m: Model): readonly [string, string] {
+  const shape = "In $a \\cdot 10^n$ deve essere $1 \\le a < 10$; l'esponente conta i posti di cui si sposta la virgola, non gli zeri.";
+  switch (m.kind) {
+    case "toSci":
+      return [shape, "Sposta la virgola finché davanti resta una cifra sola, diversa da $0$. Se il numero di partenza è grande l'esponente è positivo, se è più piccolo di $1$ è negativo."];
+    case "fromSci":
+      return [shape, "Con l'esponente positivo la virgola va verso destra, con quello negativo verso sinistra: i posti che mancano si riempiono con gli zeri."];
+    case "compute":
+      return [shape, "Nei prodotti gli esponenti di $10$ si sommano, nei quozienti si sottraggono; un esponente negativo vuol dire numero piccolo, non negativo."];
+    case "order":
+      return [
+        "Scrivi i due numeri in notazione scientifica e moltiplicali: i numeri davanti tra loro, gli esponenti sommati. Se prima arrotondi e il prodotto viene vicino a $5$, rifai il conto con i numeri veri.",
+        "L'ordine di grandezza di $a \\cdot 10^n$ è $10^n$ se $a < 5$ e $10^{n+1}$ se $a \\ge 5$.",
+      ];
+    case "sum":
+      return [
+        "Si possono sommare solo numeri con la **stessa** potenza di $10$: come riscrivi uno dei due con l'esponente dell'altro?",
+        "Per esempio $3 \\cdot 10^5 = 30 \\cdot 10^4$. Poi si sommano solo i numeri davanti e la potenza resta com'è: gli esponenti si sommano nei prodotti, non qui. Alla fine controlla che davanti ci sia un numero tra $1$ e $10$.",
+      ];
+  }
 }
 
 // ───────────────────────────── verifica ─────────────────────────────

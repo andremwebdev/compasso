@@ -33,7 +33,7 @@ import type { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
 import { step } from "../../comuni/equations";
 import { deg, degLatex } from "../../comuni/geometry";
-import { asExpected, decimalDigits, R, rationalOf, statExpr, statLatex, statWrongs, sumOf, withinLimits, type StatCandidate } from "../../comuni/statistics";
+import { asExpected, decimalDigits, R, rationalOf, relativeForPercent, statExpr, statLatex, statWrongs, sumOf, withinLimits, type StatCandidate } from "../../comuni/statistics";
 
 const CODE = "V1.M14.A02.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -305,7 +305,7 @@ function draftOf(m: Model): ExerciseDraft {
     const wrong: ExpectedWrong<Expr>[] = [...asExpected(wrongs, (r) => degrees(statExpr(r))), { error: "TRIG.GRADI_RADIANTI", value: statExpr(rightValue(m)) }];
     return { prompt: promptOf(m), answer: { kind: "number", correct: deg(rightValue(m)), wrong, mode: exact, form: ["degrees"] }, steps: stepsOf(m), hints: hintsOf(m) };
   }
-  return { prompt: promptOf(m), answer: { kind: "number", correct: statExpr(rightValue(m)), wrong: asExpected(wrongs), mode: exact, ...(m.kind === "histPercent" ? { unit: "percent" as const } : {}) }, steps: stepsOf(m), hints: hintsOf(m) };
+  return { prompt: promptOf(m), answer: { kind: "number", correct: statExpr(rightValue(m)), wrong: asExpected(statWrongs(rightValue(m), [m.kind === "histPercent" ? relativeForPercent(rightValue(m), "percent") : null, ...wrongs], true, 6)), mode: exact, ...(m.kind === "histPercent" ? { unit: "percent" as const } : {}) }, steps: stepsOf(m), hints: hintsOf(m) };
 }
 
 // ───────────────────────────── verifica indipendente ─────────────────────────────

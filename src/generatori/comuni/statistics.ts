@@ -5,7 +5,7 @@
 // (dati scritti uno per uno, scarti, ordinamento).
 
 import type { ErrorCode } from "../../errori";
-import type { ExpectedWrong } from "../../esercizi";
+import type { ExpectedWrong, RichText } from "../../esercizi";
 import { decimal, num, toLatex, type Expr } from "../../motore/expr";
 import { Rational } from "../../motore/numbers/rational";
 
@@ -39,26 +39,38 @@ export function statExpr(r: Rational): Expr {
 export const statLatex = (r: Rational | number): string => toLatex(statExpr(typeof r === "number" ? R(r) : r));
 
 /** Un candidato di risposta sbagliata: null se per questi numeri l'errore non si può fare. */
-export type StatCandidate = { readonly error: ErrorCode; readonly value: Rational | null } | null;
+export type StatCandidate = { readonly error: ErrorCode; readonly value: Rational | null; readonly note?: RichText } | null;
 
 /**
- * Le risposte sbagliate previste: diverse dalla giusta e tra loro, nell'ordine dato, al più quattro.
+ * Le risposte sbagliate previste: diverse dalla giusta e tra loro, nell'ordine dato, al più quattro (o `most`).
  * Con `positive` si scartano i valori minori o uguali a zero (frequenze, conteggi, deviazioni).
  */
-export function statWrongs(right: Rational, candidates: readonly StatCandidate[], positive: boolean): { error: ErrorCode; value: Rational }[] {
-  const kept: { error: ErrorCode; value: Rational }[] = [];
+export function statWrongs(right: Rational, candidates: readonly StatCandidate[], positive: boolean, most = 4): { error: ErrorCode; value: Rational; note?: RichText }[] {
+  const kept: { error: ErrorCode; value: Rational; note?: RichText }[] = [];
   for (const c of candidates) {
     if (c === null || c.value === null) continue;
     if (positive && c.value.sign() <= 0) continue;
     if (c.value.eq(right) || kept.some((k) => k.value.eq(c.value as Rational))) continue;
-    kept.push({ error: c.error, value: c.value });
+    kept.push({ ...c, value: c.value });
   }
-  return kept.slice(0, 4);
+  return kept.slice(0, most);
 }
 
 /** Le risposte sbagliate come espressioni, mostrate come decimali dove possibile. */
-export const asExpected = (wrongs: readonly { error: ErrorCode; value: Rational }[], wrap: (r: Rational) => Expr = statExpr): ExpectedWrong<Expr>[] =>
-  wrongs.map((w) => ({ error: w.error, value: wrap(w.value) }));
+export const asExpected = (wrongs: readonly { error: ErrorCode; value: Rational; note?: RichText }[], wrap: (r: Rational) => Expr = statExpr): ExpectedWrong<Expr>[] =>
+  wrongs.map((w) => ({ ...w, value: wrap(w.value) }));
+
+/**
+ * La frequenza relativa al posto della percentuale, o il contrario (docs/controllo, D04-04). `asked` è quella chiesta:
+ * la risposta giusta si divide o si moltiplica per 100.
+ */
+export const relativeForPercent = (right: Rational, asked: "relative" | "percent"): StatCandidate => ({
+  error: "STAT.FREQUENZA_RELATIVA",
+  value: asked === "percent" ? right.div(100) : right.mul(100),
+  note: asked === "percent"
+    ? "Questa è la frequenza **relativa**, un numero tra $0$ e $1$. La domanda chiede la percentuale: è la relativa moltiplicata per $100$."
+    : "Questa è la **percentuale**. La domanda chiede la frequenza relativa, un numero tra $0$ e $1$: la frequenza divisa per il numero dei dati, senza moltiplicare per $100$.",
+});
 
 /** Vero se ogni numero sta nei limiti: numeratore e denominatore. */
 export function withinLimits(values: readonly Rational[], maxInteger: number, maxDenominator: number): boolean {

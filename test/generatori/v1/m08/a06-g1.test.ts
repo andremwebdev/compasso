@@ -61,7 +61,7 @@ describe("V1.M08.A06.g1 — monotonia e parità", () => {
         "non si può dire: $g(0)$ non è dato": "giusta",
         "22": "LOG.DA_UN_ESEMPIO",
         "20": "CALC.REGOLA_SEGNI",
-        "-20": "LOG.DA_UN_ESEMPIO",
+        "-20": "CALC.MENO_POTENZA",
         "-22": "CALC.MENO_POTENZA",
       },
     });

@@ -41,7 +41,7 @@ import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
 import { interval, periodic, points, realSet, setToLatex, type Interval, type SolutionSet } from "../../../motore/sets";
 import { step } from "../../comuni/equations";
-import { anglesBetween, doubleAngleWriting, exactTrig, radians, surdLatex, trigSum, type Angle, type TrigFunction } from "../../comuni/trig";
+import { anglesBetween, doubleAngleWriting, elementaryWork, exactTrig, periodLatex, radians, surdLatex, trigSum, type Angle, type TrigFunction } from "../../comuni/trig";
 
 const CODE = "V1.M10.A11.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -189,8 +189,11 @@ function solve(model: Model): SolutionSet | null {
   if (arcs.every((t) => t) || arcs.every((t) => !t)) return null;
   // Il primo bordo dopo cui comincia un arco vero (prima c'è un arco falso).
   const start = arcs.findIndex((t, i) => t && !arcs[(i - 1 + n) % n]);
-  // Si sposta tutto di un numero intero di periodi, perché il primo estremo stia tra −P/2 e P/2.
-  const offset = period.mul(Math.floor(at(start).div(period).add(R(1, 2)).toNumber()));
+  // Se nessun arco passa da un periodo all'altro si usano i bordi come sono, tra 0 e P; altrimenti si sposta tutto di un
+  // numero intero di periodi, perché il primo estremo stia tra −P/2 e P/2 (docs/controllo, D03-24).
+  const lastTrue = Math.max(...Array.from({ length: n }, (_, k) => start + k).filter((k) => arcs[k % n]));
+  const inside = at(lastTrue + 1).cmp(period) <= 0;
+  const offset = inside ? R(0) : period.mul(Math.floor(at(start).div(period).add(R(1, 2)).toNumber()));
   const shown = (angle: Angle) => radians(angle.sub(offset));
   const pieces: Interval[] = [];
   let i = start;
@@ -272,6 +275,34 @@ function gcd(a: bigint, b: bigint): bigint {
   return b === 0n ? a : gcd(b, a % b);
 }
 
+/** Da dove vengono i bordi: i conti dell'equazione, uno per valore. */
+function bordersText(model: Model): string {
+  const values = model.kind === "elementary" ? [model.a] : [model.t1, model.t2].filter((t) => t.abs().cmp(1) <= 0).map((t) => Surd.from(t));
+  const found = values.map((value) => `Per ${elementaryWork(model.f, value, model.b)}`);
+  return `${found.join(" ")}${model.f === "tan" ? ` In $${toLatex(radians(R(1, 2 * model.b)))}$ la tangente non esiste: è un bordo anche quello, e non è mai incluso.` : ""}`;
+}
+
+/** Angoli da provare, dal più comodo: i quarti di giro, poi gli altri notevoli, fino a due giri. */
+const EASY: readonly Angle[] = [2, 4, 3, 6].flatMap((d) => Array.from({ length: 4 * d + 1 }, (_, i) => R(i, d)));
+
+/** Un angolo comodo per ogni arco, il valore che ci prende la funzione, e se la disequazione è vera. */
+function arcsText(model: Model, cuts: readonly Angle[]): string {
+  const period = periodOf(model);
+  const X = model.b === 1 ? "x" : `${model.b}x`;
+  const lines = cuts.map((from, i) => {
+    const to = cuts[i + 1] ?? (cuts[0] as Angle).add(period);
+    // L'argomento u = bx: prima gli angoli con seno, coseno e tangente più semplici.
+    const inArc = (u: Angle): boolean => u.div(model.b).cmp(from) > 0 && u.div(model.b).cmp(to) < 0;
+    const easy = EASY.find((u) => inArc(u) && exactTrig(model.f, u) !== null);
+    // Un arco stretto può non contenere nessun angolo notevole: si prova quello di mezzo, con il valore approssimato.
+    const probe = easy ?? from.add(to).div(2).mul(model.b);
+    const value = easy ? `= ${surdLatex(exactTrig(model.f, easy) as Surd)}` : `\\approx ${trigAt(model.f, probe.toNumber() * Math.PI).toFixed(2).replace(".", "{,}")}`;
+    const good = holds(model.relation, g(model, probe.div(model.b).toNumber() * Math.PI));
+    return `${i === 0 ? "Tra" : "tra"} $${toLatex(radians(from))}$ e $${toLatex(radians(to))}$, per esempio con $${X} = ${toLatex(radians(probe))}$ viene $\\${model.f} ${X} ${value}$: ${good ? "**vera**" : "falsa"}`;
+  });
+  return lines.join("; ");
+}
+
 function stepsOf(model: Model): SolutionStep[] {
   const X = model.b === 1 ? "x" : `${model.b}x`;
   const steps: SolutionStep[] = [];
@@ -282,9 +313,17 @@ function stepsOf(model: Model): SolutionStep[] {
     steps.push(step(`**Isola la funzione.** ${model.m < 0 ? `Dividendo per $${model.m}$, negativo, il verso si **inverte**` : `Dividi per $${model.m}$`}: $\\${model.f} ${X} ${RELATION_LATEX[effectiveRelation(model)]} ${surdLatex(model.a)}$.`));
   }
   const cuts = boundaries(model);
-  steps.push(step(`**I bordi.** In un periodo, da $0$ a $${toLatex(radians(periodOf(model)))}$, i bordi sono $${cuts.map((c) => toLatex(radians(c))).join(";\\ ")}$${model.f === "tan" ? " (dove la tangente non esiste, il bordo non è mai incluso)" : ""}.`));
-  steps.push(step(`**Gli archi giusti.** Tra un bordo e il successivo la disequazione è sempre vera o sempre falsa: basta un punto di prova per arco. Si parte da un bordo in cui comincia un arco di soluzioni, così nessun arco resta spezzato.`));
-  steps.push(step(`**Il periodo.** Aggiungi $${model.f === "tan" ? "k\\pi" : "2k\\pi"}${model.b === 1 ? "" : `/${model.b}`}$ a tutti e due gli estremi.`, setToLatex(solve(model) as SolutionSet)));
+  const solution = solve(model) as SolutionSet;
+  steps.push(step(`**I bordi.** Prima l'equazione. ${bordersText(model)} In un periodo, da $0$ a $${toLatex(radians(periodOf(model)))}$, i bordi sono quindi ${listAngles(cuts)}.`));
+  steps.push(step(`**Gli archi giusti.** Tra un bordo e il successivo la disequazione è sempre vera o sempre falsa: basta un punto di prova per arco. ${arcsText(model, cuts)}.`));
+  // Un estremo che non è tra i bordi è un bordo spostato di un periodo: si dice da dove viene.
+  const shown = solution.kind === "periodic" ? solution.base.pieces.flatMap((piece) => [piece.lower, piece.upper]).flatMap((end) => (typeof end === "string" ? [] : [toLatex(end)])) : [];
+  const moved = cuts.flatMap((cut) => {
+    if (shown.includes(toLatex(radians(cut)))) return [];
+    const other = [cut.sub(periodOf(model)), cut.add(periodOf(model))].find((angle) => shown.includes(toLatex(radians(angle))));
+    return other ? [`$${toLatex(radians(cut))}$ si scrive anche $${toLatex(radians(other))}$`] : [];
+  });
+  steps.push(step(`**Il periodo.** ${moved.length > 0 ? `Un arco passa da un periodo al successivo: per scriverlo intero, ${moved.join(" e ")}. ` : ""}Agli estremi si aggiunge il periodo, $${periodLatex(periodOf(model))}$.`, setToLatex(solution)));
   return steps;
 }
 
@@ -486,7 +525,7 @@ function tolWrongAnswers(model: TolModel): ExpectedWrong<SolutionSet>[] {
     }
   }
   push("DISEQ.ESTREMI", product(factors, toggleStrict(relation)));
-  return out.slice(0, TOL_WRONG);
+  return out;
 }
 
 /** Il fattore al denominatore non può essere zero: nel sistema il suo verso è stretto. */

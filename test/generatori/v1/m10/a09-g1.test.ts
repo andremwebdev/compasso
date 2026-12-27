@@ -38,7 +38,7 @@ describe("V1.M10.A09.g1 — equazioni goniometriche elementari", () => {
 
   it("livello 4: quante soluzioni in mezzo giro, estremi compresi", () => {
     // tan 4x = 0 in [0; π]: 0, π/4, π/2, 3π/4 e π.
-    const { prompt, options } = tolOptions(generator, 0);
+    const { prompt, options } = tolOptions(generator, 382);
     expect(prompt).toBe("Quante soluzioni ha l'equazione $4\\tan\\left(4x\\right) = 0$ nell'intervallo $[0; \\pi]$?");
     expect(options).toEqual({ 5: "giusta", 2: "TRIG.PERIODICITA", 8: "LOG.ALTRA_DOMANDA", 3: "TRIG.PERIODICITA", 1: "FUNZ.DILATAZIONE_ORIZZONTALE" });
   });

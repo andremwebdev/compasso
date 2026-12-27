@@ -105,7 +105,7 @@ function buildLevel3(rng: Rng_): Model {
 function buildModel(level: number, rng: Rng_): Model {
   for (;;) {
     const model = level === 1 ? buildLevel1(rng) : level === 2 ? buildLevel2(rng) : buildLevel3(rng);
-    if (wrongAnswers(model).length >= (level === 1 ? 2 : 3)) return model;
+    if (wrongAnswers(model, true).length >= (level === 1 ? 2 : 3)) return model;
   }
 }
 
@@ -143,13 +143,18 @@ function correctExpr(model: Model): Expr {
   }
 }
 
-/** Gli angoli sbagliati per un singolo arcF(v), con l'errore che li produce. */
-function termMistakes(term: Term): { readonly error: ErrorCode; readonly r: Angle }[] {
+/**
+ * Gli angoli sbagliati per un singolo arcF(v), con l'errore che li produce. Con `choosing` manca l'arcocoseno preso
+ * nell'altro mezzo giro (7π/6 per 5π/6: D03-20), arrivato dopo: quelle sbagliate decidono quali numeri vanno bene, e gli
+ * esercizi già usciti devono restare quelli.
+ */
+function termMistakes(term: Term, choosing: boolean): { readonly error: ErrorCode; readonly r: Angle }[] {
   const value = exactTrig(term.f, term.r) as Surd;
   const out: { error: ErrorCode; r: Angle }[] = [];
   // Un angolo con lo stesso valore, fuori dall'intervallo.
   if (term.f === "sin") out.push({ error: "TRIG.INVERSA_INTERVALLO", r: R(1).sub(term.r) });
   if (term.f === "sin" && term.r.sign() < 0) out.push({ error: "TRIG.INVERSA_INTERVALLO", r: term.r.add(2) });
+  if (term.f === "cos" && !choosing && !term.r.isZero()) out.push({ error: "TRIG.INVERSA_INTERVALLO", r: R(2).sub(term.r) });
   if (term.f === "cos" && !term.r.isZero()) out.push({ error: "TRIG.INVERSA_INTERVALLO", r: term.r.neg() });
   if (term.f === "tan" && term.r.sign() < 0) out.push({ error: "TRIG.INVERSA_INTERVALLO", r: term.r.add(1) });
   // Il segno perso: l'angolo del numero positivo.
@@ -171,11 +176,11 @@ function termMistakes(term: Term): { readonly error: ErrorCode; readonly r: Angl
   return out;
 }
 
-function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
+function wrongAnswers(model: Model, choosing = false): ExpectedWrong<Expr>[] {
   const candidates: (ExpectedWrong<Expr> | null)[] = [];
   switch (model.kind) {
     case "single": {
-      for (const mistake of termMistakes(model.term)) candidates.push({ error: mistake.error, value: angleExpr(mistake.r, model.inDegrees) });
+      for (const mistake of termMistakes(model.term, choosing)) candidates.push({ error: mistake.error, value: angleExpr(mistake.r, model.inDegrees) });
       // Il numero dei gradi dove si chiedono i radianti; se si chiedono i gradi, π/6 · 180 = 30π senza dividere per π.
       const inDegrees = num(degreeValue(model.term.r));
       if (!model.term.r.isZero()) candidates.push({ error: "TRIG.GRADI_RADIANTI", value: model.inDegrees ? mul(inDegrees, pi) : inDegrees });
@@ -183,14 +188,14 @@ function wrongAnswers(model: Model): ExpectedWrong<Expr>[] {
     }
     case "sum": {
       const total = (a: Angle, b: Angle): Expr => radians(a.add(b.mul(model.sign)));
-      for (const mistake of termMistakes(model.first)) candidates.push({ error: mistake.error, value: total(mistake.r, model.second.r) });
-      for (const mistake of termMistakes(model.second)) candidates.push({ error: mistake.error, value: total(model.first.r, mistake.r) });
+      for (const mistake of termMistakes(model.first, choosing)) candidates.push({ error: mistake.error, value: total(mistake.r, model.second.r) });
+      for (const mistake of termMistakes(model.second, choosing)) candidates.push({ error: mistake.error, value: total(model.first.r, mistake.r) });
       break;
     }
     case "undo": {
       const r = principal(model.f, model.theta);
       candidates.push({ error: "TRIG.INVERSA_INTERVALLO", value: radians(model.theta) });
-      for (const mistake of termMistakes({ f: model.f, r })) candidates.push({ error: mistake.error, value: radians(mistake.r) });
+      for (const mistake of termMistakes({ f: model.f, r }, choosing)) candidates.push({ error: mistake.error, value: radians(mistake.r) });
       if (!r.isZero()) candidates.push({ error: "TRIG.GRADI_RADIANTI", value: num(degreeValue(r)) });
       break;
     }
@@ -284,9 +289,11 @@ function promptOf(model: Model): string {
 
 function draftOf(model: Model): ExerciseDraft {
   const degreesAnswer = model.kind === "single" && model.inDegrees;
+  // «in radianti»: 90° vale quanto π/2, ma non è quello che si chiede (D03-15).
+  const measure = degreesAnswer ? { form: ["degrees" as const], unit: "degrees" as const } : model.kind === "compose" ? {} : { form: ["radians" as const] };
   return {
     prompt: promptOf(model),
-    answer: { kind: "number", correct: correctExpr(model), wrong: wrongAnswers(model), mode: exact, ...(degreesAnswer ? { form: ["degrees" as const], unit: "degrees" as const } : {}) },
+    answer: { kind: "number", correct: correctExpr(model), wrong: wrongAnswers(model), mode: exact, ...measure },
     steps: stepsOf(model),
     hints:
       model.kind === "compose"

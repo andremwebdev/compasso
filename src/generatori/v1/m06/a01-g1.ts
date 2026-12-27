@@ -223,6 +223,17 @@ function gcd(a: number, b: number): number {
 }
 const lcm = (a: number, b: number): number => (a / gcd(a, b)) * b;
 
+/** Dividendo per un coefficiente positivo gira il verso lo stesso. */
+function flippedForNothing(model: Model): ExpectedWrong<SolutionSet> | null {
+  const reduced = reduce(model);
+  const value = reduced.a.sign() > 0 ? solveReduced(reduced, flipRelation(model.rel)) : null;
+  return value && {
+    error: "DISEQ.VERSO_NON_INVERTITO",
+    value,
+    note: "Il verso si inverte solo quando si divide per un numero **negativo**. Qui il coefficiente della $x$ è positivo: il verso resta com'è.",
+  };
+}
+
 function wrongAnswers(model: Model, correct: RealSet): ExpectedWrong<SolutionSet>[] {
   const { rel } = model;
   const left = sideValue(model.left);
@@ -254,10 +265,14 @@ function wrongAnswers(model: Model, correct: RealSet): ExpectedWrong<SolutionSet
   const hasWhole = [...model.left, ...model.right].some((t) => t.d === 1);
   const forgotten = m > 1 && hasWhole ? cleanSolve(reduceSides(scaled(model.left), scaled(model.right)), rel) : null;
 
-  // Da ax ⋛ b scrive x ⋛ a/b (con il verso giusto).
-  const inverted = !reduced.a.isZero() && !reduced.b.isZero() ? cleanSolve({ a: reduced.b, b: reduced.a }, rel) : null;
-  // Da 0·x ⋛ b scrive x ⋛ b.
-  const zeroDropped = reduced.a.isZero() && isClean(reduced.b, 40, 12) ? rayOf(rel, reduced.b) : null;
+  // Da ax ⋛ b scrive x ⋛ a/b: il verso dipende dal segno di a, il numero per cui crede di dividere (D03-03).
+  const turnedRel = reduced.a.sign() < 0 ? flipRelation(rel) : rel;
+  const ratio = reduced.a.isZero() || reduced.b.isZero() ? null : reduced.a.div(reduced.b);
+  const inverted = ratio && isClean(ratio, 40, 12) ? rayOf(turnedRel, ratio) : null;
+  // Con b = −a, a/b e b/a sono lo stesso numero (−1): l'unico errore che si può vedere è il verso.
+  const onlyVerse = reduced.a.add(reduced.b).isZero() ? flippedForNothing(model) : null;
+  // Da 0·x ⋛ b scrive x ⋛ b, con il b che resta dopo aver tolto i denominatori (D03-01).
+  const zeroDropped = reduced.a.isZero() && isClean(reduced.b.mul(m), 80, 12) ? rayOf(rel, reduced.b.mul(m)) : null;
 
   return distinctWrongSets(correct, [
     notFlipped && { error: "DISEQ.VERSO_NON_INVERTITO", value: notFlipped },
@@ -268,6 +283,7 @@ function wrongAnswers(model: Model, correct: RealSet): ExpectedWrong<SolutionSet
     endpoints && { error: "DISEQ.ESTREMI", value: endpoints },
     numberNotFlipped && { error: "CALC.SEGNO_TRASPORTO", value: numberNotFlipped },
     inverted && { error: "ALG.COEFFICIENTE_INVERTITO", value: inverted },
+    onlyVerse,
   ]);
 }
 
@@ -374,7 +390,8 @@ function draftOf(model: Model): ExerciseDraft {
   const m = lcmOf(model);
   return {
     prompt: `Risolvi la disequazione $${display(sideExpr(model.left))} ${REL_LATEX[model.rel]} ${display(sideExpr(model.right))}$.`,
-    answer: { kind: "set", variable: "x", correct, wrong: wrongAnswers(model, correct) },
+    // Il verso girato per niente si aggiunge qui e non tra quelle che decidono se i numeri vanno bene: gli esercizi già usciti restano quelli.
+    answer: { kind: "set", variable: "x", correct, wrong: distinctWrongSets(correct, [...wrongAnswers(model, correct), flippedForNothing(model)]) },
     steps: steps(model, correct),
     hints: [
       "È una disequazione di primo grado: con i principi di equivalenza la riduci alla forma $ax < b$ (o con un altro verso). Quale passaggio può cambiare il verso?",

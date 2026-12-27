@@ -34,7 +34,7 @@ import { defineGenerator, exact, type Exercise, type ExerciseDraft, type Generat
 import { num } from "../../../motore/expr";
 import type { Rational } from "../../../motore/numbers/rational";
 import { Rng } from "../../../motore/random/rng";
-import { binomial, dispositions, fracChain, latexOf, numberWrongs, pascalRow, R, rationalOf, rawFrac, withinLimits } from "../../comuni/counting";
+import { binomial, dispositions, fracChain, latexOf, numberWrongs, pascalRow, R, rationalOf, rawFrac, withinLimits, type NumberCandidate } from "../../comuni/counting";
 import { step } from "../../comuni/equations";
 import type { TolOption, TolSlip } from "../../comuni/tol";
 import { drawPlanned, onlyCorrectHolds, plainOption, planDraft, type TolPlan } from "../../comuni/tol-plan";
@@ -213,6 +213,21 @@ function rightValue(model: Model): Rational {
   }
 }
 
+/**
+ * L'ultimo «1 −» dimenticato: chi si ferma alla probabilità dell'evento contrario. È la svista su cui sono costruiti questi
+ * livelli (docs/controllo, D04-04); sta fuori da wrongCandidates, che decide quali numeri vanno bene.
+ */
+function complementLeft(model: Model): NumberCandidate {
+  const late = (contrary: string): NumberCandidate => ({
+    error: "STAT.CONTRARIO",
+    value: R(1).sub(rightValue(model)),
+    note: `Questa è la probabilità dell'evento **contrario**, «${contrary}». Il conto è giusto, manca l'ultimo passaggio: $1$ meno questo numero.`,
+  });
+  if (model.kind === "repeated") return late(model.atLeast === 1 ? "nemmeno una volta" : "nessuna volta o una sola");
+  if (model.kind === "together") return late("nessuna");
+  return model.neither ? late("l'uno, l'altro o tutti e due") : null;
+}
+
 function wrongCandidates(model: Model): { error: ErrorCode; value: Rational }[] {
   const c: { error: ErrorCode; value: Rational | null }[] = [];
   const one = R(1);
@@ -359,7 +374,7 @@ function hintsOf(model: Model): readonly [string, string] {
 }
 
 function draftOf(model: Model): ExerciseDraft {
-  const wrong = wrongCandidates(model).map((w) => ({ error: w.error, value: num(w.value) }));
+  const wrong = numberWrongs(rightValue(model), [complementLeft(model), ...wrongCandidates(model)], true, 6);
   return { prompt: promptOf(model), answer: { kind: "number", correct: num(rightValue(model)), wrong, mode: exact }, steps: stepsOf(model), hints: hintsOf(model) };
 }
 

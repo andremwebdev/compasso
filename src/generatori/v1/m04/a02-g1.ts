@@ -32,6 +32,8 @@ type Rng_ = GeneratorContext["rng"];
 const MINUS: ErrorCode = "CALC.MENO_PARENTESI";
 const SIGNS: ErrorCode = "CALC.REGOLA_SEGNI";
 const POWERS: ErrorCode = "CALC.PROPRIETA_POTENZE";
+const MIXED: ErrorCode = "ALG.QUADRATO_BINOMIO";
+const MIXED_NOTE = "Mancano i prodotti **misti**. Ogni termine del primo fattore va moltiplicato per **tutti** i termini del secondo: con due binomi i prodotti sono quattro, non due.";
 
 /** Un termine dell'espressione: il prodotto dei suoi fattori, con un segno davanti. */
 interface Term {
@@ -57,9 +59,17 @@ const productOf = (factors: readonly Poly[]): Poly => factors.reduce<Poly>((acc,
 const valueOf = (term: Term): Poly => (term.sign === 1 ? productOf(term.factors) : polyNeg(productOf(term.factors)));
 
 /** I valori sbagliati di un termine, ognuno con il suo errore. */
-function wrongValues(term: Term): { error: ErrorCode; value: Poly }[] {
-  const out: { error: ErrorCode; value: Poly }[] = [];
+function wrongValues(term: Term): { error: ErrorCode; value: Poly; note?: string }[] {
+  const out: { error: ErrorCode; value: Poly; note?: string }[] = [];
   const product = productOf(term.factors);
+  if (term.factors.length === 3) {
+    // (x + a)(x + b)(x + c): i prodotti misti persi nel primo prodotto, nel secondo o in tutti e due. Senza questi errori la
+    // forma aveva quasi sempre meno di tre sbagliate, e non usciva mai (docs/controllo, D01-10).
+    const [a, b, c] = term.factors as [Poly, Poly, Poly];
+    const ends = (p: Poly, q: Poly): Poly => reduce([...partials(p.slice(0, 1), q.slice(0, 1)), ...partials(p.slice(-1), q.slice(-1))]);
+    const first = ends(a, b);
+    for (const value of [productOf([first, c]), ends(productOf([a, b]), c), ends(first, c)]) out.push({ error: MIXED, value, note: MIXED_NOTE });
+  }
   if (term.sign === -1) {
     // Il meno cambia segno solo al primo termine (come si scrive: la parentesi del testo, o il prodotto sviluppato)…
     const written = term.factors.length === 1 ? (term.factors[0] as Poly) : product;
@@ -224,7 +234,7 @@ function draftOf(model: Model): ExerciseDraft {
   const result = total(model.terms);
   const correct = polyExpr(result);
   const candidates: WrongCandidate<Expr>[] = model.terms.flatMap((term, index) =>
-    wrongValues(term).map((wrong) => ({ error: wrong.error, value: polyExpr(total(model.terms, { index, value: wrong.value })) })),
+    wrongValues(term).map((wrong) => ({ ...wrong, value: polyExpr(total(model.terms, { index, value: wrong.value })) })),
   );
   const steps = model.terms.flatMap(termSteps).map((text) => ({ text }));
   if (model.terms.length > 1) {
@@ -257,7 +267,7 @@ export default defineGenerator({
   lesson: "V1.M04.L02",
   title: "Somma e prodotto di polinomi",
   levels: [1, 2, 3],
-  errors: [MINUS, SIGNS, POWERS],
+  errors: [MINUS, SIGNS, POWERS, MIXED],
   limits: { maxInteger: 100, maxDenominator: 1 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
   // Verifica indipendente: l'espressione del testo, costruita con il motore, è equivalente alla risposta.

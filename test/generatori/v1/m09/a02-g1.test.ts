@@ -48,8 +48,8 @@ describe("V1.M09.A02.g1 — equazioni esponenziali", () => {
   });
 
   it("nella sostituzione i valori di t non sono le soluzioni", () => {
-    const exercise = generateExercise(generator, 2, 2);
-    expect(exercise.prompt).toBe("Risolvi l'equazione $2 \\cdot 4^{x} - 12 \\cdot 2^{x} + 16 = 0$.");
+    const exercise = generateExercise(generator, 2, 0);
+    expect(exercise.prompt).toBe("Risolvi l'equazione $4^{x} - 6 \\cdot 2^{x} + 8 = 0$.");
     expect(evaluateResponse(exercise, { kind: "text", text: "x = 1 ∨ x = 2" }).outcome).toBe("correct");
     expect(evaluateResponse(exercise, { kind: "text", text: "x = 2 ∨ x = 4" })).toMatchObject({ outcome: "wrong", error: "ALG.INCOGNITA_AUSILIARIA" });
     expect(evaluateResponse(exercise, { kind: "text", text: "∅" })).toMatchObject({ outcome: "wrong", error: "ALG.FORMULA_RISOLUTIVA" });

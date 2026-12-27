@@ -26,6 +26,13 @@ function trianglesOf(prompt: string): (number[] | null)[] {
       const ratio = length / Math.sin(angles.get(vertex) as number);
       return [0, 1, 2].map((v) => ratio * Math.sin(angles.get(v) as number)).sort((a, b) => a - b);
     }
+    if (sides.size === 3) return [...sides.values()].sort((a, b) => a - b);
+    const [corner, angle] = [...angles][0] ?? [];
+    // Due lati e l'angolo tra loro (davanti a quel vertice sta il lato che manca): il terzo con il teorema del coseno.
+    if (sides.size === 2 && angles.size === 1 && corner !== undefined && !sides.has(corner)) {
+      const [a, b] = [...sides.values()] as [number, number];
+      return [a, b, Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(angle as number))].sort((p, q) => p - q);
+    }
     return null;
   });
 }
@@ -66,15 +73,17 @@ describe("V1.M11.A03.g1 — criteri di congruenza dei triangoli", () => {
     }
   }, 30_000);
 
-  it("dal livello 2 la risposta giusta è a volte «non necessariamente», a volte un criterio", () => {
-    for (const level of [2, 3] as const) {
-      const answers = new Set<string>();
-      for (let seed = 0; seed < 100; seed++) {
+  it("ogni opzione di un livello a volte è quella giusta (D01-06)", () => {
+    for (const level of [1, 2, 3] as const) {
+      const counts = new Map<string, number>();
+      for (let seed = 0; seed < 600; seed++) {
         const { answer } = generateExercise(generator, level, seed);
         if (answer.kind !== "choice") throw new Error("tipo di risposta inatteso");
-        answers.add(answer.correct.startsWith("Non") ? "nessuno" : "criterio");
+        for (const text of [answer.correct, ...answer.wrong.map((wrong) => wrong.value)]) counts.set(text, counts.get(text) ?? 0);
+        counts.set(answer.correct, (counts.get(answer.correct) as number) + 1);
       }
-      expect([...answers].sort()).toEqual(["criterio", "nessuno"]);
+      expect(counts.size).toBe(level === 3 ? 5 : 4);
+      for (const [text, count] of counts) expect(count, `livello ${level}: ${text}`).toBeGreaterThan(40);
     }
   });
 });

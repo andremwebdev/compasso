@@ -32,10 +32,10 @@ import { add, div, mul, neg, num, sym, toLatex, type Expr } from "../../../motor
 import { Rational } from "../../../motore/numbers/rational";
 import { Surd } from "../../../motore/numbers/surd";
 import { Rng } from "../../../motore/random/rng";
-import { realSet, greaterThan, lessThan, setToLatex, type RealSet, type SolutionSet } from "../../../motore/sets";
+import { realSet, greaterThan, lessThan, setToLatex, type RealSet, type SolutionSet, isAllReals } from "../../../motore/sets";
 import { allReals, cleanSurds, emptySet, pointSet, sameSet, satisfies, solutionsFromCandidates, step, surdLatex, monomial } from "../../comuni/equations";
 import { inSet } from "../../comuni/inequalities";
-import { distinctWrongSets, type WrongCandidate } from "../../comuni/wrong";
+import { distinctWrongSets, type WrongCandidate, markRare } from "../../comuni/wrong";
 
 const CODE = "V1.M05.A05.g1";
 type Rng_ = GeneratorContext["rng"];
@@ -102,9 +102,15 @@ function buildLevel2(rng: Rng_): Model {
 }
 
 function buildLevel3(rng: Rng_): Model {
+  // Quante soluzioni si scartano si decide alla prima estrazione: le altre la rispettano. Prima si decideva di nuovo a ogni
+  // estrazione scartata, e si scartavano tutte e due in 244 esercizi su 400 (docs/controllo, D02-29).
+  let discarded: "both" | "none" | "one" | null = null;
+  const fewer = rng.fork("meno impossibili").bool(0.35);
   for (;;) {
     const [p, q, s, t] = rng.sample(RANGE, 4) as [number, number, number, number];
-    const model = rng.bool(0.4) ? pair(p, q, p, q) : rng.bool() ? pair(p, q, s, t) : pair(p, q, s, p);
+    const drawn = rng.bool(0.4) ? (fewer ? "one" : "both") : rng.bool() ? "none" : "one";
+    discarded ??= drawn;
+    const model = discarded === "both" ? pair(p, q, p, q) : discarded === "none" ? pair(p, q, s, t) : pair(p, q, s, p);
     if (model && acceptable(model, 3)) return model;
   }
 }
@@ -601,7 +607,7 @@ function tolDraft(model: TolModel): ExerciseDraft {
   const { left, right } = tolSides(model);
   return {
     prompt: `L'insieme delle soluzioni di $${display(left)} = ${display(right)}$ è:`,
-    answer: { kind: "set", variable: "x", correct: tolCorrect(model), wrong: tolWrongs(model) },
+    answer: { kind: "set", variable: "x", correct: tolCorrect(model), wrong: markRare(tolWrongs(model), isAllReals) },
     steps: tolSteps(model),
     hints: TOL_HINTS[model.kind],
   };

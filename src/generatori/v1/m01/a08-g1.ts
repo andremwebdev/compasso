@@ -213,8 +213,9 @@ function draftOf(model: Model): ExerciseDraft {
   const { premises, known, conclusion } = argumentText(model);
   const who = model.domain === "natural" ? "un certo numero naturale $n$" : "un certo numero reale $x$";
   const isOr = model.form === "disjunctive" || model.form === "exclusive";
+  const isChain = model.form === "chain" || model.form === "chainReversed";
   const prompt =
-    model.form === "chain" || model.form === "chainReversed"
+    isChain
       ? `Per ogni numero naturale $n$ sono vere ${premises}. Ne deduci che è vera anche ${conclusion}. Questa deduzione è valida?`
       : isOr
         ? `Di ${who} sai che ${premises} e che ${known}. Ne deduci che ${conclusion}. Questa deduzione è valida?`
@@ -225,11 +226,14 @@ function draftOf(model: Model): ExerciseDraft {
     prompt,
     answer: error ? { kind: "truefalse", correct: valid, error } : { kind: "truefalse", correct: valid },
     steps: [
-      { text: isOr ? `**Passo 1.** Si sa che ${premises} è vera e che ${known}.` : model.form === "chain" || model.form === "chainReversed" ? `**Passo 1.** Le premesse sono due implicazioni vere: ${premises}.` : `**Passo 1.** Nell'implicazione ${premises} l'ipotesi è «${model.p.text}» e la tesi è «${model.q.text}». Si sa che ${known}.` },
+      { text: isOr ? `**Passo 1.** Si sa che ${premises} è vera e che ${known}.` : isChain ? `**Passo 1.** Le premesse sono due implicazioni vere: ${premises}.` : `**Passo 1.** Nell'implicazione ${premises} l'ipotesi è «${model.p.text}» e la tesi è «${model.q.text}». Si sa che ${known}.` },
       { text: `**Passo 2.** ${reasoning(model)}` },
       { text: `Quindi la risposta è ${valid ? "**vero**: la deduzione è valida" : "**falso**: la deduzione non è valida"}.` },
     ],
-    hints: [
+    hints: isChain ? [
+      "Di $n$ non si sa niente: ci sono due implicazioni da mettere in fila. Quale frase hanno in comune?",
+      "Da $A \\Rightarrow B$ e $B \\Rightarrow C$ segue $A \\Rightarrow C$: si parte dalla prima ipotesi e si arriva all'ultima tesi. Al contrario, da $C$ ad $A$, non segue niente.",
+    ] : [
       isOr ? "Quando è vera una proposizione con «oppure»?" : "Che cosa si sa: che l'ipotesi è vera, che è falsa, che la tesi è vera o che è falsa?",
       isOr
         ? "Se una delle due parti è falsa, l'altra deve essere vera; se una è vera, l'altra può essere vera o falsa."

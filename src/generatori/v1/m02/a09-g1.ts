@@ -64,20 +64,24 @@ const valueIn = (digits: readonly number[], b: number): number => digits.reduce(
 // ───────────────────────────── costruzione ─────────────────────────────
 
 function buildModel(level: Level, rng: Rng_): Model {
+  // Al livello 1 la forma si sceglie una volta sola: rifarlo a ogni numero scartato faceva uscire «da dieci a due» nel 7% dei
+  // casi invece che in uno su tre (docs/controllo, D01-10).
+  const form = level === 1 ? rng.pick(["2to10", "8to10", "10to2"] as const) : null;
   for (;;) {
-    const model = draw(level, rng);
-    if (wrongCount(model) >= (level === 1 && model.to === 10 ? 2 : 3)) return model;
+    const model = form ? firstLevel(form, rng) : draw(level, rng);
+    if (wrongCount(model, level === 1) >= (level === 1 && model.to === 10 ? 2 : 3)) return model;
   }
+}
+
+function firstLevel(form: "2to10" | "8to10" | "10to2", rng: Rng_): Model {
+  if (form === "2to10") return { n: rng.int(9, 63), from: 2, to: 10 };
+  if (form === "8to10") return { n: rng.int(65, 255), from: 8, to: 10 };
+  return { n: rng.int(9, 63), from: 10, to: 2 };
 }
 
 function draw(level: Level, rng: Rng_): Model {
   switch (basicLevel(level)) {
-    case 1: {
-      const form = rng.pick(["2to10", "8to10", "10to2"] as const);
-      if (form === "2to10") return { n: rng.int(9, 63), from: 2, to: 10 };
-      if (form === "8to10") return { n: rng.int(65, 255), from: 8, to: 10 };
-      return { n: rng.int(9, 63), from: 10, to: 2 };
-    }
+    case 1:
     case 2: {
       const b = rng.pick([2, 5, 8, 16, 16] as const);
       const n = b === 2 ? rng.int(33, 127) : b === 16 ? rng.int(17, 255) : rng.int(b * b + 1, 255);
@@ -114,23 +118,25 @@ function wrongValues(model: Model): number[] {
 }
 
 /** Verso una base b: scritture sbagliate (cifre). */
-function wrongWritings(model: Model): number[][] {
+function wrongWritings(model: Model, firstRemainder = true): number[][] {
   const right = digitsOf(model.n, model.to);
   const source = digitsOf(model.n, model.from);
   const out: number[][] = [[...right].reverse(), right.slice(1)];
   // Le cifre di partenza copiate con la base nuova, solo se sono cifre ammesse nella base nuova o se
   // il numero è dato in base 10 (allora l'errore è proprio scrivere cifre non ammesse).
   out.push(source);
+  // Da base 10, il primo resto dimenticato: manca la cifra delle unità. Conta per scegliere i numeri solo al livello 1.
+  if (firstRemainder && model.from === 10) out.push(right.slice(0, -1));
   return out.filter((w) => w.length > 0 && w[0] !== 0);
 }
 
-function wrongCount(model: Model): number {
+function wrongCount(model: Model, firstRemainder: boolean): number {
   if (model.to === 10) {
     const values = new Set(wrongValues(model).filter((v) => v !== model.n));
     return values.size;
   }
   const right = digitText(digitsOf(model.n, model.to));
-  return new Set(wrongWritings(model).map(digitText).filter((t) => t !== right)).size;
+  return new Set(wrongWritings(model, firstRemainder).map(digitText).filter((t) => t !== right)).size;
 }
 
 // ───────────────────────────── testo ─────────────────────────────
@@ -205,7 +211,9 @@ function draftOf(model: Model): ExerciseDraft {
     steps,
     hints: [
       from === 10 ? `Dividi per $${to}$ finché il quoziente diventa $0$, annotando i resti.` : grouping ? `$${Math.max(from, to)} = 2^{${Math.log2(Math.max(from, to))}}$: puoi convertire a gruppi di cifre.` : "Passa dalla base $10$: prima calcola il valore, poi fai le divisioni.",
-      "Il primo resto è la cifra delle unità: i resti si leggono dall'ultimo al primo.",
+      grouping
+        ? `Si parte da destra: ogni cifra in base $${Math.max(from, to)}$ corrisponde a $${Math.log2(Math.max(from, to))}$ cifre binarie. Se a un gruppo ne mancano, si completa con degli zeri a sinistra.`
+        : "Il primo resto è la cifra delle unità: i resti si leggono dall'ultimo al primo.",
     ],
   };
 }

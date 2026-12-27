@@ -245,7 +245,7 @@ function lineWrong(model: Model & { task: "line" }) {
   const dx = Rational.of(model.b - model.a);
   const dy = valueAt(model, model.b).sub(fa);
   const candidates = [
-    { error: "LOG.COPPIA_ORDINATA" as const, value: lineExpr(model.q, model.m) },
+    { error: "LOG.COPPIA_ORDINATA" as const, value: lineExpr(model.q, model.m), note: "In $y = mx + q$ il numero che **moltiplica** la $x$ è la pendenza $m$; quello da solo è $q$, l'altezza a cui la retta incontra l'asse $y$. Qui i due numeri sono scambiati." },
     dy.isZero() ? null : (() => {
       const inverted = dx.div(dy);
       return { error: "ALG.COEFFICIENTE_INVERTITO" as const, value: lineExpr(inverted, fa.sub(inverted.mul(model.a))) };

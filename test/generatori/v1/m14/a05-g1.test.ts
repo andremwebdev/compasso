@@ -55,6 +55,7 @@ describe("V1.M14.A05.g1 — come cambiano media e varianza", () => {
   it("l'esempio T4 di docs/COMPOSTI.md esce con le stesse opzioni e gli stessi errori", () => {
     const { prompt, options } = tolOptions(generator, 110416);
     expect(prompt).toBe("$12$ persone hanno età media $25$ anni. Ne arrivano altre $3$ e l'età media diventa $27$. L'età media delle $3$ nuove è:");
-    expect(options).toEqual({ "35": "giusta", "29": "STAT.MEDIA_PONDERATA", "8": "STAT.MEDIA_AGGIORNATA", "105": "STAT.MEDIA_AGGIORNATA", "135": "STAT.MEDIA_AGGIORNATA" });
+    // Prima c'erano anche 105 e 135, i totali al posto della media: come età si scartano a occhio (docs/controllo, D04-22).
+    expect(options).toEqual({ "35": "giusta", "29": "STAT.MEDIA_PONDERATA", "8": "STAT.MEDIA_AGGIORNATA", "33": "STAT.MEDIA_AGGIORNATA", "19": "STAT.MEDIA_AGGIORNATA" });
   });
 });

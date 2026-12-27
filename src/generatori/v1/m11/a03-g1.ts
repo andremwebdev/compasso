@@ -13,7 +13,10 @@
 // Livello 3: nel secondo triangolo sono dati angoli diversi da quelli del primo, e il terzo va calcolato con
 //            la somma $180^\circ$ prima di scegliere; oppure lato e angoli in posizioni diverse nei due triangoli:
 //            hanno la stessa forma e misure diverse, quindi di sicuro non sono congruenti (mai con i due angoli
-//            davanti al lato uguali: lì la posizione sarebbe la stessa, e lo sarebbero).
+//            davanti al lato uguali: lì la posizione sarebbe la stessa, e lo sarebbero); oppure i dati del primo
+//            o del terzo criterio con i vertici corrispondenti in un altro ordine (AB = DF, BC = DE…).
+// A volte la giusta è una risposta che nel livello non arriverebbe mai («non necessariamente» al livello 1, il
+// primo e il terzo criterio al 3), perché non si impari a scartarla (docs/controllo, D01-06).
 //
 // Errori tipici: GEO.CRITERIO_CONGRUENZA per ogni opzione sbagliata (un criterio usato con dati che non sono
 // i suoi, o un criterio che non esiste: «tre angoli», «due lati e un angolo non compreso»).
@@ -46,8 +49,12 @@ interface Model {
   readonly second: readonly Datum[];
   readonly verdict: Verdict;
   /** La forma, per i passaggi. */
-  readonly form: "LAL" | "ALA" | "LLL" | "AAA" | "SSA" | "AAS" | "AASthird" | "misplaced";
+  readonly form: "LAL" | "ALA" | "LLL" | "AAA" | "SSA" | "AAS" | "AASthird" | "misplaced" | "LALmixed" | "LLLmixed";
+  /** Il vertice del secondo triangolo che corrisponde a ogni vertice del primo: [0, 1, 2] se le lettere sono in ordine. */
+  readonly map: readonly [Vertex, Vertex, Vertex];
 }
+
+const IN_ORDER: Model["map"] = [0, 1, 2];
 
 const LETTERS: readonly (readonly [string, string])[] = [
   ["ABC", "DEF"],
@@ -117,9 +124,22 @@ function sas(rng: Rng_, included: boolean): Datum[] {
   }
 }
 
-function buildData(rng: Rng_, form: Model["form"]): { first: Datum[]; second: Datum[] } {
+/** I dati di un triangolo sui vertici che corrispondono in un altro. */
+const moved = (data: readonly Datum[], map: Model["map"]): Datum[] => data.map((d) => (d.kind === "side" ? side(map[d.v[0]], map[d.v[1]], d.value) : angle(map[d.v], d.value)));
+
+function buildData(rng: Rng_, form: Model["form"]): { first: Datum[]; second: Datum[]; map?: Model["map"] } {
   const same = (data: Datum[]): { first: Datum[]; second: Datum[] } => ({ first: data, second: data });
   switch (form) {
+    case "LALmixed":
+    case "LLLmixed": {
+      const map = rng.pick([[1, 2, 0], [2, 0, 1], [0, 2, 1], [1, 0, 2], [2, 1, 0]] as const);
+      for (;;) {
+        const { first } = buildData(rng, form === "LALmixed" ? "LAL" : "LLL");
+        // Lati tutti diversi: ogni lato ha un solo corrispondente.
+        const lengths = first.filter((d) => d.kind === "side").map((d) => d.value);
+        if (new Set(lengths).size === lengths.length) return { first, second: moved(first, map), map };
+      }
+    }
     case "LAL":
       return same(sas(rng, true));
     case "SSA":
@@ -162,13 +182,16 @@ function buildData(rng: Rng_, form: Model["form"]): { first: Datum[]; second: Da
   }
 }
 
-const VERDICT: Readonly<Record<Model["form"], Verdict>> = { LAL: "LAL", ALA: "ALA", LLL: "LLL", AAA: "none", SSA: "none", AAS: "ALA", AASthird: "ALA", misplaced: "no" };
+const VERDICT: Readonly<Record<Model["form"], Verdict>> = { LAL: "LAL", ALA: "ALA", LLL: "LLL", AAA: "none", SSA: "none", AAS: "ALA", AASthird: "ALA", misplaced: "no", LALmixed: "LAL", LLLmixed: "LLL" };
 
 function buildModel(level: number, rng: Rng_): Model {
   const letters = rng.pick(LETTERS);
-  const form: Model["form"] =
+  const other = rng.fork("altre risposte");
+  const usual: Model["form"] =
     level === 1 ? rng.pick(["LAL", "ALA", "LLL"] as const) : level === 2 ? rng.pick(["LAL", "ALA", "LLL", "AAA", "SSA", "SSA", "AAS", "AAS"] as const) : rng.pick(["AASthird", "AASthird", "misplaced", "misplaced", "SSA", "AAS"] as const);
-  const { first, second } = buildData(rng, form);
+  // Un'estrazione a parte: gli altri esercizi restano quelli di prima.
+  const form: Model["form"] = level === 1 && other.bool(0.2) ? other.pick(["SSA", "AAA"] as const) : level === 3 && other.bool(0.3) ? other.pick(["LALmixed", "LLLmixed"] as const) : usual;
+  const { first, second, map = IN_ORDER } = buildData(form === usual ? rng : other, form);
   // L'ordine in cui i dati sono elencati cambia da esercizio a esercizio.
   const order = rng.pick([
     [0, 1, 2],
@@ -176,7 +199,8 @@ function buildModel(level: number, rng: Rng_): Model {
     [1, 2, 0],
   ] as const);
   const reorder = (data: readonly Datum[]): Datum[] => order.map((i) => data[i] as Datum);
-  return { letters, first: reorder(first), second: reorder(second), verdict: VERDICT[form], form };
+  // Con le lettere in un altro ordine, anche i dati: se no il primo corrisponderebbe sempre al primo.
+  return { letters, first: reorder(first), second: map === IN_ORDER ? reorder(second) : [...reorder(second)].reverse(), verdict: VERDICT[form], form, map };
 }
 
 // ───────────────────────────── testo e passaggi ─────────────────────────────
@@ -209,9 +233,24 @@ function stepsOf(model: Model): SolutionStep[] {
   const [n1, n2] = model.letters;
   const l1 = lettersOf(n1);
   const l2 = lettersOf(n2);
-  const corr = step(`**Le corrispondenze.** ${[0, 1, 2].map((i) => `$${l1[i]}$ corrisponde a $${l2[i]}$`).join(", ")}: si confrontano i dati nella stessa posizione.`);
+  const pairs = [0, 1, 2].map((i) => `$${l1[i]}$ corrisponde a $${l2[model.map[i] as Vertex]}$`).join(", ");
+  const corr = step(`**Le corrispondenze.** ${pairs}: si confrontano i dati nella stessa posizione.`);
   const angles = model.first.filter((d) => d.kind === "angle") as Extract<Datum, { kind: "angle" }>[];
   switch (model.form) {
+    case "LALmixed": {
+      const [corner] = angles as [Extract<Datum, { kind: "angle" }>];
+      const lengths = model.first.filter((d) => d.kind === "side").map((d) => d.value);
+      return [
+        step(`**Le corrispondenze.** Le lettere non sono nell'ordine giusto: si parte dalle misure. I lati lunghi $${lengths[0]}$ e $${lengths[1]}$ si incontrano in $${l1[corner.v]}$ nel primo triangolo e in $${l2[model.map[corner.v]]}$ nel secondo. Quindi ${pairs}.`),
+        step(`**Dove sta l'angolo.** In tutti e due i triangoli l'angolo di $${degLatex(corner.value)}$ sta proprio lì, tra i due lati dati: è compreso.`),
+        step("**Il criterio.** Due lati e l'angolo compreso: primo criterio ([[V1.M11.T04]]). L'ordine delle lettere non conta: conta far corrispondere gli elementi uguali."),
+      ];
+    }
+    case "LLLmixed":
+      return [
+        step(`**Le corrispondenze.** Le lettere non sono nell'ordine giusto: si parte dalle misure. Ogni lato del primo triangolo ha un lato uguale nel secondo: ${pairs}.`),
+        step("**Il criterio.** Tre lati uguali a due a due: terzo criterio ([[V1.M11.T04]]). L'ordine delle lettere non conta: conta far corrispondere i lati uguali."),
+      ];
     case "LAL":
       return [corr, step("**Dove sta l'angolo.** I due lati dati hanno in comune il vertice dell'angolo dato: l'angolo è compreso tra loro."), step("**Il criterio.** Due lati e l'angolo compreso: primo criterio ([[V1.M11.T04]]).")];
     case "ALA":
@@ -272,7 +311,7 @@ function draftOf(level: number, model: Model): ExerciseDraft {
 // ───────────────────────────── verifica indipendente ─────────────────────────────
 
 /** Gli elementi congruenti nei due triangoli, completati con il terzo angolo quando due sono noti. */
-function matched(model: Model): { sides: Set<string>; angles: Set<number> } {
+function matched(model: Pick<Model, "first" | "second">): { sides: Set<string>; angles: Set<number> } {
   const sideKey = (d: Extract<Datum, { kind: "side" }>): string => `${d.v[0]}${d.v[1]}`;
   const anglesOf = (data: readonly Datum[]): Map<number, number> => {
     const map = new Map<number, number>();
@@ -305,14 +344,18 @@ function triangleSides(data: readonly Datum[]): number[] | null {
 function verify(exercise: Exercise): boolean {
   if (exercise.answer.kind !== "choice") return false;
   const model = buildModel(exercise.level, Rng.forExercise(exercise.generator, exercise.level, exercise.seed));
-  const { sides, angles } = matched(model);
-  const pairs = ["01", "12", "02"];
-  // Primo criterio: due lati e l'angolo nel loro vertice comune.
-  const lal = pairs.some((p) => pairs.some((q) => p < q && sides.has(p) && sides.has(q) && angles.has(Number([...p].find((ch) => q.includes(ch))))));
-  // Secondo criterio: un lato e gli angoli nei suoi due estremi.
-  const ala = pairs.some((p) => sides.has(p) && angles.has(Number(p[0])) && angles.has(Number(p[1])));
-  const lll = sides.size === 3;
-  const found: Verdict[] = [...(lal ? (["LAL"] as const) : []), ...(ala ? (["ALA"] as const) : []), ...(lll ? (["LLL"] as const) : [])];
+  // I vertici si possono far corrispondere in sei modi: basta che un criterio valga per uno.
+  const all = new Set<Verdict>();
+  for (const map of [[0, 1, 2], [1, 2, 0], [2, 0, 1], [0, 2, 1], [1, 0, 2], [2, 1, 0]] as const) {
+    const { sides, angles } = matched({ first: model.first, second: moved(model.second, map) });
+    const pairs = ["01", "12", "02"];
+    // Primo criterio: due lati e l'angolo nel loro vertice comune.
+    if (pairs.some((p) => pairs.some((q) => p < q && sides.has(p) && sides.has(q) && angles.has(Number([...p].find((ch) => q.includes(ch))))))) all.add("LAL");
+    // Secondo criterio: un lato e gli angoli nei suoi due estremi.
+    if (pairs.some((p) => sides.has(p) && angles.has(Number(p[0])) && angles.has(Number(p[1])))) all.add("ALA");
+    if (sides.size === 3) all.add("LLL");
+  }
+  const found: Verdict[] = [...all];
   const [first, second] = [triangleSides(model.first), triangleSides(model.second)];
   const different = first !== null && second !== null && first.some((length, k) => Math.abs(length - (second[k] as number)) > 1e-6);
   const expected: Verdict = found.length === 0 ? (different ? "no" : "none") : (found[0] as Verdict);

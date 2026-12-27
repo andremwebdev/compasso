@@ -16,6 +16,7 @@
 // Livello 4 «TOL»: le potenze da riscrivere prima della sostituzione. «mista» 4ˣ − 2ˣ⁺¹ − 8 = 0 (esempio
 //            T1 di docs/COMPOSTI.md; comuni/mixed-exponentials.ts); «reciproca» 2ˣ − 2³⁻ˣ = 2, da
 //            moltiplicare per 2ˣ. Qui le sbagliate possono contenere logaritmi (il TOL li ha tra le opzioni).
+//            Ogni tanto la «mista» ha due valori di t negativi, 4ˣ + 3·2ˣ⁺¹ + 8 = 0, ed è impossibile.
 //
 // Errori tipici, rifatti sui numeri:
 //   CALC.SEGNO_TRASPORTO        nell'equazione tra gli esponenti un termine cambia membro senza segno;
@@ -40,7 +41,8 @@ import { emptySet, points, setToLatex, type RealSet, type SolutionSet } from "..
 import { Surd } from "../../../motore/numbers/surd";
 import { step } from "../../comuni/equations";
 import { drawMixed, mixedBase, mixedLeft, mixedSteps, solveBase, splitExponentialZeros, squareAsProductZero, wholeExponent, type MixedPowers } from "../../comuni/mixed-exponentials";
-import { distinctWrongSets } from "../../comuni/wrong";
+import { both } from "../../comuni/tol";
+import { distinctWrongSets, markRare, endpointHas } from "../../comuni/wrong";
 import { inside, linear, sum, times } from "../../comuni/writing";
 
 const CODE = "V1.M09.A02.g1";
@@ -149,9 +151,9 @@ function powersModel(level: number, rng: Rng_): Model {
 
 function substModel(level: number, rng: Rng_): Model {
   for (;;) {
-    const a = rng.pick([2, 2, 3, 5]);
+    const a = rng.pick(level === 2 ? [2, 2, 2, 3, 3, 5] : [2, 2, 3, 5]);
     const lead: 1 | "a" = level === 3 && rng.bool() ? "a" : 1;
-    const js = lead === "a" ? [-1, 0, 1, 2] : a === 5 ? [0, 1, 2] : [0, 1, 2, 3];
+    const js = lead === "a" ? [-1, 0, 1, 2] : a === 5 ? [0, 1, 2] : a === 2 && level === 2 ? [0, 1, 2, 3, 4] : [0, 1, 2, 3];
     // Al livello 2 l'equazione può essere moltiplicata per un numero: c·(a²)ˣ − …
     const [j1, j2] = rng.sample(js, 2) as [number, number];
     const signs: [number, number] = level === 2 ? [1, 1] : rng.pick([[1, -1], [1, -1], [-1, 1], [-1, -1]] as const) as [number, number];
@@ -176,11 +178,16 @@ function reciprocalModel(rng: Rng_): Model {
   }
 }
 
+/** Gli stessi numeri con tutti e due i valori di t negativi: un'equazione impossibile. */
+const bothNegative = (powers: MixedPowers): MixedPowers => ({ ...powers, t1: -powers.t1, t2: -powers.t2 });
+
 /** Livello 4: la forma si sceglie una volta, poi si estraggono i numeri finché le sbagliate sono quattro. */
 function buildLevel4(rng: Rng_): Model {
   const form = rng.pick(["mixed", "mixed", "mixed", "bothPositive", "reciprocal", "reciprocal"] as const);
+  // «Nessun valore di x» esce spesso tra le sbagliate: ogni tanto deve essere la giusta (docs/controllo, D01-06).
+  const none = form === "mixed" && rng.fork("impossibile").bool(0.2);
   for (;;) {
-    const model: Model = form === "reciprocal" ? reciprocalModel(rng) : { form: "mixed", powers: drawMixed(rng, [form === "mixed" ? -1 : 1]) };
+    const model: Model = form === "reciprocal" ? reciprocalModel(rng) : { form: "mixed", powers: none ? bothNegative(drawMixed(rng, [1])) : drawMixed(rng, [form === "mixed" ? -1 : 1]) };
     if (wrongAnswers(model).length >= TOL_WRONG) return model;
   }
 }
@@ -251,6 +258,17 @@ function exponentSides(model: Extract<Model, { form: "powers" }>): [Rational, Ra
   return right.kind === "power" ? [A, B, R(right.k * right.lin.m), R(right.k * right.lin.q)] : [A, B, R(0), right.e];
 }
 
+/**
+ * 5^(x + 3) = 1 risolta con x + 3 = 1: l'uno preso per 5¹ (docs/controllo, D03-20). Sta fuori da wrongAnswers, che decide
+ * quali numeri vanno bene: gli esercizi già usciti restano quelli.
+ */
+function oneAsPower(model: Model): ExpectedWrong<SolutionSet> | null {
+  if (model.form !== "powers" || model.right.kind !== "number" || !model.right.e.isZero()) return null;
+  const [A, B] = exponentSides(model);
+  const value = solveLinear(A, B, R(0), R(1));
+  return value && { error: "CALC.PROPRIETA_POTENZE", value: points(num(value)), note: "$1$ non è una potenza con esponente $1$: qualunque base elevata a $0$ dà $1$. Il secondo membro si scrive quindi con esponente $0$, e l'equazione diventa «esponente di sinistra uguale a $0$»." };
+}
+
 function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
   const correct = solutionOf(model);
   const pointOr = (r: Rational | null): RealSet | null => (isClean(r, 12, 30) ? points(num(r)) : null);
@@ -290,6 +308,8 @@ function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
         add("CALC.ESPONENTE_NEGATIVO", pointsOf(t.map((value) => (value.sign() > 0 ? solveExp(a, value) : solveExp(a, value.neg().inv())))));
       }
       add("ALG.FORMULA_RISOLUTIVA", pointsOf(t.map((value) => solveExp(a, value.neg()))));
+      // aˣ letta come a·x: 2ˣ = 8 dà x = 4.
+      if (t.every((value) => value.sign() > 0)) add("CALC.PROPRIETA_POTENZE", pointsOf(t.map((value) => num(value.div(a)))));
       if (model.lead === 1) {
         // (a²)ˣ letto a^(x+2) = a²·t: l'equazione diventa (a² − s)·t + p = 0.
         const s = t[0].add(t[1]);
@@ -305,7 +325,7 @@ function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
       const { powers } = model;
       const { t1, t2 } = powers;
       // bˣ = −aʲ letta come bˣ = a^(−j).
-      if (t2 < 0) add("CALC.ESPONENTE_NEGATIVO", pointsOf([solveBase(powers, Surd.from(t1)), solveBase(powers, Surd.from(R(1, -t2)))]));
+      if (t2 < 0) add("CALC.ESPONENTE_NEGATIVO", pointsOf([t1, t2].map((value) => solveBase(powers, Surd.from(value > 0 ? value : R(1, -value))))));
       add("ALG.INCOGNITA_AUSILIARIA", pointsOf([num(t1), num(t2)]));
       add("ALG.FORMULA_RISOLUTIVA", pointsOf([t1, t2].map((value) => solveBase(powers, Surd.from(-value)))));
       // b^(x + h) = bˣ + bʰ: gli zeri positivi del trinomio sbagliato (null se un numero viene troppo grande).
@@ -316,6 +336,8 @@ function wrongAnswers(model: Model): ExpectedWrong<SolutionSet>[] {
       const linearZero = squareAsProductZero(powers);
       const linearSolution = linearZero && solveBase(powers, linearZero);
       add("CALC.PROPRIETA_POTENZE", linearZero === null || (linearZero.sign() > 0 && linearSolution === null) ? null : pointsOf([linearSolution]));
+      // Con due valori negativi: i valori di t con il segno cambiato, presi anche per soluzioni.
+      if (t1 < 0) candidates.push({ ...both("ALG.INCOGNITA_AUSILIARIA", "ALG.FORMULA_RISOLUTIVA"), value: pointsOf([num(-t1), num(-t2)]) });
       break;
     }
     case "reciprocal": {
@@ -400,7 +422,7 @@ function quadraticSteps(values: readonly [number, number], bx: string, solve: (v
     return solution === null ? `$${bx} = ${value}$ è impossibile ($${bx}$ è sempre positiva)` : `$${bx} = ${value}$ dà $x = ${toLatex(solution)}$`;
   });
   return [
-    step(`**Risolvi in $t$.** $t = ${t1}$ oppure $t = ${t2}$ (somma $${t1 + t2}$, prodotto $${t1 * t2}$). ${t2 < 0 ? "Il valore negativo si scarta." : "Sono tutti e due positivi."}`),
+    step(`**Risolvi in $t$.** $t = ${t1}$ oppure $t = ${t2}$ (somma $${t1 + t2}$, prodotto $${t1 * t2}$). ${t1 < 0 ? "Sono tutti e due negativi: si scartano." : t2 < 0 ? "Il valore negativo si scarta." : "Sono tutti e due positivi."}`),
     step(`**Torna alla $x$.** ${back.join("; ")}. ${S}.`),
   ];
 }
@@ -424,7 +446,8 @@ function draftOf(model: Model): ExerciseDraft {
     prompt: model.form === "mixed" || model.form === "reciprocal"
       ? `L'insieme delle soluzioni di $${toLatex(left)} = ${toLatex(right)}$ è:`
       : `Risolvi l'equazione $${toLatex(left)} = ${toLatex(right)}$.`,
-    answer: { kind: "set", variable: "x", correct: solutionOf(model), wrong: wrongAnswers(model) },
+    // Una soluzione scritta con un logaritmo qui non è mai quella giusta (docs/controllo, D03-25).
+    answer: { kind: "set", variable: "x", correct: solutionOf(model), wrong: markRare(distinctWrongSets(solutionOf(model), [oneAsPower(model), ...wrongAnswers(model)]), (set) => endpointHas(set, (node) => node.kind === "log")) },
     steps: stepsOf(model),
     hints: hintsOf(model),
   };

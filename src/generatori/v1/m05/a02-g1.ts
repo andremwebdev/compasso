@@ -215,9 +215,9 @@ function cleanPoints(values: readonly Surd[]): RealSet | null {
 function wrongAnswers(model: Model, correct: RealSet): ExpectedWrong<SolutionSet>[] {
   const { a, b, c } = model;
   const candidates: (ExpectedWrong<SolutionSet> | null)[] = [];
-  const add = (error: ExpectedWrong<SolutionSet>["error"], values: readonly Surd[] | null): void => {
+  const add = (error: ExpectedWrong<SolutionSet>["error"], values: readonly Surd[] | null, note?: string): void => {
     const value = values && cleanPoints(values);
-    candidates.push(value && { error, value });
+    candidates.push(value && { error, value, ...(note === undefined ? {} : { note }) });
   };
 
   // Un termine portato a sinistra senza cambiare segno: cambia il segno di quel coefficiente.
@@ -227,6 +227,8 @@ function wrongAnswers(model: Model, correct: RealSet): ExpectedWrong<SolutionSet
     case "pure": {
       const square = Rational.of(-c, a);
       add("ALG.RADICE_DEL_QUADRATO", [Surd.sqrt(square)]);
+      // La metà al posto della radice. Senza, l'equazione pura aveva quasi sempre una sbagliata sola e usciva di rado (D01-10).
+      add("CALC.PROPRIETA_POTENZE", [Surd.from(square.div(2))], "Elevare al quadrato non è raddoppiare: per tornare indietro da $x^2$ serve la **radice quadrata**, non la metà. E le soluzioni sono due, con segno opposto.");
       // x² = −c/a con il segno sbagliato: un quadrato negativo, nessuna soluzione.
       if (model.cRight !== 0) add("CALC.SEGNO_TRASPORTO", []);
       break;
@@ -385,7 +387,7 @@ export default defineGenerator({
   levels: [1, 2, 3],
   errors: [
     "ALG.RADICE_DEL_QUADRATO", "ALG.DIVISIONE_PER_INCOGNITA", "ALG.SEGNI_FATTORI", "ALG.FORMULA_RISOLUTIVA",
-    "ALG.SEMPLIFICAZIONE_ADDENDI", "CALC.REGOLA_SEGNI", "CALC.SEGNO_TRASPORTO", "COND.RADICE_PARI",
+    "ALG.SEMPLIFICAZIONE_ADDENDI", "CALC.REGOLA_SEGNI", "CALC.SEGNO_TRASPORTO", "CALC.PROPRIETA_POTENZE", "COND.RADICE_PARI",
   ],
   limits: { maxInteger: 60, maxDenominator: 12 },
   generate: ({ level, rng }) => draftOf(buildModel(level, rng)),
