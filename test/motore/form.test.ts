@@ -1,7 +1,7 @@
 import katex from "katex";
 import { describe, expect, it } from "vitest";
 import { add, div, frac, mul, num, sqrt, sym, type Expr } from "../../src/motore/expr";
-import { checkForm, checkForms, formConstraints, type FormConstraint } from "../../src/motore/form";
+import { checkFinished, checkForm, checkForms, formConstraints, type FormConstraint } from "../../src/motore/form";
 import { parseExpression } from "../../src/motore/parser";
 
 function p(text: string, complex = false): Expr {
@@ -127,8 +127,9 @@ describe("vincoli di forma", () => {
 
   it("l'elenco dei vincoli è completo", () => {
     // Otto dalla sessione 2 (si era aggiunto «exponentialForm»); tre per il parser del Volume 1:
-    // «scientificNotation», «degrees», «radians».
-    expect(formConstraints).toHaveLength(11);
+    // «scientificNotation», «degrees», «radians»; tre dal controllo generale: «singleFraction»,
+    // «singleRadical», «decimalNumber».
+    expect(formConstraints).toHaveLength(14);
     for (const constraint of formConstraints) {
       for (const text of ["1", "x", "x^2-1", "1/√2", "(x+1)/(x-1)"]) {
         expect(typeof checkForm(p(text), constraint).ok).toBe("boolean");
@@ -224,5 +225,54 @@ describe("vincoli di forma del Volume 1: periodici, notazione scientifica, gradi
   it("radianti: senza gradi, primi e secondi", () => {
     accepts("radians", ["π/6", "2π/3", "0", "x+π"]);
     rejects("radians", ["30°", "π/6+15'", "sin(30°)"]);
+  });
+});
+
+describe("controllo generale: la domanda ricopiata non è una risposta (D02-09, D03-15)", () => {
+  const accepts = (constraint: FormConstraint, texts: string[]): void => {
+    for (const text of texts) expect(checkForm(p(text), constraint), `${constraint}: ${text}`).toEqual({ ok: true });
+  };
+  const rejects = (constraint: FormConstraint, texts: string[]): void => {
+    for (const text of texts) expect(checkForm(p(text), constraint).ok, `${constraint}: ${text}`).toBe(false);
+  };
+
+  it("singleFraction: una sola linea di frazione, non una somma né una frazione dentro un'altra", () => {
+    accepts("singleFraction", ["x/(x+1)", "-(x-2)/(x^2-1)", "x^2+1", "3", "(x+1)(x-2)/(x+4)"]);
+    rejects("singleFraction", ["4/(x-5)+4/(x+4)", "x+1/x", "(1/x)/(x+1)", "(x+1)/(x-2)*3/x", "x^-1"]);
+  });
+
+  it("singleRadical: un solo segno di radice", () => {
+    accepts("singleRadical", ["root(6;32)", "2√3", "5", "√2/2"]);
+    rejects("singleRadical", ["∛4*√2", "√2+√3", "√(1+√2)"]);
+  });
+
+  it("decimalNumber: cifre e virgola, non una frazione", () => {
+    accepts("decimalNumber", ["0,04", "-1,25", "3"]);
+    rejects("decimalNumber", ["1/25", "4*0,01", "√2"]);
+  });
+
+  /** «dato = giusto»: la prima scrittura è finita, se la risposta giusta è la seconda? */
+  const finished = (given: string, correct: string): boolean => checkFinished(p(given), p(correct)).ok;
+
+  it("un numero va calcolato fino in fondo", () => {
+    for (const [given, correct] of [
+      ["-5^2+(-2)*(-8)-(-6)", "-3"], ["36*42/6", "252"], ["2^-2", "1/4"], ["4/3+3/2:2/3", "43/12"], ["5*10^-3", "0,005"], ["√16", "4"], ["(√2)^2", "2"], ["√8/√2", "2"],
+      ["tan(240°)", "√3"], ["arcsin(sin(11π/6))", "-π/6"], ["log_9(1/3)", "-1/2"], ["14cos(45°)", "7√2"], ["3*(-4)^2-4*(-4)+4", "68"], ["2√3+√3", "3√3"], ["2*3*√5", "6√5"], ["|-3|", "3"], ["π/3+π/6", "π/2"], ["6/3", "2"], ["-(-3)", "3"],
+    ] as const) {
+      expect(finished(given, correct), `${given} al posto di ${correct}`).toBe(false);
+      expect(finished(correct, correct), correct).toBe(true);
+    }
+  });
+
+  it("i modi diversi di scrivere lo stesso numero finito restano giusti", () => {
+    for (const [given, correct] of [
+      ["1/√2", "√2/2"], ["√2/2", "√2/2"], ["3√2/2", "3√2/2"], ["(3/2)√2", "3√2/2"], ["√3/2+1/2", "(1+√3)/2"], ["2(1+√3)", "2+2√3"], ["2π/3", "2π/3"], ["(2/3)π", "2π/3"], ["ln(3)/ln(2)", "log_2(3)"], ["e^2", "e^2"], ["-3/4", "-3/4"], ["√(1/2)", "√2/2"],
+      ["7!/3!", "840"], ["30°", "30°"], ["2^43", "2^43"], ["2^40*8", "2^43"], ["32*10^4", "3,2*10^5"],
+    ] as const) expect(finished(given, correct), `${given} al posto di ${correct}`).toBe(true);
+  });
+
+  it("il messaggio dice dove manca il conto", () => {
+    const check = checkFinished(p("2√3+√3"), p("3√3"));
+    expect(check.ok ? "" : check.reason).toBe("Fin qui è giusto, ma il conto non è finito: $2\\sqrt{3} + \\sqrt{3}$ si può ancora calcolare. Serve il risultato.");
   });
 });

@@ -17,11 +17,10 @@ import { children, isConstant } from "../motore/expr/walk";
 import { checkForms } from "../motore/form/constraints";
 import { matricesEquivalent, matrixSize, matrixToLatex, type Matrix } from "../motore/linalg/matrix";
 import type { Rational } from "../motore/numbers/rational";
-import { Rng } from "../motore/random/rng";
 import { canonicalSet, isCanonicalSet, setsEqual, setToLatex, type SolutionSet } from "../motore/sets";
 import { checkVerdict, sameUnderCheck } from "./checks";
 import { isPlainMeasure } from "./evaluate";
-import { draftProblems, errorCodesOf } from "./generate";
+import { draftOf, draftProblems, errorCodesOf } from "./generate";
 import type { AnswerSpec, CleanLimits, Exercise, ExpectedWrong, GeneratorDefinition, Level } from "./schema";
 
 /** I nove controlli della specifica, sezione 12. */
@@ -94,6 +93,17 @@ interface Finding {
 /** Impronta di un valore: stessa impronta, stesso contenuto. I numeri esatti (bigint) si scrivono come testo. */
 function fingerprint(value: unknown): string {
   return JSON.stringify(value, (_, item: unknown) => (typeof item === "bigint" ? `${item}n` : typeof item === "function" ? "ƒ" : item));
+}
+
+/**
+ * Quello che fa di due esercizi lo stesso esercizio: il testo e la risposta giusta. Le soluzioni scritte in un altro
+ * ordine, {0; 2} o {2; 0}, o altre opzioni sbagliate al livello 4 non bastano a farne uno nuovo (docs/controllo,
+ * D01-14). Fuori dal livello 4 una scelta conta con le sue opzioni: «quale di questi numeri è irrazionale?» sono loro.
+ */
+function essenceOf({ prompt, answer, level }: Exercise): unknown {
+  if (answer.kind === "truefalse" || answer.kind === "ordering") return { prompt, answer };
+  if (answer.kind === "choice" && level !== 4) return { prompt, options: [answer.correct, ...answer.wrong.map((item) => item.value)].sort() };
+  return { prompt, correct: answer.kind === "set" ? setToLatex(canonicalSet(answer.correct)) : answer.correct };
 }
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -469,7 +479,7 @@ export function verifyGenerator(definition: GeneratorDefinition, options: Verify
   /** Genera una volta, misurando il tempo. Non controlla le regole di base: lo fa chi chiama. */
   const generate = (level: Level, seed: number): { exercise: Exercise; millis: number } => {
     const start = now();
-    const draft = definition.generate({ level, seed, rng: Rng.forExercise(definition.code, level, seed) });
+    const draft = draftOf(definition, level, seed);
     const millis = now() - start;
     return { exercise: { ...draft, generator: definition.code, level, seed }, millis };
   };
@@ -525,7 +535,7 @@ export function verifyGenerator(definition: GeneratorDefinition, options: Verify
         for (const finding of verifyExercise(definition, exercise)) report(finding.check, level, seed, finding.message);
       }
       for (const code of errorCodesOf(exercise.answer)) produced.add(code);
-      const print = fingerprint({ prompt: exercise.prompt, answer: exercise.answer });
+      const print = fingerprint(essenceOf(exercise));
       variety.set(print, (variety.get(print) ?? 0) + 1);
     }
     if (seeds >= 50 && variety.size > 0 && variety.size < Math.min(10, seeds / 10)) {

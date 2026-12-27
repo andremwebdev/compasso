@@ -11,6 +11,7 @@ import { equivalent } from "../equivalence/equivalence";
 import { EngineError } from "../errors";
 import { evaluate } from "../expr/evaluate";
 import type { Expr } from "../expr/types";
+import { exprKey } from "../expr/walk";
 import { Rational } from "../numbers/rational";
 import type { Endpoint, Interval, PeriodicSet, RealSet, SolutionSet } from "./types";
 
@@ -18,11 +19,17 @@ const numberExpr = (value: Rational): Expr => ({ kind: "num", value });
 
 /** Confronto di due costanti: negativo se a < b, zero se sono uguali, positivo se a > b. */
 export function compareConstants(a: Expr, b: Expr): number {
+  if (a === b) return 0;
+  const va = evaluate(a);
+  const vb = evaluate(b);
+  // Due numeri lontani si ordinano con il valore numerico: è lo stesso ordine, e costa cento volte meno.
+  // Solo quando sono vicini serve il valore esatto (il 99% dei confronti tra insiemi si ferma qui).
+  if (Math.abs(va - vb) > 1e-6 * Math.max(1, Math.abs(va), Math.abs(vb))) return va < vb ? -1 : 1;
+  // Scritti allo stesso modo: sono lo stesso numero, senza ridurli in forma normale.
+  if (exprKey(a) === exprKey(b)) return 0;
   const ea = exactValue(a);
   const eb = exactValue(b);
   if (ea && eb) return ea.cmp(eb);
-  const va = evaluate(a);
-  const vb = evaluate(b);
   if (Number.isNaN(va) || Number.isNaN(vb)) throw new EngineError("Un estremo non è un numero reale.");
   if (Math.abs(va - vb) <= 1e-9 * Math.max(1, Math.abs(va), Math.abs(vb)) && equivalent(a, b)) return 0;
   return va < vb ? -1 : va > vb ? 1 : 0;

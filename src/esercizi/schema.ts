@@ -47,6 +47,18 @@ export interface ExpectedWrong<V> {
   readonly part?: SkillCode;
   /** Il passaggio della soluzione in cui nasce l'errore, contato da 1 come lo vede Andrea. */
   readonly step?: number;
+  /** Il secondo errore, se questa è la risposta di chi ne fa due insieme (livello 4, tol-options.ts). */
+  readonly also?: ErrorCode;
+  /**
+   * La spiegazione scritta per questo caso, al posto di quella del catalogo (che resta per il nome). Serve
+   * quando il testo del catalogo, scritto per la situazione più frequente, qui parlerebbe d'altro.
+   */
+  readonly note?: RichText;
+  /**
+   * Vero per un'opzione che in questo generatore non è mai quella giusta («non si può dire», l'insieme vuoto):
+   * se ci fosse sempre si imparerebbe a scartarla, quindi al livello 4 si mostra solo ogni tanto.
+   */
+  readonly rare?: true;
 }
 
 // ───────────────────────────── tipi di risposta ─────────────────────────────
@@ -340,6 +352,10 @@ export type Evaluation =
       /** L'abilità e il passaggio (da 1) in cui nasce l'errore, se la risposta sbagliata prevista li dice. Non si salvano: si ricavano rigenerando l'esercizio. */
       readonly part?: SkillCode;
       readonly step?: number;
+      /** Il secondo errore, quando la risposta è quella di chi ne fa due insieme. Non si salva. */
+      readonly also?: ErrorCode;
+      /** La spiegazione dell'errore scritta per questo esercizio, se c'è: prende il posto di quella del catalogo. */
+      readonly note?: RichText;
       /** Messaggio specifico (quale forma serve, «valore giusto, ma serve la forma esatta»). */
       readonly message?: string;
     }

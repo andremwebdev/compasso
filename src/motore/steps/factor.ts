@@ -1,6 +1,7 @@
 // Scomposizione di un polinomio in una variabile, con i passaggi che si fanno a mano:
 // raccoglimento totale, prodotti notevoli (differenza di quadrati, quadrato di binomio, somma e
-// differenza di cubi), trinomio speciale, formula risolutiva, Ruffini.
+// differenza di cubi), trinomio speciale, trinomio in x², raccoglimento a coppie, formula risolutiva e, se
+// niente di questo funziona, Ruffini: è l'ordine della lezione V1.M04.L07.
 // Il risultato è scomposto sui razionali, quindi rispetta il vincolo di forma «factored».
 
 import { exprToUPoly, upolyToExpr } from "../algebra/expand";
@@ -8,7 +9,7 @@ import { upDegree, upDivMod, upFactor, upoly, upPrimitive, upRationalRoots, type
 import { EngineError } from "../errors";
 import { rationalToLatex, toLatex } from "../expr/latex";
 import type { Expr } from "../expr/types";
-import { absBig, iroot } from "../numbers/integers";
+import { absBig, gcd, iroot } from "../numbers/integers";
 import { Rational } from "../numbers/rational";
 import { ruffini } from "./ruffini";
 import type { Step } from "./types";
@@ -19,6 +20,8 @@ export const factorMethods = {
   differenceOfSquares: "differenza di quadrati",
   perfectSquare: "quadrato di un binomio",
   sumProduct: "trinomio speciale (somma e prodotto)",
+  biquadratic: "trinomio in x²",
+  grouping: "raccoglimento a coppie",
   quadraticFormula: "formula risolutiva",
   cubes: "somma o differenza di cubi",
   ruffini: "regola di Ruffini",
@@ -150,6 +153,9 @@ class Factorizer {
       }
     }
 
+    const shorter = this.inSquare(q) ?? this.byPairs(q);
+    if (shorter) return shorter;
+
     // Una radice razionale: Ruffini. Si preferiscono le radici intere piccole.
     const roots = upRationalRoots(q).sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : 0) || (absBig(x.n) < absBig(y.n) ? -1 : absBig(x.n) > absBig(y.n) ? 1 : 0) || y.sign() - x.sign());
     const root = roots[0];
@@ -175,6 +181,45 @@ class Factorizer {
       };
     }
     return null;
+  }
+
+  /** Tre termini, x⁴, x² e un numero: un trinomio di secondo grado in y = x²; null se non si scompone sui razionali. */
+  private inSquare(q: UPoly): Split | null {
+    if (upDegree(q) !== 4 || !at(q, 3).isZero() || !at(q, 1).isZero() || at(q, 2).isZero()) return null;
+    const [a, b, c] = [lead(q).n, at(q, 2).n, at(q, 0).n];
+    const discriminant = b * b - 4n * a * c;
+    const root = discriminant === 0n ? 0n : exactRoot(discriminant, 2);
+    if (root === null) return null;
+    const square = toLatex({ kind: "pow", base: { kind: "sym", name: this.variable }, exp: { kind: "num", value: Rational.of(2) } });
+    const letter = this.variable === "y" ? "z" : "y";
+    const [y1, y2] = [Rational.of(-b - root, 2n * a), Rational.of(-b + root, 2n * a)];
+    const factorOf = (y: Rational): UPoly => upoly(Rational.of(-y.n), 0, Rational.of(y.d));
+    const inLetter = toLatex(upolyToExpr([Rational.of(c), Rational.of(b), Rational.of(a)], letter));
+    const found = a === 1n
+      ? `Servono due numeri con somma $${b}$ e prodotto $${c}$: sono $${rationalToLatex(y1.neg())}$ e $${rationalToLatex(y2.neg())}$.`
+      : `Le sue radici sono $${rationalToLatex(y1)}$ e $${rationalToLatex(y2)}$.`;
+    return {
+      parts: [factorOf(y1), factorOf(y2)],
+      method: "biquadratic",
+      text: `$${this.show(q)}$ è un trinomio in $${square}$: con $${letter} = ${square}$ diventa $${inLetter}$. ${found}`,
+    };
+  }
+
+  /** Quattro termini, x³ + ax² + bx + ab: se raccogliendo a coppie resta la stessa parentesi; null se no. */
+  private byPairs(q: UPoly): Split | null {
+    if (upDegree(q) !== 3 || q.some((coefficient) => coefficient.isZero())) return null;
+    const [d, c, b, a] = q.map((coefficient) => coefficient.n) as [bigint, bigint, bigint, bigint];
+    if (a * d !== b * c) return null;
+    // a·x³ + b·x² = g·x²(αx + β) e c·x + d = k(αx + β).
+    const g = gcd(a, b);
+    const common = upoly(Rational.of(b / g), Rational.of(a / g));
+    const k = Rational.of(c * g, a);
+    const second = k.abs().eq(1) ? (k.sign() < 0 ? "-" : "+") : k.sign() < 0 ? `- ${rationalToLatex(k.abs())}` : `+ ${rationalToLatex(k)}`;
+    return {
+      parts: [common, upoly(k, 0, Rational.of(g))],
+      method: "grouping",
+      text: `Quattro termini: raccogli a coppie. $${this.show(q)} = ${this.show(monomial(g, 2))}${this.inParens(common)} ${second}${this.inParens(common)}$: la parentesi è la stessa, quindi si raccoglie anche lei.`,
+    };
   }
 
   /** Scompone fino in fondo un polinomio primitivo senza fattore x. */

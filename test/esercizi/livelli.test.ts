@@ -81,7 +81,11 @@ describe("livelli da 1 a 5: come si mostra un esercizio", () => {
   it("ogni opzione sbagliata del livello 4 porta il codice del suo errore", () => {
     const exercise = generateExercise(generator, 4, 12);
     expect(evaluateResponse(exercise, { kind: "choice", index: 0 })).toEqual({ outcome: "correct" });
-    generator.errors.forEach((error, index) => {
+    // Quali quattro si vedono, e in che ordine, lo decide tol-options.ts: qui conta che ognuna abbia il suo errore.
+    const { answer } = exercise;
+    if (answer.kind === "truefalse" || answer.kind === "ordering") throw new Error("niente opzioni");
+    expect(answer.wrong).toHaveLength(4);
+    answer.wrong.forEach(({ error }, index) => {
       expect(evaluateResponse(exercise, { kind: "choice", index: index + 1 })).toMatchObject({ outcome: "wrong", error });
     });
   });

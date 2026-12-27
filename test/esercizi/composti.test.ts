@@ -84,7 +84,7 @@ describe("composti: la valutazione", () => {
       const exercise = generateExercise(composed, 4, seed);
       const answer = setAnswer(exercise.answer);
       answer.wrong.forEach((wrong, index) => {
-        const expected = { outcome: "wrong", error: wrong.error, cause: "expected", part: wrong.part, step: wrong.step };
+        const expected = { outcome: "wrong", error: wrong.error, cause: "expected", part: wrong.part, step: wrong.step, ...(wrong.also ? { also: wrong.also } : {}) };
         expect(evaluateResponse(exercise, { kind: "choice", index: index + 1 })).toEqual(expected);
       });
       expect(evaluateResponse(exercise, { kind: "choice", index: 0 })).toEqual({ outcome: "correct" });

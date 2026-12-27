@@ -169,6 +169,13 @@ describe("scomposizione con i passaggi", () => {
     ["x^3-6x^2+11x-6", "\\left(x - 1\\right)\\left(x - 2\\right)\\left(x - 3\\right)", ["ruffini", "sumProduct"]],
     ["x^4-16", "\\left(x + 2\\right)\\left(x - 2\\right)\\left(x^{2} + 4\\right)", ["differenceOfSquares", "differenceOfSquares"]],
     ["x^4+x^2+1", "\\left(x^{2} - x + 1\\right)\\left(x^{2} + x + 1\\right)", ["product"]],
+    // Tre termini in x²; quattro termini a coppie: Ruffini solo se niente di questo funziona (docs/controllo, D02-23).
+    ["x^4-12x^2-64", "\\left(x + 4\\right)\\left(x - 4\\right)\\left(x^{2} + 4\\right)", ["biquadratic", "differenceOfSquares"]],
+    ["x^4-8x^2+16", "\\left(x + 2\\right)^{2}\\left(x - 2\\right)^{2}", ["biquadratic", "differenceOfSquares", "differenceOfSquares"]],
+    ["4x^4-37x^2+9", "\\left(x + 3\\right)\\left(2x + 1\\right)\\left(2x - 1\\right)\\left(x - 3\\right)", ["biquadratic", "differenceOfSquares", "differenceOfSquares"]],
+    ["x^3-4x^2+4x-16", "\\left(x - 4\\right)\\left(x^{2} + 4\\right)", ["grouping"]],
+    ["6x^3-9x^2-4x+6", "\\left(2x - 3\\right)\\left(3x^{2} - 2\\right)", ["grouping"]],
+    ["x^3+x^2-4x-4", "\\left(x + 2\\right)\\left(x + 1\\right)\\left(x - 2\\right)", ["grouping", "differenceOfSquares"]],
     ["-x^2+4", "-\\left(x + 2\\right)\\left(x - 2\\right)", ["commonFactor", "differenceOfSquares"]],
     ["x^2/2-2", "\\frac{1}{2}\\left(x + 2\\right)\\left(x - 2\\right)", ["commonFactor", "differenceOfSquares"]],
     ["3x+6", "3\\left(x + 2\\right)", ["commonFactor"]],

@@ -13,7 +13,7 @@ import { EngineError } from "../errors";
 import { evaluate, literalRational } from "../expr/evaluate";
 import { toLatex } from "../expr/latex";
 import type { Expr } from "../expr/types";
-import { children, isConstant, some } from "../expr/walk";
+import { children, containsDecimal, isConstant, some } from "../expr/walk";
 import { extractPower, gcd, iroot } from "../numbers/integers";
 
 export const formConstraints = [
@@ -28,6 +28,9 @@ export const formConstraints = [
   "scientificNotation",
   "degrees",
   "radians",
+  "singleFraction",
+  "singleRadical",
+  "decimalNumber",
 ] as const;
 
 /**
@@ -41,7 +44,10 @@ export const formConstraints = [
  * - exponentialForm: numero complesso scritto come ρ·e^(iθ);
  * - scientificNotation: a·10ⁿ con 1 ≤ a < 10 e n intero (3,2·10⁵, anche scritto 3,2E5);
  * - degrees: angolo in gradi sessagesimali (30°, 30°15′20″), con primi e secondi minori di 60 e senza π;
- * - radians: angolo in radianti, cioè senza gradi, primi e secondi.
+ * - radians: angolo in radianti, cioè senza gradi, primi e secondi;
+ * - singleFraction: una sola frazione (o nessuna): non una somma di frazioni, né una frazione dentro un'altra;
+ * - singleRadical: un solo segno di radice;
+ * - decimalNumber: numero scritto in cifre, con la virgola se serve, non come frazione.
  */
 export type FormConstraint = (typeof formConstraints)[number];
 
@@ -77,6 +83,12 @@ export function checkForm(expr: Expr, constraint: FormConstraint): FormCheck {
         return checkDegrees(expr);
       case "radians":
         return checkRadians(expr);
+      case "singleFraction":
+        return checkSingleFraction(expr);
+      case "singleRadical":
+        return checkSingleRadical(expr);
+      case "decimalNumber":
+        return stripSign(expr).kind === "num" ? OK : fail(`Il valore è giusto, ma ${tex(expr)} non è scritto come numero decimale: serve la virgola, non la frazione.`);
     }
   } catch (error) {
     // Numeri fuori dai limiti del motore o espressione troppo complessa: non si riesce a dimostrare
@@ -450,4 +462,114 @@ function checkDegrees(expr: Expr): FormCheck {
 function checkRadians(expr: Expr): FormCheck {
   if (some(expr, isAngleNode)) return fail(`La misura va scritta in radianti, senza il simbolo dei gradi: per esempio $\\dfrac{\\pi}{6}$.`);
   return OK;
+}
+
+// ───────────────────────────── conti finiti ─────────────────────────────
+//
+// Non è un vincolo che il generatore sceglie: vale per ogni risposta che è un numero (vedi
+// src/esercizi/evaluate.ts). «Calcola 36·42/6» vuole 252, e «calcola tan 240°» vuole √3.
+
+/** Il valore razionale di un numero, anche se è scritto con radici o funzioni: √8/√2 vale 2. Null se non è razionale. */
+function rationalValue(expr: Expr): boolean {
+  const normal = tryNormalize(expr, new NormalContext());
+  if (!normal?.isPoly()) return false;
+  const terms = [...normal.num.terms.values()];
+  if (terms.length === 0) return true;
+  const only = terms[0];
+  return terms.length === 1 && only !== undefined && only.mono.length === 0 && only.coeff.terms.length === 1 && (only.coeff.terms[0] as readonly [bigint, unknown])[0] === 1n;
+}
+
+/** Una funzione da calcolare (seno, logaritmo, valore assoluto…). Gradi e fattoriali no: sono modi di scrivere un numero. */
+const isCall = (node: Expr): boolean => node.kind === "log" || node.kind === "abs" || (node.kind === "fn" && !ANGLE_NAMES.has(node.name) && node.name !== "factorial");
+
+/** La prima funzione che compare in un'espressione. */
+function firstCall(expr: Expr): Expr | null {
+  if (isCall(expr)) return expr;
+  for (const child of children(expr)) {
+    const call = firstCall(child);
+    if (call) return call;
+  }
+  return null;
+}
+
+/** Una frazione tra interi (3/4, −2/5) o un numero scritto (12, −3, 0,5). */
+function isWrittenNumber(expr: Expr): boolean {
+  if (expr.kind === "neg") return expr.arg.kind !== "neg" && (literalRational(expr.arg)?.sign() ?? 0) >= 0 && isWrittenNumber(expr.arg);
+  if (expr.kind === "num") return true;
+  if (expr.kind !== "div") return false;
+  const n = integerLiteral(expr.num);
+  const d = integerLiteral(expr.den);
+  return n !== null && d !== null && d > 1n && n % d !== 0n && !containsDecimal(expr);
+}
+
+/** Il primo pezzo di un numero in cui c'è ancora un conto da fare; null se i conti sono finiti. */
+function pendingOperation(expr: Expr): Expr | null {
+  if (isWrittenNumber(expr)) return null;
+  switch (expr.kind) {
+    case "num":
+    case "const":
+    case "sym":
+      return null;
+    case "neg":
+      return expr.arg.kind === "neg" || (literalRational(expr.arg)?.sign() ?? 0) < 0 ? expr : pendingOperation(expr.arg);
+    case "abs":
+      return expr;
+    case "fn":
+      if (ANGLE_NAMES.has(expr.name)) return expr.arg.kind === "num" ? null : expr;
+      return pendingOperation(expr.arg);
+    default:
+      break;
+  }
+  // Un numero razionale scritto con un'operazione: 36·42/6, 2⁻², √16, (√2)².
+  if (rationalValue(expr)) return expr;
+  if (expr.kind === "add" || expr.kind === "mul") {
+    const parts = expr.kind === "add" ? expr.terms : expr.factors;
+    // Due numeri razionali da sommare o da moltiplicare tra loro: 3 + √2 + 1, 2·3·√5.
+    if (parts.filter((part) => literalRational(part) !== null).length > 1) return expr;
+    // Due addendi simili: 2√3 + √3, π/3 + π/6.
+    if (expr.kind === "add" && countTerms(simplify(expr)) < parts.length) return expr;
+  }
+  if (expr.kind === "div" && literalRational(expr.num) === null && expr.num.kind === "div") return expr;
+  for (const child of children(expr)) {
+    const pending = pendingOperation(child);
+    if (pending) return pending;
+  }
+  return null;
+}
+
+/**
+ * Il numero scritto è finito, o c'è ancora un conto da fare? Si chiede solo quello che la risposta giusta
+ * fa vedere: se nemmeno lei è «finita» (2⁴³, 3,2·10⁵) non si controlla niente; se contiene un logaritmo,
+ * un logaritmo va bene; se non ne contiene, log₉(1/3) è la domanda ricopiata.
+ */
+export function checkFinished(given: Expr, correct: Expr): FormCheck {
+  try {
+    // Con i fattoriali il numero può essere enorme, e 7!/3! è un modo normale di rispondere a «quanti sono?».
+    if (some(given, (node) => node.kind === "fn" && node.name === "factorial") || pendingOperation(correct)) return OK;
+    const pending = (firstCall(correct) ? null : firstCall(given)) ?? pendingOperation(given);
+    return pending ? fail(`Fin qui è giusto, ma il conto non è finito: ${tex(pending)} si può ancora calcolare. Serve il risultato.`) : OK;
+  } catch (error) {
+    if (error instanceof EngineError) return OK;
+    throw error;
+  }
+}
+
+// ───────────────────────────── singleFraction, singleRadical ─────────────────────────────
+
+function checkSingleFraction(expr: Expr): FormCheck {
+  const core = stripSign(expr);
+  const hasFraction = (part: Expr): boolean => some(part, (node) => node.kind === "div" || (node.kind === "pow" && (literalRational(node.exp)?.sign() ?? 1) < 0));
+  if (core.kind === "div") {
+    return hasFraction(core.num) || hasFraction(core.den) ? fail(`In ${tex(expr)} c'è una frazione dentro un'altra: serve una sola linea di frazione.`) : OK;
+  }
+  return hasFraction(core) ? fail(`${tex(expr)} non è ancora una sola frazione: c'è ancora un'operazione da fare.`) : OK;
+}
+
+function checkSingleRadical(expr: Expr): FormCheck {
+  let count = 0;
+  some(expr, (node) => {
+    if (node.kind === "root" || (node.kind === "pow" && !(literalRational(node.exp)?.isInteger() ?? true))) count += 1;
+    return false;
+  });
+  return count > 1 ? fail(`In ${tex(expr)} i radicali sono più di uno: ne serve uno solo.`) : OK;
 }

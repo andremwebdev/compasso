@@ -18,7 +18,7 @@ import { evaluate } from "../motore/expr/evaluate";
 import { degrees } from "../motore/expr/build";
 import type { Expr } from "../motore/expr/types";
 import { containsDecimal, isConstant, some } from "../motore/expr/walk";
-import { checkForms, type FormConstraint } from "../motore/form/constraints";
+import { checkFinished, checkForms, type FormConstraint } from "../motore/form/constraints";
 import { matrix, matricesEquivalent, matrixSize, type Matrix } from "../motore/linalg/matrix";
 import { parseExpression } from "../motore/parser/parse";
 import { parseSolutionSet } from "../motore/parser/sets";
@@ -40,13 +40,15 @@ const INCOMPLETE: Evaluation = { outcome: "invalid", message: "La risposta non �
 
 const expected = (error: ErrorCode): Evaluation => ({ outcome: "wrong", error, cause: "expected" });
 
-/** Errore riconosciuto da una risposta sbagliata prevista: con l'abilità e il passaggio in cui nasce, se li dice (composti). */
-const recognized = ({ error, part, step }: Omit<ExpectedWrong<unknown>, "value">): Evaluation => ({
+/** Errore riconosciuto da una risposta sbagliata prevista, con quello che lei ne dice: dove nasce (composti), il secondo errore, la spiegazione scritta per il caso. */
+const recognized = ({ error, part, step, also, note }: Omit<ExpectedWrong<unknown>, "value">): Evaluation => ({
   outcome: "wrong",
   error,
   cause: "expected",
   ...(part !== undefined ? { part } : {}),
   ...(step !== undefined ? { step } : {}),
+  ...(also !== undefined ? { also } : {}),
+  ...(note !== undefined ? { note } : {}),
 });
 
 /** «1.125»: il motore lo legge 1125, all'italiana; con il punto decimale (il tasto dei numeri a destra sul PC) sarebbe 1,125. */
@@ -105,7 +107,10 @@ function evaluateReading(exercise: Exercise, response: Response): Evaluation {
         if (!isConstant(parsed.value)) return { outcome: "invalid", message: "Qui serve un numero, senza lettere." };
         if (answer.mode.kind === "approx") return judgeApproximation(parsed.value, answer, answer.mode.tolerance);
         const given = answer.unit === "degrees" && isPlainMeasure(parsed.value) ? withDegrees(parsed.value) : parsed.value;
-        return judgeExpression(given, answer.correct, answer.wrong, answer.form ?? [], answer.decimals);
+        // Dove serve un numero il conto va finito: ricopiare la domanda o fermarsi a metà non è una risposta (D02-09).
+        const evaluation = judgeExpression(given, answer.correct, answer.wrong, answer.form ?? [], answer.decimals);
+        const finished = evaluation.outcome === "correct" ? checkFinished(given, answer.correct) : null;
+        return finished && !finished.ok ? { outcome: "wrong", error: "FORMA.NON_RICHIESTA", cause: "form", message: finished.reason } : evaluation;
       }
       if (answer.upToSign) return judgeUpToSign(parsed.value, answer);
       if (answer.check) return judgeChecked(parsed.value, answer.correct, answer.wrong, answer.check);
@@ -182,6 +187,11 @@ function judgeExpression(
     if (equivalent(given, candidate.value)) return recognized(candidate);
   }
   if (decimalNotAllowed && approximates(given, correct)) return DECIMAL_WRONG;
+  // Un errore tipico che dà un numero brutto (240/7) si scrive arrotondato: 34,29 (docs/controllo, D04-04).
+  if (containsDecimal(given)) {
+    const rounded = wrong.find((candidate) => !containsDecimal(candidate.value) && approximates(given, candidate.value));
+    if (rounded) return recognized(rounded);
+  }
   return UNCLASSIFIED_WRONG;
 }
 

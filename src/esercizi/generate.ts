@@ -5,7 +5,9 @@ import { isErrorCode } from "../errori";
 import { EngineError } from "../motore/errors";
 import { Rng } from "../motore/random/rng";
 import { checkErrorCodes } from "./checks";
+import { optionText } from "./choices";
 import { LEVELS, TOL_LEVEL, TOL_WRONG, type AnswerSpec, type Exercise, type ExerciseDraft, type ExpectedWrong, type GeneratorDefinition, type Level } from "./schema";
+import { codesOf, tolAnswer } from "./tol-options";
 
 /**
  * Dichiara un generatore. Controlla subito quello che i tipi non possono garantire del tutto
@@ -53,13 +55,13 @@ export function errorCodesOf(answer: AnswerSpec): string[] {
     case "expression":
       // Prima le risposte sbagliate previste (l'ordine serve alla scelta multipla), poi i codici
       // che il controllo speciale assegna da solo.
-      return [...answer.wrong.map((wrong) => wrong.error), ...(answer.check ? checkErrorCodes(answer.check) : [])];
+      return [...answer.wrong.flatMap(codesOf), ...(answer.check ? checkErrorCodes(answer.check) : [])];
     case "choice":
     case "number":
     case "set":
     case "limit":
     case "matrix":
-      return answer.wrong.map((wrong) => wrong.error);
+      return (answer.wrong as readonly ExpectedWrong<unknown>[]).flatMap(codesOf);
     case "truefalse":
     case "ordering":
       return answer.error ? [answer.error] : [];
@@ -121,6 +123,17 @@ export function draftProblems(definition: GeneratorDefinition, draft: ExerciseDr
 }
 
 /**
+ * La bozza di un generatore. Al livello 4 qui si scelgono le quattro sbagliate da mostrare tra tutte quelle
+ * previste (tol-options.ts), con un generatore casuale a parte: le estrazioni dell'esercizio non cambiano.
+ */
+export function draftOf(definition: GeneratorDefinition, level: Level, seed: number): ExerciseDraft {
+  const rng = Rng.forExercise(definition.code, level, seed);
+  const draft = definition.generate({ level, seed, rng });
+  if (level !== TOL_LEVEL) return draft;
+  return { ...draft, answer: tolAnswer(draft.answer, definition.limits, Rng.forExercise(definition.code, level, seed).fork("sbagliate"), (answer, value) => optionText(answer, value, level)) };
+}
+
+/**
  * Crea un esercizio: stesso generatore, stesso livello e stesso seme danno sempre lo stesso esercizio.
  * Controlla le regole di base dello schema; un generatore che le viola lancia un errore che dice
  * generatore, livello e seme.
@@ -133,7 +146,7 @@ export function generateExercise(definition: GeneratorDefinition, level: Level, 
   if (!definition.levels.includes(level)) problem("livello non supportato dal generatore.");
   if (!Number.isSafeInteger(seed) || seed < 0) problem("il seme deve essere un intero non negativo.");
 
-  const draft = definition.generate({ level, seed, rng: Rng.forExercise(definition.code, level, seed) });
+  const draft = draftOf(definition, level, seed);
   const [first] = draftProblems(definition, draft, level);
   if (first) problem(first.message);
   return { ...draft, generator: definition.code, level, seed };
