@@ -27,6 +27,9 @@ export const EXAM_AREAS: readonly ExamArea[] = [
   { id: "statistica", title: "Statistica e probabilità", questions: 2, modules: ["V1.M13", "V1.M14"], composed: ["V1.M15.A05", "V1.M15.A07"] },
 ];
 
+/** Abilità che al livello 4 fanno la stessa domanda («Il dominio di f(x) = … è:»): nella stessa prova ne entra una (docs/controllo, D01-14). */
+export const SAME_QUESTION: readonly (readonly [SkillCode, SkillCode])[] = [["V1.M08.A02", "V1.M15.A02"]];
+
 /** I quesiti di una prova. */
 export const EXAM_QUESTIONS = EXAM_AREAS.reduce((sum, area) => sum + area.questions, 0);
 

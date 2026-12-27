@@ -23,9 +23,10 @@ describe("l'esportazione degli esercizi per il controllo", () => {
   it("le lettere sono le stesse nella versione alla cieca e in quella completa", () => {
     const full = exportExercise(generatorOf("V1.M06.A04.g1"), 4, 1000);
     expect(full.opzioni).toHaveLength(5);
-    // La risposta giusta degli insiemi si mostra anche con le disuguaglianze: l'opzione è solo l'intervallo.
+    // La risposta giusta degli insiemi si mostra con le disuguaglianze e poi con gli intervalli; l'opzione è solo la prima
+    // scrittura, con «oppure» a parole come al TOL (docs/controllo, D10-06).
     const right = full.opzioni.find((option) => option.lettera === full.letteraGiusta)!;
-    expect(full.giusta).toContain(right.testo.slice(1, -1));
+    expect(full.giusta).toContain(right.testo.replace(/\$ oppure \$/g, " \\lor ").slice(1, -1));
     for (const wrong of full.sbagliate.filter((item) => item.lettera !== null)) {
       expect(full.opzioni.find((option) => option.lettera === wrong.lettera)?.testo).toBe(wrong.testo);
     }

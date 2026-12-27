@@ -15,7 +15,7 @@ import { difficultyOptions, levelLabel, withDifficulty, type Difficulty } from "
 import { allProofs } from "../ripasso/cards";
 import { DRILL_MODES } from "../ripasso/drill";
 import { eligibleGenerators, generatorsOfModule, isWritten, knownModules, lessonCovered, lessonTitle } from "../programma";
-import { open, reviews, saveSeries, seriesSession, today, type PracticeItem, type PracticePlan } from "../state";
+import { lessonProgress, open, reviews, saveSeries, seriesSession, today, type PracticeItem, type PracticePlan } from "../state";
 import { canCheckModule, knownCheckPlan } from "./checks";
 import { nextPosition } from "./Practice";
 
@@ -352,15 +352,32 @@ export function skillPlan(skill: SkillCode, generator: GeneratorCode, title: str
 /** Le flashcard di ogni lezione scritta, dall'indice (senza caricare i moduli). */
 const lessonCards = contentIndex.flatMap((module) => module.lessons.filter((lesson) => lesson.cards.length > 0).map((lesson) => ({ lesson: lesson.code, cards: lesson.cards })));
 
-/** Le flashcard da ripassare oggi: quelle delle lezioni completate (o dei moduli «Lo so già»). */
+/**
+ * Le flashcard da ripassare oggi: quelle delle lezioni completate e, dei moduli «Lo so già», quelle già viste almeno una volta.
+ */
 export function dueFlashcards(): string[] {
+  const schedules = cardSchedules(reviews.value);
   const known = knownModules();
-  const ready = lessonCards.filter((item) => lessonCovered(item.lesson, known)).flatMap((item) => item.cards);
-  return dueCards(ready, cardSchedules(reviews.value), today());
+  const ready = lessonCards.flatMap(({ lesson, cards }) => {
+    if (lessonProgress.value[lesson]?.completed) return cards;
+    return lessonCovered(lesson, known) ? cards.filter((card) => schedules.has(card)) : [];
+  });
+  return dueCards(ready, schedules, today());
+}
+
+/**
+ * Le flashcard mai viste dei moduli «Lo so già». Tutte insieme sarebbero centinaia, davanti a quelle delle lezioni nuove:
+ * riempiono solo il tempo del ripasso che avanza.
+ */
+export function spareFlashcards(): string[] {
+  const schedules = cardSchedules(reviews.value);
+  const known = knownModules();
+  return lessonCards.flatMap(({ lesson, cards }) => (!lessonProgress.value[lesson]?.completed && lessonCovered(lesson, known) ? cards.filter((card) => !schedules.has(card)) : []));
 }
 
 function FlashcardChooser() {
   const due = dueFlashcards();
+  const spare = spareFlashcards().length;
   if (lessonCards.length === 0) return <p class="muted">Le flashcard arrivano con le lezioni.</p>;
   return (
     <>
@@ -368,6 +385,7 @@ function FlashcardChooser() {
         <span class="card-title">In scadenza</span>
         <p class="card-text">
           {due.length === 0 ? "Nessuna flashcard da ripassare oggi." : `${due.length} da ripassare oggi, dalle lezioni completate.`} Le flashcard compaiono anche nel ripasso di Oggi.
+          {spare > 0 && ` Altre ${spare}, dei moduli segnati «Lo so già», arrivano un po' alla volta, quando nel ripasso avanza tempo.`}
         </p>
         <button type="button" class="button button-primary" disabled={due.length === 0} onClick={() => open({ kind: "flashcards", title: "Flashcard in scadenza", cards: due })}>
           Ripassa

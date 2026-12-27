@@ -11,13 +11,13 @@ import type { ErrorCode } from "../../src/errori";
 import type { GeneratorCode, LessonCode, SkillCode } from "../../src/codici";
 import type { AttemptRecord } from "../../src/dati";
 import { ExerciseView } from "../../src/app/componenti/ExerciseView";
-import { eligibleGenerators, lessonTitle } from "../../src/app/programma";
+import { eligibleGenerators, lessonTitle, trainableErrors } from "../../src/app/programma";
 import { Esercizi } from "../../src/app/schermate/Esercizi";
 import { Oggi } from "../../src/app/schermate/Oggi";
 import { DiaryScreen } from "../../src/app/schermate/Tu";
 import { attempts, checks, dataLoaded, lessonProgress, screen, today, todaySession, type PracticeItem } from "../../src/app/state";
 import { choiceOptions, generateExercise, type Exercise } from "../../src/esercizi";
-import { findGenerator, generatorInfos } from "../../src/generatori";
+import { findGenerator, findGeneratorInfo, generatorInfos } from "../../src/generatori";
 
 /** Un errore che qui dichiara solo il composto, e uno che dichiarano il composto e un solo generatore di base (agli altri si toglie). */
 const ONLY_COMPOSED: ErrorCode = "CALC.CONFRONTO_NUMERI";
@@ -280,22 +280,26 @@ describe("Oggi e i composti", () => {
     expect(due()).toBe("1");
   });
 
-  it("punti deboli: prima un generatore di base, poi anche il composto, ma solo dopo la lezione", () => {
+  it("punti deboli: solo abilità già spiegate; prima un generatore di base, poi anche il composto (D09-01)", () => {
     const declaring = generatorInfos.filter((generator) => generator.errors.includes(ONE_BASE));
     expect(declaring.map((generator) => generator.code)).toEqual(["V1.M08.A04.g1", COMPOSED]);
     const base = declaring[0]!.title;
     // Il caso sceglie sempre l'ultimo dell'elenco: il composto, se è ammesso.
     vi.spyOn(Math, "random").mockReturnValue(0.99);
+    // Nessuna delle due lezioni è fatta: la fase è vuota. Prima usciva un'abilità mai spiegata.
     attempts.value = tries("wrong", ONE_BASE, 1);
+    expect(trainableErrors(3)).toEqual([]);
+    completeLesson(declaring[0]!.lesson);
     expect(titles(3)).toEqual([base, base, base]);
     attempts.value = tries("wrong", ONE_BASE, 1);
     completeLesson(LESSON);
     expect(titles(3)).toEqual([base, "Composto di prova", "Composto di prova"]);
   });
 
-  it("esercizi senza una lezione nuova: tutto il volume, tranne il composto non ancora studiato", () => {
+  it("esercizi senza una lezione nuova: solo abilità già spiegate, il composto dopo la sua lezione", () => {
     completeLesson("V1.M09.L05");
-    expect(titles(2)).not.toContain("Composto di prova");
+    const alone = titles(2);
+    expect(new Set(alone)).toEqual(new Set([findGeneratorInfo("V1.M09.A05.g1")!.title]));
     completeLesson(LESSON);
     expect(titles(2)).toContain("Composto di prova");
   });

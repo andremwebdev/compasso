@@ -8,11 +8,11 @@ import {
   backupDue, backupFileName, backupFileText, countsForMastery, DATA_VERSION, diaryCategories, diaryEntries, FREE_DAYS_PER_WEEK, MASTERY_LABELS, MASTERY_LEVELS, masteryOf,
   mergeData, readBackupFile, SESSION_MINUTES, streakInfo, TRACKS, type DiaryEntry, type DiaryView, type StoredData, type ThemeChoice, type Trend,
 } from "../../dati";
-import { errorCategories, findError, type ErrorCategory } from "../../errori";
+import { errorCategories, findError, isErrorCode, type ErrorCategory } from "../../errori";
 import { generatorInfos as generators } from "../../generatori";
 import { BackButton, Choice, GroupTitle, MasteryBadge, Tabs } from "../componenti/Common";
 import { RichText } from "../componenti/RichText";
-import { eligibleGenerators, generatorOfSkill, groupLevel, isWritten, lessonTitle } from "../programma";
+import { generatorOfSkill, groupLevel, isWritten, lessonTitle, studiedGenerators } from "../programma";
 import {
   attempts, backupInfo, currentData, dataProblem, dataStore, days, lessonProgress, masteries, open, replaceAllData, saveBackupInfo, saveSettings, settings,
   today,
@@ -473,7 +473,9 @@ export function DiaryScreen() {
 
 function DiaryCard({ entry }: { entry: DiaryEntry }) {
   const error = findError(entry.code);
-  const trainers = eligibleGenerators(generators.filter((g) => g.errors.includes(entry.code as (typeof g.errors)[number])));
+  const code = isErrorCode(entry.code) ? entry.code : null;
+  // Solo abilità già spiegate; se non ce n'è nessuna resta «Rivedi la lezione».
+  const trainers = code ? studiedGenerators(generators.filter((generator) => generator.errors.includes(code))) : [];
   const reference = error?.reference ?? "";
   const lessonRef = isWritten(reference) ? reference : null;
   const moduleRef = findModule(reference) ? reference : null;
@@ -500,7 +502,7 @@ function DiaryCard({ entry }: { entry: DiaryEntry }) {
             class="button button-primary"
             onClick={() => {
               const generator = trainers[Math.floor(Math.random() * trainers.length)];
-              if (generator) open({ kind: "practice", plan: { ...skillPlan(generator.skill, generator.code, `Allenati: ${error?.name ?? entry.code}`), lesson: null }, key: `${entry.code}-${Date.now()}` });
+              if (generator && code) open({ kind: "practice", focus: code, plan: { ...skillPlan(generator.skill, generator.code, `Allenati: ${error?.name ?? entry.code}`), lesson: null }, key: `${entry.code}-${Date.now()}` });
             }}
           >
             Allenati su questo

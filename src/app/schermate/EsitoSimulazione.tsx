@@ -213,7 +213,7 @@ function Review({ attempt }: { attempt: ExamAttempt }) {
         exercise={exercise}
         context="simulazione"
         preferChoice
-        review={{ attemptId: attempt.id, choice: attempt.exam.choice, distraction: attempt.distraction }}
+        review={{ attemptId: attempt.id, choice: attempt.exam.choice, distraction: attempt.distraction, outcome: attempt.outcome, error: attempt.error }}
         onSimilar={() =>
           open(
             { kind: "practice", key: `simile-${attempt.id}`, plan: { title: generator.title, items: [{ generator: generator.code, level: exercise.level }], endless: true, context: "esercizi", lesson: null, check: null } },

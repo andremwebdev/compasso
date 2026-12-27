@@ -4,19 +4,22 @@
 // si scende di uno dopo due errori di fila, si sale di uno dopo tre risposte giuste di fila.
 
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { closestLevel, masteryOf, nextAutoLevel, startingLevel, type AttemptContext, type SeriesPoint, type SeriesResult } from "../../dati";
+import { autoStart, closestLevel, masteryOf, nextAutoLevel, resultsOfSkill, startingLevel, type AttemptContext, type SeriesPoint, type SeriesResult } from "../../dati";
 import { generateExercise, type Exercise, type GeneratorDefinition, type Level } from "../../esercizi";
+import type { ErrorCode } from "../../errori";
 import { findGenerator } from "../../generatori";
 import { EngineError } from "../../motore/errors";
 import { modulesOf, WithModules } from "../caricamento";
 import { levelLabel } from "../difficolta";
 import { isWritten } from "../programma";
-import { freshSeed } from "../risposta/seeds";
-import { masteries, open, randomSeed, type PracticeItem } from "../state";
+import { freshSeed, seedAllowing } from "../risposta/seeds";
+import { attempts, masteries, open, randomSeed, type PracticeItem } from "../state";
 import { ExerciseView } from "./ExerciseView";
 
 interface ExerciseSeriesProps {
   readonly items: readonly PracticeItem[];
+  /** L'errore da allenare con ogni esercizio («Punti deboli», «Allenati su questo»): si cerca un esercizio in cui si può fare. */
+  readonly targets?: readonly ErrorCode[] | undefined;
   /** Senza fine: finiti gli esercizi previsti, si continua con l'ultimo generatore. */
   readonly endless: boolean;
   readonly context: AttemptContext;
@@ -34,9 +37,10 @@ interface ExerciseSeriesProps {
   readonly finishLabel?: string;
 }
 
-/** Il livello iniziale della difficoltà automatica per un generatore. */
-function autoStart(generator: GeneratorDefinition): Level {
-  return closestLevel(startingLevel(masteryOf(masteries.value, generator.skill)), generator.levels);
+/** La difficoltà automatica all'inizio: il livello della padronanza, più basso se le ultime due risposte sull'abilità erano sbagliate. */
+function startState(generator: GeneratorDefinition): AutoState {
+  const { level, recent } = autoStart(startingLevel(masteryOf(masteries.value, generator.skill)), resultsOfSkill(attempts.value, generator.skill), generator.levels);
+  return { level, recent: [...recent] };
 }
 
 /** La serie, dopo aver caricato i moduli dei suoi generatori (versione telefono: un modulo alla volta). */
@@ -44,7 +48,8 @@ export function ExerciseSeries(props: ExerciseSeriesProps) {
   return <WithModules modules={modulesOf(props.items.map((item) => item.generator))}>{() => <Series {...props} />}</WithModules>;
 }
 
-type AutoStates = Map<string, { level: Level; recent: boolean[] }>;
+type AutoState = { level: Level; recent: boolean[] };
+type AutoStates = Map<string, AutoState>;
 
 /** La difficoltà automatica dopo un esito: due errori di fila la abbassano, tre giuste di fila la alzano. */
 function countResult(states: AutoStates, result: SeriesResult, levels: readonly Level[]): void {
@@ -64,7 +69,7 @@ function exerciseAt(generator: GeneratorDefinition, level: Level, seed: number):
   }
 }
 
-function Series({ items, endless, context, startAt = 0, resume, onPoint, onAnswered, onFinished, finishLabel = "Fine della serie" }: ExerciseSeriesProps) {
+function Series({ items, targets, endless, context, startAt = 0, resume, onPoint, onAnswered, onFinished, finishLabel = "Fine della serie" }: ExerciseSeriesProps) {
   const isAuto = (index: number): boolean => items[Math.min(index, items.length - 1)]?.level === "auto";
   // Stato della difficoltà automatica per generatore: livello attuale ed esiti dall'ultimo cambio. In una
   // serie ripresa si ricostruisce dagli esiti di prima.
@@ -77,11 +82,19 @@ function Series({ items, endless, context, startAt = 0, resume, onPoint, onAnswe
   const levelFor = (item: PracticeItem, generator: GeneratorDefinition): Level => {
     // Anche un livello fisso resta tra quelli che l'abilità ha, da qualunque schermata arrivi la serie.
     if (item.level !== "auto") return closestLevel(item.level, generator.levels);
-    const state = states.get(generator.code) ?? { level: autoStart(generator), recent: [] };
+    const state = states.get(generator.code) ?? startState(generator);
     states.set(generator.code, state);
     return state.level;
   };
   const itemAt = (index: number): PracticeItem | undefined => items[Math.min(index, items.length - 1)];
+  // I testi già usciti: «Esercizio simile» e «Avanti» ne danno uno diverso.
+  const seen = useRef(new Set<string>());
+  /** Livello e seme di un esercizio nuovo; con un errore da allenare, uno in cui quell'errore si può fare. */
+  const draw = (index: number, generator: GeneratorDefinition, level: Level): { level: Level; seed: number } => {
+    const target = targets?.[Math.min(index, items.length - 1)];
+    const focused = target ? seedAllowing(generator, level, target, seen.current, randomSeed) : null;
+    return focused ?? { level, seed: freshSeed(generator, level, seen.current, randomSeed) };
+  };
   const [current, setCurrent] = useState(() => {
     // Una serie ripresa riapre lo stesso esercizio, se non c'era ancora una risposta; altrimenti il successivo.
     const index = resume ? resume.index + (resume.answered ? 1 : 0) : startAt;
@@ -90,8 +103,7 @@ function Series({ items, endless, context, startAt = 0, resume, onPoint, onAnswe
     if (generator && resume && !resume.answered && generator.levels.includes(resume.level) && exerciseAt(generator, resume.level, resume.seed)) {
       return { index, level: resume.level, seed: resume.seed };
     }
-    const level: Level = item && generator ? levelFor(item, generator) : 1;
-    return { index, level, seed: generator ? freshSeed(generator, level, new Set(), randomSeed) : 0 };
+    return item && generator ? { index, ...draw(index, generator, levelFor(item, generator)) } : { index, level: 1 as Level, seed: 0 };
   });
   const [results, setResults] = useState<readonly SeriesResult[]>(resume?.results ?? []);
   // Vero dopo la risposta all'esercizio aperto.
@@ -100,8 +112,6 @@ function Series({ items, endless, context, startAt = 0, resume, onPoint, onAnswe
   const item = itemAt(current.index);
   const generator = item ? findGenerator(item.generator) : undefined;
   const exercise = useMemo(() => (generator ? exerciseAt(generator, current.level, current.seed) : null), [generator, current]);
-  // I testi già usciti: «Esercizio simile» e «Avanti» ne danno uno diverso.
-  const seen = useRef(new Set<string>());
   if (exercise) seen.current.add(exercise.prompt);
 
   if (!item || !generator || !exercise) return <p class="muted">Questo esercizio non esiste ancora.</p>;
@@ -119,9 +129,8 @@ function Series({ items, endless, context, startAt = 0, resume, onPoint, onAnswe
       onFinished(results);
       return;
     }
-    const level = levelFor(nextItem, nextGenerator);
     setAnswered(false);
-    setCurrent({ index: nextIndex, level, seed: freshSeed(nextGenerator, level, seen.current, randomSeed) });
+    setCurrent({ index: nextIndex, ...draw(nextIndex, nextGenerator, levelFor(nextItem, nextGenerator)) });
   };
 
   const remaining = endless ? null : items.length - current.index;
@@ -144,10 +153,15 @@ function Series({ items, endless, context, startAt = 0, resume, onPoint, onAnswe
           if (item.level === "auto") countResult(states, result, generator.levels);
           onAnswered?.(result, current.index + 1);
         }}
-        onSimilar={() => {
-          setAnswered(false);
-          setCurrent({ ...current, seed: freshSeed(generator, current.level, seen.current, randomSeed) });
-        }}
+        // Nel controllo «Lo so già» cinque esercizi sono cinque: con quelli simili si superava sbagliando quanto si voleva.
+        onSimilar={
+          context === "controllo"
+            ? undefined
+            : () => {
+                setAnswered(false);
+                setCurrent({ index: current.index, ...draw(current.index, generator, current.level) });
+              }
+        }
         onLesson={isWritten(generator.lesson) ? () => open({ kind: "lesson", code: generator.lesson }, "teoria") : undefined}
         onNext={advance}
         nextLabel={last ? finishLabel : remaining === 1 ? finishLabel : "Avanti"}

@@ -21,10 +21,10 @@ describe("sessione di Oggi", () => {
   });
 
   it("ripasso: metà del tempo alle flashcard, quello che avanza all'altra parte", () => {
-    expect(reviewPlan(8, 20, 1)).toEqual({ cards: 12, exercises: 1 });
-    expect(reviewPlan(8, 2, 5)).toEqual({ cards: 2, exercises: 3 });
-    expect(reviewPlan(8, 0, 0)).toEqual({ cards: 0, exercises: 0 });
-    expect(reviewPlan(5, 30, 30)).toEqual({ cards: 6, exercises: 1 });
+    expect(reviewPlan(8, 20, 1)).toEqual({ cards: 12, exercises: 1, spare: 0 });
+    expect(reviewPlan(8, 2, 5)).toEqual({ cards: 2, exercises: 3, spare: 2 });
+    expect(reviewPlan(8, 0, 0)).toEqual({ cards: 0, exercises: 0, spare: 16 });
+    expect(reviewPlan(5, 30, 30)).toEqual({ cards: 6, exercises: 1, spare: 0 });
   });
 
   it("esercizi sulla lezione a difficoltà crescente", () => {

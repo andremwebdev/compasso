@@ -6,8 +6,8 @@ import { moduleOf, skillOf } from "../../src/codici";
 import { countsForMastery, diaryEntries, skillMasteries, type AttemptRecord, type ExamSession } from "../../src/dati";
 import { choiceOptions, evaluateResponse, generateExercise, type Exercise } from "../../src/esercizi";
 import { findGenerator, findGeneratorInfo, generatorInfos } from "../../src/generatori";
-import { clockText, doubtStrategy, examResult, gainText, lastExamId, pointsText, tallyOf, tolText } from "../../src/app/simulazione/analysis";
-import { areaOfSkill, EXAM_AREAS, EXAM_QUESTIONS, examModules } from "../../src/app/simulazione/areas";
+import { clockText, doubtStrategy, examResult, gainText, lastExamGenerators, lastExamId, pointsText, tallyOf, tolText } from "../../src/app/simulazione/analysis";
+import { areaOfSkill, EXAM_AREAS, EXAM_QUESTIONS, examModules, SAME_QUESTION } from "../../src/app/simulazione/areas";
 import { composeExam, examLevel, type ExamPick, type ExamSource } from "../../src/app/simulazione/compose";
 import {
   addTime, answeredCount, chooseOption, EXAM_MINUTES, examAttempts, examDeadline, goToQuestion, newExam, remainingMillis, screenTime, toggleDoubt,
@@ -81,6 +81,36 @@ describe("composizione", () => {
       expect(new Set(algebra.map((pick) => moduleOf(pick.generator))).size).toBeGreaterThanOrEqual(3);
     }
   }, 30_000);
+
+  it("i tipi di quesito della prova prima tornano solo se nell'area non c'è altro (D01-13, D10-02)", () => {
+    let repeated = 0;
+    let previous: ReadonlySet<string> = new Set();
+    for (let seed = 0; seed < 30; seed += 1) {
+      const picks = composeExam(seed, source, previous);
+      expect(picks).toHaveLength(25);
+      if (seed > 0) repeated += picks.filter((pick) => previous.has(pick.generator)).length;
+      // Con la stessa prova prima, la stessa prova.
+      if (seed < 3) expect(composeExam(seed, source, previous)).toEqual(picks);
+      previous = new Set(picks.map((pick) => pick.generator));
+    }
+    // Prima erano 15 su 25 tra due prove di fila; nei due test ufficiali sono 6.
+    expect(repeated / 29).toBeLessThan(6);
+  }, 60_000);
+
+  it("la prova prima si ricava dal registro", () => {
+    const row = (exam: string, generator: string, at: number): AttemptRecord =>
+      ({ id: `${exam}-${generator}`, at: new Date(at).toISOString(), context: "simulazione", generator, exam: { id: exam } }) as unknown as AttemptRecord;
+    const log = [row("prima", "V1.M01.A01.g1", 1), row("seconda", "V1.M02.A02.g1", 2), row("seconda", "V1.M03.A01.g1", 2)];
+    expect([...lastExamGenerators(log)].sort()).toEqual(["V1.M02.A02.g1", "V1.M03.A01.g1"]);
+    expect(lastExamGenerators([]).size).toBe(0);
+  });
+
+  it("due abilità che fanno la stessa domanda («Il dominio di…») non stanno nella stessa prova (D01-14)", () => {
+    for (let seed = 0; seed < 60; seed += 1) {
+      const skills = new Set(composeExam(seed, source).map((pick) => skillOf(pick.generator)));
+      for (const [one, other] of SAME_QUESTION) expect(skills.has(one) && skills.has(other), `seme ${seed}: ${one} e ${other}`).toBe(false);
+    }
+  }, 60_000);
 
   it("livello 4 se c'è, sennò 3; un generatore senza né l'uno né l'altro resta fuori", () => {
     expect(examLevel([1, 2, 3, 4])).toBe(4);

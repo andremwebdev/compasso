@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { skillOf, type SkillCode } from "../../codici";
 import { lessonOfSkill, skillText } from "../../contenuti/programma";
-import type { AttemptContext } from "../../dati";
-import { findError, UNCLASSIFIED } from "../../errori";
-import { choiceOptions, evaluateResponse, orderingStart, shownAsChoice, type ChoiceOption, type Evaluation, type Exercise, type Response } from "../../esercizi";
+import type { AttemptContext, AttemptRecord } from "../../dati";
+import { findError, isErrorCode, UNCLASSIFIED } from "../../errori";
+import { choiceOptions, evaluateResponse, examOptions, orderingStart, shownAsChoice, type ChoiceOption, type Evaluation, type Exercise, type Response } from "../../esercizi";
 import { limitToLatex } from "../../motore/calculus/limit";
 import { EngineError } from "../../motore/errors";
 import { toLatex } from "../../motore/expr";
@@ -49,6 +49,9 @@ export interface ReviewedAnswer {
   /** L'opzione scelta; null se la risposta non è stata data. */
   readonly choice: number | null;
   readonly distraction: boolean;
+  /** L'esito e l'errore scritti nel registro quel giorno. */
+  readonly outcome: AttemptRecord["outcome"];
+  readonly error: string | null;
 }
 
 /** Quello che si stava preparando per un esercizio: uscendo prima di confermare, anche per sbaglio, lo si ritrova rientrando. */
@@ -63,7 +66,8 @@ interface Draft {
 /** Le risposte lasciate a metà da quando l'app è aperta, per esercizio. */
 const drafts = new Map<string, Draft>();
 
-type Done = { readonly evaluation: Evaluation; readonly attemptId: string; readonly given: string | null };
+/** `changed`: rivedendo, l'esercizio non ha più le opzioni di quel giorno. */
+type Done = { readonly evaluation: Evaluation; readonly attemptId: string; readonly given: string | null; readonly changed?: true };
 
 const NAMES = ["x", "y", "z", "t"] as const;
 
@@ -99,10 +103,16 @@ function correctAnswerText(exercise: Exercise): string {
  */
 const needsSolution = (evaluation: Evaluation): boolean => evaluation.outcome === "skipped" || (evaluation.outcome === "wrong" && evaluation.error === UNCLASSIFIED);
 
-/** L'esito di una risposta già data, rivalutata sullo stesso esercizio. */
+/**
+ * L'esito di una risposta già data, rivalutata sullo stesso esercizio. Se non torna con il registro, le
+ * opzioni sono cambiate con un aggiornamento dell'app: vale il registro, e la risposta di allora non si mostra.
+ */
 function reviewedAnswer(exercise: Exercise, review: ReviewedAnswer, options: readonly ChoiceOption[] | null): Done {
   const evaluation = evaluateResponse(exercise, review.choice === null ? { kind: "skip" } : { kind: "choice", index: review.choice });
-  return { evaluation, attemptId: review.attemptId, given: options?.find((option) => option.index === review.choice)?.content ?? null };
+  const same = evaluation.outcome === review.outcome && (evaluation.outcome !== "wrong" || evaluation.error === review.error);
+  if (same) return { evaluation, attemptId: review.attemptId, given: options?.find((option) => option.index === review.choice)?.content ?? null };
+  const error = review.error !== null && isErrorCode(review.error) ? review.error : UNCLASSIFIED;
+  return { evaluation: review.outcome === "wrong" ? { outcome: "wrong", error, cause: error === UNCLASSIFIED ? "unclassified" : "expected" } : { outcome: review.outcome }, attemptId: review.attemptId, given: null, changed: true };
 }
 
 /**
@@ -114,7 +124,8 @@ export function ExerciseView({ exercise, context, preferChoice = false, onSimila
   const { answer } = exercise;
   const draftKey = `${exercise.generator} ${exercise.level} ${exercise.seed}`;
   const [draft] = useState(() => (keepDraft ? drafts.get(draftKey) : undefined));
-  const options = useMemo(() => (shownAsChoice(exercise, preferChoice) ? choiceOptions(exercise) : null), [exercise, preferChoice]);
+  // Nella simulazione, e quando la si rivede, le opzioni sono scritte come al TOL anche al livello 3.
+  const options = useMemo(() => (context === "simulazione" ? examOptions(exercise) : shownAsChoice(exercise, preferChoice) ? choiceOptions(exercise) : null), [exercise, context, preferChoice]);
   const field = fieldKindOf(answer);
   const size = answer.kind === "matrix" ? matrixSize(answer.correct) : { rows: 1, cols: 1 };
 
@@ -317,6 +328,7 @@ export function ExerciseView({ exercise, context, preferChoice = false, onSimila
 
       {done && (
         <>
+          {done.changed && <p class="muted">Da quel giorno le opzioni di questa domanda sono cambiate: l'esito è quello di allora, ma la tua risposta non si può più mostrare.</p>}
           <Verdict evaluation={done.evaluation} />
           {done.given && done.evaluation.outcome === "wrong" && (
             <p class="answer-line">
@@ -458,6 +470,7 @@ function Verdict({ evaluation }: { evaluation: Evaluation }) {
       );
     case "wrong": {
       const entry = evaluation.error === UNCLASSIFIED ? undefined : findError(evaluation.error);
+      const second = evaluation.also && findError(evaluation.also);
       return (
         <div class="verdict verdict-wrong" role="status">
           <p class="verdict-title">
@@ -466,10 +479,19 @@ function Verdict({ evaluation }: { evaluation: Evaluation }) {
           {evaluation.message && <RichText text={evaluation.message} untrusted />}
           {entry ? (
             <>
-              <p class="verdict-error">Errore riconosciuto: {entry.name}</p>
+              <p class="verdict-error">
+                {second ? "Primo dei due errori riconosciuti" : "Errore riconosciuto"}: {entry.name}
+              </p>
               <WrongPlace part={evaluation.part} step={evaluation.step} />
-              <RichText text={entry.explanation} />
-              <RichText text={`Esempio: ${entry.example}`} class="verdict-example" />
+              {/* La spiegazione scritta per questo caso sta al posto di quella generale, che parlerebbe d'altro. */}
+              <RichText text={evaluation.note ?? entry.explanation} />
+              {!evaluation.note && !second && <RichText text={`Esempio: ${entry.example}`} class="verdict-example" />}
+              {second && (
+                <>
+                  <p class="verdict-error">Il secondo: {second.name}</p>
+                  <RichText text={second.explanation} />
+                </>
+              )}
               <PartLesson part={evaluation.part} />
             </>
           ) : (

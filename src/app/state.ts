@@ -9,6 +9,7 @@ import {
   type DataStore, type DayRecord, type ExamSession, type FlashcardReview, type KnownCheck, type LessonProgress, type SeriesItem, type SeriesPlan, type SeriesSession, type Settings, type StoredData, type TextStorage,
   type TodaySession, type TrackId,
 } from "../dati";
+import type { ErrorCode } from "../errori";
 import type { SectionId } from "./sections";
 
 /** Sezione attualmente aperta. All'avvio si parte sempre da "Oggi". */
@@ -28,7 +29,8 @@ export type Screen =
   /** L'elenco delle dimostrazioni complete, e una dimostrazione da leggere. */
   | { readonly kind: "proofs" }
   | { readonly kind: "proof-text"; readonly theorem: TheoremCode }
-  | { readonly kind: "practice"; readonly plan: PracticePlan; readonly key: string }
+  /** Una serie di esercizi; con `focus`, l'errore da allenare. */
+  | { readonly kind: "practice"; readonly plan: PracticePlan; readonly key: string; readonly focus?: ErrorCode }
   | { readonly kind: "flashcards"; readonly title: string; readonly cards: readonly string[] }
   | { readonly kind: "proof"; readonly lesson: LessonCode; readonly theorem: TheoremCode }
   | { readonly kind: "exam" }

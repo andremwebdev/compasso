@@ -2,10 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  addDays, aggregateLevel, backupDue, backupFileText, cardSchedules, closestLevel, daysBetween, diaryCategories, diaryEntries, dueCards, dueSkills, emptyData,
-  mergeData, nextAutoLevel, readBackupFile, skillMasteries, startingLevel, streakInfo, trendOf, weakestErrors, weekStart,
-  type AttemptRecord, type DayRecord, type KnownCheck, type StoredData,
+  addDays, aggregateLevel, autoStart, backupDue, backupFileText, cardSchedules, closestLevel, daysBetween, diaryCategories, diaryEntries, dueCards, dueSkills, emptyData,
+  mergeData, nextAutoLevel, readBackupFile, resultsOfSkill, skillMasteries, startingLevel, streakInfo, trendOf, weakestErrors, weekStart,
+  type AttemptRecord, type AutoResult, type DayRecord, type KnownCheck, type StoredData,
 } from "../../src/dati";
+import type { SkillCode } from "../../src/codici";
+import type { Level } from "../../src/esercizi";
 
 /** Un istante a mezzogiorno locale di una data: così la data locale non cambia con il fuso. */
 const noon = (date: string): string => new Date(`${date}T12:00:00`).toISOString();
@@ -101,7 +103,7 @@ describe("padronanza", () => {
     expect(skillMasteries([], [{ ...check, passed: false }], now("2026-11-20"), "2026-11-20").size).toBe(0);
   });
 
-  it("ripasso: una giusta al giorno sale di un gradino, una sbagliata riparte da capo", () => {
+  it("ripasso: una giusta data quando è dovuto sale di un gradino, una sbagliata riparte da capo", () => {
     const due = (attempts: AttemptRecord[]) => skillMasteries(attempts, [], now("2026-11-20"), "2026-11-20").get("V1.M06.A04")?.due;
     expect(due([attempt("2026-11-10")])).toBe("2026-11-11");
     expect(due([attempt("2026-11-10"), attempt("2026-11-10"), attempt("2026-11-10")])).toBe("2026-11-11");
@@ -109,6 +111,69 @@ describe("padronanza", () => {
     expect(due([attempt("2026-11-10"), attempt("2026-11-11"), wrong("2026-11-14", "DISEQ.ESTREMI")])).toBe("2026-11-15");
     const map = skillMasteries([attempt("2026-11-10"), attempt("2026-11-20", { skill: "V1.M04.A07", generator: "V1.M04.A07.g1" })], [], now("2026-11-20"), "2026-11-20");
     expect(dueSkills(map, "2026-11-20").map((m) => m.skill)).toEqual(["V1.M06.A04"]);
+  });
+
+  it("rispondere prima della scadenza non allunga l'intervallo: sei giorni di fila non sono tre mesi (D09-08)", () => {
+    const due = (...attempts: AttemptRecord[]) => skillMasteries(attempts, [], now("2026-11-20"), "2026-11-20").get("V1.M06.A04")?.due;
+    // 10 e 11: gradino dei 3 giorni. Dal 12 al 15 si risponde prima: si resta lì, contando dall'ultimo giorno.
+    expect(due(...["10", "11", "12", "13", "14", "15"].map((day) => attempt(`2026-11-${day}`)))).toBe("2026-11-18");
+    // Alla scadenza si sale: 3 giorni, poi 7, poi 16.
+    expect(due(attempt("2026-11-10"), attempt("2026-11-11"), attempt("2026-11-14"), attempt("2026-11-21"))).toBe("2026-12-07");
+    // Sbagliata e poi giusta nello stesso giorno: torna domani.
+    expect(due(attempt("2026-11-10"), wrong("2026-11-11", "DISEQ.ESTREMI"), attempt("2026-11-11"))).toBe("2026-11-12");
+  });
+
+  it("chi è sul gradino dei 90 giorni ripassa prima che il livello scenda (D09-13)", () => {
+    const steps = ["2026-01-01", "2026-01-02", "2026-01-05", "2026-01-12", "2026-01-28", "2026-03-04"].map((date) => attempt(date, { level: 3 }));
+    const seen = skillMasteries(steps, [], now("2026-05-03"), "2026-05-03").get("V1.M06.A04");
+    expect(seen).toMatchObject({ level: "padroneggiato", due: "2026-05-03" });
+  });
+
+  it("le abilità di «Lo so già» non scadono tutte lo stesso giorno (D09-10)", () => {
+    const skills = (module: string, n: number) => Array.from({ length: n }, (_, i) => `${module}.A${String(i + 1).padStart(2, "0")}` as SkillCode);
+    const check = (module: "V1.M01" | "V1.M02" | "V1.M03" | "V1.M04" | "V1.M05", n: number): KnownCheck => ({ id: module, at: noon("2026-11-01"), module, passed: true, skills: skills(module, n), failed: [] });
+    const dues = (checks: KnownCheck[]) => [...skillMasteries([], checks, now("2026-11-01"), "2026-11-01").values()].map((m) => m.due ?? "").sort();
+    // Un modulo da nove: una al giorno, dal settimo giorno.
+    expect(dues([check("V1.M01", 9)])).toEqual(["08", "09", "10", "11", "12", "13", "14", "15", "16"].map((day) => `2026-11-${day}`));
+    // Cinque moduli da dodici: sessanta abilità in quattro settimane, mai più di tre in un giorno.
+    const many = dues((["V1.M01", "V1.M02", "V1.M03", "V1.M04", "V1.M05"] as const).map((module) => check(module, 12)));
+    expect(many[0]).toBe("2026-11-08");
+    expect(many.at(-1)! <= "2026-12-06").toBe(true);
+    expect(Math.max(...many.map((date) => many.filter((other) => other === date).length))).toBeLessThanOrEqual(3);
+  });
+
+  it("in scadenza: prima chi è più in ritardo rispetto al suo intervallo, non chi scade da più giorni", () => {
+    const old = { skill: "V1.M04.A07" as SkillCode, generator: "V1.M04.A07.g1" as const };
+    // La vecchia doveva tornare dopo 16 giorni ed è in ritardo di quattro; quella sbagliata ieri l'altro doveva tornare ieri.
+    const log = [attempt("2026-10-20", old), attempt("2026-10-21", old), attempt("2026-10-24", old), attempt("2026-10-31", old), wrong("2026-11-18", "DISEQ.ESTREMI")];
+    const map = skillMasteries(log, [], now("2026-11-20"), "2026-11-20");
+    expect([map.get("V1.M04.A07")?.due, map.get("V1.M06.A04")?.due]).toEqual(["2026-11-16", "2026-11-19"]);
+    expect(dueSkills(map, "2026-11-20").map((m) => m.skill)).toEqual(["V1.M06.A04", "V1.M04.A07"]);
+  });
+
+  it("difficoltà automatica: due errori di fila contano anche in giorni diversi (D09-07)", () => {
+    const right = (level: Level) => ({ level, correct: true });
+    const bad = (level: Level) => ({ level, correct: false });
+    const start = (...history: AutoResult[]) => autoStart(3, history, [1, 2, 3, 4]).level;
+    expect(start()).toBe(3);
+    expect(start(bad(3))).toBe(3);
+    expect(start(bad(3), bad(3))).toBe(2);
+    expect(start(bad(3), bad(3), bad(2), bad(2))).toBe(1);
+    expect(start(bad(1), bad(1))).toBe(1);
+    // Si risale dopo tre giuste di fila al livello più basso; una più facile non conta.
+    expect(start(bad(3), bad(3), right(2), right(2))).toBe(2);
+    expect(start(bad(3), bad(3), right(2), right(2), right(2))).toBe(3);
+    expect(start(bad(3), bad(3), right(1), right(1), right(1))).toBe(2);
+    // Non si sale mai sopra il livello della padronanza, e un composto non scende sotto il suo primo livello.
+    expect(autoStart(2, [right(2), right(2), right(2)], [1, 2, 3]).level).toBe(2);
+    expect(autoStart(2, [bad(2), bad(2)], [2, 3, 4, 5]).level).toBe(2);
+    // Un errore solo resta in conto: il prossimo, nella serie di oggi, fa scendere.
+    expect(autoStart(2, [right(2), bad(2)], [1, 2, 3])).toEqual({ level: 2, recent: [false] });
+  });
+
+  it("le risposte di un'abilità: in ordine, senza domande lampo e senza quelle mai aperte in una prova", () => {
+    const log = [attempt("2026-11-12", { level: 3 }), wrong("2026-11-10", "DISEQ.ESTREMI"), attempt("2026-11-11", { context: "lampo" }), attempt("2026-11-13", { skill: "V1.M04.A07" })];
+    expect(resultsOfSkill(log, "V1.M06.A04")).toEqual([{ level: 2, correct: false }, { level: 3, correct: true }]);
   });
 
   it("livello aggregato e difficoltà automatica", () => {
@@ -161,9 +226,14 @@ describe("flashcard", () => {
     expect(schedules.get("B")?.due).toBe("2026-11-11");
   });
 
-  it("da ripassare: prima le mai viste, poi le scadute", () => {
-    const schedules = cardSchedules([review("2026-11-10", "A", 2), review("2026-11-20", "B", 2)]);
-    expect(dueCards(["A", "B", "C"], schedules, "2026-11-20")).toEqual(["C", "A"]);
+  it("da ripassare: prima le «Non la sapevo», poi le mai viste, poi le altre scadute (D09-02)", () => {
+    const schedules = cardSchedules([review("2026-11-10", "A", 2), review("2026-11-20", "B", 2), review("2026-11-19", "D", 0)]);
+    expect(dueCards(["A", "B", "C", "D"], schedules, "2026-11-20")).toEqual(["D", "C", "A"]);
+  });
+
+  it("«Subito» prima della scadenza non allunga l'intervallo, come per le abilità", () => {
+    const early = cardSchedules([review("2026-11-10", "A", 2), review("2026-11-11", "A", 2), review("2026-11-12", "A", 2), review("2026-11-13", "A", 2)]);
+    expect(early.get("A")?.due).toBe("2026-11-16");
   });
 });
 

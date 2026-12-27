@@ -44,13 +44,15 @@ export const exerciseCount = (budget: number): number => Math.max(1, Math.round(
 
 /**
  * Il ripasso: quante flashcard e quanti esercizi in scadenza. Metà del tempo alle flashcard, il resto
- * agli esercizi; quello che una delle due parti non usa passa all'altra.
+ * agli esercizi; quello che una delle due parti non usa passa all'altra. `spare`: quante flashcard in più ci
+ * stanno nel tempo che avanza.
  */
-export function reviewPlan(budget: number, dueCards: number, dueSkills: number): { cards: number; exercises: number } {
+export function reviewPlan(budget: number, dueCards: number, dueSkills: number): { cards: number; exercises: number; spare: number } {
   const firstCards = Math.min(dueCards, Math.floor(budget / 2 / FLASHCARD_MINUTES));
   const exercises = Math.min(dueSkills, Math.floor((budget - firstCards * FLASHCARD_MINUTES) / EXERCISE_MINUTES));
   const cards = Math.min(dueCards, Math.floor((budget - exercises * EXERCISE_MINUTES) / FLASHCARD_MINUTES));
-  return { cards, exercises };
+  const spare = Math.max(0, Math.floor((budget - exercises * EXERCISE_MINUTES) / FLASHCARD_MINUTES) - cards);
+  return { cards, exercises, spare };
 }
 
 /**

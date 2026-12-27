@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ExamQuestion, ExamSession } from "../../dati";
-import { choiceOptions, generateExercise, type Exercise } from "../../esercizi";
+import { examOptions, generateExercise, type Exercise } from "../../esercizi";
 import { findGenerator } from "../../generatori";
 import { EngineError } from "../../motore/errors";
 import { modulesOf, WithModules } from "../caricamento";
@@ -179,7 +179,7 @@ function RunningExamView({ exam }: { exam: ExamSession }) {
 
   const question = exam.questions[exam.current];
   const exercise = exercises?.[exam.current];
-  const options = useMemo(() => (exercise ? choiceOptions(exercise) : null), [exercise]);
+  const options = useMemo(() => (exercise ? examOptions(exercise) : null), [exercise]);
   if (!question || !exercise || !options) {
     return (
       <section class="section">

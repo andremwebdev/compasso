@@ -57,11 +57,6 @@ function LessonContent({ code, embedded }: LessonViewProps) {
     });
   };
 
-  // Aprire la lezione la segna come cominciata.
-  useEffect(() => {
-    if (!saved && lesson) save(reached, false);
-  }, []);
-
   // Quando si apre un tratto nuovo, la pagina scorre fino al suo inizio.
   useEffect(() => {
     if (firstRender.current) {

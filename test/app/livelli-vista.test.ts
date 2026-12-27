@@ -7,7 +7,7 @@
 import { h, render, type ComponentChild } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { GeneratorCode, SkillCode } from "../../src/codici";
+import type { GeneratorCode, LessonCode, SkillCode } from "../../src/codici";
 import type { AttemptRecord } from "../../src/dati";
 import type { Level } from "../../src/esercizi";
 import { levelLabel } from "../../src/app/difficolta";
@@ -23,9 +23,9 @@ vi.mock("../../src/generatori", async (original) => {
   const real = await original<typeof import("../../src/generatori")>();
   const { defineGenerator } = await import("../../src/esercizi");
   const fixture = await import("../esercizi/fixtures/levels-generator");
-  const make = (skill: SkillCode, title: string, levels: readonly Level[]) =>
-    defineGenerator({ ...fixture.levelsDefinition, code: `${skill}.g1` as GeneratorCode, skill, title, levels });
-  const fakes = [make("V1.M02.A01", "Cinque livelli", [1, 2, 3, 4, 5]), make("V1.M02.A02", "Composto", [2, 3, 4, 5])];
+  const make = (skill: SkillCode, lesson: LessonCode, title: string, levels: readonly Level[]) =>
+    defineGenerator({ ...fixture.levelsDefinition, code: `${skill}.g1` as GeneratorCode, skill, lesson, title, levels });
+  const fakes = [make("V1.M02.A01", "V1.M02.L01", "Cinque livelli", [1, 2, 3, 4, 5]), make("V1.M02.A02", "V1.M02.L02", "Composto", [2, 3, 4, 5])];
   const fake = (code: string) => fakes.find((generator) => generator.code === code);
   const generatorInfos = real.generatorInfos.map((info) => fake(info.code) ?? { ...info, levels: info.levels.filter((level) => level <= 3) });
   return {
@@ -215,19 +215,31 @@ describe("una serie ai livelli 4 e 5", () => {
   });
 });
 
+/** Segna una lezione come completata adesso: Oggi propone solo le abilità già spiegate. */
+function completed(code: LessonCode): string {
+  const at = new Date().toISOString();
+  lessonProgress.value = { ...lessonProgress.value, [code]: { code, reached: 9, completed: true, startedAt: at, updatedAt: at, completedAt: at } };
+  return at;
+}
+
 describe("Oggi", () => {
   it("un'abilità padroneggiata in scadenza si ripassa al livello 4, con cinque opzioni", () => {
     attempts.value = mastered("V1.M02.A01");
+    completed("V1.M02.L01");
     const root = mount(h(Oggi, {}));
     click(buttonNamed(root, "Inizia la sessione"));
     expect(todaySession.value?.phase).toBe(0);
+    // Prima le flashcard della lezione, poi l'esercizio.
+    while (root.querySelector(".flashcard")) {
+      click(buttonNamed(root, "Mostra il retro"));
+      click(buttonNamed(root, "Subito"));
+    }
     expect(position(root)).toContain("livello 4 · TOL (automatico)");
     expect(optionCount(root)).toBe(5);
   });
 
   it("esercizi sulla lezione: ogni abilità sale dentro i suoi livelli, il composto da 2 a 4", () => {
-    const at = new Date().toISOString();
-    lessonProgress.value = { "V1.M02.L02": { code: "V1.M02.L02", reached: 9, completed: true, startedAt: at, updatedAt: at, completedAt: at } };
+    const at = completed("V1.M02.L02");
     const root = mount(h(Oggi, {}));
     act(() => {
       todaySession.value = { date: today(), minutes: 40, track: "V1", lesson: "V1.M02.L02", phase: 2, doneInPhase: 0, startedAt: at };

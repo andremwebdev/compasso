@@ -100,6 +100,12 @@ export function lastExamId(log: readonly AttemptRecord[]): string | null {
   return last?.exam.id ?? null;
 }
 
+/** I generatori dell'ultima prova consegnata: la prossima li ripete il meno possibile. */
+export function lastExamGenerators(log: readonly AttemptRecord[]): ReadonlySet<string> {
+  const id = lastExamId(log);
+  return new Set(log.filter(isExamAttempt).flatMap((attempt) => (attempt.exam.id === id && attempt.generator !== null ? [attempt.generator] : [])));
+}
+
 // ───────────────────────────── scrittura dei numeri ─────────────────────────────
 
 /** Un numero di centesimi, all'italiana: virgola, segno meno tipografico, niente zeri inutili. */

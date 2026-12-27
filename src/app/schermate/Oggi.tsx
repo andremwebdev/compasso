@@ -6,17 +6,17 @@ import { signal } from "@preact/signals";
 import { useEffect, useState } from "preact/hooks";
 import type { LessonCode } from "../../codici";
 import { findPlannedLesson, findVolume, lessonsOfVolume } from "../../contenuti/programma";
-import { backupDue, dueSkills, SESSION_MINUTES, streakInfo, weakestErrors, type SessionMinutes, type TodaySession, type TrackId } from "../../dati";
-import { findError } from "../../errori";
+import { backupDue, SESSION_MINUTES, streakInfo, type SessionMinutes, type TodaySession, type TrackId } from "../../dati";
+import { findError, type ErrorCode } from "../../errori";
 import { generatorInfos as generators, type GeneratorInfo } from "../../generatori";
 import { Choice, GroupTitle } from "../componenti/Common";
 import { ExerciseSeries } from "../componenti/ExerciseSeries";
 import { CLOSING_PHASE, exerciseCount, PHASE_NAMES, phaseMinutes, rampLevels, reviewPlan, sessionIsOpen, trackForToday } from "../oggi/plan";
-import { eligibleGenerators, generatorOfSkill, generatorsOfLesson, generatorsOfModule, isWritten, lessonState, lessonTitle, nextLessonOfTrack } from "../programma";
+import { dueGenerators, generatorsOfLesson, generatorsOfModule, isWritten, lessonCovered, lessonState, lessonTitle, lessonToResume, nextLessonOfTrack, studiedGenerators, trainableErrors } from "../programma";
 import {
   attempts, backupInfo, dataLoaded, days, lessonProgress, masteries, open, recordDay, reviews, saveTodaySession, settings, today, todaySession, type PracticeItem,
 } from "../state";
-import { dueFlashcards } from "./Esercizi";
+import { dueFlashcards, spareFlashcards } from "./Esercizi";
 import { LessonView } from "./LessonView";
 import { FlashcardDeck } from "./Ripasso";
 
@@ -28,35 +28,31 @@ const sessionActive = signal(false);
 
 const trackName = (track: TrackId | null): string => (track ? (findVolume(track)?.title ?? track) : "nessuno");
 
-/** Vero se nel binario c'è una lezione cominciata e non finita. */
-function hasLessonInProgress(track: TrackId): boolean {
-  return lessonsOfVolume(track).some((lesson) => lessonProgress.value[lesson.code] !== undefined && !lessonProgress.value[lesson.code]?.completed);
-}
-
 // ───────────────────────────── contenuto delle fasi ─────────────────────────────
 
-/** Ripasso: flashcard in scadenza e un esercizio per ogni abilità in scadenza (difficoltà automatica). */
+/**
+ * Ripasso: flashcard in scadenza e un esercizio per ogni abilità in scadenza (difficoltà automatica). Nel tempo che avanza
+ * ci stanno le flashcard mai viste dei moduli «Lo so già».
+ */
 function reviewContent(budget: number): { cards: string[]; items: PracticeItem[] } {
   const cards = dueFlashcards();
-  const skills = eligibleGenerators(dueSkills(masteries.value, today()).flatMap((m) => {
-    const generator = generatorOfSkill(m.skill);
-    return generator ? [generator] : [];
-  }));
+  const skills = dueGenerators(today());
   const plan = reviewPlan(budget, cards.length, skills.length);
-  return { cards: cards.slice(0, plan.cards), items: skills.slice(0, plan.exercises).map((g) => ({ generator: g.code, level: "auto" })) };
+  return { cards: [...cards.slice(0, plan.cards), ...spareFlashcards().slice(0, plan.spare)], items: skills.slice(0, plan.exercises).map((g) => ({ generator: g.code, level: "auto" })) };
 }
 
 /**
- * Esercizi sulla lezione: le abilità della lezione del giorno, a difficoltà crescente. Se la lezione
- * non c'è o non è finita, le abilità delle ultime lezioni completate del binario (o del suo volume),
- * con la difficoltà automatica.
+ * Esercizi sulla lezione: le abilità della lezione del giorno, a difficoltà crescente. Se la lezione non è finita, le
+ * abilità delle ultime lezioni completate del binario, con la difficoltà automatica; se non ce n'è ancora nessuna la fase
+ * resta vuota e si salta. Se nel binario non ci sono più lezioni, le abilità già spiegate che non si toccano da più tempo:
+ * così ogni giorno sono diverse e tornano tutte.
  */
 function lessonExercises(session: TodaySession, budget: number): PracticeItem[] {
   const n = exerciseCount(budget);
   const lesson = session.lesson;
   if (lesson && lessonProgress.value[lesson]?.completed) {
     const planned = findPlannedLesson(lesson);
-    const pool = eligibleGenerators([...new Set([...(planned ? generatorsOfLesson(planned) : []), ...generators.filter((g) => g.lesson === lesson)])]);
+    const pool = studiedGenerators([...new Set([...(planned ? generatorsOfLesson(planned) : []), ...generators.filter((g) => g.lesson === lesson)])]);
     if (pool.length > 0) return Array.from({ length: n }, (_, i) => {
       // La rampa è una sola per tutta la fase; ogni abilità la percorre dentro i suoi livelli.
       const generator = pool[i % pool.length] as GeneratorInfo;
@@ -65,31 +61,42 @@ function lessonExercises(session: TodaySession, budget: number): PracticeItem[] 
   }
   const track = session.track;
   if (!track) return [];
-  const completed = lessonsOfVolume(track)
-    .filter((l) => lessonProgress.value[l.code]?.completed)
-    .sort((a, b) => (lessonProgress.value[b.code]?.completedAt ?? "").localeCompare(lessonProgress.value[a.code]?.completedAt ?? ""));
-  let pool = eligibleGenerators(completed.flatMap((l) => generatorsOfLesson(l)));
-  if (pool.length === 0) pool = eligibleGenerators((findVolume(track)?.modules ?? []).flatMap((m) => generatorsOfModule(m.code)));
+  let pool: GeneratorInfo[];
+  if (lesson) {
+    const completed = lessonsOfVolume(track)
+      .filter((l) => lessonProgress.value[l.code]?.completed)
+      .sort((a, b) => (lessonProgress.value[b.code]?.completedAt ?? "").localeCompare(lessonProgress.value[a.code]?.completedAt ?? ""));
+    // Con i primi moduli segnati «Lo so già» e nessuna lezione ancora finita: le abilità dell'ultimo di quei moduli.
+    const known = lessonsOfVolume(track).filter((l) => lessonCovered(l.code)).reverse();
+    pool = studiedGenerators((completed.length > 0 ? completed : known).flatMap((l) => generatorsOfLesson(l)));
+  } else {
+    const lastDate = (generator: GeneratorInfo): string => masteries.value.get(generator.skill)?.lastDate ?? "";
+    pool = studiedGenerators((findVolume(track)?.modules ?? []).flatMap((m) => generatorsOfModule(m.code))).sort((a, b) => lastDate(a).localeCompare(lastDate(b)));
+  }
   return Array.from({ length: pool.length === 0 ? 0 : n }, (_, i) => ({ generator: (pool[i % pool.length] as GeneratorInfo).code, level: "auto" as const }));
 }
 
+/** Gli esercizi di una fase; `targets`: per ognuno l'errore da allenare, se c'è. */
+interface PhaseContent {
+  readonly items: readonly PracticeItem[];
+  readonly targets?: readonly ErrorCode[];
+}
+
 /**
- * Punti deboli: esercizi dai generatori che producono gli errori di concetto più frequenti del diario.
- * Il primo esercizio su ogni errore viene da un generatore di base, se c'è; dal secondo entrano anche i
- * composti (solo quelli con la lezione completata).
+ * Punti deboli: esercizi in cui si possono fare gli errori di concetto più frequenti del diario, dalle abilità già
+ * spiegate. Il primo esercizio su ogni errore viene da un generatore di base, se c'è; dal secondo entrano anche i composti.
  */
-function weakExercises(budget: number): PracticeItem[] {
-  const pools = weakestErrors(attempts.value, new Date(), 3)
-    .map((code) => eligibleGenerators(generators.filter((g) => g.errors.includes(code as (typeof g.errors)[number]))))
-    .filter((pool) => pool.length > 0);
-  if (pools.length === 0) return [];
-  return Array.from({ length: exerciseCount(budget) }, (_, i) => {
-    const all = pools[i % pools.length] ?? [];
+function weakExercises(budget: number): PhaseContent {
+  const pools = trainableErrors(3);
+  if (pools.length === 0) return { items: [] };
+  const picked = Array.from({ length: exerciseCount(budget) }, (_, i) => {
+    const { code, pool: all } = pools[i % pools.length] as (typeof pools)[number];
     const base = all.filter((g) => g.parts === undefined);
     const pool = i < pools.length && base.length > 0 ? base : all;
     const generator = pool[Math.floor(Math.random() * pool.length)] as GeneratorInfo;
-    return { generator: generator.code, level: "auto" as const };
+    return { item: { generator: generator.code, level: "auto" as const }, code };
   });
+  return { items: picked.map(({ item }) => item), targets: picked.map(({ code }) => code) };
 }
 
 /** Vero se una fase ha qualcosa da fare (le fasi vuote si saltano). */
@@ -105,7 +112,7 @@ function phaseHasWork(phase: number, session: TodaySession): boolean {
     case 2:
       return lessonExercises(session, budget).length > 0;
     case 3:
-      return budget > 0 && weakExercises(budget).length > 0;
+      return budget > 0 && weakExercises(budget).items.length > 0;
     default:
       return true;
   }
@@ -123,7 +130,7 @@ function goTo(session: TodaySession, phase: number): void {
 
 /** Il binario e la lezione nuova di un giorno. */
 function dayPlan(date: string): { track: TrackId | null; lesson: LessonCode | null } {
-  const track = trackForToday(settings.value.tracks, days.value, date, hasLessonInProgress);
+  const track = trackForToday(settings.value.tracks, days.value, date, (code) => lessonToResume(code) !== null);
   return { track, lesson: track ? nextLessonOfTrack(track) : null };
 }
 
@@ -251,8 +258,8 @@ function SessionView({ session }: { session: TodaySession }) {
       </ol>
       {session.phase === 0 && <ReviewPhase key={`0-${session.startedAt}`} budget={budget} onDone={advance} />}
       {session.phase === 1 && session.lesson && <LessonPhase key={`1-${session.lesson}`} lesson={session.lesson} budget={budget} onDone={advance} />}
-      {session.phase === 2 && <ExercisePhase key={`2-${session.startedAt}`} session={session} title="Esercizi sulla lezione" items={lessonExercises(session, budget)} onDone={advance} />}
-      {session.phase === 3 && <ExercisePhase key={`3-${session.startedAt}`} session={session} title="Punti deboli" items={weakExercises(budget)} onDone={advance} />}
+      {session.phase === 2 && <ExercisePhase key={`2-${session.startedAt}`} session={session} title="Esercizi sulla lezione" content={{ items: lessonExercises(session, budget) }} onDone={advance} />}
+      {session.phase === 3 && <ExercisePhase key={`3-${session.startedAt}`} session={session} title="Punti deboli" content={weakExercises(budget)} onDone={advance} />}
       {session.phase >= CLOSING_PHASE && <Closing session={session} />}
       {session.phase < CLOSING_PHASE && (
         <div class="exercise-actions">
@@ -320,15 +327,16 @@ function LessonPhase({ lesson, budget, onDone }: { lesson: LessonCode; budget: n
   );
 }
 
-function ExercisePhase({ session, title, items, onDone }: { session: TodaySession; title: string; items: readonly PracticeItem[]; onDone: () => void }) {
+function ExercisePhase({ session, title, content, onDone }: { session: TodaySession; title: string; content: PhaseContent; onDone: () => void }) {
   // Esercizi e punto di partenza si fissano all'apertura della fase (anche dopo una ripresa).
-  const [frozen] = useState(items);
+  const [{ items: frozen, targets }] = useState(content);
   const [start] = useState(() => Math.min(session.doneInPhase, Math.max(frozen.length - 1, 0)));
   return (
     <div class="card">
       <span class="card-title">{title}</span>
       <ExerciseSeries
         items={frozen}
+        targets={targets}
         endless={false}
         context="oggi"
         startAt={start}

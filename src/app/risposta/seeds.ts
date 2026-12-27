@@ -2,7 +2,8 @@
 // con pochi esercizi possibili (la scomposizione al livello 3 ne ha meno di duecento) lo fanno spesso.
 // «Esercizio simile» e «Avanti» devono proporre un esercizio diverso da quelli della serie in corso.
 
-import { generateExercise, type GeneratorDefinition, type Level } from "../../esercizi";
+import type { ErrorCode } from "../../errori";
+import { choiceOptions, evaluateResponse, generateExercise, shownAsChoice, type Exercise, type GeneratorDefinition, type Level } from "../../esercizi";
 import { EngineError } from "../../motore/errors";
 
 /**
@@ -23,4 +24,43 @@ export function freshSeed(generator: GeneratorDefinition, level: Level, seen: Re
   let seed = random();
   for (let attempt = 1; attempt < tries && !usable(seed); attempt++) seed = random();
   return seed;
+}
+
+/** Vero se in questo esercizio si può fare quell'errore: è tra le sbagliate previste, o tra le opzioni quando si risponde scegliendo. */
+export function allowsError(exercise: Exercise, error: ErrorCode): boolean {
+  const { answer } = exercise;
+  if (answer.kind === "truefalse" || answer.kind === "ordering") return answer.error === error;
+  if (!shownAsChoice(exercise)) return answer.wrong.some((wrong) => wrong.error === error);
+  return (choiceOptions(exercise) ?? []).some((option) => {
+    const evaluation = evaluateResponse(exercise, { kind: "choice", index: option.index });
+    return evaluation.outcome === "wrong" && (evaluation.error === error || evaluation.also === error);
+  });
+}
+
+/**
+ * Un esercizio nuovo in cui si può fare un errore preciso («Punti deboli», «Allenati su questo»): un generatore dichiara
+ * molti errori, ma in un esercizio qualunque quello da allenare spesso non si può fare. Si cerca al livello chiesto, poi ai
+ * livelli più vicini; null se non si trova in `tries` tentativi per livello.
+ */
+export function seedAllowing(
+  generator: GeneratorDefinition,
+  level: Level,
+  error: ErrorCode,
+  seen: ReadonlySet<string>,
+  random: () => number,
+  tries = 40,
+): { readonly level: Level; readonly seed: number } | null {
+  const near = [...generator.levels].sort((a, b) => Math.abs(a - level) - Math.abs(b - level) || a - b);
+  for (const candidate of near) {
+    for (let attempt = 0; attempt < tries; attempt++) {
+      const seed = random();
+      try {
+        const exercise = generateExercise(generator, candidate, seed);
+        if (!seen.has(exercise.prompt) && allowsError(exercise, error)) return { level: candidate, seed };
+      } catch (problem) {
+        if (!(problem instanceof EngineError)) throw problem;
+      }
+    }
+  }
+  return null;
 }

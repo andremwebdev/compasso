@@ -6,7 +6,7 @@ import { findGenerator, generatorInfos } from "../../generatori";
 import { EngineError } from "../../motore/errors";
 import { ensureModules } from "../../moduli/caricamento";
 import { examModules, EXAM_QUESTIONS } from "../simulazione/areas";
-import { examResult, lastExamId, pointsText, tolText } from "../simulazione/analysis";
+import { examResult, lastExamGenerators, lastExamId, pointsText, tolText } from "../simulazione/analysis";
 import { composeExam, type ExamPick } from "../simulazione/compose";
 import { answeredCount, EXAM_MINUTES, newExam, remainingMillis } from "../simulazione/session";
 import { attempts, dataLoaded, examSession, newId, open, randomSeed, saveExamSession } from "../state";
@@ -16,7 +16,7 @@ import { ExamClock, useNow } from "./Simulazione";
 function freshExam(): ExamPick[] {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return composeExam(randomSeed(), { infos: generatorInfos, find: findGenerator });
+      return composeExam(randomSeed(), { infos: generatorInfos, find: findGenerator }, lastExamGenerators(attempts.value));
     } catch (error) {
       if (!(error instanceof EngineError) || attempt >= 5) throw error;
     }

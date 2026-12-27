@@ -10,9 +10,9 @@
 import { h, render, type ComponentChild } from "preact";
 import { act } from "preact/test-utils";
 import { lessonChunks } from "../../src/app/lezione/chunks";
-import { eligibleGenerators, generatorOfSkill, generatorsOfLesson, isWritten, lessonCovered, missingPrerequisites } from "../../src/app/programma";
+import { trainableErrors, dueGenerators, generatorOfSkill, generatorsOfLesson, isWritten, lessonCovered, missingPrerequisites } from "../../src/app/programma";
 import { canCheckModule, knownCheckPlan } from "../../src/app/schermate/checks";
-import { dueFlashcards, seriesItems } from "../../src/app/schermate/Esercizi";
+import { dueFlashcards, seriesItems, spareFlashcards } from "../../src/app/schermate/Esercizi";
 import { LessonView } from "../../src/app/schermate/LessonView";
 import { Oggi } from "../../src/app/schermate/Oggi";
 import { Practice } from "../../src/app/schermate/Practice";
@@ -502,7 +502,7 @@ function glance(code: LessonCode): void {
 /** Una serie di esercizi dall'inizio alla fine: risponde e preme il pulsante per andare avanti. */
 function doSeries(root: Element, student: Student, note: (exercise: Exercise, result: Before & Pick<Done, "outcome" | "error">) => void): void {
   // I tre errori più frequenti del diario: nei punti deboli gli esercizi li seguono a turno.
-  const targets = weakestErrors(state.attempts.value, new Date(), 3);
+  const targets = trainableErrors(3).map(({ code }) => code);
   for (;;) {
     const view = root.querySelector(".series .exercise");
     if (!view) throw new Error(`Nessuna serie sullo schermo: ${plain(root).slice(0, 300)}`);
@@ -537,11 +537,12 @@ function doneRow(day: number, phase: Phase, exercise: Exercise, result: Before &
 }
 
 /** Quante abilità in scadenza Oggi può proporre: contate con le stesse funzioni della schermata. */
-const reviewable = (): number => eligibleGenerators(dueSkills(state.masteries.value, state.today()).flatMap((m) => generatorOfSkill(m.skill) ?? [])).length;
+const reviewable = (): number => dueGenerators(state.today()).length;
 
 /** Il mazzo di flashcard del ripasso. */
 function doCards(root: Element, student: Student): DayLog["cards"] {
-  const cards = dueFlashcards();
+  // In fondo quelle mai viste dei moduli «Lo so già», che riempiono il tempo che avanza.
+  const cards = [...dueFlashcards(), ...spareFlashcards()];
   const done: { card: string; grade: 0 | 1 | 2 }[] = [];
   while (root.querySelector(".flashcard")) {
     const [, position] = /Flashcard (\d+) di/.exec(plain(root.querySelector(".flashcard"))) ?? [];

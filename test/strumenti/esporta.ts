@@ -22,6 +22,8 @@ export interface ExportedWrong {
   readonly errore: string;
   readonly nome: string;
   readonly spiegazione: string;
+  /** Il secondo errore, nelle opzioni di chi ne fa due insieme (livello 4). */
+  readonly ancheErrore?: string;
   /** Nei composti: l'abilità e il passaggio (da 1) in cui nasce l'errore. */
   readonly abilita?: string;
   readonly passaggio?: number;
@@ -129,6 +131,8 @@ export function exportExercise(generator: GeneratorDefinition, level: Level, see
   const { answer } = exercise;
   const options = shownAsChoice(exercise, settings.preferChoice) ? choiceOptions(exercise) : null;
   const letterOf = new Map<number, string>(options?.map((option, position) => [option.index, letter(position)]) ?? []);
+  // Un'opzione si scrive come la vede Andrea: al livello 4 un insieme è fatto di disuguaglianze (docs/controllo, D10-06).
+  const shownText = new Map<number, string>(options?.map((option) => [option.index, option.content]) ?? []);
   const start = orderingStart(exercise);
   const items = answer.kind === "ordering" ? start.map((index, position) => ({ lettera: letter(position), testo: `${answer.items[index]?.content ?? ""}${answer.items[index]?.fixed ? " (fisso)" : ""}` })) : [];
   const wrong = answer.kind === "truefalse" || answer.kind === "ordering" ? [] : answer.wrong;
@@ -148,7 +152,7 @@ export function exportExercise(generator: GeneratorDefinition, level: Level, see
     giusta: correctText(answer),
     letteraGiusta: answer.kind === "ordering" ? answer.items.map((_, index) => letter(start.indexOf(index))).join("") : (letterOf.get(0) ?? null),
     sbagliate: [
-      ...wrong.map((item, index) => ({ ...describeError(item.error), testo: valueText(answer, item.value), lettera: letterOf.get(index + 1) ?? null, ...(item.part ? { abilita: item.part } : {}), ...(item.step ? { passaggio: item.step } : {}) })),
+      ...wrong.map((item, index) => ({ ...describeError(item.error), ...(item.note ? { spiegazione: item.note } : {}), testo: shownText.get(index + 1) ?? valueText(answer, item.value), lettera: letterOf.get(index + 1) ?? null, ...(item.also ? { ancheErrore: item.also } : {}), ...(item.part ? { abilita: item.part } : {}), ...(item.step ? { passaggio: item.step } : {}) })),
       ...otherwise.map(({ testo, error }) => ({ ...describeError(error), testo, lettera: null })),
     ],
     passaggi: exercise.steps.map((step) => step.text),
@@ -174,7 +178,7 @@ export function exerciseToText(exercise: ExportedExercise): string {
   if (exercise.sbagliate.length > 0) lines.push("Sbagliate previste:");
   for (const wrong of exercise.sbagliate) {
     const place = [wrong.passaggio ? `passaggio ${wrong.passaggio}` : "", wrong.abilita ?? ""].filter((part) => part !== "").join(", ");
-    lines.push(`  ${wrong.lettera ? `${wrong.lettera}) ` : "- "}${wrong.testo}  ← ${wrong.errore}, ${wrong.nome}${place ? ` (${place})` : ""}`);
+    lines.push(`  ${wrong.lettera ? `${wrong.lettera}) ` : "- "}${wrong.testo}  ← ${wrong.errore}, ${wrong.nome}${wrong.ancheErrore ? ` + ${wrong.ancheErrore}` : ""}${place ? ` (${place})` : ""}`);
   }
   lines.push("Passaggi:", ...exercise.passaggi.map((step, index) => `  ${index + 1}. ${step.replace(/\n+/g, "\n     ")}`));
   lines.push("Indizi:", ...exercise.indizi.map((hint, index) => `  ${index + 1}. ${hint}`));

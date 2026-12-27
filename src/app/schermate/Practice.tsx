@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from "preact/hooks";
 import type { KnownCheck, SeriesPoint, SeriesResult, SeriesSession } from "../../dati";
+import type { ErrorCode } from "../../errori";
 import { lessonOfSkill, skillText } from "../../contenuti/programma";
 import { BackButton } from "../componenti/Common";
 import { ExerciseSeries } from "../componenti/ExerciseSeries";
@@ -26,8 +27,11 @@ const isOver = (series: SeriesSession): boolean => series.answered && !series.pl
 /** Il numero dell'esercizio da cui si riprende una serie, da 1. */
 export const nextPosition = (series: SeriesSession): number => Math.min(series.index + (series.answered ? 2 : 1), series.plan.endless ? Infinity : series.plan.items.length);
 
-/** `id` distingue questa serie dalle altre: rientrando in una schermata già aperta si ritrova la sua. */
-export function Practice({ plan, id }: { plan: PracticePlan; id: string }) {
+/**
+ * `id` distingue questa serie dalle altre: rientrando in una schermata già aperta si ritrova la sua. `focus`: l'errore da
+ * allenare; non fa parte della serie salvata, e riprendendola dopo aver chiuso l'app gli esercizi che mancano sono normali.
+ */
+export function Practice({ plan, id, focus }: { plan: PracticePlan; id: string; focus?: ErrorCode | undefined }) {
   const [round, setRound] = useState(0);
   const seriesId = round === 0 ? id : `${id}#${round}`;
   const [finished, setFinished] = useState<FinishedSeries | null>(() => finishedSeries.get(id) ?? null);
@@ -87,7 +91,7 @@ export function Practice({ plan, id }: { plan: PracticePlan; id: string }) {
           </div>
         </div>
       ) : (
-        <ExerciseSeries key={round} items={plan.items} endless={plan.endless} context={plan.context} resume={round === 0 ? (left ?? undefined) : undefined} onPoint={savePoint} onFinished={finish} />
+        <ExerciseSeries key={round} items={plan.items} targets={focus && plan.items.map(() => focus)} endless={plan.endless} context={plan.context} resume={round === 0 ? (left ?? undefined) : undefined} onPoint={savePoint} onFinished={finish} />
       )}
     </section>
   );

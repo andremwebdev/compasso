@@ -49,7 +49,7 @@ function CurrentScreen() {
     case "proof-text":
       return <ProofTextScreen key={current.theorem} theorem={current.theorem} />;
     case "practice":
-      return <Practice key={current.key} id={current.key} plan={current.plan} />;
+      return <Practice key={current.key} id={current.key} plan={current.plan} focus={current.focus} />;
     case "flashcards":
       return <FlashcardsScreen key={current.cards.join(",")} title={current.title} cards={current.cards} />;
     case "proof":

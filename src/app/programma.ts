@@ -1,12 +1,14 @@
 // Il programma visto dall'app: quali lezioni sono scritte, a che punto è ognuna, quali moduli sono
-// segnati «Lo so già», quali prerequisiti mancano, qual è la prossima lezione di un binario.
+// segnati «Lo so già», quali prerequisiti mancano, qual è la prossima lezione di un binario, che cosa si
+// può proporre (solo quello che è stato spiegato) e che cosa è da ripassare oggi.
 
 import type { LessonCode, ModuleCode, SkillCode } from "../codici";
 import { lessonCodes, lessonInfo } from "../contenuti";
 import { findPlannedLesson, lessonsOfVolume, moduleOfLesson, skillsOfModule, type PlannedLesson } from "../contenuti/programma";
-import { aggregateLevel, masteryOf, type MasteryLevel, type SkillMastery, type TrackId } from "../dati";
+import { addDays, aggregateLevel, dateOf, dueSkills, lateness, masteryOf, weakestErrors, type MasteryLevel, type SkillMastery, type TrackId } from "../dati";
+import { isErrorCode, type ErrorCode } from "../errori";
 import { generatorInfos as generators, type GeneratorInfo } from "../generatori";
-import { checks, lessonProgress } from "./state";
+import { attempts, checks, lessonProgress, masteries } from "./state";
 
 /** Lo stato di una lezione nella navigazione di Teoria. */
 export type LessonState = "da iniziare" | "in corso" | "completata" | "in arrivo";
@@ -16,12 +18,17 @@ const written = new Set<string>(lessonCodes);
 /** Vero se la lezione è scritta (e quindi si può aprire). */
 export const isWritten = (code: string): code is LessonCode => written.has(code);
 
+/** Vero se la lezione è cominciata e non finita: è stato toccato almeno il primo «Continua». Averla solo aperta non conta. */
+function isStarted(code: LessonCode): boolean {
+  const progress = lessonProgress.value[code];
+  return progress !== undefined && !progress.completed && progress.reached > 1;
+}
+
 /** A che punto è una lezione. */
 export function lessonState(code: LessonCode): LessonState {
   if (!isWritten(code)) return "in arrivo";
-  const progress = lessonProgress.value[code];
-  if (progress?.completed) return "completata";
-  return progress ? "in corso" : "da iniziare";
+  if (lessonProgress.value[code]?.completed) return "completata";
+  return isStarted(code) ? "in corso" : "da iniziare";
 }
 
 /** I moduli con un controllo «Lo so già» superato. */
@@ -65,10 +72,18 @@ export function generatorsOfLesson(lesson: PlannedLesson): GeneratorInfo[] {
 }
 
 /**
- * Regola di idoneità (docs/COMPOSTI.md, sezioni 5 e 6): nelle scelte automatiche (Oggi, ripasso misto
- * con la difficoltà automatica, «Allenati su questo») un esercizio composto entra solo se la sua lezione
- * è completata, o coperta da «Lo so già». Gli altri generatori entrano sempre; quello che Andrea sceglie
- * di persona non passa da qui.
+ * Quello che l'app può proporre da sola, in tutte le fasi di Oggi e con «Allenati su questo»: solo le abilità spiegate,
+ * cioè con la lezione completata o coperta da «Lo so già» (specifica, sezione 4). Un esercizio su una cosa mai spiegata si
+ * sbaglia perché non si sa, e riempie di altri errori il diario e il ripasso. Quello che Andrea sceglie di persona non passa da qui.
+ */
+export function studiedGenerators(pool: readonly GeneratorInfo[]): GeneratorInfo[] {
+  const known = knownModules();
+  return pool.filter((generator) => lessonCovered(generator.lesson, known));
+}
+
+/**
+ * Il ripasso misto con la difficoltà automatica: i moduli li sceglie Andrea, quindi le abilità di base entrano tutte;
+ * un esercizio composto aspetta la sua lezione (docs/COMPOSTI.md, sezioni 5 e 6).
  */
 export function eligibleGenerators(pool: readonly GeneratorInfo[]): GeneratorInfo[] {
   const known = knownModules();
@@ -79,14 +94,44 @@ export function eligibleGenerators(pool: readonly GeneratorInfo[]): GeneratorInf
 export const generatorOfSkill = (skill: SkillCode): GeneratorInfo | undefined => generators.find((generator) => generator.skill === skill);
 
 /**
- * La prossima lezione di un binario: prima una lezione già cominciata, poi la prima scritta e non
- * ancora fatta. Le lezioni dei moduli segnati «Lo so già» si saltano; quelle non scritte pure.
+ * Le abilità da ripassare in un giorno, dalla più in ritardo: quelle spiegate e in scadenza. Le abilità di una lezione finita
+ * senza fare gli esercizi non hanno ancora una scadenza: entrano dal giorno dopo, altrimenti non tornerebbero mai.
+ */
+export function dueGenerators(date: string): GeneratorInfo[] {
+  const touched = masteries.value;
+  const due = dueSkills(touched, date).flatMap((mastery) => {
+    const generator = generatorOfSkill(mastery.skill);
+    return generator ? [{ generator, late: lateness(mastery.lastDate ?? date, mastery.due ?? date, date) }] : [];
+  });
+  for (const generator of generators) {
+    const finished = lessonProgress.value[generator.lesson]?.completedAt;
+    if (!finished || touched.has(generator.skill)) continue;
+    const last = dateOf(finished);
+    if (last < date) due.push({ generator, late: lateness(last, addDays(last, 1), date) });
+  }
+  return studiedGenerators(due.sort((a, b) => b.late - a.late).map((item) => item.generator));
+}
+
+/** Gli errori di concetto del diario su cui ci si può allenare, dal più frequente: possibili in almeno un'abilità già spiegata. */
+export function trainableErrors(limit: number): { readonly code: ErrorCode; readonly pool: readonly GeneratorInfo[] }[] {
+  return weakestErrors(attempts.value, new Date(), Infinity)
+    .filter(isErrorCode)
+    .map((code) => ({ code, pool: studiedGenerators(generators.filter((generator) => generator.errors.includes(code))) }))
+    .filter(({ pool }) => pool.length > 0)
+    .slice(0, limit);
+}
+
+/** La lezione da riprendere in un binario: cominciata, non finita e con i prerequisiti fatti. Una lezione letta in anticipo aspetta il suo turno. */
+export const lessonToResume = (track: TrackId): LessonCode | null =>
+  lessonsOfVolume(track).find((lesson) => isWritten(lesson.code) && !lessonCovered(lesson.code) && isStarted(lesson.code) && missingPrerequisites(lesson.code).length === 0)?.code ?? null;
+
+/**
+ * La prossima lezione di un binario: prima quella da riprendere, poi la prima scritta e non ancora fatta.
+ * Le lezioni dei moduli segnati «Lo so già» si saltano; quelle non scritte pure.
  */
 export function nextLessonOfTrack(track: TrackId): LessonCode | null {
   const known = knownModules();
-  const candidates = lessonsOfVolume(track).filter((lesson) => isWritten(lesson.code) && !lessonCovered(lesson.code, known));
-  const started = candidates.find((lesson) => lessonProgress.value[lesson.code] !== undefined);
-  return (started ?? candidates[0])?.code ?? null;
+  return lessonToResume(track) ?? lessonsOfVolume(track).find((lesson) => isWritten(lesson.code) && !lessonCovered(lesson.code, known))?.code ?? null;
 }
 
 /** Il livello di padronanza aggregato di un gruppo di abilità. */
