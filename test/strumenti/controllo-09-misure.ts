@@ -232,10 +232,11 @@ export function* checks(): Generator<Check> {
   const wave = simulate({ ...student("lo-so-gia"), days: 35 }, { seed: 1 });
   const newModule = wave.days.find((day) => day.lessonDone)?.lesson?.slice(0, 6) ?? "";
   const firstCard = wave.days.find((day) => day.cards.some((card) => card.card.startsWith(newModule)))?.day;
-  const highest = Math.max(...wave.days.map((day) => day.dueSkills));
+  // Quante ne arrivano in un giorno solo. La coda cresce comunque: il tempo del ripasso non basta per tutto quello che si studia (D09, domanda 2).
+  const atOnce = Math.max(...wave.days.slice(1).map((day, i) => day.dueSkills - (wave.days[i]?.dueSkills ?? 0)));
   yield {
-    code: "D09-10", title: "«Lo so già» su più moduli intasa il ripasso", there: highest > 30 || (firstCard ?? 99) > 7,
-    seen: `fino a ${highest} abilità in scadenza insieme; la prima flashcard della lezione del giorno 1 esce il giorno ${firstCard ?? "—"}`,
+    code: "D09-10", title: "«Lo so già» su più moduli intasa il ripasso", there: atOnce > 10 || (firstCard ?? 99) > 7,
+    seen: `in un giorno ne arrivano al più ${atOnce}; la prima flashcard della lezione del giorno 1 esce il giorno ${firstCard ?? "—"}`,
   };
 
   const planned = contentIndex.flatMap((module) => module.lessons).filter((lesson) => loadLesson(lesson.code)?.meta.minutes !== findPlannedLesson(lesson.code)?.minutes);

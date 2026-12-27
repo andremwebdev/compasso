@@ -4,7 +4,7 @@
 //   node scripts/controllo-09-studente.mjs medio bravo --semi 1       solo questi
 //   node scripts/controllo-09-studente.mjs medio --diario --semi 1    che cosa ha proposto Oggi, giorno per giorno
 //   node scripts/controllo-09-studente.mjs medio --giorni 160         più a lungo, fino alla fine del programma
-//   node scripts/controllo-09-studente.mjs medio --varianti studiate,corretti    una modifica di prova, senza toccare l'app
+//   node scripts/controllo-09-studente.mjs medio --varianti corretti,pausa    una modifica di prova, senza toccare l'app
 //   node scripts/controllo-09-studente.mjs --difetti                  difetto per difetto, «C'È» o «non si vede più» (un minuto)
 // Non cambia niente nel repository e non fa parte di `npm test`. La logica è in test/strumenti/controllo-09-*.ts.
 
@@ -19,45 +19,37 @@ import { contentIndexDefine } from "./indice-contenuti.mjs";
 process.env.TZ = "Europe/Rome";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-const OGGI = "src/app/schermate/Oggi.tsx";
 const PLAN = "src/app/oggi/plan.ts";
+const PROGRAMMA = "src/app/programma.ts";
+const NEXT = "return lessonToResume(track) ?? lessonsOfVolume(track).find((lesson) => isWritten(lesson.code) && !lessonCovered(lesson.code, known))?.code ?? null;";
 /**
  * Modifiche di prova all'app, fatte solo in memoria mentre si compila: servono a dire ad Andrea che cosa
  * cambierebbe con ogni scelta (docs/controllo/parte-09.md, «Domande per Andrea»). Non sono le correzioni.
+ * «studiate», «sbagliate» e «trascurate» non ci sono più: dalla chat 12 l'app fa già così.
  */
 const VARIANTS = {
-  // Nelle scelte automatiche entrano solo le abilità con la lezione fatta, non solo i composti.
-  studiate: [["src/app/programma.ts", "generator.parts === undefined || lessonCovered(generator.lesson, known)", "lessonCovered(generator.lesson, known)"]],
   // Flashcard: prima quelle già viste e scadute, poi le nuove.
-  carte: [["src/dati/flashcards.ts", "return [...unseen, ...due];", "return [...due, ...unseen];"]],
-  // Flashcard: prima quelle segnate «Non la sapevo» l'ultima volta, poi le nuove, poi le altre scadute.
-  sbagliate: [["src/dati/flashcards.ts", "return [...unseen, ...due];", "const failed = (card: string): boolean => schedules.get(card)?.lastGrade === 0;\n  return [...due.filter(failed), ...unseen, ...due.filter((card) => !failed(card))];"]],
+  carte: [["src/dati/flashcards.ts", "return [...codes(true), ...unseen, ...codes(false)];", "return [...codes(true), ...codes(false), ...unseen];"]],
   // 40 minuti: 16 al ripasso, presi dagli esercizi sulla lezione e dai punti deboli.
   "ripasso-16": [[PLAN, "40: [8, 16, 9, 5, 2]", "40: [16, 16, 4, 2, 2]"]],
   // Con più di 15 abilità in scadenza oggi niente lezione nuova: il suo tempo va al ripasso.
   pausa: [
-    [OGGI, "const lesson = track ? nextLessonOfTrack(track) : null;", "const lesson = track && eligibleGenerators(dueSkills(masteries.value, t).flatMap((m) => generatorOfSkill(m.skill) ?? [])).length <= 15 ? nextLessonOfTrack(track) : null;"],
+    [PROGRAMMA, NEXT, `if (dueGenerators(localDate(new Date())).length > 15) return null;\n  ${NEXT}`],
+    [PROGRAMMA, 'import { addDays,', 'import { localDate, addDays,'],
     [PLAN, "[review, 0, exercises + lesson, weak, closing]", "[review + lesson, 0, exercises, weak, closing]"],
   ],
   // Punti deboli: un errore esce dopo tre risposte giuste di fila sulle abilità che lo prevedono.
-  corretti: [[OGGI, "weakestErrors(attempts.value, new Date(), 3)", `weakestErrors(attempts.value, new Date(), 99)
-    .filter((code) => {
-      const declaring = new Set(generators.filter((g) => (g.errors as readonly string[]).includes(code)).map((g) => g.code as string));
+  corretti: [[PROGRAMMA, "    .filter(({ pool }) => pool.length > 0)", `    .filter(({ pool }) => pool.length > 0)
+    .filter(({ code }) => {
+      const declaring = new Set(generators.filter((g) => g.errors.includes(code)).map((g) => g.code as string));
       const last = attempts.value.findLastIndex((a) => a.error === code && !a.distraction);
       return attempts.value.slice(last + 1).filter((a) => a.outcome === "correct" && declaring.has(a.generator ?? "")).length < 3;
-    })
-    .slice(0, 3)`]],
+    })`]],
   // Prima le lezioni delle abilità che escono nella simulazione del TOL (livello 4), poi le altre.
-  "percorso-tol": [["src/app/programma.ts", "const started = candidates.find((lesson) => lessonProgress.value[lesson.code] !== undefined);", `const tol = (lesson: PlannedLesson): number => (generatorsOfLesson(lesson).some((generator) => generator.levels.includes(4)) ? 0 : 1);
-  candidates.sort((a, b) => tol(a) - tol(b));
-  const started = candidates.find((lesson) => lessonProgress.value[lesson.code] !== undefined);`]],
-  // Solo quelle lezioni: finite, si passa ad allenarsi (da usare con «trascurate»).
-  "solo-tol": [["src/app/programma.ts", "isWritten(lesson.code) && !lessonCovered(lesson.code, known)", "isWritten(lesson.code) && !lessonCovered(lesson.code, known) && generatorsOfLesson(lesson).some((generator) => generator.levels.includes(4))"]],
-  // Senza lezione nuova: le abilità del binario già fatte, dalla più trascurata.
-  trascurate: [[OGGI, "if (pool.length === 0) pool = eligibleGenerators((findVolume(track)?.modules ?? []).flatMap((m) => generatorsOfModule(m.code)));", `if (!lesson) {
-    const last = (g: GeneratorInfo): string => masteries.value.get(g.skill)?.lastDate ?? "";
-    pool = (findVolume(track)?.modules ?? []).flatMap((m) => generatorsOfModule(m.code)).filter((g) => lessonProgress.value[g.lesson]?.completed || masteries.value.has(g.skill)).sort((a, b) => last(a).localeCompare(last(b)));
-  }`]],
+  "percorso-tol": [[PROGRAMMA, NEXT, `const tol = (lesson: PlannedLesson): number => (generatorsOfLesson(lesson).some((generator) => generator.levels.includes(4)) ? 0 : 1);
+  return lessonToResume(track) ?? lessonsOfVolume(track).filter((lesson) => isWritten(lesson.code) && !lessonCovered(lesson.code, known)).sort((a, b) => tol(a) - tol(b))[0]?.code ?? null;`]],
+  // Solo quelle lezioni: finite, si passa ad allenarsi.
+  "solo-tol": [[PROGRAMMA, NEXT, NEXT.replace("!lessonCovered(lesson.code, known)", "!lessonCovered(lesson.code, known) && generatorsOfLesson(lesson).some((generator) => generator.levels.includes(4))")]],
 };
 
 /** Sostituisce i pezzi di codice delle varianti scelte mentre si compila; se un pezzo non c'è più, lo dice. */

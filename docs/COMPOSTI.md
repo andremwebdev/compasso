@@ -407,7 +407,7 @@ Nessuna fase nuova: cambia che cosa entra nelle fasi di oggi.
 - **Ripasso**: le abilità padroneggiate in scadenza si ripassano al livello 4 (dove c'è). È l'effetto più grande e immediato del piano.
 - **Lezione nuova**: le lezioni di V1.M15 entrano nel binario del Volume 1 dopo V1.M14, quindi Oggi le propone come le altre.
 - **Esercizi sulla lezione**: la rampa di difficoltà resta crescente ma dentro i livelli dell'abilità (per un composto 2 → 3 → 4).
-- **Punti deboli**: per un errore frequente, prima i generatori di base che lo dichiarano; un composto che lo dichiara entra solo se la sua lezione è completata (regola di idoneità, impalcatura I2).
+- **Punti deboli**: per un errore frequente, prima i generatori di base che lo dichiarano, poi i composti; dalla chat 12 tutti e due solo se la loro lezione è completata (REGOLE, «Che cosa può proporre l'app»).
 
 ### 5.3 Simulazione TOL (fase 7)
 

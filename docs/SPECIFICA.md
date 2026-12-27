@@ -136,7 +136,7 @@ Cinque sezioni nella barra in basso: **Oggi, Teoria, Esercizi, Test, Tu**. L'app
 ### Primo avvio e "Lo so già"
 
 - Ogni modulo ha un pulsante **"Lo so già"**: parte un controllo rapido di 5 esercizi sulle abilità del modulo.
-- Superato il controllo, le abilità del modulo partono dal livello "consolidato" ed entrano nel ripasso normale. Se non lo supera, l'app mostra quali abilità hanno fallito e le lezioni da fare.
+- Superato il controllo (almeno 4 giuste su 5, una risposta sola per esercizio), le abilità del modulo partono dal livello "consolidato" ed entrano nel ripasso normale. Se non lo supera, l'app mostra quali abilità hanno fallito e le lezioni da fare.
 - Quando arriverà lo strato adattivo (fase 8 dell'ordine di costruzione), un test d'ingresso vero sostituirà questo controllo.
 
 ### Oggi: la sessione giornaliera
@@ -146,7 +146,7 @@ Andrea sceglie la durata **ogni giorno**, tra 20, 40 e 60 minuti (la più usata 
 1. **Ripasso**: flashcard ed esercizi in scadenza nel ripasso a intervalli. Va per primo, a mente fresca.
 2. **Lezione nuova**: la prossima lezione del binario del giorno.
 3. **Esercizi sulla lezione**: sulle abilità appena viste, a difficoltà crescente.
-4. **Punti deboli**: esercizi mirati sugli errori più frequenti del diario.
+4. **Punti deboli**: esercizi mirati sugli errori più frequenti del diario, scelti tra quelli in cui l'errore si può fare davvero.
 5. **Chiusura**: riepilogo (risultati, errori nuovi, serie di giorni) e promemoria del backup se dovuto.
 
 **Taratura iniziale del tempo** (regolabile in REGOLE.md quando si avranno dati veri):
@@ -159,9 +159,10 @@ Andrea sceglie la durata **ogni giorno**, tra 20, 40 e 60 minuti (la più usata 
 | Punti deboli | 1 | 5 | 10 |
 | Chiusura | 1 | 2 | 3 |
 
-- **Lezioni riprendibili.** Una lezione si può interrompere a metà e riprendere dal blocco dove ci si era fermati. Se la lezione non sta nel tempo della sessione, continua il giorno dopo.
+- **Solo cose già spiegate.** In tutte le fasi, e con "Allenati su questo", l'app propone solo abilità con la lezione completata o coperta da "Lo so già". Una fase che non ha niente da proporre si salta. Quello che Andrea sceglie di persona non ha limiti.
+- **Lezioni riprendibili.** Una lezione si può interrompere a metà e riprendere dal blocco dove ci si era fermati. Se la lezione non sta nel tempo della sessione, continua il giorno dopo. È cominciata dal primo "Continua": averla solo aperta non conta, e una lezione letta in anticipo aspetta che i suoi prerequisiti siano fatti.
 - **Binari.** Il Volume 1 è un binario unico. Analisi 1 e Geometria e Algebra Lineare sono due binari distinti. Se sono attivi più binari, la lezione nuova **alterna i binari giorno per giorno** (una sola lezione nuova al giorno). I binari attivi si scelgono nelle impostazioni.
-- Se il binario del giorno non ha lezioni nuove (finito o tutto segnato "Lo so già"), il tempo della lezione passa agli esercizi.
+- Se il binario del giorno non ha lezioni nuove (finito o tutto segnato "Lo so già"), il tempo della lezione passa agli esercizi, dalle abilità che non si toccano da più tempo.
 
 ### Teoria
 
@@ -212,7 +213,7 @@ Tre schede: **Esercizi, Flashcard, Dimostrazioni**.
 | consolidato | 3 |
 | padroneggiato | 4 (3 se l'abilità non ha il livello 4) |
 
-Dopo due errori di fila il livello scende di uno; dopo tre risposte giuste di fila sale di uno. Il livello resta sempre tra il più basso e il più alto che l'abilità ha: un esercizio composto nuovo parte da 2, e al 5 si arriva solo dove esiste.
+Dopo due errori di fila il livello scende di uno; dopo tre risposte giuste di fila sale di uno. Contano tutte le risposte date sull'abilità, anche in giorni diversi: nel ripasso ogni abilità ha un esercizio solo. Il livello resta sempre tra il più basso e il più alto che l'abilità ha: un esercizio composto nuovo parte da 2, e al 5 si arriva solo dove esiste.
 
 ### Test
 
@@ -332,7 +333,7 @@ Codice TypeScript con uno schema fisso, che la sessione 1 traduce in tipi. Il ge
 - Deterministico: stesso seme e stesso livello danno sempre lo stesso esercizio. Serve per segnalare problemi ("V1.M06.A04.g1, livello 2, seme 4821"), per i test automatici e per il ripasso.
 - "Esercizio simile" = stesso generatore, seme nuovo, stesso livello.
 - Ogni generatore deve superare la verifica automatica (sezione 12) prima di entrare nell'app.
-- Un esercizio composto entra nelle scelte automatiche dell'app (tutte le fasi di Oggi, ripasso misto con la difficoltà automatica, "Allenati su questo") solo dopo che la sua lezione è completata o coperta da "Lo so già". Se Andrea sceglie di persona l'abilità, il modulo o il livello, entra sempre.
+- Un esercizio composto entra nelle scelte automatiche dell'app (tutte le fasi di Oggi, ripasso misto con la difficoltà automatica, "Allenati su questo") solo dopo che la sua lezione è completata o coperta da "Lo so già". In Oggi e in "Allenati su questo" la regola vale per ogni abilità, non solo per i composti. Se Andrea sceglie di persona l'abilità, il modulo o il livello, entra sempre.
 
 **Livelli di difficoltà**, con lo stesso significato per tutti i generatori:
 
@@ -772,11 +773,13 @@ Le domande lampo dentro le lezioni si registrano ma **non** contano per la padro
 ### Ripasso a intervalli
 
 - Vale sia per le **abilità** sia per le **flashcard**.
-- Risposta giusta: l'intervallo prima del prossimo ripasso si allunga. Risposta sbagliata: l'intervallo riparte da capo.
+- Risposta giusta, data quando il ripasso è dovuto: l'intervallo prima del prossimo si allunga. Data prima, l'intervallo resta uguale e ricomincia da quel giorno. Risposta sbagliata: l'intervallo riparte da capo, dal giorno dopo.
+- Quando le cose da ripassare sono più del tempo, vengono prima quelle più in ritardo rispetto al loro intervallo; tra le flashcard, prima quelle che l'ultima volta non sapeva, poi le mai viste.
+- Le abilità di una lezione finita senza fare gli esercizi entrano nel ripasso dal giorno dopo.
 - Flashcard: Andrea si autovaluta con tre pulsanti (non la sapevo, a fatica, subito).
 - L'algoritmo preciso (famiglia SM-2 o simile) lo sceglie la sessione che lo implementa e lo documenta.
 - **Decadimento**: un'abilità non toccata da molto tempo scende di livello e torna nel ripasso, anche se era padroneggiata.
-- Le abilità superate con "Lo so già" partono da consolidato ed entrano nel ripasso normale.
+- Le abilità superate con "Lo so già" partono da consolidato ed entrano nel ripasso normale a scaglioni, nelle quattro settimane dopo la prima. Le flashcard di quei moduli riempiono il tempo del ripasso che avanza.
 
 ### Registro dei tentativi
 
