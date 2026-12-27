@@ -1828,7 +1828,9 @@ export const programme: readonly PlannedVolume[] = [
       "minutes": 20,
       "prerequisites": [
        "V1.M01.L08",
-       "V1.M02.L02"
+       "V1.M02.L02",
+       "V1.M03.L09",
+       "V1.M05.L07"
       ],
       "skills": [
        {

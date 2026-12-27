@@ -83,6 +83,32 @@ describe("lezioni dell'app", () => {
     }
   });
 
+  // L'app non mostra i blocchi «glossario» dentro la lezione (decisione 127): chi legge li vede solo nella
+  // pagina del glossario. Quindi ogni termine definito così va spiegato anche nel testo, in grassetto, nella
+  // stessa lezione o in una prima (D05-02, D06-12, D07-02: ventuno termini usati senza averli spiegati).
+  it("ogni termine definito in un blocco «glossario» è spiegato anche nel testo che si vede", () => {
+    const generic = new Set(["insieme", "triangolo", "poligono", "della", "delle", "dello", "una", "di"]);
+    const stem = (word: string): string => word.replace(/[aeiouàèéìòù]+$/u, "");
+    const plain = (text: string): string => text.replace(/\$[^$]*\$/gu, " ").toLowerCase();
+    const bold: string[] = [];
+    const missing: string[] = [];
+    for (const code of [...lessonCodes].sort()) {
+      const blocks = loadLesson(code)?.blocks ?? [];
+      for (const block of blocks) {
+        // Il riepilogo e le flashcard ripetono: non sono il posto dove si impara una parola nuova.
+        if (block.kind === "glossary" || block.kind === "summary" || block.kind === "flashcard") continue;
+        if (block.kind === "definition" || block.kind === "theorem") bold.push(plain(block.name));
+        for (const text of blockTexts(block)) for (const span of text.matchAll(/\*\*(.+?)\*\*/gu)) bold.push(plain(span[1] ?? ""));
+      }
+      for (const block of blocks) {
+        if (block.kind !== "glossary") continue;
+        const words = plain(block.name).split(/[^\p{L}]+/u).filter((word) => word.length > 3 && !generic.has(word));
+        for (const word of words) if (!bold.some((text) => text.includes(stem(word)))) missing.push(`${code}: «${block.name}» (manca «${word}» in grassetto nel testo)`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
   it("le abilità di una lezione hanno almeno un generatore, che rimanda a quella lezione", () => {
     for (const code of lessonCodes) {
       const lesson = loadLesson(code);
